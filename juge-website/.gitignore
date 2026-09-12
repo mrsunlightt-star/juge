@@ -1,0 +1,6 @@
+deploy.sh
+publish.sh
+.deploy_known_hosts
+.DS_Store
+*.zip
+.user.ini

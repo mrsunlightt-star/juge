@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>句阁 (DeskQuotes) · 把阳光与力量留在桌面上 | Android 桌面金句与自定义提醒小组件</title>
+  <meta name="description" content="句阁（DeskQuotes）是一款专注于 Android 桌面小组件的积极向上、治愈自律的金句与自定义提醒工具。17+ 艺术形状、8 款精选字体、30+ 独家清新预设、双路径快捷编辑、0 进程常驻极致省电。">
+  <meta name="keywords" content="句阁,DeskQuotes,Android桌面小组件,正能量金句,自律打卡,治愈桌面,桌面便签,极简小组件,手机美化">
+
+  <!-- Web Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css">
+
+  <!-- Lucide Icons & Tailwind CSS -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+
+  <style>
+    /* ============================================================
+       App 内置原生字体 (@font-face 100% 直连 App 源码 ttf 文件)
+       ============================================================ */
+    @font-face {
+      font-family: 'AppLXGWWenKai';
+      src: url('assets/fonts/LXGWWenKai-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AppSourceHanSerif';
+      src: url('assets/fonts/SourceHanSerifCN-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AppAoyagiGyousho';
+      src: url('assets/fonts/MasaFont-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AppKouzanSousho';
+      src: url('assets/fonts/KouzanBrushFontSousyo.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AppPangMenCuShuTi';
+      src: url('assets/fonts/PangMenZhengDao-CuShuTi.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AppMaShanZheng';
+      src: url('assets/fonts/MaShanZheng-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AppPangMenBiaoTiTi';
+      src: url('assets/fonts/PangMenZhengDaoBiaoTiTi.ttf') format('truetype');
+      font-display: swap;
+    }
+
+    /* Fallback online Google Webfonts */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&display=swap');
+    @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css');
+
+    /* ============================================================
+       句阁 · 清新治愈 & 积极向上设计令牌 (Fresh & Uplifting Tokens)
+       Vibrant Mint, Sky Cyan, Soft Citrus Sunlight & Clean White
+       ============================================================ */
+    :root {
+      /* --- Fresh Brand Core (生机薄荷绿与晴空天蓝) --- */
+      --juge-brand: #059669;
+      --juge-brand-hover: #047857;
+      --juge-brand-active: #065F46;
+      --juge-brand-ink: #FFFFFF;
+      
+      --juge-brand-8: #ECFDF5;
+      --juge-brand-12: #D1FAE5;
+      --juge-brand-20: #A7F3D0;
+      --juge-brand-30: #6EE7B7;
+      
+      /* --- Auxiliary Uplifting Accents (晴空蓝与晨曦金) --- */
+      --juge-sky: #0284C7;
+      --juge-sky-light: #E0F2FE;
+      --juge-sun: #F59E0B;
+      --juge-sun-light: #FEF3C7;
+      
+      /* --- Bright, Breezy Backgrounds --- */
+      --juge-background: #F8FAFC;
+      --juge-foreground: #0F172A;
+      --juge-card: #FFFFFF;
+      --juge-card-foreground: #0F172A;
+      
+      --juge-muted: #F1F5F9;
+      --juge-muted-foreground: #64748B;
+      
+      --juge-border: #E2E8F0;
+      --juge-border-focus: #10B981;
+      
+      /* --- Modern Slate Inks --- */
+      --juge-ink: #0F172A;
+      --juge-ink-2: #334155;
+      --juge-ink-3: #64748B;
+      --juge-ink-4: #94A3B8;
+      
+      /* --- Fresh Clean Surfaces --- */
+      --juge-surface: #FFFFFF;
+      --juge-surface-2: #F0FDF4;
+      --juge-surface-3: #F8FAFC;
+      
+      /* --- Typography Stacks (100% 对应 App 内置 8 大字体) --- */
+      --juge-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --juge-font-serif: "AppSourceHanSerif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+      --juge-font-wenkai: "AppLXGWWenKai", "LXGW WenKai Screen", "LXGW WenKai", "STKaiti", cursive;
+      --juge-font-gyousho: "AppAoyagiGyousho", "Long Cang", "ZCOOL XiaoWei", cursive;
+      --juge-font-sousho: "AppKouzanSousho", "Liu Jian Mao Cao", cursive;
+      --juge-font-cushuti: "AppPangMenCuShuTi", "Noto Serif SC", serif;
+      --juge-font-mashan: "AppMaShanZheng", "Ma Shan Zheng", cursive;
+      --juge-font-xinqingnian: "AppPangMenBiaoTiTi", "ZCOOL QingKe HuangYou", sans-serif;
+      --juge-font-mono: "JetBrains Mono", "SF Mono", Consolas, monospace;
+      
+      /* --- Soft Airy Shadows --- */
+      --juge-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04);
+      --juge-shadow-md: 0 10px 30px -5px rgba(16, 185, 129, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+      --juge-shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.08), 0 8px 16px -4px rgba(16, 185, 129, 0.04);
+      --juge-shadow-xl: 0 30px 60px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    body {
+      background-color: var(--juge-background);
+      color: var(--juge-foreground);
+      font-family: var(--juge-font-sans);
+      overflow-x: hidden;
+      selection-background-color: var(--juge-brand-20);
+    }
+
+    ::selection {
+      background-color: var(--juge-brand-20);
+      color: #065F46;
+    }
+
+    .font-serif-juge { font-family: var(--juge-font-serif); }
+    .font-wenkai { font-family: var(--juge-font-wenkai); }
+    .font-gyousho { font-family: var(--juge-font-gyousho); }
+    .font-sousho { font-family: var(--juge-font-sousho); }
+    .font-cushuti { font-family: var(--juge-font-cushuti); }
+    .font-mashan { font-family: var(--juge-font-mashan); }
+    .font-xinqingnian { font-family: var(--juge-font-xinqingnian); }
+    .font-sans { font-family: var(--juge-font-sans); }
+    .font-mono-juge { font-family: var(--juge-font-mono); }
+
+    /* Fresh Air Mesh Background */
+    .bg-fresh-mesh {
+      background-color: #F8FAFC;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.10) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(254, 240, 138, 0.06) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+        radial-gradient(at 0% 100%, rgba(186, 230, 253, 0.08) 0px, transparent 50%);
+    }
+
+    /* Subtle fresh grid overlay */
+    .bg-clean-grid {
+      background-size: 32px 32px;
+      background-image: linear-gradient(to right, rgba(226, 232, 240, 0.4) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(226, 232, 240, 0.4) 1px, transparent 1px);
+    }
+
+    /* Torn Paper Clip Path */
+    .clip-torn-paper {
+      clip-path: polygon(0 4%, 4% 0, 9% 3%, 14% 0, 20% 4%, 25% 1%, 32% 4%, 38% 0, 44% 3%, 50% 0, 56% 4%, 62% 1%, 69% 4%, 75% 0, 81% 3%, 88% 0, 94% 4%, 100% 1%, 100% 96%, 95% 100%, 89% 97%, 83% 100%, 77% 96%, 71% 99%, 64% 96%, 58% 100%, 52% 97%, 46% 100%, 40% 96%, 33% 99%, 27% 96%, 21% 100%, 15% 97%, 9% 100%, 4% 96%, 0 99%);
+    }
+
+    /* Metal Octagon Clip Path */
+    .clip-octagon {
+      clip-path: polygon(14% 0, 86% 0, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0 86%, 0 14%);
+    }
+
+    /* Tape simulation */
+    .washi-tape {
+      position: relative;
+    }
+    .washi-tape::before, .washi-tape::after {
+      content: "";
+      position: absolute;
+      top: -9px;
+      width: 44px;
+      height: 18px;
+      background: rgba(16, 185, 129, 0.25);
+      border: 1px dashed rgba(5, 150, 105, 0.4);
+      z-index: 10;
+      backdrop-filter: blur(1px);
+    }
+    .washi-tape::before {
+      left: 12%;
+      transform: rotate(-5deg);
+    }
+    .washi-tape::after {
+      right: 12%;
+      transform: rotate(4deg);
+    }
+
+    /* Pixel Retro Style */
+    .pixel-box {
+      box-shadow: 4px 4px 0 #065F46;
+      image-rendering: pixelated;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F8FAFC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #A7F3D0;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10B981;
+    }
+
+    /* Smooth accordion animation */
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] summary .faq-icon {
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body class="bg-fresh-mesh text-[var(--juge-foreground)] antialiased min-h-screen">
+
+  <!-- =========================================================================
+       1. Sticky Top Navigation (清爽透亮顶栏)
+       ========================================================================= -->
+  <header class="sticky top-0 z-50 backdrop-blur-xl bg-white/80 border-b border-emerald-100/80 transition-all duration-300 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 group-hover:scale-105 group-hover:rotate-3 transition-transform">
+          <span class="font-serif-juge font-bold text-xl leading-none">句</span>
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-1.5">
+            <span class="font-serif-juge font-bold text-xl tracking-tight text-slate-900">句阁</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/60">DeskQuotes</span>
+          </div>
+          <span class="text-[11px] text-slate-400 -mt-0.5">Android 治愈与自律桌面组件</span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-8 text-[15px] font-medium text-slate-600" aria-label="主导航">
+        <a href="#studio" class="hover:text-emerald-600 transition-colors flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500"></i>
+          在线工坊
+        </a>
+        <a href="#gallery" class="hover:text-emerald-600 transition-colors">风格矩阵</a>
+        <a href="#features" class="hover:text-emerald-600 transition-colors">技术架构</a>
+        <a href="#typography" class="hover:text-emerald-600 transition-colors">精选字体</a>
+        <a href="#guide" class="hover:text-emerald-600 transition-colors">添加指引</a>
+        <a href="#faq" class="hover:text-emerald-600 transition-colors">常见问答</a>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-3">
+        <button onclick="openDownloadModal()" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-sm font-semibold shadow-md shadow-emerald-500/25 hover:from-emerald-600 hover:to-teal-700 active:scale-95 transition-all">
+          <i data-lucide="hourglass" class="w-4 h-4"></i>
+          敬请期待
+        </button>
+        <button id="mobileMenuBtn" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-emerald-50" aria-label="展开菜单">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Dropdown -->
+    <div id="mobileMenu" class="hidden md:hidden px-4 pt-2 pb-5 bg-white/95 backdrop-blur-lg border-b border-emerald-100 space-y-3">
+      <a href="#studio" class="block py-2 text-base font-medium text-slate-800">✨ 在线工坊</a>
+      <a href="#gallery" class="block py-2 text-base font-medium text-slate-800">风格矩阵</a>
+      <a href="#features" class="block py-2 text-base font-medium text-slate-800">技术架构</a>
+      <a href="#typography" class="block py-2 text-base font-medium text-slate-800">精选字体</a>
+      <a href="#guide" class="block py-2 text-base font-medium text-slate-800">添加指引</a>
+      <a href="#faq" class="block py-2 text-base font-medium text-slate-800">常见问答</a>
+      <button onclick="openDownloadModal()" class="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-medium flex items-center justify-center gap-2 shadow-sm">
+        <i data-lucide="hourglass" class="w-4 h-4"></i>
+        敬请期待
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       2. Hero Section (充满朝气与阳光的主视觉)
+       ========================================================================= -->
+  <section class="relative pt-12 pb-20 md:pt-20 md:pb-28 overflow-hidden bg-clean-grid">
+    <!-- Ambient glowing light sources -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[850px] h-[450px] bg-gradient-to-tr from-emerald-200/40 via-cyan-200/30 to-amber-100/40 blur-3xl pointer-events-none -z-10 rounded-full"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+        
+        <!-- Left Column: Uplifting Copywriting -->
+        <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+          
+          <!-- Pill Tag -->
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-semibold tracking-wide shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            Android 桌面小组件 · 积极向上 · 纯粹无广告
+          </div>
+
+          <!-- Main Poetic Headline -->
+          <h1 class="font-serif-juge text-4xl sm:text-5xl lg:text-6xl text-slate-900 font-extrabold tracking-tight leading-[1.18]">
+            把阳光与力量<br>
+            <span class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent underline decoration-emerald-200 decoration-wavy decoration-2 underline-offset-8">留在每天看得见的地方</span>
+          </h1>
+
+          <!-- Description -->
+          <p class="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-sans pt-2">
+            <strong>句阁 (DeskQuotes)</strong> 是一款专注于让桌面更有生命力的本地化金句与自律提醒工具。提供 <strong>17+ 艺术轮廓</strong>、<strong>8 款精选字体</strong>、<strong>30+ 清新风格预设</strong> 与 <strong>桌面悬浮即时微调</strong>。让每一次点亮屏幕，都充满前进的朝气与治愈的力量。
+          </p>
+
+          <!-- Action CTA Group -->
+          <div class="pt-4 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+            <button onclick="openDownloadModal()" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-600 to-cyan-600 text-white font-bold text-base shadow-lg shadow-emerald-500/25 hover:shadow-xl hover:shadow-emerald-500/35 hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 group">
+              <i data-lucide="hourglass" class="w-5 h-5"></i>
+              敬请期待
+            </button>
+            <a href="#studio" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white text-slate-800 border border-emerald-200/80 font-bold text-base shadow-xs hover:border-emerald-500 hover:text-emerald-600 hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2">
+              <i data-lucide="play" class="w-4 h-4 text-emerald-500"></i>
+              体验在线工坊
+            </a>
+          </div>
+
+          <!-- Subtext -->
+          <p class="text-xs text-slate-400">
+            适配 Android 8.0+ · 深度兼容 HyperOS / ColorOS / OriginOS / MagicOS · 100% 离线隐私保护
+          </p>
+
+        </div>
+
+        <!-- Right Column: Visual Showcase (Latest iPhone Pro Mockup with Dynamic Island) -->
+        <div class="lg:col-span-5 flex flex-col items-center justify-center">
+          <div class="relative w-full max-w-[340px] sm:max-w-[370px]">
+            
+            <!-- Ambient Glow Backlight behind phone -->
+            <div class="absolute -inset-4 bg-gradient-to-tr from-emerald-500/25 via-teal-400/20 to-cyan-400/25 rounded-[60px] blur-3xl opacity-75 pointer-events-none"></div>
+
+            <!-- Realistic iPhone 16 Pro Titanium Frame (Ultra-thin bezel) -->
+            <div class="relative rounded-[50px] p-[5px] sm:p-[6px] bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-[1.5px] border-slate-700/90 shadow-[0_30px_70px_-15px_rgba(15,23,42,0.4),0_0_0_1px_rgba(255,255,255,0.12)_inset] transition-transform hover:-translate-y-1.5 duration-500">
+              
+              <!-- Hardware Side Buttons (Titanium Edges) -->
+              <!-- Left Action Button -->
+              <div class="absolute -left-[2.5px] top-[115px] w-[2.5px] h-[26px] bg-slate-600 rounded-l-xs shadow-xs"></div>
+              <!-- Left Volume Buttons -->
+              <div class="absolute -left-[2.5px] top-[155px] w-[2.5px] h-[48px] bg-slate-600 rounded-l-xs shadow-xs"></div>
+              <div class="absolute -left-[2.5px] top-[215px] w-[2.5px] h-[48px] bg-slate-600 rounded-l-xs shadow-xs"></div>
+              <!-- Right Power Button -->
+              <div class="absolute -right-[2.5px] top-[170px] w-[2.5px] h-[72px] bg-slate-600 rounded-r-xs shadow-xs"></div>
+
+              <!-- Inner Ultra-narrow Bezel & OLED Screen -->
+              <div class="relative rounded-[45px] overflow-hidden bg-gradient-to-b from-[#F7F2EB] via-[#FAF6F0] to-[#EAE3D8] p-4 sm:p-5 flex flex-col justify-between min-h-[630px] sm:min-h-[670px] shadow-inner select-none">
+                
+                <!-- Dynamic Island & Status Bar -->
+                <div class="relative flex items-center justify-between text-xs font-semibold text-slate-800 px-1 pt-0.5">
+                  <!-- Time -->
+                  <span class="font-medium tracking-tight">09:41</span>
+                  
+                  <!-- Dynamic Island (灵动岛) -->
+                  <div class="absolute left-1/2 -translate-x-1/2 top-0 w-[105px] h-[26px] bg-black rounded-full shadow-sm flex items-center justify-between px-2.5 z-20">
+                    <div class="w-2.5 h-2.5 rounded-full bg-[#111827] ring-1 ring-slate-800/90 flex items-center justify-center">
+                      <div class="w-1 h-1 rounded-full bg-[#0a101f]"></div>
+                    </div>
+                    <div class="w-2 h-2 rounded-full bg-emerald-500/80 animate-pulse"></div>
+                  </div>
+
+                  <!-- Icons: Signal, 5G, Battery -->
+                  <div class="flex items-center gap-1.5 text-slate-800">
+                    <i data-lucide="signal" class="w-3.5 h-3.5"></i>
+                    <span class="text-[10px] font-extrabold font-mono">5G</span>
+                    <div class="w-5 h-2.5 border border-slate-800 rounded-[4px] p-0.5 flex items-center">
+                      <div class="w-3 h-1.5 bg-slate-800 rounded-[2px]"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Desktop Glance: Date & Weather Header -->
+                <div class="text-left px-1 mt-3">
+                  <div class="font-extrabold text-4xl sm:text-[44px] text-slate-900 tracking-tight font-serif-juge leading-none">09:41</div>
+                  <div class="text-xs font-medium text-slate-500 flex items-center gap-1.5 mt-1.5">
+                    <span>8月24日 星期一</span>
+                    <span>·</span>
+                    <span class="text-emerald-700 font-semibold">晴朗舒适 26°C 🍃</span>
+                  </div>
+                </div>
+
+                <!-- App Widgets Area (真实 App 风格专属组件) -->
+                <div class="space-y-4 my-auto py-2">
+                  
+                  <!-- 1. 真实 App 预设：竹青撕纸 (TORN_PAPER 拟物撕裂手账) -->
+                  <div class="w-full bg-[#E2EAD8] clip-torn-paper p-4 shadow-md text-center transform hover:scale-[1.02] transition-transform duration-300 relative group cursor-pointer">
+                    <div class="flex items-center justify-between text-[10px] text-[#5A6A45] font-bold mb-1.5 opacity-85">
+                      <span class="flex items-center gap-1">
+                        <i data-lucide="sparkles" class="w-3 h-3 text-[#5A6A45]"></i> 拟物撕纸
+                      </span>
+                      <span class="bg-[#D3DFCA] text-[#3E522D] px-2 py-0.5 rounded-full text-[9px] font-bold font-mono">4×2</span>
+                    </div>
+                    <p class="font-wenkai text-sm sm:text-base text-[#3E522D] font-bold leading-relaxed my-1.5">
+                      风吹哪页读哪页<br>哪页不懂翻哪页
+                    </p>
+                    <div class="text-[10px] text-[#5E6852] font-semibold text-right mt-1.5">
+                      —— 竹青撕纸
+                    </div>
+                  </div>
+
+                  <!-- 2. 真实 App 预设：左右分割插画明信片 (SPLIT_CARD_HORIZONTAL - 可爱猫咪) -->
+                  <div class="w-full bg-white rounded-2xl border border-emerald-100/90 shadow-md overflow-hidden flex items-center transform hover:scale-[1.02] transition-transform duration-300 cursor-pointer">
+                    <div class="w-1/3 bg-emerald-50/80 p-2.5 flex items-center justify-center border-r border-emerald-100 self-stretch">
+                      <img src="assets/cute_cat.webp" alt="可爱猫咪" class="w-13 h-13 object-contain drop-shadow-sm" />
+                    </div>
+                    <div class="w-2/3 p-3 flex flex-col justify-between text-left">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[9px] font-extrabold text-emerald-600 uppercase tracking-wider">CUTE PET</span>
+                        <span class="text-[9px] text-slate-400 font-mono">4×2</span>
+                      </div>
+                      <p class="font-wenkai text-xs sm:text-sm font-bold text-slate-800 leading-snug my-1.5">
+                        今天也要开开心心哦！
+                      </p>
+                      <span class="text-[10px] text-slate-400 font-medium">—— 可爱猫咪</span>
+                    </div>
+                  </div>
+
+                </div>
+
+                <!-- Desktop Dock & Gesture Navigation Indicator -->
+                <div class="space-y-3 mt-auto pt-2">
+                  <!-- Frosted Glass Dock -->
+                  <div class="p-2 rounded-2xl bg-white/60 backdrop-blur-lg border border-white/70 shadow-sm flex items-center justify-around">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                      <i data-lucide="phone" class="w-4 h-4"></i>
+                    </div>
+                    <div class="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                      <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    </div>
+                    <!-- DeskQuotes App Icon -->
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 text-white flex items-center justify-center shadow-sm font-serif-juge font-bold text-sm ring-2 ring-emerald-300/70 hover:scale-105 transition-transform">
+                      句
+                    </div>
+                    <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                      <i data-lucide="image" class="w-4 h-4"></i>
+                    </div>
+                  </div>
+                  
+                  <!-- iPhone Bottom Home Gesture Indicator -->
+                  <div class="w-32 h-1 bg-slate-800/40 rounded-full mx-auto"></div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       3. Interactive Widget Studio (小组件实时体验工坊)
+       ========================================================================= -->
+  <section id="studio" class="py-20 bg-white/70 border-y border-emerald-100/80 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Header -->
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tracking-wider uppercase mb-2 border border-emerald-200/60">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Live Widget Studio
+        </span>
+        <h2 class="font-serif-juge text-3xl sm:text-4xl text-slate-900 font-extrabold mb-4">
+          桌面小组件 · 在线体验工坊
+        </h2>
+        <p class="text-slate-600 text-base sm:text-lg">
+          在网页上直接感受句阁清爽治愈的桌面小组件排版效果。敲下你的积极语录，自由切换形状与字体，即时预览桌面效果！
+        </p>
+      </div>
+
+      <!-- Studio Main Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- Left: Studio Controls (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-emerald-100/90 shadow-sm space-y-6">
+          
+          <!-- 1. Text Content Input -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="widgetText" class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="pen-line" class="w-4 h-4 text-emerald-600"></i>
+                积极金句内容
+              </label>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="randomStudioQuote()" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200/70 shadow-xs">
+                  <i data-lucide="dice-5" class="w-3.5 h-3.5"></i> 抽取正能量
+                </button>
+                <span id="charCount" class="text-xs text-slate-400 font-mono">20 / 500</span>
+              </div>
+            </div>
+            <textarea id="widgetText" rows="3" class="w-full p-4 rounded-2xl border border-slate-200 bg-slate-50/50 text-slate-800 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 resize-none transition-all" placeholder="输入你想在桌面上常驻的正能量金句或提醒..."></textarea>
+          </div>
+
+          <!-- Quick Uplifting Category Pickers -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">灵感速选：</span>
+            <button type="button" onclick="setStudioQuote('做自己的光，不需要太亮，足以照亮前行的路就好。', '治愈心语')" class="text-xs px-3 py-1 rounded-full bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/60 font-medium">✨ 治愈</button>
+            <button type="button" onclick="setStudioQuote('星光不问赶路人，时光不负有心人。', '奋斗自律')" class="text-xs px-3 py-1 rounded-full bg-cyan-50/80 hover:bg-cyan-100 text-cyan-800 border border-cyan-200/60 font-medium">🚀 自律</button>
+            <button type="button" onclick="setStudioQuote('山高路远，看世界，也找自己。', '行者无疆')" class="text-xs px-3 py-1 rounded-full bg-amber-50/80 hover:bg-amber-100 text-amber-800 border border-amber-200/60 font-medium">☀️ 阳光</button>
+            <button type="button" onclick="setStudioQuote('保持热爱，奔赴山海，忠于自己，热爱生活。', '积极人生')" class="text-xs px-3 py-1 rounded-full bg-rose-50/80 hover:bg-rose-100 text-rose-800 border border-rose-200/60 font-medium">💖 热爱</button>
+          </div>
+
+          <!-- 2. Shape Selector -->
+          <div>
+            <label class="block text-sm font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+              <i data-lucide="shapes" class="w-4 h-4 text-emerald-600"></i>
+              组件形状与轮廓
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button type="button" onclick="setStudioShape('rounded')" class="shape-btn active px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-500 bg-emerald-50 text-emerald-700 flex items-center justify-center gap-1.5 transition-all">
+                <span class="w-3 h-3 rounded-sm border-2 border-current"></span> 纯色圆角
+              </button>
+              <button type="button" onclick="setStudioShape('torn')" class="shape-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="scissors" class="w-3.5 h-3.5 text-emerald-600"></i> 拟物撕纸
+              </button>
+              <button type="button" onclick="setStudioShape('tape')" class="shape-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-600"></i> 复古手账
+              </button>
+              <button type="button" onclick="setStudioShape('gradient')" class="shape-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-600"></i> 极光渐变
+              </button>
+              <button type="button" onclick="setStudioShape('starsea')" class="shape-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-600"></i> 深邃星海
+              </button>
+              <button type="button" onclick="setStudioShape('bluenote')" class="shape-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="tag" class="w-3.5 h-3.5 text-cyan-600"></i> 清新便签
+              </button>
+              <button type="button" onclick="setStudioShape('pixel')" class="shape-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-700"></i> 薄荷像素
+              </button>
+              <button type="button" onclick="setStudioShape('octagon')" class="shape-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="shield" class="w-3.5 h-3.5 text-slate-600"></i> 金属八角
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Font & Typography Selector -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="fontSelect" class="block text-sm font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+                <i data-lucide="type" class="w-4 h-4 text-emerald-600"></i>
+                精选字体
+              </label>
+              <select id="fontSelect" onchange="updateStudioPreview()" class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-sm focus:outline-none focus:border-emerald-500 font-medium">
+                <option value="wenkai" selected>霞鹜文楷 (温润治愈 · 推荐)</option>
+                <option value="serif">思源宋体 (端庄典雅)</option>
+                <option value="gyousho">青柳行书 (行云流水)</option>
+                <option value="sousho">衡山草书 (写意奔放)</option>
+                <option value="cushuti">粗书体 (磅礴视觉)</option>
+                <option value="mashan">毛笔楷书 (遒劲榜书)</option>
+                <option value="xinqingnian">新青年体 (新潮力量)</option>
+                <option value="sans">系统默认 (极简清爽)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+                <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-600"></i>
+                小组件规格
+              </label>
+              <div class="flex rounded-xl p-1 bg-slate-100 border border-slate-200/80">
+                <button type="button" onclick="setStudioSize('4x2')" id="btnSize4x2" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-xs text-emerald-700 transition-all">
+                  4×2 横版金句
+                </button>
+                <button type="button" onclick="setStudioSize('4x4')" id="btnSize4x4" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 transition-all">
+                  4×4 沉浸方卡
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Typography Controls (Size, Align, Quote, Bold) -->
+          <div class="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              
+              <!-- Font size slider -->
+              <div class="flex items-center gap-3 flex-1 min-w-[180px]">
+                <span class="text-xs font-bold text-slate-700 whitespace-nowrap">字号: <strong id="fontSizeVal" class="text-emerald-600">19</strong>sp</span>
+                <input type="range" id="fontSizeSlider" min="14" max="28" value="19" oninput="updateStudioFontSize(this.value)" class="w-full accent-emerald-600 cursor-pointer">
+              </div>
+
+              <!-- Alignment -->
+              <div class="flex rounded-xl bg-white border border-slate-200 p-0.5 shadow-xs">
+                <button type="button" onclick="setStudioAlign('left')" id="alignLeft" class="p-2 rounded-lg text-slate-600 hover:text-emerald-600" title="左对齐"><i data-lucide="align-left" class="w-4 h-4"></i></button>
+                <button type="button" onclick="setStudioAlign('center')" id="alignCenter" class="p-2 rounded-lg bg-emerald-100 text-emerald-700" title="居中"><i data-lucide="align-center" class="w-4 h-4"></i></button>
+                <button type="button" onclick="setStudioAlign('right')" id="alignRight" class="p-2 rounded-lg text-slate-600 hover:text-emerald-600" title="右对齐"><i data-lucide="align-right" class="w-4 h-4"></i></button>
+              </div>
+
+              <!-- Toggles: Quote & Bold -->
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleQuoteMark()" id="btnQuoteMark" class="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-emerald-500 font-semibold flex items-center gap-1 shadow-xs">
+                  <i data-lucide="quote" class="w-3 h-3 text-emerald-600"></i> 双引号
+                </button>
+                <button type="button" onclick="toggleFontBold()" id="btnFontBold" class="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-emerald-500 font-semibold flex items-center gap-1 shadow-xs">
+                  <i data-lucide="bold" class="w-3 h-3 text-emerald-600"></i> 加粗
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Fresh Pastel Color Preset Palettes -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+              清新底色与色系搭配
+            </label>
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" onclick="setStudioPalette('#FFFFFF', '#0F172A')" class="w-8 h-8 rounded-full bg-white border-2 border-emerald-500 shadow-xs hover:scale-110 transition-transform" title="晨曦纯白"></button>
+              <button type="button" onclick="setStudioPalette('#E8F5E9', '#2E7D32')" class="w-8 h-8 rounded-full bg-[#E8F5E9] border border-emerald-200 shadow-xs hover:scale-110 transition-transform" title="清爽草绿"></button>
+              <button type="button" onclick="setStudioPalette('#E0F2FE', '#0369A1')" class="w-8 h-8 rounded-full bg-[#E0F2FE] border border-sky-200 shadow-xs hover:scale-110 transition-transform" title="晴空纯蓝"></button>
+              <button type="button" onclick="setStudioPalette('#FEF3C7', '#B45309')" class="w-8 h-8 rounded-full bg-[#FEF3C7] border border-amber-200 shadow-xs hover:scale-110 transition-transform" title="暖阳初升"></button>
+              <button type="button" onclick="setStudioPalette('#F3E8FF', '#6B21A8')" class="w-8 h-8 rounded-full bg-[#F3E8FF] border border-purple-200 shadow-xs hover:scale-110 transition-transform" title="香芋丁香"></button>
+              <button type="button" onclick="setStudioPalette('#0F172A', '#F8FAFC')" class="w-8 h-8 rounded-full bg-[#0F172A] border border-slate-700 shadow-xs hover:scale-110 transition-transform" title="暗夜专注"></button>
+              <span class="text-xs text-slate-400 font-medium ml-auto">已选择当前治愈色系</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right: Realistic Android Simulated Phone Screen (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          
+          <!-- Wallpaper Switcher Bar -->
+          <div class="w-full max-w-[340px] flex items-center justify-between mb-3 px-2">
+            <span class="text-xs text-slate-500 flex items-center gap-1 font-bold">
+              <i data-lucide="image" class="w-3.5 h-3.5 text-emerald-600"></i> 清新壁纸：
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="setWallpaper('cyan')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-teal-200 via-cyan-300 to-sky-400 border-2 border-white shadow-xs hover:scale-110 transition-transform" title="晴空微风"></button>
+              <button type="button" onclick="setWallpaper('mint')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-100 via-teal-200 to-emerald-300 border-2 border-white shadow-xs hover:scale-110 transition-transform" title="薄荷晨光"></button>
+              <button type="button" onclick="setWallpaper('sunrise')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-100 via-orange-200 to-rose-200 border-2 border-white shadow-xs hover:scale-110 transition-transform" title="暖阳朝霞"></button>
+              <button type="button" onclick="setWallpaper('clean')" class="w-6 h-6 rounded-full bg-gradient-to-b from-white to-slate-100 border-2 border-white shadow-xs hover:scale-110 transition-transform" title="素雅洁白"></button>
+            </div>
+          </div>
+
+          <!-- Phone Device Frame (Ultra-thin Titanium iPhone 16 Pro Styling) -->
+          <div class="relative rounded-[50px] p-[5px] sm:p-[6px] bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-[1.5px] border-slate-700/90 shadow-[0_30px_70px_-15px_rgba(15,23,42,0.4),0_0_0_1px_rgba(255,255,255,0.12)_inset] transition-transform hover:-translate-y-1.5 duration-500 w-full max-w-[340px] sm:max-w-[370px] select-none">
+            
+            <!-- Hardware Side Buttons (Titanium Edges) -->
+            <!-- Left Action Button -->
+            <div class="absolute -left-[2.5px] top-[115px] w-[2.5px] h-[26px] bg-slate-600 rounded-l-xs shadow-xs"></div>
+            <!-- Left Volume Buttons -->
+            <div class="absolute -left-[2.5px] top-[155px] w-[2.5px] h-[48px] bg-slate-600 rounded-l-xs shadow-xs"></div>
+            <div class="absolute -left-[2.5px] top-[215px] w-[2.5px] h-[48px] bg-slate-600 rounded-l-xs shadow-xs"></div>
+            <!-- Right Power Button -->
+            <div class="absolute -right-[2.5px] top-[170px] w-[2.5px] h-[72px] bg-slate-600 rounded-r-xs shadow-xs"></div>
+
+            <!-- Simulated Screen Area -->
+            <div id="phoneScreen" class="w-full min-h-[630px] sm:min-h-[670px] rounded-[45px] overflow-hidden relative flex flex-col justify-between p-4 sm:p-5 transition-all duration-500 shadow-inner select-none" style="background: radial-gradient(circle at 50% 10%, #E0F2FE 0%, #D1FAE5 60%, #F0FDF4 100%);">
+              
+              <!-- Dynamic Island & Status Bar -->
+              <div class="relative flex items-center justify-between text-xs font-semibold text-slate-800 px-1 pt-0.5">
+                <!-- Time -->
+                <span class="font-medium tracking-tight">09:41</span>
+                
+                <!-- Dynamic Island (灵动岛) -->
+                <div class="absolute left-1/2 -translate-x-1/2 top-0 w-[105px] h-[26px] bg-black rounded-full shadow-sm flex items-center justify-between px-2.5 z-20">
+                  <div class="w-2.5 h-2.5 rounded-full bg-[#111827] ring-1 ring-slate-800/90 flex items-center justify-center">
+                    <div class="w-1 h-1 rounded-full bg-[#0a101f]"></div>
+                  </div>
+                  <div class="w-2 h-2 rounded-full bg-emerald-500/80 animate-pulse"></div>
+                </div>
+
+                <!-- Icons: Signal, 5G, Battery -->
+                <div class="flex items-center gap-1.5 text-slate-800">
+                  <i data-lucide="signal" class="w-3.5 h-3.5"></i>
+                  <span class="text-[10px] font-extrabold font-mono">5G</span>
+                  <div class="w-5 h-2.5 border border-slate-800 rounded-[4px] p-0.5 flex items-center">
+                    <div class="w-3 h-1.5 bg-slate-800 rounded-[2px]"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Desktop Glance: Date & Weather Header -->
+              <div class="text-left px-1 mt-3">
+                <div class="font-extrabold text-4xl sm:text-[44px] text-slate-900 tracking-tight font-serif-juge leading-none">09:41</div>
+                <div class="text-xs font-medium text-slate-500 flex items-center gap-1.5 mt-1.5">
+                  <span>8月24日 星期一</span>
+                  <span>·</span>
+                  <span class="text-emerald-700 font-semibold">晴朗舒适 26°C 🍃</span>
+                </div>
+              </div>
+
+              <!-- ✨ LIVE WIDGET CONTAINER ✨ -->
+              <div id="liveWidgetWrapper" class="w-full transition-all duration-300 transform hover:scale-[1.02] my-auto py-2">
+                
+                <div id="liveWidgetCard" class="w-full p-4 rounded-2xl bg-white/95 backdrop-blur-md text-slate-900 shadow-md shadow-emerald-950/5 border border-white/60 flex flex-col justify-between min-h-[140px] transition-all duration-300 relative">
+                  
+                  <!-- Decorative Quote Mark -->
+                  <div id="cardQuoteTop" class="hidden text-2xl leading-none text-emerald-600 opacity-40 font-serif-juge -mb-1">“</div>
+
+                  <!-- Main Text Display -->
+                  <div id="cardText" class="font-wenkai text-base text-center leading-relaxed my-auto text-slate-800">
+                    心向阳光，何惧风霜；念念不忘，必有回响。
+                  </div>
+
+                  <!-- Decorative Quote Bottom or Signature -->
+                  <div class="flex items-center justify-between text-[11px] opacity-70 mt-2">
+                    <span id="cardAuthor" class="font-wenkai italic text-emerald-800">—— 晨光心语</span>
+                    <span class="text-[9px] uppercase tracking-wider font-mono text-emerald-700 opacity-60">DeskQuotes</span>
+                  </div>
+
+                </div>
+
+              </div>
+
+              <!-- Placeholder App Icons on Desktop -->
+              <div class="grid grid-cols-4 gap-3 px-1 opacity-90">
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-11 h-11 rounded-2xl bg-white/80 backdrop-blur shadow-xs flex items-center justify-center text-amber-600">
+                    <i data-lucide="sun" class="w-5 h-5"></i>
+                  </div>
+                  <span class="text-[10px] text-slate-700 font-medium">习惯打卡</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-11 h-11 rounded-2xl bg-white/80 backdrop-blur shadow-xs flex items-center justify-center text-emerald-600">
+                    <i data-lucide="music" class="w-5 h-5"></i>
+                  </div>
+                  <span class="text-[10px] text-slate-700 font-medium">白噪音</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-11 h-11 rounded-2xl bg-white/80 backdrop-blur shadow-xs flex items-center justify-center text-sky-600">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                  </div>
+                  <span class="text-[10px] text-slate-700 font-medium">晨间阅读</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white shadow-xs flex items-center justify-center font-serif-juge font-bold text-base">
+                    句
+                  </div>
+                  <span class="text-[10px] text-slate-800 font-bold">句阁</span>
+                </div>
+              </div>
+
+              <!-- Desktop Dock & Gesture Navigation Indicator -->
+              <div class="space-y-3 mt-auto pt-2">
+                <!-- Frosted Glass Dock -->
+                <div class="p-2 rounded-2xl bg-white/60 backdrop-blur-lg border border-white/70 shadow-sm flex items-center justify-around">
+                  <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                    <i data-lucide="phone" class="w-4 h-4"></i>
+                  </div>
+                  <div class="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  </div>
+                  <!-- DeskQuotes App Icon -->
+                  <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 text-white flex items-center justify-center shadow-sm font-serif-juge font-bold text-sm ring-2 ring-emerald-300/70 hover:scale-105 transition-transform">
+                    句
+                  </div>
+                  <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                  </div>
+                </div>
+                
+                <!-- iPhone Bottom Home Gesture Indicator -->
+                <div class="w-32 h-1 bg-slate-800/40 rounded-full mx-auto"></div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <p class="text-xs text-slate-400 text-center mt-3 flex items-center gap-1">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500"></i>
+            小组件支持在 Android 桌面上自由拖动拉伸大小
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       4. Preset Gallery (风格矩阵画廊)
+       ========================================================================= -->
+  <section id="gallery" class="py-20 bg-clean-grid">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Header with Category Tabs -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tracking-wider uppercase mb-2 border border-emerald-200/60">
+            <i data-lucide="palette" class="w-3.5 h-3.5"></i> Preset Matrix
+          </span>
+          <h2 class="font-serif-juge text-3xl sm:text-4xl text-slate-900 font-extrabold mb-2">
+            风格万千 · 清新预设矩阵
+          </h2>
+          <p class="text-slate-600 text-base">
+            收录 30+ 款治愈清新的视觉主题，一键套用，让手机桌面焕然一新。
+          </p>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
+          <button type="button" onclick="filterGallery('all')" class="gallery-tab active px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm transition-all whitespace-nowrap">全部预设 (30+)</button>
+          <button type="button" onclick="filterGallery('classic')" class="gallery-tab px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:border-emerald-400 hover:text-emerald-600 transition-all whitespace-nowrap">清雅经典</button>
+          <button type="button" onclick="filterGallery('pets')" class="gallery-tab px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:border-emerald-400 hover:text-emerald-600 transition-all whitespace-nowrap">萌宠治愈</button>
+          <button type="button" onclick="filterGallery('postcards')" class="gallery-tab px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:border-emerald-400 hover:text-emerald-600 transition-all whitespace-nowrap">晨光画报</button>
+        </div>
+      </div>
+
+      <!-- Gallery Grid of Rendered Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="galleryGrid">
+        
+        <!-- 1. 纯色圆角 (Classic - Free) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="classic">
+          <div class="h-36 rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex flex-col justify-between text-center shadow-xs">
+            <span class="text-[10px] text-emerald-600 font-mono font-bold">MINIMAL</span>
+            <p class="font-sans text-sm font-semibold text-slate-800 my-auto">今天也是元气满满的一天</p>
+            <span class="text-[10px] text-slate-400">—— 纯白极简</span>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">纯色圆角</h4>
+              <p class="text-xs text-slate-400">基础免费款 · 纯白清爽</p>
+            </div>
+            <button onclick="applyPresetToStudio('今天也是元气满满的一天！', 'rounded', 'sans', '#FFFFFF', '#0F172A')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+        <!-- 2. 拟物撕纸 (Classic - PRO) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="classic">
+          <div class="h-36 flex items-center justify-center p-2">
+            <div class="w-full h-full bg-[#E2EAD8] clip-torn-paper p-4 flex flex-col justify-between text-center shadow-md">
+              <span class="text-[10px] text-[#5A6A45] font-bold opacity-75">TORN PAPER</span>
+              <p class="font-wenkai text-sm text-[#3E522D] font-bold my-auto leading-relaxed">风吹哪页读哪页<br>哪页不懂翻哪页</p>
+              <span class="text-[10px] text-[#5A6A45]">—— 竹青撕纸</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 class="text-sm font-bold text-slate-900">竹青撕纸</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">PRO</span>
+              </div>
+              <p class="text-xs text-slate-400">真撕裂边缘 · 清新竹青</p>
+            </div>
+            <button onclick="applyPresetToStudio('风吹哪页读哪页，哪页不懂翻哪页。', 'torn', 'wenkai', '#E2EAD8', '#3E522D')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+        <!-- 3. 复古手账 (Classic - PRO) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="classic">
+          <div class="h-36 flex items-center justify-center p-2">
+            <div class="w-full h-full bg-[#FCF6E5] washi-tape rounded-xl border border-[#E6D9B8] p-4 flex flex-col justify-between text-center shadow-xs">
+              <span class="text-[10px] text-[#8A6F4E] font-bold opacity-70">WASHI NOTE</span>
+              <p class="font-wenkai text-sm text-[#8A6F4E] font-bold my-auto">万物皆有裂隙<br>那是光照进来的地方</p>
+              <span class="text-[10px] text-[#8A6F4E]">—— 暖阳手账</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 class="text-sm font-bold text-slate-900">复古手账</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">PRO</span>
+              </div>
+              <p class="text-xs text-slate-400">半透明胶带 · 温润纸纹</p>
+            </div>
+            <button onclick="applyPresetToStudio('万物皆有裂隙，那是光照进来的地方。', 'tape', 'wenkai', '#FCF6E5', '#8A6F4E')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+        <!-- 4. 极光渐变 (Classic - PRO) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="classic">
+          <div class="h-36 rounded-2xl bg-gradient-to-br from-emerald-200 via-teal-100 to-cyan-200 p-4 flex flex-col justify-between text-center shadow-md">
+            <span class="text-lg text-teal-800 opacity-60 leading-none">“</span>
+            <p class="font-wenkai text-sm text-teal-900 font-bold my-auto">保持热爱<br>奔赴下一场山海</p>
+            <span class="text-[10px] text-teal-700 font-semibold">—— 薄荷极光</span>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 class="text-sm font-bold text-slate-900">极光渐变</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">PRO</span>
+              </div>
+              <p class="text-xs text-slate-400">薄荷天青 · 清爽治愈</p>
+            </div>
+            <button onclick="applyPresetToStudio('保持热爱，奔赴下一场山海。', 'gradient', 'wenkai', 'gradient', '#134E4A')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+        <!-- 5. 深邃星海 (Classic - PRO) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="classic">
+          <div class="h-36 rounded-full bg-gradient-to-br from-[#1B2845] to-[#274060] text-white p-4 flex flex-col justify-between text-center shadow-lg border border-cyan-400/20">
+            <span class="text-xs text-cyan-200">✦ ✦ ✦</span>
+            <p class="font-serif-juge italic text-sm my-auto font-medium">我们的征途是星辰大海</p>
+            <span class="text-[10px] text-white/70">—— 深邃星海</span>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 class="text-sm font-bold text-slate-900">深邃星海</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">PRO</span>
+              </div>
+              <p class="text-xs text-slate-400">椭圆天体轮廓 · 幽蓝夜空</p>
+            </div>
+            <button onclick="applyPresetToStudio('我们的征途是星辰大海。', 'starsea', 'serif', '#1B2845', '#FFFFFF')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+        <!-- 6. 萌宠猫咪 (Pets - PRO) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="pets">
+          <div class="h-36 rounded-2xl bg-white border border-emerald-100 overflow-hidden flex shadow-xs">
+            <div class="w-1/3 bg-emerald-50/60 flex items-center justify-center p-2 border-r border-emerald-100">
+              <img src="assets/cute_cat.webp" alt="萌宠猫咪" class="w-14 h-14 object-contain" />
+            </div>
+            <div class="w-2/3 p-3 flex flex-col justify-between text-left">
+              <span class="text-[9px] text-emerald-600 font-bold">CUTE PET</span>
+              <p class="font-wenkai text-xs text-slate-800 font-bold leading-relaxed my-auto">今天也要开开心心哦！</p>
+              <span class="text-[9px] text-slate-400">—— 治愈猫咪</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 class="text-sm font-bold text-slate-900">可爱猫咪</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">PRO</span>
+              </div>
+              <p class="text-xs text-slate-400">左右分割插画 · 萌宠治愈</p>
+            </div>
+            <button onclick="applyPresetToStudio('今天也要开开心心哦！', 'rounded', 'wenkai', '#FFFFFF', '#0F172A')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+        <!-- 7. 晨曦日出 (Postcards - PRO) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="postcards">
+          <div class="h-36 rounded-2xl bg-white border border-emerald-100 overflow-hidden flex flex-col shadow-xs">
+            <div class="h-16 overflow-hidden relative">
+              <img src="assets/bg_illustration_1.png" alt="晨曦插画" class="w-full h-full object-cover" />
+            </div>
+            <div class="flex-1 p-2.5 flex flex-col justify-between text-center">
+              <p class="font-serif-juge text-xs text-emerald-900 font-bold my-auto">日出东方，万物向阳。</p>
+              <span class="text-[9px] text-slate-400">—— 晨曦画报</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 class="text-sm font-bold text-slate-900">晨曦日出</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">PRO</span>
+              </div>
+              <p class="text-xs text-slate-400">上下图文明信片 · 阳光朝气</p>
+            </div>
+            <button onclick="applyPresetToStudio('日出东方，万物向阳。', 'rounded', 'serif', '#FFFFFF', '#064E3B')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+        <!-- 8. 薄荷像素 (Classic - PRO) -->
+        <div class="gallery-item group bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between" data-category="classic">
+          <div class="h-36 flex items-center justify-center p-2">
+            <div class="w-full h-full bg-[#BDE5C6] text-[#064E3B] border-4 border-[#064E3B] pixel-box p-3 flex flex-col justify-between text-center font-mono-juge">
+              <span class="text-[9px] font-bold tracking-widest">[LEVEL UP]</span>
+              <p class="text-xs font-bold my-auto leading-tight">START YOUR<br>FRESH DAY</p>
+              <span class="text-[9px] font-bold">READY · GO!</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-4">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 class="text-sm font-bold text-slate-900">薄荷像素</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">PRO</span>
+              </div>
+              <p class="text-xs text-slate-400">像素街机 · 薄荷活力</p>
+            </div>
+            <button onclick="applyPresetToStudio('START YOUR FRESH DAY!', 'pixel', 'mono', '#BDE5C6', '#064E3B')" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-xs">套用</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Extra Styles Banner -->
+      <div class="mt-12 p-6 rounded-3xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 border border-emerald-200/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4 text-center sm:text-left">
+          <div class="w-12 h-12 rounded-2xl bg-white text-emerald-600 border border-emerald-200 flex items-center justify-center shadow-xs shrink-0">
+            <i data-lucide="layers" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h4 class="font-serif-juge font-bold text-base text-slate-900">更多专属治愈风格持续更新</h4>
+            <p class="text-xs text-slate-500">包含鲁迅立言、53号机车、羽毛信纸、毛绒小狗、保持专注、咕咕嘎嘎等 30+ 预设，激活后永久免费获取新增主题。</p>
+          </div>
+        </div>
+        <button onclick="openDownloadModal()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold hover:shadow-md hover:shadow-emerald-500/20 transition-all whitespace-nowrap shadow-xs">
+          敬请期待
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       5. Core Architecture & Features Deep Dive
+       ========================================================================= -->
+  <section id="features" class="py-20 bg-white/80 border-y border-emerald-100/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Header -->
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tracking-wider uppercase mb-2 border border-emerald-200/60">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Craft & Experience
+        </span>
+        <h2 class="font-serif-juge text-3xl sm:text-4xl text-slate-900 font-extrabold mb-4">
+          精益求精 · 纯粹设计与轻盈体验
+        </h2>
+        <p class="text-slate-600 text-base sm:text-lg">
+          没有烦人的广告，没有暗中耗电的冗余驻留。句阁用轻巧纯粹的设计，呵护你的手机与心情。
+        </p>
+      </div>
+
+      <!-- Feature Pillars (4 Grid) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- Feature 1: Dual-Path Editing -->
+        <div class="bg-white rounded-3xl p-8 border border-emerald-100 shadow-sm hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/5 transition-all space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shadow-xs">
+            <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-serif-juge text-xl font-bold text-slate-900">
+            双路径快捷调控 · 桌面半透明浮窗
+          </h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            想换句话？无需打开笨重的 App。只需在桌面上<strong>轻点小组件</strong>，即可直接唤出半透明快捷面板。即时修改文字、切换喜欢的风格预设、微调字号与透明度，保存即刻刷新，随心而动。
+          </p>
+          <div class="pt-2 flex items-center gap-2 text-xs text-emerald-600 font-bold">
+            <i data-lucide="check-circle" class="w-4 h-4"></i> 悬浮窗权限按需开启，轻量不打扰
+          </div>
+        </div>
+
+        <!-- Feature 2: High-Def Aesthetic Rendering -->
+        <div class="bg-white rounded-3xl p-8 border border-emerald-100 shadow-sm hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/5 transition-all space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 border border-teal-200/80 flex items-center justify-center shadow-xs">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-serif-juge text-xl font-bold text-slate-900">
+            超高清细腻呈现 · 质感自适应排版
+          </h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            搭载自适应排版与高清图像重构技术。无论是拟物撕纸的毛边质感、复古手账的温润纸纹，还是精选字体的飞白笔韵，在各类不同屏幕分辨率与桌面比例下拉伸，均能呈现锐利悦目的视觉美感。
+          </p>
+          <div class="pt-2 flex items-center gap-2 text-xs text-teal-600 font-bold">
+            <i data-lucide="check-circle" class="w-4 h-4"></i> 自适应桌面网格，告别模糊与拉伸失真
+          </div>
+        </div>
+
+        <!-- Feature 3: Zero Battery Footprint -->
+        <div class="bg-white rounded-3xl p-8 border border-emerald-100 shadow-sm hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/5 transition-all space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 border border-cyan-200/80 flex items-center justify-center shadow-xs">
+            <i data-lucide="battery-charging" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-serif-juge text-xl font-bold text-slate-900">
+            轻量纯净体验 · 零电量负担与单机常驻
+          </h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            告别臃肿后台与频繁唤醒耗电，句阁采用轻量无感的设计理念。<strong>无多余后台常驻、零电量负担</strong>，金句与排版数据完全保存在本地，纯净单机运行，断网离线状态下同样稳定流畅。
+          </p>
+          <div class="pt-2 flex items-center gap-2 text-xs text-cyan-600 font-bold">
+            <i data-lucide="check-circle" class="w-4 h-4"></i> 全程 0 广告干扰 · 100% 本地离线隐私
+          </div>
+        </div>
+
+        <!-- Feature 4: Domestic Android OS Adaptation -->
+        <div class="bg-white rounded-3xl p-8 border border-emerald-100 shadow-sm hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/5 transition-all space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center shadow-xs">
+            <i data-lucide="smartphone" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-serif-juge text-xl font-bold text-slate-900">
+            主流安卓厂商系统深度适配
+          </h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            针对主流安卓手机系统深度调优：全面适配 <strong>小米 HyperOS</strong>、<strong>OPPO ColorOS</strong>、<strong>vivo OriginOS</strong>、<strong>荣耀 MagicOS</strong> 等各大品牌桌面，完美支持多规格网格布局与自由拖拽拉伸。
+          </p>
+          <div class="pt-2 flex items-center gap-2 text-xs text-amber-600 font-bold">
+            <i data-lucide="check-circle" class="w-4 h-4"></i> 内置各机型添加入口指引与权限配置说明
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       6. Typography Showcase (精选字体展示)
+       ========================================================================= -->
+  <section id="typography" class="py-20 bg-clean-grid">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Header -->
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tracking-wider uppercase mb-2 border border-emerald-200/60">
+          <i data-lucide="type" class="w-3.5 h-3.5"></i> Chinese Typography
+        </span>
+        <h2 class="font-serif-juge text-3xl sm:text-4xl text-slate-900 font-extrabold mb-4">
+          字如其人 · 八大精选字体
+        </h2>
+        <p class="text-slate-600 text-base sm:text-lg">
+          字如其面，见字如晤。同一句充满正能量的话，换上不同的笔触风骨，便蕴含了截然不同的心境。
+        </p>
+      </div>
+
+      <!-- Font Cards Grid (8 Authentic Fonts from App) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        
+        <!-- 1. 霞鹜文楷 -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-wenkai text-xl text-slate-800 leading-relaxed my-auto font-medium">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">霞鹜文楷</span>
+            <span class="text-emerald-600 font-semibold">温润 · 治愈</span>
+          </div>
+        </div>
+
+        <!-- 2. 思源宋体 -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-serif-juge text-xl text-slate-800 leading-relaxed my-auto font-bold">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">思源宋体</span>
+            <span class="text-slate-400 font-medium">端庄 · 典雅</span>
+          </div>
+        </div>
+
+        <!-- 3. 青柳行书 (MasaFont) -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-gyousho text-2xl text-slate-800 leading-relaxed my-auto">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">青柳行书</span>
+            <span class="text-slate-400 font-medium">行云 · 流水</span>
+          </div>
+        </div>
+
+        <!-- 4. 衡山草书 (KouzanSousho) -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-sousho text-2xl text-slate-800 leading-relaxed my-auto">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">衡山草书</span>
+            <span class="text-slate-400 font-medium">写意 · 奔放</span>
+          </div>
+        </div>
+
+        <!-- 5. 粗书体 (PangMenCuShuTi) -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-cushuti text-2xl text-slate-800 leading-relaxed my-auto">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">粗书体</span>
+            <span class="text-slate-400 font-medium">磅礴 · 劲道</span>
+          </div>
+        </div>
+
+        <!-- 6. 毛笔楷书 (MaShanZheng) -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-mashan text-2xl text-slate-800 leading-relaxed my-auto">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">毛笔楷书</span>
+            <span class="text-slate-400 font-medium">遒劲 · 传统</span>
+          </div>
+        </div>
+
+        <!-- 7. 新青年体 (PangMenBiaoTiTi) -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-xinqingnian text-2xl text-slate-800 leading-relaxed my-auto">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">新青年体</span>
+            <span class="text-slate-400 font-medium">新潮 · 力量</span>
+          </div>
+        </div>
+
+        <!-- 8. 系统默认 -->
+        <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col justify-between min-h-[190px]">
+          <p class="font-sans text-lg text-slate-800 leading-relaxed my-auto font-medium">
+            做自己的光，不需要太亮，足以照亮前行的路就好。
+          </p>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-900">系统默认</span>
+            <span class="text-slate-400 font-medium">清晰 · 纯粹</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       7. Setup & Compatibility Guide (系统添加指引)
+       ========================================================================= -->
+  <section id="guide" class="py-20 bg-white/80 border-y border-emerald-100/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tracking-wider uppercase mb-2 border border-emerald-200/60">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Setup Guide
+        </span>
+        <h2 class="font-serif-juge text-3xl sm:text-4xl text-slate-900 font-extrabold mb-4">
+          三步轻松上手 · 适配国产各品牌
+        </h2>
+        <p class="text-slate-600 text-base sm:text-lg">
+          由于国内厂商系统安全规范，添加桌面组件请通过系统桌面长按添加。
+        </p>
+      </div>
+
+      <!-- 3 Steps Timeline -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-14">
+        
+        <div class="bg-white p-7 rounded-3xl border border-emerald-100 shadow-sm space-y-3 relative">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white font-bold text-base flex items-center justify-center shadow-md shadow-emerald-500/20">
+            1
+          </div>
+          <h3 class="font-serif-juge text-lg font-bold text-slate-900">回到桌面双指捏合 / 长按</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            在手机桌面空白处<strong>双指捏合</strong>或<strong>长按空白区域</strong>，进入桌面编辑状态，点击底部的「添加小部件 / 卡片 / 窗口小工具」。
+          </p>
+        </div>
+
+        <div class="bg-white p-7 rounded-3xl border border-emerald-100 shadow-sm space-y-3 relative">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-500 to-cyan-600 text-white font-bold text-base flex items-center justify-center shadow-md shadow-teal-500/20">
+            2
+          </div>
+          <h3 class="font-serif-juge text-lg font-bold text-slate-900">找到「句阁」并拖动到桌面</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            在小组件列表中找到「句阁 (DeskQuotes)」，选择 <strong>4×2</strong> 或 <strong>4×4</strong> 尺寸，按住并拖动到桌面的心仪位置。
+          </p>
+        </div>
+
+        <div class="bg-white p-7 rounded-3xl border border-emerald-100 shadow-sm space-y-3 relative">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white font-bold text-base flex items-center justify-center shadow-md shadow-cyan-500/20">
+            3
+          </div>
+          <h3 class="font-serif-juge text-lg font-bold text-slate-900">轻点组件即可随心定制</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            点击已放置好的桌面小组件，即可即刻弹出<strong>半透明快捷微调面板</strong>，快速修改句子文字或套用预设样式！
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Manufacturer Specific Tips -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-emerald-100">
+        <h4 class="font-serif-juge text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="info" class="w-5 h-5 text-emerald-600"></i>
+          各厂商桌面组件添加路径与权限说明
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <span class="font-bold text-slate-900">小米 / HyperOS / MIUI</span>
+            <p class="text-slate-600">桌面双指捏合 → 添加小部件 → 底部「支持轮播的小部件」或「安卓小部件」→ 找到句阁。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <span class="font-bold text-slate-900">荣耀 / MagicOS / 原生安卓</span>
+            <p class="text-slate-600">桌面双指捏合或长按空白处 → 卡片 / 窗口小工具 → 找到句阁并添加至桌面。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <span class="font-bold text-slate-900">OPPO / 一加 / ColorOS</span>
+            <p class="text-slate-600">桌面长按空白处 → 点击底部「插件」或「卡片」→ 找到句阁拖拽至桌面。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <span class="font-bold text-slate-900">vivo / iQOO / OriginOS</span>
+            <p class="text-slate-600">桌面长按空白处或桌面左滑 → 原子组件 / 经典组件列表 → 找到句阁添加。</p>
+          </div>
+        </div>
+        <p class="text-xs text-emerald-800 bg-emerald-50 p-3 rounded-xl border border-emerald-200/60 mt-4 flex items-center gap-1.5 font-medium">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          若点击桌面小组件未弹出快捷面板：请在手机系统设置 → 权限管理中为「句阁」开启【悬浮窗】和【后台弹出界面】权限。
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       9. FAQ & Local Privacy Manifesto
+       ========================================================================= -->
+  <section id="faq" class="py-20 bg-white/80 border-t border-emerald-100/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Section Header -->
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tracking-wider uppercase mb-2 border border-emerald-200/60">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> FAQ & Privacy
+        </span>
+        <h2 class="font-serif-juge text-3xl sm:text-4xl text-slate-900 font-extrabold mb-4">
+          常见问答与隐私宣言
+        </h2>
+        <p class="text-slate-600 text-base">
+          关于句阁的小组件机制、耗电情况与设备隐私保护。
+        </p>
+      </div>
+
+      <!-- FAQ Accordion List -->
+      <div class="space-y-4">
+        
+        <details class="group bg-white rounded-3xl border border-emerald-100 p-5 transition-all shadow-xs">
+          <summary class="flex items-center justify-between cursor-pointer list-none text-base font-bold text-slate-900">
+            <span>句阁真的完全没有网络上传和隐私风险吗？</span>
+            <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
+          </summary>
+          <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3">
+            是的。句阁是一款<strong>100% 本地优先（Local-First）</strong>的单机工具。您的所有金句内容、分类记录、自定义小组件样式全部安全保存在您手机本地的 SQLite 数据库中，不连接任何第三方统计或云端存储，甚至在飞行模式下所有排版与渲染功能完全正常运行。
+          </div>
+        </details>
+
+        <details class="group bg-white rounded-3xl border border-emerald-100 p-5 transition-all shadow-xs">
+          <summary class="flex items-center justify-between cursor-pointer list-none text-base font-bold text-slate-900">
+            <span>为什么桌面小组件耗电量几乎为 0？</span>
+            <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
+          </summary>
+          <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3">
+            句阁依赖 Android 系统原生 AppWidgetProvider 渲染并生成 Bitmap 静态位图，直接托管给系统桌面进程（Launcher）。组件本身<strong>不设置后台定时刷新轮询（updatePeriodMillis=0）</strong>，仅在您主动修改内容或点击保存时触发单次重绘。平时 App 无任何常驻进程与后台唤醒，待机功耗与系统原生时钟完全一致。
+          </div>
+        </details>
+
+        <details class="group bg-white rounded-3xl border border-emerald-100 p-5 transition-all shadow-xs">
+          <summary class="flex items-center justify-between cursor-pointer list-none text-base font-bold text-slate-900">
+            <span>点击桌面小组件无法弹出快捷面板怎么办？</span>
+            <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
+          </summary>
+          <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3">
+            部分手机系统（如小米 HyperOS、OPPO ColorOS、vivo OriginOS）默认限制了小组件的后台 Activity 启动。请在手机【设置】→【应用管理】→【句阁】→【权限管理】中，将<strong>「显示悬浮窗」</strong>和<strong>「后台弹出界面」</strong>权限设置为【始终允许】即可正常弹出快捷面板。
+          </div>
+        </details>
+
+        <details class="group bg-white rounded-3xl border border-emerald-100 p-5 transition-all shadow-xs">
+          <summary class="flex items-center justify-between cursor-pointer list-none text-base font-bold text-slate-900">
+            <span>为什么没有「一键添加到桌面」按钮？</span>
+            <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
+          </summary>
+          <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3">
+            国产手机系统出于安全规范，普遍禁用了第三方应用通过代码直接将小组件钉在桌面的接口（requestPinAppWidget）。因此最稳定、符合 Android 标准的做法是：回到手机桌面，通过双指捏合或长按桌面空白处，从系统小部件列表中将「句阁」拖动到桌面上。
+          </div>
+        </details>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       9.5 Privacy Policy (用户协议与隐私政策)
+       ========================================================================= -->
+  <section id="privacy" class="scroll-mt-24 py-20 bg-gradient-to-b from-white to-emerald-50/40">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="text-center mb-12">
+        <p class="text-xs tracking-widest uppercase text-emerald-600 font-bold mb-3">Terms & Privacy</p>
+        <h2 class="font-serif-juge text-3xl sm:text-4xl font-bold text-slate-900">用户协议与隐私政策</h2>
+        <p class="mt-4 text-sm text-slate-500">句阁 · 100% 离线 · 零数据上传 · 隐私优先</p>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
+          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">数据存储</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            句阁为纯本地小部件应用。您的金句内容、自定义提醒与偏好配置全部保存在设备本地数据库中，
+            不经过任何服务器，也不会向第三方传输您的任何数据。
+          </p>
+        </div>
+        <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
+          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">相册权限</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            自定义背景图通过系统图片选择器挑选，图片仅在您主动选择确认后才会导入本应用，
+            未经您选择不会读取相册中的任何内容。
+          </p>
+        </div>
+        <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
+          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">无广告与无追踪</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            句阁全程无广告、无统计分析 SDK、无账号体系，不采集设备标识，
+            不上传任何使用行为数据。断网状态下所有功能均可正常使用。
+          </p>
+        </div>
+        <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
+          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">联系方式</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            如您对本隐私政策有任何疑问，可发送邮件至
+            <a href="mailto:1403995560@qq.com" class="text-emerald-600 font-semibold hover:text-emerald-700">1403995560@qq.com</a>
+            ，我们将在收到邮件后尽快回复。
+          </p>
+        </div>
+      </div>
+
+      <!-- 完整协议条款（折叠式，与 FAQ 交互风格一致） -->
+      <div class="mt-10 space-y-4">
+        <details class="group bg-white rounded-3xl border border-emerald-100 p-5 transition-all shadow-xs">
+          <summary class="flex items-center justify-between cursor-pointer list-none text-base font-bold text-slate-900">
+            <span>📜 用户协议</span>
+            <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
+          </summary>
+          <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3 space-y-3">
+            <p><strong>1. 服务说明</strong>：句阁（DeskQuotes）是一款 Android 桌面金句与自定义提醒小组件应用，提供金句展示、本地分类管理、风格预设与桌面组件渲染等本地化服务。本应用为纯本地运行工具，不提供账号体系与云端同步服务。</p>
+            <p><strong>2. 使用许可</strong>：我们授予您一项个人的、非独占的、不可转让的、可撤销的使用许可，允许您在自有 Android 设备上安装、使用本应用。未经授权，您不得对应用进行反向工程、反编译、篡改、二次分发或用于任何商业盈利用途。</p>
+            <p><strong>3. 用户行为规范</strong>：您承诺不利用本应用从事任何违反法律法规、损害他人合法权益或妨碍公序良俗的行为，包括但不限于发布违法、暴力、色情、诽谤性内容。</p>
+            <p><strong>4. 免责声明</strong>：本应用按「现状」提供，我们不对应用的适用性、无错误性作出任何明示或默示保证。因系统差异、厂商限制或不可抗力导致的桌面组件显示异常，我们将在合理范围内提供协助，但不承担由此产生的间接损失。</p>
+            <p><strong>5. 知识产权</strong>：应用内预设的插画、字体、排版与代码的著作权归开发者所有。应用内置字体遵循其各自的开源授权协议，用户可将排版效果用于个人桌面美化，但不得将字体资源本身提取用于商业用途。</p>
+            <p><strong>6. 条款变更</strong>：我们可能适时更新本协议，重大变更将通过在官网显著位置公示的方式通知您。继续使用本应用即视为您接受更新后的条款。</p>
+          </div>
+        </details>
+
+        <details class="group bg-white rounded-3xl border border-emerald-100 p-5 transition-all shadow-xs">
+          <summary class="flex items-center justify-between cursor-pointer list-none text-base font-bold text-slate-900">
+            <span>🔒 隐私政策</span>
+            <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
+          </summary>
+          <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3 space-y-3">
+            <p><strong>1. 信息收集</strong>：句阁不收集、不上传任何个人信息。应用不接入任何统计分析 SDK、不采集设备标识（IMEI/OAID 等）、不追踪您的使用行为。您的所有数据（金句、提醒、偏好配置、自定义背景图）仅保存在设备本地。</p>
+            <p><strong>2. 数据存储与删除</strong>：您的数据通过 Android 系统本地数据库（SQLite）与文件存储保存，卸载应用或清除应用数据即可完全删除。我们无法在云端访问或恢复您的任何数据。</p>
+            <p><strong>3. 权限说明</strong>：本应用仅在您主动操作时使用以下权限——选择相册图片需系统图片选择器授权；快捷编辑面板可能需「悬浮窗」与「后台弹出界面」权限（国产系统默认关闭，可在系统设置中按需开启）。所有权限均以实际功能需要为限，不会在后台滥用。</p>
+            <p><strong>4. 第三方服务</strong>：句阁桌面组件完全离线运行，不包含任何广告 SDK、推送服务或第三方统计代码，不存在向第三方传输数据的情形。</p>
+            <p><strong>5. 未成年人保护</strong>：本应用面向大众用户，不含针对未成年人的定向功能或内容。如未成年人在监护人陪同下使用，监护人应引导其合理使用电子设备。</p>
+            <p><strong>6. 政策更新</strong>：本隐私政策将随产品更新迭代，重大变更会通过官网显著位置公示。生效日期见页面底部。</p>
+          </div>
+        </details>
+      </div>
+
+      <p class="mt-8 text-center text-xs text-slate-400">
+        生效日期：2026-08-23 · 使用句阁即表示您已阅读并同意上述《用户协议》与《隐私政策》。
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       10. Footer & Download Modal
+       ========================================================================= -->
+  <footer class="bg-white border-t border-emerald-100 py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+        
+        <!-- Col 1: Brand Info -->
+        <div class="md:col-span-2 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white flex items-center justify-center font-serif-juge font-bold text-lg shadow-sm">
+              句
+            </div>
+            <span class="font-serif-juge font-bold text-xl text-slate-900">句阁 · DeskQuotes</span>
+          </div>
+          <p class="text-sm text-slate-600 max-w-md leading-relaxed">
+            把阳光与力量留在桌面上。专注于 Android 桌面组件排版与美学的纯粹提醒工具。100% 离线、零广告、让文字给每一天注入积极能量。
+          </p>
+          <div class="flex items-center gap-3 text-xs text-slate-400">
+            <span>Package: <code class="font-mono text-emerald-600 font-semibold">com.juge.app</code></span>
+            <span>·</span>
+            <span>Version: <code class="font-mono text-emerald-600 font-semibold">v1.0.0</code></span>
+          </div>
+          <p class="text-xs text-slate-400">联系邮箱：<a href="mailto:1403995560@qq.com" class="text-emerald-600 hover:text-emerald-700 transition-colors font-medium">1403995560@qq.com</a></p>
+        </div>
+
+        <!-- Col 2: Navigation -->
+        <div class="space-y-3">
+          <h4 class="font-serif-juge font-bold text-sm text-slate-900">功能导航</h4>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="#studio" class="hover:text-emerald-600 transition-colors">在线体验工坊</a></li>
+            <li><a href="#gallery" class="hover:text-emerald-600 transition-colors">30+ 风格预设画廊</a></li>
+            <li><a href="#typography" class="hover:text-emerald-600 transition-colors">八大精选字体</a></li>
+            <li><a href="#features" class="hover:text-emerald-600 transition-colors">核心特色与轻量体验</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Support -->
+        <div class="space-y-3">
+          <h4 class="font-serif-juge font-bold text-sm text-slate-900">帮助与指引</h4>
+          <ul class="space-y-2 text-xs text-slate-600">
+            <li><a href="#guide" class="hover:text-emerald-600 transition-colors">主流安卓品牌机型添加指引</a></li>
+            <li><a href="#faq" class="hover:text-emerald-600 transition-colors">常见问题解答</a></li>
+            <li><a href="#privacy" class="hover:text-emerald-600 transition-colors">用户协议与隐私政策</a></li>
+            <li><a href="#" onclick="openDownloadModal(); return false;" class="hover:text-emerald-600 transition-colors">App 下载（敬请期待）</a></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Bottom copyright row -->
+      <div class="pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <p>© 2026 句阁 (DeskQuotes) · 匠心出品 · 保持热爱，奔赴山海</p>
+        <p class="flex items-center gap-4">
+          <span class="text-emerald-600 font-medium">无广告 · 纯本地存储 · 极致省电</span>
+          <a href="#" class="hover:text-emerald-600 font-semibold">回到顶部 ↑</a>
+        </p>
+      </div>
+
+      <!-- ICP 备案号已下发，链接保持指向工信部备案系统 -->
+      <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-slate-400">
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" class="hover:text-emerald-600 transition-colors">
+          <span class="js-beian-number">赣ICP备2026021624号</span>
+        </a>
+        <span class="hidden sm:inline text-slate-300">·</span>
+        <span class="js-police-number">公安备案号占位</span>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       11. Direct Download Modal (下载弹窗)
+       ========================================================================= -->
+  <div id="downloadModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full border border-emerald-100 shadow-2xl relative animate-in fade-in zoom-in duration-200">
+      
+      <!-- Close button -->
+      <button onclick="closeDownloadModal()" class="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:bg-slate-100 transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="text-center space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto shadow-sm">
+          <i data-lucide="hourglass" class="w-7 h-7"></i>
+        </div>
+
+        <h3 class="font-serif-juge text-2xl font-bold text-slate-900">
+          敬请期待
+        </h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          「句阁」正在完成合规备案审核，正式版本即将开放下载，感谢您的关注与等待。
+        </p>
+
+        <!-- Coming Soon Status -->
+        <div class="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 flex flex-col items-center gap-2">
+          <i data-lucide="shield-check" class="w-8 h-8 text-emerald-600"></i>
+          <span class="text-[11px] text-slate-500 font-medium">备案审核通过后将第一时间开放下载</span>
+        </div>
+
+        <p class="text-[11px] text-slate-400">
+          系统要求：Android 8.0 及以上版本
+        </p>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       JavaScript State & Live Studio Engine
+       ========================================================================= -->
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // Positive and uplifting quotes database
+    const QUOTES = [
+      { text: "心向阳光，何惧风霜；念念不忘，必有回响。", author: "晨光心语" },
+      { text: "做自己的光，不需要太亮，足以照亮前行的路就好。", author: "治愈心语" },
+      { text: "星光不问赶路人，时光不负有心人。", author: "奋斗自律" },
+      { text: "保持热爱，奔赴山海，忠于自己，热爱生活。", author: "积极人生" },
+      { text: "每一个不曾起舞的日子，都是对生命的辜负。", author: "尼采" },
+      { text: "山高路远，看世界，也找自己。", author: "行者无疆" },
+      { text: "自律是抵御平庸最好的武器。", author: "自律警醒" },
+      { text: "去见想见的人，做想做的事，不负韶华。", author: "青春寄语" },
+      { text: "万物皆有裂隙，那是光照进来的地方。", author: "莱昂纳德·科恩" },
+      { text: "日出东方，万物向阳，今天又是充满希望的一天！", author: "晨曦随想" }
+    ];
+
+    let currentHeroQuoteIdx = 0;
+
+    function nextHeroQuote() {
+      currentHeroQuoteIdx = (currentHeroQuoteIdx + 1) % QUOTES.length;
+      const textElem = document.getElementById("heroQuoteText");
+      const authorElem = document.getElementById("heroQuoteAuthor");
+      
+      textElem.style.opacity = "0";
+      setTimeout(() => {
+        textElem.innerText = QUOTES[currentHeroQuoteIdx].text;
+        authorElem.innerText = `—— ${QUOTES[currentHeroQuoteIdx].author}`;
+        textElem.style.opacity = "1";
+      }, 200);
+    }
+
+    // Studio State
+    const studioState = {
+      text: "心向阳光，何惧风霜；念念不忘，必有回响。",
+      author: "晨光心语",
+      shape: "rounded", // rounded, torn, tape, gradient, starsea, bluenote, pixel, octagon
+      font: "wenkai",   // wenkai, serif, mashan, xiaowei, sans, mono
+      size: "4x2",      // 4x2, 4x4
+      fontSize: 19,
+      align: "center",  // left, center, right
+      showQuote: false,
+      bold: false,
+      bgColor: "#FFFFFF",
+      textColor: "#0F172A"
+    };
+
+    const textarea = document.getElementById("widgetText");
+    const charCount = document.getElementById("charCount");
+
+    textarea.value = studioState.text;
+    textarea.addEventListener("input", (e) => {
+      studioState.text = e.target.value || "写下充满力量的句子...";
+      charCount.innerText = `${studioState.text.length} / 500`;
+      updateStudioPreview();
+    });
+
+    function setStudioQuote(text, author) {
+      studioState.text = text;
+      studioState.author = author;
+      textarea.value = text;
+      charCount.innerText = `${text.length} / 500`;
+      updateStudioPreview();
+    }
+
+    function randomStudioQuote() {
+      const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      setStudioQuote(q.text, q.author);
+    }
+
+    function setStudioShape(shape) {
+      studioState.shape = shape;
+      document.querySelectorAll(".shape-btn").forEach(btn => {
+        btn.classList.remove("border-emerald-500", "bg-emerald-50", "text-emerald-700");
+        btn.classList.add("border-slate-200", "bg-slate-50", "text-slate-700");
+      });
+      event.currentTarget.classList.remove("border-slate-200", "bg-slate-50", "text-slate-700");
+      event.currentTarget.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-700");
+      
+      // Auto adjust fresh recommended colors
+      if (shape === 'torn') {
+        studioState.bgColor = '#E2EAD8';
+        studioState.textColor = '#3E522D';
+        studioState.font = 'wenkai';
+      } else if (shape === 'tape') {
+        studioState.bgColor = '#FCF6E5';
+        studioState.textColor = '#8A6F4E';
+        studioState.font = 'wenkai';
+      } else if (shape === 'gradient') {
+        studioState.bgColor = 'gradient';
+        studioState.textColor = '#134E4A';
+        studioState.showQuote = true;
+      } else if (shape === 'starsea') {
+        studioState.bgColor = '#1B2845';
+        studioState.textColor = '#FFFFFF';
+        studioState.font = 'serif';
+      } else if (shape === 'bluenote') {
+        studioState.bgColor = '#E0F2FE';
+        studioState.textColor = '#0369A1';
+        studioState.font = 'sans';
+      } else if (shape === 'pixel') {
+        studioState.bgColor = '#BDE5C6';
+        studioState.textColor = '#064E3B';
+        studioState.font = 'mono';
+      } else if (shape === 'octagon') {
+        studioState.bgColor = '#F1F5F9';
+        studioState.textColor = '#0F172A';
+        studioState.font = 'serif';
+      }
+
+      document.getElementById("fontSelect").value = studioState.font;
+      updateStudioPreview();
+    }
+
+    function setStudioSize(size) {
+      studioState.size = size;
+      const btn4x2 = document.getElementById("btnSize4x2");
+      const btn4x4 = document.getElementById("btnSize4x4");
+      
+      if (size === "4x2") {
+        btn4x2.classList.add("bg-white", "shadow-xs", "text-emerald-700");
+        btn4x2.classList.remove("text-slate-600");
+        btn4x4.classList.remove("bg-white", "shadow-xs", "text-emerald-700");
+        btn4x4.classList.add("text-slate-600");
+      } else {
+        btn4x4.classList.add("bg-white", "shadow-xs", "text-emerald-700");
+        btn4x4.classList.remove("text-slate-600");
+        btn4x2.classList.remove("bg-white", "shadow-xs", "text-emerald-700");
+        btn4x2.classList.add("text-slate-600");
+      }
+      updateStudioPreview();
+    }
+
+    function updateStudioFontSize(val) {
+      studioState.fontSize = val;
+      document.getElementById("fontSizeVal").innerText = val;
+      updateStudioPreview();
+    }
+
+    function setStudioAlign(align) {
+      studioState.align = align;
+      ["left", "center", "right"].forEach(a => {
+        const btn = document.getElementById(`align${a.charAt(0).toUpperCase() + a.slice(1)}`);
+        if (a === align) {
+          btn.classList.add("bg-emerald-100", "text-emerald-700");
+          btn.classList.remove("text-slate-600");
+        } else {
+          btn.classList.remove("bg-emerald-100", "text-emerald-700");
+          btn.classList.add("text-slate-600");
+        }
+      });
+      updateStudioPreview();
+    }
+
+    function toggleQuoteMark() {
+      studioState.showQuote = !studioState.showQuote;
+      const btn = document.getElementById("btnQuoteMark");
+      if (studioState.showQuote) {
+        btn.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-700");
+      } else {
+        btn.classList.remove("border-emerald-500", "bg-emerald-50", "text-emerald-700");
+      }
+      updateStudioPreview();
+    }
+
+    function toggleFontBold() {
+      studioState.bold = !studioState.bold;
+      const btn = document.getElementById("btnFontBold");
+      if (studioState.bold) {
+        btn.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-700");
+      } else {
+        btn.classList.remove("border-emerald-500", "bg-emerald-50", "text-emerald-700");
+      }
+      updateStudioPreview();
+    }
+
+    function setStudioPalette(bg, text) {
+      studioState.bgColor = bg;
+      studioState.textColor = text;
+      updateStudioPreview();
+    }
+
+    function setWallpaper(type) {
+      const screen = document.getElementById("phoneScreen");
+      if (type === 'cyan') {
+        screen.style.background = "radial-gradient(circle at 50% 10%, #E0F2FE 0%, #BAE6FD 50%, #E0F2FE 100%)";
+      } else if (type === 'mint') {
+        screen.style.background = "radial-gradient(circle at 50% 10%, #E0F2FE 0%, #D1FAE5 60%, #F0FDF4 100%)";
+      } else if (type === 'sunrise') {
+        screen.style.background = "radial-gradient(circle at 50% 20%, #FEF3C7 0%, #FED7AA 50%, #FECDD3 100%)";
+      } else if (type === 'clean') {
+        screen.style.background = "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%)";
+      }
+    }
+
+    function applyPresetToStudio(text, shape, font, bg, textCol) {
+      studioState.text = text;
+      textarea.value = text;
+      charCount.innerText = `${text.length} / 500`;
+      studioState.shape = shape;
+      studioState.font = font;
+      studioState.bgColor = bg;
+      studioState.textColor = textCol;
+      document.getElementById("fontSelect").value = font;
+      updateStudioPreview();
+      
+      // Scroll to studio smoothly
+      document.getElementById("studio").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function updateStudioPreview() {
+      const card = document.getElementById("liveWidgetCard");
+      const cardText = document.getElementById("cardText");
+      const cardAuthor = document.getElementById("cardAuthor");
+      const quoteTop = document.getElementById("cardQuoteTop");
+      const fontVal = document.getElementById("fontSelect").value;
+      studioState.font = fontVal;
+
+      // 1. Text content & Author
+      cardText.innerText = studioState.text;
+      cardAuthor.innerText = `—— ${studioState.author}`;
+
+      // 2. Height according to 4x2 vs 4x4
+      if (studioState.size === "4x2") {
+        card.style.minHeight = "140px";
+      } else {
+        card.style.minHeight = "230px";
+      }
+
+      // 3. Typography styles
+      cardText.style.fontSize = `${studioState.fontSize}px`;
+      cardText.style.textAlign = studioState.align;
+      cardText.style.fontWeight = studioState.bold ? "700" : "400";
+
+      // Reset Font classes
+      card.classList.remove("font-serif-juge", "font-wenkai", "font-gyousho", "font-sousho", "font-cushuti", "font-mashan", "font-xinqingnian", "font-sans", "font-mono-juge");
+      if (studioState.font === "serif") card.classList.add("font-serif-juge");
+      else if (studioState.font === "wenkai") card.classList.add("font-wenkai");
+      else if (studioState.font === "gyousho") card.classList.add("font-gyousho");
+      else if (studioState.font === "sousho") card.classList.add("font-sousho");
+      else if (studioState.font === "cushuti") card.classList.add("font-cushuti");
+      else if (studioState.font === "mashan") card.classList.add("font-mashan");
+      else if (studioState.font === "xinqingnian") card.classList.add("font-xinqingnian");
+      else if (studioState.font === "mono") card.classList.add("font-mono-juge");
+      else card.classList.add("font-sans");
+
+      // 4. Quote mark
+      if (studioState.showQuote) {
+        quoteTop.classList.remove("hidden");
+      } else {
+        quoteTop.classList.add("hidden");
+      }
+
+      // 5. Shape & Clip path classes
+      card.classList.remove("clip-torn-paper", "washi-tape", "rounded-2xl", "rounded-full", "clip-octagon", "pixel-box");
+      card.style.clipPath = "";
+
+      if (studioState.shape === "torn") {
+        card.classList.add("clip-torn-paper");
+      } else if (studioState.shape === "tape") {
+        card.classList.add("washi-tape", "rounded-xl");
+      } else if (studioState.shape === "starsea") {
+        card.classList.add("rounded-full");
+      } else if (studioState.shape === "octagon") {
+        card.classList.add("clip-octagon");
+      } else if (studioState.shape === "pixel") {
+        card.classList.add("pixel-box");
+      } else {
+        card.classList.add("rounded-2xl");
+      }
+
+      // 6. Background & Text Colors
+      if (studioState.bgColor === "gradient" || studioState.shape === "gradient") {
+        card.style.background = "linear-gradient(135deg, #A7F3D0 0%, #BAE6FD 100%)";
+        card.style.color = studioState.textColor || "#134E4A";
+      } else {
+        card.style.background = studioState.bgColor;
+        card.style.color = studioState.textColor;
+      }
+    }
+
+    // Gallery Category Filtering
+    function filterGallery(category) {
+      document.querySelectorAll(".gallery-tab").forEach(tab => {
+        tab.classList.remove("active", "bg-emerald-600", "text-white");
+        tab.classList.add("bg-white", "text-slate-600", "border", "border-slate-200");
+      });
+      event.currentTarget.classList.add("active", "bg-emerald-600", "text-white");
+      event.currentTarget.classList.remove("bg-white", "text-slate-600", "border");
+
+      document.querySelectorAll(".gallery-item").forEach(item => {
+        if (category === "all" || item.dataset.category === category) {
+          item.style.display = "flex";
+        } else {
+          item.style.display = "none";
+        }
+      });
+    }
+
+    // Download Modal Toggles
+    const modal = document.getElementById("downloadModal");
+    function openDownloadModal() {
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeDownloadModal() {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeDownloadModal();
+    });
+
+    // Mobile Menu Toggle
+    const mobileBtn = document.getElementById("mobileMenuBtn");
+    const mobileMenu = document.getElementById("mobileMenu");
+    mobileBtn.addEventListener("click", () => {
+      mobileMenu.classList.toggle("hidden");
+    });
+    mobileMenu.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => mobileMenu.classList.add("hidden"));
+    });
+
+    // Initial render
+    updateStudioPreview();
+  </script>
+</body>
+</html>
