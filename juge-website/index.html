@@ -7,6 +7,16 @@
   <meta name="description" content="句阁（DeskQuotes）是一款专注于 Android 桌面小组件的积极向上、治愈自律的金句与自定义提醒工具。17+ 艺术形状、8 款精选字体、30+ 独家清新预设、双路径快捷编辑、0 进程常驻极致省电。">
   <meta name="keywords" content="句阁,DeskQuotes,Android桌面小组件,正能量金句,自律打卡,治愈桌面,桌面便签,极简小组件,手机美化">
 
+  <!-- Favicon & Web App Icons -->
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#14b8a6">
+  <meta name="apple-mobile-web-app-title" content="句阁">
+
   <!-- Web Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -336,7 +346,7 @@
 
           <!-- Subtext -->
           <p class="text-xs text-slate-400">
-            适配 Android 8.0+ · 深度兼容 HyperOS / ColorOS / OriginOS / MagicOS · 100% 离线隐私保护
+            适配 Android 8.0+ · 深度兼容 HyperOS / ColorOS / OriginOS / MagicOS · 核心功能离线隐私保护
           </p>
 
         </div>
@@ -995,7 +1005,7 @@
           </div>
           <div>
             <h4 class="font-serif-juge font-bold text-base text-slate-900">更多专属治愈风格持续更新</h4>
-            <p class="text-xs text-slate-500">包含鲁迅立言、53号机车、羽毛信纸、毛绒小狗、保持专注、咕咕嘎嘎等 30+ 预设，激活后永久免费获取新增主题。</p>
+            <p class="text-xs text-slate-500">包含鲁迅立言、53号机车、羽毛信纸、毛绒小狗、治愈落日、咕咕嘎嘎等 30+ 预设，激活后永久免费获取新增主题。</p>
           </div>
         </div>
         <button onclick="openDownloadModal()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold hover:shadow-md hover:shadow-emerald-500/20 transition-all whitespace-nowrap shadow-xs">
@@ -1373,36 +1383,36 @@
       <div class="text-center mb-12">
         <p class="text-xs tracking-widest uppercase text-emerald-600 font-bold mb-3">Terms & Privacy</p>
         <h2 class="font-serif-juge text-3xl sm:text-4xl font-bold text-slate-900">用户协议与隐私政策</h2>
-        <p class="mt-4 text-sm text-slate-500">句阁 · 100% 离线 · 零数据上传 · 隐私优先</p>
+        <p class="mt-4 text-sm text-slate-500">句阁 · 核心功能纯本地 · 无广告 · 隐私优先</p>
       </div>
 
       <div class="grid gap-4 md:grid-cols-2">
         <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
           <h3 class="font-serif-juge font-bold text-slate-900 mb-3">数据存储</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            句阁为纯本地小部件应用。您的金句内容、自定义提醒与偏好配置全部保存在设备本地数据库中，
-            不经过任何服务器，也不会向第三方传输您的任何数据。
+            您的金句内容、分类、样式配置与自定义背景图全部保存在设备本地，我们不会上传。
+            核心功能完全离线可用，不登录也能使用全部功能。
           </p>
         </div>
         <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
-          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">相册权限</h3>
+          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">账号（可选）</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            自定义背景图通过系统图片选择器挑选，图片仅在您主动选择确认后才会导入本应用，
-            未经您选择不会读取相册中的任何内容。
+            注册账号的唯一用途是换机后找回已购 PRO。口令经 HTTPS 传输、服务端仅存 PBKDF2 派生结果。
+            您可随时在应用内「账号」面板自助注销，注销后服务端账号与订单绑定信息将被删除。
           </p>
         </div>
         <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
-          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">无广告与无追踪</h3>
+          <h3 class="font-serif-juge font-bold text-slate-900 mb-3">支付</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            句阁全程无广告、无统计分析 SDK、无账号体系，不采集设备标识，
-            不上传任何使用行为数据。断网状态下所有功能均可正常使用。
+            支付由支付宝完成，本应用不接触、不存储您的银行卡号与支付密码。
+            服务端仅留档订单号、金额、状态与支付宝交易号，用于对账与权益找回。
           </p>
         </div>
         <div class="bg-white rounded-3xl border border-emerald-100 p-6 shadow-xs">
           <h3 class="font-serif-juge font-bold text-slate-900 mb-3">联系方式</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
             如您对本隐私政策有任何疑问，可发送邮件至
-            <a href="mailto:1403995560@qq.com" class="text-emerald-600 font-semibold hover:text-emerald-700">1403995560@qq.com</a>
+            <a href="mailto:787415091@qq.com" class="text-emerald-600 font-semibold hover:text-emerald-700">787415091@qq.com</a>
             ，我们将在收到邮件后尽快回复。
           </p>
         </div>
@@ -1416,12 +1426,13 @@
             <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
           </summary>
           <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3 space-y-3">
-            <p><strong>1. 服务说明</strong>：句阁（DeskQuotes）是一款 Android 桌面金句与自定义提醒小组件应用，提供金句展示、本地分类管理、风格预设与桌面组件渲染等本地化服务。本应用为纯本地运行工具，不提供账号体系与云端同步服务。</p>
-            <p><strong>2. 使用许可</strong>：我们授予您一项个人的、非独占的、不可转让的、可撤销的使用许可，允许您在自有 Android 设备上安装、使用本应用。未经授权，您不得对应用进行反向工程、反编译、篡改、二次分发或用于任何商业盈利用途。</p>
-            <p><strong>3. 用户行为规范</strong>：您承诺不利用本应用从事任何违反法律法规、损害他人合法权益或妨碍公序良俗的行为，包括但不限于发布违法、暴力、色情、诽谤性内容。</p>
-            <p><strong>4. 免责声明</strong>：本应用按「现状」提供，我们不对应用的适用性、无错误性作出任何明示或默示保证。因系统差异、厂商限制或不可抗力导致的桌面组件显示异常，我们将在合理范围内提供协助，但不承担由此产生的间接损失。</p>
-            <p><strong>5. 知识产权</strong>：应用内预设的插画、字体、排版与代码的著作权归开发者所有。应用内置字体遵循其各自的开源授权协议，用户可将排版效果用于个人桌面美化，但不得将字体资源本身提取用于商业用途。</p>
-            <p><strong>6. 条款变更</strong>：我们可能适时更新本协议，重大变更将通过在官网显著位置公示的方式通知您。继续使用本应用即视为您接受更新后的条款。</p>
+            <p><strong>1. 服务说明</strong>：句阁（DeskQuotes）是一款运行于安卓系统的桌面组件（Widget）工具，用于在手机桌面展示您自定义的文字内容并支持样式个性化设置，提供 4×2、4×4 等尺寸组件、内容分类管理与风格自定义。核心功能完全在设备本地完成。</p>
+            <p><strong>2. 账号（可选）</strong>：不登录也可完整使用全部功能，注册账号的唯一收益是更换设备或重装应用后找回已购买的会员权益。口令通过 HTTPS 加密传输，服务端仅保存 PBKDF2-HMAC-SHA256 派生结果，不保存明文口令。您可在应用内「账号」面板自助注销账号，注销后服务端账号与订单绑定信息将被删除且不可恢复。</p>
+            <p><strong>3. 付费与激活</strong>：会员为一次性买断、永久有效，后续无订阅费用，具体金额以应用内激活面板展示为准。支付通过支付宝完成。未登录时购买，会员权益仅绑定当前设备；登录后购买，权益同时绑定账号，可在其他设备登录后找回。退款依据支付宝平台相关规则处理。</p>
+            <p><strong>4. 用户行为规范</strong>：您录入的文字内容、导入的背景图片均保存在您的设备本地，您应对所录入内容的合法性负责，不得录入侵犯他人合法权益的内容。未经授权，您不得对应用进行反向工程、破解、二次打包或用于商业转售。</p>
+            <p><strong>5. 知识产权</strong>：本应用及其内置的风格、图标、字体、插画等资源的知识产权归开发者或相应权利人所有。内置字体遵循其各自的开源授权协议（SIL OFL 1.1 / IPA Font License），授权全文见应用内《开源许可》。</p>
+            <p><strong>6. 免责声明</strong>：桌面组件的显示效果依赖手机系统桌面的实现，不同厂商系统（HarmonyOS、MIUI、ColorOS、OriginOS 等）可能存在组件数量上限、自动清理、刷新策略差异，本应用无法保证在所有机型上表现完全一致。因您自行卸载应用、清除数据、更换设备导致的本地内容与激活记录丢失，本应用不承担赔偿责任。</p>
+            <p><strong>7. 条款变更与其他</strong>：协议可能随版本更新调整，更新后会在新版本中重新向您展示。本协议适用中华人民共和国法律。运营主体：于都县虞都之南科技工作室。</p>
           </div>
         </details>
 
@@ -1431,18 +1442,23 @@
             <i data-lucide="chevron-down" class="faq-icon w-5 h-5 text-emerald-600 transition-transform duration-300"></i>
           </summary>
           <div class="pt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3 space-y-3">
-            <p><strong>1. 信息收集</strong>：句阁不收集、不上传任何个人信息。应用不接入任何统计分析 SDK、不采集设备标识（IMEI/OAID 等）、不追踪您的使用行为。您的所有数据（金句、提醒、偏好配置、自定义背景图）仅保存在设备本地。</p>
-            <p><strong>2. 数据存储与删除</strong>：您的数据通过 Android 系统本地数据库（SQLite）与文件存储保存，卸载应用或清除应用数据即可完全删除。我们无法在云端访问或恢复您的任何数据。</p>
-            <p><strong>3. 权限说明</strong>：本应用仅在您主动操作时使用以下权限——选择相册图片需系统图片选择器授权；快捷编辑面板可能需「悬浮窗」与「后台弹出界面」权限（国产系统默认关闭，可在系统设置中按需开启）。所有权限均以实际功能需要为限，不会在后台滥用。</p>
-            <p><strong>4. 第三方服务</strong>：句阁桌面组件完全离线运行，不包含任何广告 SDK、推送服务或第三方统计代码，不存在向第三方传输数据的情形。</p>
-            <p><strong>5. 未成年人保护</strong>：本应用面向大众用户，不含针对未成年人的定向功能或内容。如未成年人在监护人陪同下使用，监护人应引导其合理使用电子设备。</p>
-            <p><strong>6. 政策更新</strong>：本隐私政策将随产品更新迭代，重大变更会通过官网显著位置公示。生效日期见页面底部。</p>
+            <p><strong>1. 我们收集哪些信息</strong>：本应用遵循「最小必要」原则，不收集您的通讯录、位置、通话记录、短信、设备标识等信息，未接入任何广告 SDK 或统计分析 SDK。核心功能完全在您的设备本地完成。</p>
+            <p><strong>2. 仅保存在设备本地的信息</strong>：您录入的文字内容与自建分类、组件样式配置、导入的背景图片、会员激活状态与激活记录，全部存储在手机本地，我们不会上传。卸载应用或清除应用数据即可删除全部本地数据。</p>
+            <p><strong>3. 相册权限</strong>：当您主动为组件选择背景图片时，本应用调用系统图片选择器读取您挑选的那张图片，未经您选择不会读取相册中的任何内容，也不申请后台读取相册的权限。</p>
+            <p><strong>4. 账号信息（仅当您主动注册时）</strong>：不注册账号时，本应用不向任何服务器发送数据。注册/登录时向服务端传输您设置的用户名与口令（HTTPS 加密传输，口令仅以 PBKDF2-HMAC-SHA256 派生结果保存）；登录令牌服务端仅保存 SHA-256 摘要。上述信息仅用于账号登录与会员权益找回。</p>
+            <p><strong>5. 支付信息</strong>：支付由支付宝完成，本应用不接触、不存储您的银行卡号、支付密码或支付宝账号。支付完成后，服务端记录订单号、商品名称、金额、订单与支付状态、支付完成时间、支付宝交易号与买家标识，以及（已登录时）订单与账号的绑定关系，仅用于对账与权益找回，不会用于广告或用户画像。支付宝 SDK 在支付过程中的信息处理适用《支付宝隐私权政策》。</p>
+            <p><strong>6. 信息的共享与转让</strong>：我们不会向任何第三方出售、出租或交易您的个人信息。除您主动使用支付宝支付所必需的信息传递，以及法律法规要求外，不对外提供。</p>
+            <p><strong>7. 数据安全</strong>：口令使用 PBKDF2-HMAC-SHA256 派生后存储；访问令牌仅保存摘要；登录失败超限时短时锁定。账号登录令牌、隐私同意状态、会员激活记录与组件绑定关系不参与系统云备份；文字内容、分类、样式配置与自定义背景图会参与备份以便换机恢复，您可随时在系统设置中关闭。</p>
+            <p><strong>8. 您的权利</strong>：您可在应用内随时查看、修改、删除内容与配置；卸载应用即可删除全部本地数据；可在应用内「账号」面板自助注销账号，注销后服务端账号与订单绑定信息将被删除且无法恢复（本机已解锁的功能不受影响），也可通过下方邮箱联系我们处理。</p>
+            <p><strong>9. 未成年人保护</strong>：本应用不面向 14 周岁以下儿童单独提供服务。若您是未成年人，请在监护人陪同下阅读本政策并使用本应用。</p>
+            <p><strong>10. 政策更新</strong>：本政策可能随功能调整而更新，更新后会在新版本中重新向您展示；涉及信息处理方式的重大变化会以显著方式提示。运营主体：于都县虞都之南科技工作室。</p>
           </div>
         </details>
       </div>
 
       <p class="mt-8 text-center text-xs text-slate-400">
-        生效日期：2026-08-23 · 使用句阁即表示您已阅读并同意上述《用户协议》与《隐私政策》。
+        生效日期：2026-10-02 · 使用句阁即表示您已阅读并同意上述《用户协议》与《隐私政策》。 ·
+        <a href="./privacy.html" class="text-emerald-600 hover:text-emerald-700 font-medium">隐私政策完整页</a>
       </p>
     </div>
   </section>
@@ -1464,14 +1480,14 @@
             <span class="font-serif-juge font-bold text-xl text-slate-900">句阁 · DeskQuotes</span>
           </div>
           <p class="text-sm text-slate-600 max-w-md leading-relaxed">
-            把阳光与力量留在桌面上。专注于 Android 桌面组件排版与美学的纯粹提醒工具。100% 离线、零广告、让文字给每一天注入积极能量。
+            把阳光与力量留在桌面上。专注于 Android 桌面组件排版与美学的纯粹提醒工具。核心功能离线可用、零广告、让文字给每一天注入积极能量。
           </p>
           <div class="flex items-center gap-3 text-xs text-slate-400">
             <span>Package: <code class="font-mono text-emerald-600 font-semibold">com.juge.app</code></span>
             <span>·</span>
             <span>Version: <code class="font-mono text-emerald-600 font-semibold">v1.0.0</code></span>
           </div>
-          <p class="text-xs text-slate-400">联系邮箱：<a href="mailto:1403995560@qq.com" class="text-emerald-600 hover:text-emerald-700 transition-colors font-medium">1403995560@qq.com</a></p>
+          <p class="text-xs text-slate-400">联系邮箱：<a href="mailto:787415091@qq.com" class="text-emerald-600 hover:text-emerald-700 transition-colors font-medium">787415091@qq.com</a></p>
         </div>
 
         <!-- Col 2: Navigation -->
@@ -1502,7 +1518,7 @@
       <div class="pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
         <p>© 2026 句阁 (DeskQuotes) · 匠心出品 · 保持热爱，奔赴山海</p>
         <p class="flex items-center gap-4">
-          <span class="text-emerald-600 font-medium">无广告 · 纯本地存储 · 极致省电</span>
+          <span class="text-emerald-600 font-medium">无广告 · 内容本地存储 · 极致省电</span>
           <a href="#" class="hover:text-emerald-600 font-semibold">回到顶部 ↑</a>
         </p>
       </div>
@@ -1513,7 +1529,10 @@
           <span class="js-beian-number">赣ICP备2026021624号</span>
         </a>
         <span class="hidden sm:inline text-slate-300">·</span>
-        <span class="js-police-number">公安备案号占位</span>
+        <a href="https://beian.mps.gov.cn/#/query/webSearch?code=36073102000250" rel="noreferrer" target="_blank" class="js-police-number flex items-center gap-1.5 hover:text-emerald-600 transition-colors">
+          <img src="./assets/police-beian.png" alt="公安联网备案图标" width="16" height="16" class="inline-block h-4 w-4 object-contain" loading="lazy">
+          赣公网安备36073102000250号
+        </a>
       </div>
 
     </div>

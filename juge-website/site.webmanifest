@@ -1,0 +1,13 @@
+{
+  "name": "句阁 (DeskQuotes) · 把阳光与力量留在桌面上",
+  "short_name": "句阁",
+  "description": "Android 桌面金句与自定义提醒小组件",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0fdfa",
+  "theme_color": "#14b8a6",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/favicon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
