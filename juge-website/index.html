@@ -109,12 +109,6 @@ h1{margin:24px 0 0;font-size:58px;line-height:1.38;letter-spacing:-.01em;font-we
   box-shadow:0 16px 36px -8px rgba(15,90,70,.22);border:1px solid rgba(255,255,255,.7)}
 .float img{width:100%;height:100%;object-fit:cover}
 
-/* ---------- ribbon ---------- */
-.ribbon{background:var(--mint-w);overflow:hidden}
-.ribbon-in{display:flex;align-items:center;justify-content:space-between;gap:22px;height:88px;min-width:max-content;width:100%}
-.ribbon p{margin:0;font-family:var(--kai);font-size:15px;color:#376256;white-space:nowrap}
-.ribbon i{width:5px;height:5px;border-radius:50%;background:#9FE3C4;flex:none}
-
 /* ---------- section shell ---------- */
 .sec{padding:96px 0}
 .sec-white{background:#fff}
@@ -138,14 +132,6 @@ h2{margin:0;font-size:42px;line-height:1.38;font-weight:700;letter-spacing:-.01e
 .step:nth-child(3) .num{background:var(--sun-s);color:#D98A00}
 .step h3{margin:0;font-size:19px;font-weight:700}
 .step p{margin:0;font-size:13px;line-height:2;color:var(--body)}
-.cap{margin-top:22px;background:var(--mint-w);border-radius:28px;padding:26px 30px;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
-.cap-item{display:flex;gap:12px;align-items:flex-start}
-.cap-item i{width:8px;height:8px;border-radius:50%;flex:none;margin-top:9px}
-.cap-item:nth-child(1) i,.cap-item:nth-child(4) i{background:var(--mint)}
-.cap-item:nth-child(2) i{background:var(--sky)}
-.cap-item:nth-child(3) i{background:var(--sun)}
-.cap-item b{display:block;font-size:15px;font-weight:700;line-height:1.5}
-.cap-item span{display:block;font-size:12px;line-height:1.85;color:var(--body)}
 
 /* ---------- gallery ---------- */
 .grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 40px}
@@ -289,7 +275,6 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
   .hd.menu-open .nav a{padding:14px 0;width:100%;font-size:15px}
   .grid9{grid-template-columns:repeat(2,1fr);gap:28px 24px}
   .steps{grid-template-columns:1fr}
-  .cap{grid-template-columns:repeat(2,1fr);gap:20px}
   .facts{grid-template-columns:repeat(2,1fr)}
   .price{flex-direction:column;align-items:flex-start;gap:28px;padding:36px}
   .price-r{width:100%;align-items:flex-start}
@@ -312,7 +297,6 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
   .sec-h{margin-bottom:28px}
   .lede{font-size:14px}
   .grid9{grid-template-columns:1fr;gap:24px}
-  .cap{grid-template-columns:1fr;padding:22px}
   .facts{grid-template-columns:1fr;gap:14px}
   .fact{padding:22px}
   .frow{grid-template-columns:96px 1fr;height:64px;padding:0 12px}
@@ -325,9 +309,6 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
   .ft{padding:48px 0 24px}
   .ft-slogan{font-size:18px}
   .ft-cols{gap:28px;width:100%;justify-content:space-between}
-  .ribbon-in{height:72px;justify-content:space-between;overflow:hidden}
-  .ribbon p{font-size:13px}
-  .ribbon p:nth-of-type(n+3),.ribbon i:nth-of-type(n+2){display:none}
   .art p{font-size:13px!important}
   .art.b-1 p{font-size:17px!important}
 }
@@ -402,15 +383,6 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
     </div>
   </section>
 
-  <div class="ribbon">
-    <div class="wrap ribbon-in">
-      <p>心向阳光，何惧风霜</p><i></i>
-      <p>保持热爱，奔赴山海</p><i></i>
-      <p>今天也要开开心心哦</p><i></i>
-      <p>念念不忘，必有回响</p>
-    </div>
-  </div>
-
   <!-- 01 how -->
   <section class="sec sec-white" id="how">
     <div class="wrap">
@@ -435,12 +407,6 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
           <h3>拖到桌面上</h3>
           <p>双指捏合桌面，添加小部件，找到句阁。4×2 或 4×4，之后轻点组件就能改字、换风格。</p>
         </article>
-      </div>
-      <div class="cap">
-        <div class="cap-item"><i></i><div><b>内容分类</b><span>自带三格，也能自建、调顺序。</span></div></div>
-        <div class="cap-item"><i></i><div><b>逐项微调</b><span>字号到阴影，全部可调。</span></div></div>
-        <div class="cap-item"><i></i><div><b>点击即改</b><span>桌面轻点组件，当场改字换风格。</span></div></div>
-        <div class="cap-item"><i></i><div><b>各自独立</b><span>每个组件存一份样式，互不覆盖。</span></div></div>
       </div>
     </div>
   </section>
