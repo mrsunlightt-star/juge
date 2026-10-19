@@ -52,8 +52,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .hd{position:sticky;top:0;z-index:50;background:rgba(251,255,253,.9);backdrop-filter:saturate(140%) blur(12px);border-bottom:1px solid var(--line)}
 .hd-in{height:84px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .brand{display:flex;align-items:center;gap:11px}
-.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#12B981 0%,#3BA9E8 100%);box-shadow:0 6px 14px -6px rgba(18,185,129,.6)}
-.logo span{color:#fff;font-size:20px;font-weight:700;line-height:1}
+.logo{width:38px;height:38px;border-radius:12px;overflow:hidden;display:block;flex:none}
+.logo img{width:100%;height:100%;display:block}
 .brand-txt{display:flex;flex-direction:column;line-height:1.15}
 .brand-txt b{font-size:18px;letter-spacing:.01em}
 .brand-txt i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.02em}
@@ -320,7 +320,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
 <header class="hd" id="hd">
   <div class="wrap hd-in">
     <a class="brand" href="#top" aria-label="句阁 DeskQuotes">
-      <span class="logo"><span>句</span></span>
+      <span class="logo"><img src="logo-96.png" alt="" width="38" height="38"></span>
       <span class="brand-txt"><b>句阁</b><i>DeskQuotes</i></span>
     </a>
     <nav class="nav" id="nav">
@@ -595,7 +595,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
     <div class="ft-top">
       <div class="ft-brand">
         <a class="brand" href="#top">
-          <span class="logo" style="width:36px;height:36px;border-radius:11px"><span style="font-size:19px">句</span></span>
+          <span class="logo" style="width:36px;height:36px;border-radius:11px"><img src="logo-96.png" alt="" width="36" height="36"></span>
           <span class="brand-txt"><b>句阁 DeskQuotes</b></span>
         </a>
         <p class="ft-slogan">把阳光与力量<br>留在每天看得见的地方</p>
@@ -632,7 +632,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
 
 <div class="modal" id="dlModal" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
   <div class="modal-box">
-    <span class="logo"><span>句</span></span>
+    <span class="logo"><img src="logo-96.png" alt="" width="38" height="38"></span>
     <h3 id="dlTitle">句阁即将开放下载</h3>
     <p>应用备案已通过（赣ICP备2026021624号-2A），正在完成各应用商店的上架流程。开放下载后，这里会第一时间更新。</p>
     <p class="fine">系统要求：Android 8.0 及以上</p>
