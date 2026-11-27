@@ -62,11 +62,19 @@ class PayOrderService(
      */
     fun findPaidByBuyer(buyerUserId: String): List<PayOrder> {
         val expectedFen = payProperties.products[PRODUCT_ID]?.amountFen
-        return orders.findByBuyerUserId(buyerUserId).filter { order ->
-            order.status == PayOrder.STATUS_PAID &&
-                order.productId == PRODUCT_ID &&
-                (expectedFen == null || order.amountFen == expectedFen)
-        }
+        return orders.findByBuyerUserId(buyerUserId).filter { isProEntitling(it, expectedFen) }
+    }
+
+    /**
+     * 找回激活：按支付宝 **open_id** 反查。
+     *
+     * 2026-11-26 起支付宝不再下发 buyer_user_id，只有 open_id，
+     * 因此这是当前唯一真正能命中的入口。为兼容调整前的老订单，
+     * 调用方应同时用 [findPaidByBuyer] 查一次 user_id 再合并结果。
+     */
+    fun findPaidByBuyerOpenId(buyerOpenId: String): List<PayOrder> {
+        val expectedFen = payProperties.products[PRODUCT_ID]?.amountFen
+        return orders.findByBuyerOpenId(buyerOpenId).filter { isProEntitling(it, expectedFen) }
     }
 
     /**
@@ -87,6 +95,12 @@ class PayOrderService(
         buyerLogonId: String?,
         paidAmountYuan: String?,
         notifyRaw: String? = null,
+        /**
+         * 支付宝 open_id。**当前权益归属的唯一可用依据** ——
+         * 支付宝自 2026-11-26 起不再下发 buyer_user_id，
+         * 不传这个参数的话订单存不下任何可用于找回的买家标识。
+         */
+        buyerOpenId: String? = null,
     ): MarkPaidOutcome {
         val order = orders.findById(outTradeNo).orElse(null)
             ?: return MarkPaidOutcome.OrderMissing
@@ -112,20 +126,58 @@ class PayOrderService(
             return MarkPaidOutcome.AlreadyPaid
         }
 
+        val now = System.currentTimeMillis()
+        val nextTradeNo = tradeNo?.takeIf { it.isNotBlank() } ?: order.tradeNo
+        val nextBuyerUserId = buyerUserId?.takeIf { it.isNotBlank() } ?: order.buyerUserId
+        val nextBuyerOpenId = buyerOpenId?.takeIf { it.isNotBlank() } ?: order.buyerOpenId
+        // 脱敏只在写入这一处做，两个调用方（notify / query）都覆盖到了
+        val nextLogonId = Sensitive.maskLogonId(buyerLogonId) ?: order.buyerLogonId
+        val nextNotifyRaw = notifyRaw?.let { Sensitive.maskNotifyRaw(it).take(4000) } ?: order.notifyRaw
+
         // compare-and-set：只有把状态从 CREATED 改成 PAID 的那一次才继续发货
-        val affected = orders.markPaidIfCreated(
+        var affected = orders.markPaidIfCreated(
             outTradeNo = outTradeNo,
             paid = PayOrder.STATUS_PAID,
             created = PayOrder.STATUS_CREATED,
-            paidAt = System.currentTimeMillis(),
-            tradeNo = tradeNo?.takeIf { it.isNotBlank() } ?: order.tradeNo,
-            buyerUserId = buyerUserId?.takeIf { it.isNotBlank() } ?: order.buyerUserId,
-            // 脱敏只在写入这一处做，两个调用方（notify / query）都覆盖到了
-            buyerLogonId = Sensitive.maskLogonId(buyerLogonId) ?: order.buyerLogonId,
-            notifyRaw = notifyRaw?.let { Sensitive.maskNotifyRaw(it).take(4000) } ?: order.notifyRaw,
+            paidAt = now,
+            tradeNo = nextTradeNo,
+            buyerUserId = nextBuyerUserId,
+            buyerOpenId = nextBuyerOpenId,
+            buyerLogonId = nextLogonId,
+            notifyRaw = nextNotifyRaw,
         )
+
+        // 已关闭的订单允许「上行」为已支付。
+        //
+        // 竞态：订单在第 119 分钟付款，支付宝的 TRADE_CLOSED（超时关单）与
+        // TRADE_SUCCESS 几乎同时到达。若关闭先提交，上面那条 CAS 会命中 0 行，
+        // 而 notify 分支仍然回 "success" —— 支付宝不再重投，这笔真实付款永久停在
+        // CLOSED，用户 PRO 永远开不了。这里补一条受控的 CLOSED → PAID 通道。
+        //
+        // 安全性：走到这里金额已经核对通过（上面 AmountMissing/AmountMismatch 已拦），
+        // 且只在 CLOSED 上生效，不影响未支付订单的正常关闭。
+        if (affected == 0 && order.status == PayOrder.STATUS_CLOSED) {
+            affected = orders.markPaidIfClosed(
+                outTradeNo = outTradeNo,
+                paid = PayOrder.STATUS_PAID,
+                closed = PayOrder.STATUS_CLOSED,
+                paidAt = now,
+                tradeNo = nextTradeNo,
+                buyerUserId = nextBuyerUserId,
+                buyerOpenId = nextBuyerOpenId,
+                buyerLogonId = nextLogonId,
+                notifyRaw = nextNotifyRaw,
+            )
+            if (affected > 0) {
+                log.warn(
+                    "已关闭订单收到有效付款，已升级为已支付（需人工复核是否符合预期） outTradeNo={} amountFen={}",
+                    Sensitive.safeLog(outTradeNo), order.amountFen,
+                )
+            }
+        }
+
         if (affected == 0) {
-            // CAS 失败也可能是 CLOSED 或订单已删除，只有重新确认 PAID 才算幂等成功。
+            // CAS 失败也可能是订单已删除，只有重新确认 PAID 才算幂等成功。
             return unchangedOutcome(outTradeNo)
         }
 
@@ -134,8 +186,11 @@ class PayOrderService(
         check(paidOrder.status == PayOrder.STATUS_PAID)
 
         log.info(
-            "订单已置为已支付 outTradeNo={} tradeNo={} buyerUserId={} amountFen={}",
-            outTradeNo, paidOrder.tradeNo, paidOrder.buyerUserId, order.amountFen,
+            // buyerHash 而非 buyerUserId：用户号是权益归属的唯一依据，
+            // 明文进日志等于把「谁买过」写进一个 0644、保留 14 天的文件。
+            // buyerHash 与权益凭证 payload 里的字段同名同算法，可直接对照排查。
+            "订单已置为已支付 outTradeNo={} tradeNo={} buyerHash={} amountFen={}",
+            outTradeNo, paidOrder.tradeNo, Sensitive.buyerHash(paidOrder.buyerUserId), order.amountFen,
         )
         return MarkPaidOutcome.Marked
     }
@@ -200,5 +255,26 @@ class PayOrderService(
     companion object {
         /** 唯一的 PRO 商品 ID，与 application.yml 的 pay.products 键一致 */
         const val PRODUCT_ID = "pro_permanent"
+
+        /**
+         * 「这笔订单是否足以支撑一份 PRO 权益」——**两条签发路径共用的唯一判据**。
+         *
+         * 抽出来的原因：`/recover` 一直有三重过滤（PAID + 商品 + 金额），
+         * 而 `/query` 的 confirmedPaidFields 只判了 `status == PAID`。
+         * 现在只有一个 SKU，两条路径恰好等价；但一旦上第二个商品——哪怕是个 1 元小商品——
+         * 买它就能在 `/query` 换到 PRO 凭证，这是典型的「加商品时才炸」的资损口子。
+         *
+         * 写成 companion 的**纯函数**（而不是实例方法）有两个好处：
+         *   - 两条路径共用同一实现，将来加 SKU 只改这一处；
+         *   - 可以被直接单测，不需要 mock 整个 service。
+         *
+         * @param expectedFen 当前目录价；为空表示商品目录里还没有该商品（此时不校验金额，
+         *                    与原先 `expectedFen == null` 的行为一致）
+         */
+        fun isProEntitling(order: PayOrder?, expectedFen: Long?): Boolean =
+            order != null &&
+                order.status == PayOrder.STATUS_PAID &&
+                order.productId == PRODUCT_ID &&
+                (expectedFen == null || order.amountFen == expectedFen)
     }
 }

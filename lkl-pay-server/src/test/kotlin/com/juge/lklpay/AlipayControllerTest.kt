@@ -5,6 +5,8 @@ import com.juge.lklpay.config.PayProperties
 import com.juge.lklpay.domain.PayOrder
 import com.juge.lklpay.service.AlipayIdentityService
 import com.juge.lklpay.service.AlipayPayService
+import com.juge.lklpay.service.ClientIpResolver
+import com.juge.lklpay.service.EntitlementIssuanceService
 import com.juge.lklpay.service.EntitlementSigner
 import com.juge.lklpay.service.PayApiThrottle
 import com.juge.lklpay.service.PayOrderService
@@ -29,6 +31,7 @@ class AlipayControllerTest {
     private val identity = mock(AlipayIdentityService::class.java)
     private val configStatus = mock(AlipayConfigStatus::class.java)
     private val entitlementSigner = mock(EntitlementSigner::class.java)
+    private val issuance = mock(EntitlementIssuanceService::class.java)
     private lateinit var mvc: MockMvc
 
     @BeforeEach
@@ -36,6 +39,7 @@ class AlipayControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(
             AlipayController(
                 alipay, orders, PayProperties(), identity, PayApiThrottle(), configStatus, entitlementSigner,
+                ClientIpResolver(), issuance, com.juge.lklpay.service.RecoveryMetrics(),
             )
         ).build()
         // 默认按「配置就绪」跑，让每个用例只关心自己的断言；配置缺口有专门用例覆盖
@@ -134,21 +138,21 @@ class AlipayControllerTest {
     fun `响应订单号不符或为空时拒绝落单`(returnedNo: String) {
         `when`(alipay.queryOrder(NO)).thenReturn(paidResult() + ("out_trade_no" to returnedNo))
         assertRejected(502, "QUERY_RESULT_INVALID")
-        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any())
+        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
     fun `响应缺少订单号时拒绝落单`() {
         `when`(alipay.queryOrder(NO)).thenReturn(paidResult() - "out_trade_no")
         assertRejected(502, "QUERY_RESULT_INVALID")
-        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any())
+        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
     fun `网关业务失败但携带成功状态也不放行`() {
         `when`(alipay.queryOrder(NO)).thenReturn(paidResult() + ("code" to "40004"))
         assertRejected(502, "QUERY_RESULT_INVALID")
-        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any())
+        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -158,7 +162,7 @@ class AlipayControllerTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.trade_status").value("WAIT_BUYER_PAY"))
-        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any())
+        verify(orders, never()).markPaid(anyString(), any(), any(), any(), any(), any(), any())
     }
 
     // ── 查单确认已支付后必须带可验签的权益凭证（服务端签发 / 客户端验签契约）──
@@ -166,7 +170,10 @@ class AlipayControllerTest {
     @Test
     fun `查单确认已支付时带出权益凭证`() {
         `when`(configStatus.entitlementReady).thenReturn(true)
-        `when`(entitlementSigner.issue(anyString(), anyString(), anyLong())).thenReturn("v1.payload.sig")
+        // 签发已收归 EntitlementIssuanceService（2026-11-26）：控制器不再直接调 signer，
+        // 而是把「这笔订单该不该签、怎么签」全部委托出去。这里断言的是**契约**——
+        // 确认已支付后必须把签出的凭证放进响应，而不是它内部怎么签的。
+        `when`(issuance.issueForOrder(NO)).thenReturn("v1.payload.sig")
         givenPaidResult("TRADE_SUCCESS", "3.99", MarkPaidOutcome.Marked)
         `when`(orders.find(NO)).thenReturn(order(PayOrder.STATUS_PAID))
 
@@ -178,6 +185,9 @@ class AlipayControllerTest {
     @Test
     fun `凭证签发不可用时查单照常成功但不带凭证`() {
         `when`(configStatus.entitlementReady).thenReturn(false)
+        // 签发服务返回 null 表示「签不出来」（私钥不可用 / 订单不满足权益条件）。
+        // 查单本身必须照常成功：用户已经付了钱，不该因为签发侧出问题而看不到订单状态。
+        `when`(issuance.issueForOrder(NO)).thenReturn(null)
         givenPaidResult("TRADE_SUCCESS", "3.99", MarkPaidOutcome.Marked)
         `when`(orders.find(NO)).thenReturn(order(PayOrder.STATUS_PAID))
 
@@ -203,7 +213,8 @@ class AlipayControllerTest {
 
     @Test
     fun `auth-info 连续调用会被限流`() {
-        `when`(identity.buildAuthInfo()).thenReturn("app_id=1&sign=x")
+        `when`(identity.buildAuthInfo())
+            .thenReturn(AlipayIdentityService.AuthInfoTicket(authInfo = "app_id=1&sign=x", targetId = "t1"))
         val limit = PayApiThrottle.AUTH_INFO_LIMIT_PER_MINUTE
         repeat(limit) {
             mvc.perform(post("/api/alipay/auth-info")).andExpect(status().isOk)
@@ -296,7 +307,20 @@ class AlipayControllerTest {
             .andExpect(jsonPath("$.data.trade_no").doesNotExist())
     }
 
-    private fun order(status: String) = PayOrder(outTradeNo = NO, amountFen = 399, status = status)
+    /**
+     * 一张订单夹具。
+     *
+     * 必须带上 productId —— 真实订单由 recordCreated 写入时一定带（服务端商品目录决定），
+     * 而签发权益的判据（PayOrderService.isProEntitling）现在会核对商品。
+     * 早先这个夹具只填 amountFen，等价于「一张没有商品的已付款订单」，
+     * 掩盖了「/query 不校验商品」这个缺口（见 P1-10）。
+     */
+    private fun order(status: String) = PayOrder(
+        outTradeNo = NO,
+        productId = PayOrderService.PRODUCT_ID,
+        amountFen = 399,
+        status = status,
+    )
 
     private fun paidResult(tradeStatus: String = "TRADE_SUCCESS", amount: String? = "3.99"): Map<String, Any?> = mapOf(
         "out_trade_no" to NO,

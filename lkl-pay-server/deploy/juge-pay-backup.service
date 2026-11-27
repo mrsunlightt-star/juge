@@ -1,21 +1,55 @@
-# 句阁订单库每日备份（由 juge-pay-backup.timer 触发）
+# 句阁订单库备份（由 juge-pay-backup.timer 触发）
 #
-# scripts/backup-db.sh 质量没问题（H2 热备 + 14 天保留），但仓库里一直没有
-# 挂载它的 cron / timer —— 等于没有备份。这里补上 systemd timer。
+# 重要变更（2026-11-25）：备份逻辑已移入**应用进程内**（DatabaseBackupService 的
+# @Scheduled 每日 03:00 执行 SCRIPT TO）。这个 unit 现在只负责「跑一次校验」，
+# 不再自己做快照。原因见下。
 #
+# 为什么不再由这个 unit 直接备份：
+#   1. 原先的 ExecStart 指向 scripts/backup-db.sh，但该文件在 git 里是 100644
+#      （无执行位）→ systemd 报 status=203/EXEC，在任何脚本逻辑跑起来之前就失败。
+#   2. 即使补上执行位，unit 缺 WorkingDirectory 与 EnvironmentFile，
+#      脚本里 `cd "$(dirname "$DB_PATH")"`（DB_PATH 缺省 ./data/paydb）
+#      在 systemd 的 cwd=/ 下失败 → set -e 直接退出 1。
+#   3. 更根本的是：H2 文件库被应用独占，外部进程根本打不开同一个 .mv.db
+#      （实测：Database may be already in use ... use the server mode [90020-240]），
+#      所以「外部热备」这条路本身不成立；cp 运行中的文件只能得到不一致快照。
+#
+# 现在的分工：
+#   应用内 @Scheduled  → 每日 03:00 自己产出一份 SCRIPT TO 备份（0 依赖外部脚本）
+#   本 unit            → 每小时跑一次 --check-only，确认「当天确实有新鲜备份」
+#                       失败即 OnFailure 报警，而不是像以前那样无声失败
+#
+# 安装：
 #   sudo install -m 644 deploy/juge-pay-backup.service /etc/systemd/system/
 #   sudo install -m 644 deploy/juge-pay-backup.timer   /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now juge-pay-backup.timer
-#   systemctl list-timers juge-pay-backup.timer
 #
-# 定期把备份文件拉回本地另存一份：服务器整盘丢失时同一台机器上的备份没有意义。
+# 恢复演练（部署后必须真做一次）：
+#   java -cp h2.jar org.h2.tools.RunScript \
+#     -url "jdbc:h2:file:/tmp/restore-check/paydb" -user sa -password '' \
+#     -script /opt/juge/data/backups/paydb-YYYYMMDD-HHMMSS.sql
+#   然后 SELECT COUNT(*) FROM pay_order 与线上核对
 
 [Unit]
-Description=Backup Juge pay H2 database
+Description=Verify Juge pay database backup is fresh
 After=juge-pay.service
+# 备份由应用自己产出，本 unit 只校验；服务没起来时校验必然失败，别白报错
+Requires=juge-pay.service
 
 [Service]
 Type=oneshot
 User=juge
 Group=juge
-ExecStart=/opt/juge/lkl-pay-server/scripts/backup-db.sh
+# 关键：必须有 WorkingDirectory 与 EnvironmentFile，否则脚本里的默认路径
+# 会落在 / 下（这正是原 unit 的失败原因之一）
+WorkingDirectory=/opt/juge/lkl-pay-server
+EnvironmentFile=/opt/juge/lkl-pay-server/setenv
+# 走 --check-only：只确认备份目录里有 90 分钟内更新的 paydb-*.sql
+ExecStart=/opt/juge/lkl-pay-server/scripts/backup-db.sh --check-only
+
+# 失败必须有声响。原 unit 没有任何失败处理，天天失败也无人知晓。
+# 这里交给 systemd 的 failed 状态 + 可选的外部告警（见下方注释）。
+OnFailure=juge-pay-backup-alert.service
+
+[Install]
+WantedBy=multi-user.target

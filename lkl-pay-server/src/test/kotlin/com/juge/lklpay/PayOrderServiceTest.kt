@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
@@ -128,17 +129,41 @@ class PayOrderServiceTest {
     }
 
     @Test
-    fun `关闭订单不能被当作幂等付款成功`() {
+    fun `已关闭订单收到有效付款时升级为已支付`() {
+        // P1-11：这里原先断言的是 NotPaid（「关闭订单不能被当作幂等付款成功」）。
+        // 那个断言把「超时关单」与「付款通知」的竞态**固化成了期望行为**，是有害的：
+        //   用户在第 119 分钟付款，支付宝的 TRADE_CLOSED 与 TRADE_SUCCESS 几乎同时到达。
+        //   若关闭先提交，旧实现让 markPaid 返回 NotPaid，而 notify 分支仍回 "success",
+        //   支付宝于是不再重投 —— 这笔真实付款永久停在 CLOSED，PRO 永远开不了。
+        // 现在的语义：金额核对通过的前提下，CLOSED → PAID 是允许的上行。
         val no = "T_CLOSED_THEN_PAY"
         service.recordCreated(no, "pro_permanent", "句阁 PRO 会员", 399)
         service.markClosed(no)
 
-        assertEquals(PayOrderService.MarkPaidOutcome.NotPaid, service.markPaid(no, "TRADE_X", null, null, "3.99"))
-        assertEquals(PayOrderService.MarkPaidOutcome.NotPaid, service.markClosed(no))
+        assertEquals(PayOrderService.MarkPaidOutcome.Marked, service.markPaid(no, "TRADE_X", null, null, "3.99"))
+
         val order = service.find(no)!!
-        assertEquals(PayOrder.STATUS_CLOSED, order.status)
-        assertNull(order.paidAt)
-        assertNull(order.tradeNo)
+        assertEquals(PayOrder.STATUS_PAID, order.status)
+        assertNotNull(order.paidAt)
+        assertEquals("TRADE_X", order.tradeNo)
+        // 再次关闭不能把已付款的订单改回去。
+        // 返回 AlreadyPaid 而不是 NotPaid：unchangedOutcome 看到状态是 PAID 就报幂等。
+        assertEquals(PayOrderService.MarkPaidOutcome.AlreadyPaid, service.markClosed(no))
+        assertEquals(PayOrder.STATUS_PAID, service.find(no)!!.status)
+    }
+
+    @Test
+    fun `已关闭订单的金额不符时仍拒绝升级`() {
+        // 上行通道不能绕过金额核对：这是它安全的前提
+        val no = "T_CLOSED_AMOUNT_MISMATCH"
+        service.recordCreated(no, "pro_permanent", "句阁 PRO 会员", 399)
+        service.markClosed(no)
+
+        assertEquals(
+            PayOrderService.MarkPaidOutcome.AmountMismatch,
+            service.markPaid(no, "TRADE_Y", null, null, "1.99"),
+        )
+        assertEquals(PayOrder.STATUS_CLOSED, service.find(no)!!.status)
     }
 
     @Test

@@ -5,6 +5,8 @@ import com.juge.lklpay.config.PayProperties
 import com.juge.lklpay.domain.PayOrder
 import com.juge.lklpay.service.AlipayIdentityService
 import com.juge.lklpay.service.AlipayPayService
+import com.juge.lklpay.service.ClientIpResolver
+import com.juge.lklpay.service.EntitlementIssuanceService
 import com.juge.lklpay.service.EntitlementSigner
 import com.juge.lklpay.service.PayApiThrottle
 import com.juge.lklpay.service.PayOrderService
@@ -30,6 +32,10 @@ class AlipayController(
     private val payApiThrottle: PayApiThrottle,
     private val configStatus: AlipayConfigStatus,
     private val entitlementSigner: EntitlementSigner,
+    private val clientIpResolver: ClientIpResolver,
+    private val issuanceService: EntitlementIssuanceService,
+    /** 找回的运行时观测：health 用它回答「通不通」，而不只是「配没配」 */
+    private val recoveryMetrics: com.juge.lklpay.service.RecoveryMetrics,
 ) {
 
     private val log = LoggerFactory.getLogger(AlipayController::class.java)
@@ -147,63 +153,39 @@ class AlipayController(
         val tradeStatus = result["trade_status"]
         val gatewaySaysPaid = tradeStatus == "TRADE_SUCCESS" || tradeStatus == "TRADE_FINISHED"
         val order = payOrderService.find(outTradeNo)
-        val persistentlyPaid = order?.status == PayOrder.STATUS_PAID
-        if (!gatewaySaysPaid || !persistentlyPaid) return base
-
-        val paidAt = order.paidAt ?: System.currentTimeMillis()
-        val buyerUserId = order.buyerUserId
-        if (buyerUserId.isNullOrBlank()) {
-            // 买家标识缺失（历史数据 / 通知未到）：签不出有意义的 buyerHash，
-            // 但 buyerHash 在客户端只用于日志与客服对账、不参与放行，
-            // 所以用订单号占位不会削弱授权，也不会让「这笔已付款」落不到设备上。
-            log.warn("查单确认已支付但订单缺少 buyerUserId，凭证 buyerHash 用订单号占位 outTradeNo={}", safe(outTradeNo))
-        }
-        if (configStatus.entitlementReady) {
-            runCatching {
-                entitlementSigner.issue(
-                    buyerUserId = buyerUserId?.takeIf { it.isNotBlank() } ?: outTradeNo,
-                    // 客户端 EntitlementVerifier 只认 PRODUCT_ID 这一个常量。
-                    // 两条签发路径（查单 / 找回）必须给同一个值，不能一条用订单里的
-                    // productId、另一条用常量——将来加新商品时这里会悄悄验不过。
-                    productId = PayOrderService.PRODUCT_ID,
-                    paidAt = paidAt,
+        // 不只看 status==PAID：商品与金额也要核对，与 /recover 共用同一个判据。
+        // 理由见 PayOrderService.isProEntitling（加第二个 SKU 时的资损口子）。
+        val expectedFen = payProperties.products[PayOrderService.PRODUCT_ID]?.amountFen
+        // 智能转换：把「非空」与「满足权益条件」收窄成同一个事实，
+        // 后面所有 order.xxx 的访问都由这里的 not-null 保证。
+        val entitlingOrder = order?.takeIf { PayOrderService.isProEntitling(it, expectedFen) }
+        if (!gatewaySaysPaid || entitlingOrder == null) {
+            if (gatewaySaysPaid && order != null) {
+                // 网关说付了、本地也是 PAID，但商品/金额对不上——这是需要人工看的信号
+                log.error(
+                    "查单确认已支付但商品或金额不满足权益条件，不签发凭证 outTradeNo={} productId={} amountFen={}",
+                    safe(outTradeNo), safe(order.productId), order.amountFen,
                 )
-            }.onFailure { log.error("查单确认已支付但凭证签发失败 outTradeNo={}", safe(outTradeNo), it) }
-                .getOrNull()
-                ?.let { base["credential"] = it }
+            }
+            return base
         }
+
+        // 签发统一走 EntitlementIssuanceService（2026-11-26 抽出）。
+        // 原先这里与 /recover 各写一遍「判据 + 签发」，网页收银台成为第三条路径后
+        // 再复制一次，就等于把「加 SKU 时的资损口子」乘以三。
+        // 注意：本方法已经确认过 gatewaySaysPaid，签发服务只校验本地订单状态，
+        // 两者的交集正是「网关说付了 且 本地落库也是 PAID」。
+        issuanceService.issueForOrder(outTradeNo)?.let { base["credential"] = it }
         return base
     }
 
     /**
      * 取来源 IP。
      *
-     * 只有在**直连对端是可信反代**（回环地址，即本机的 nginx）时才采信转发头；
-     * 否则一律用 TCP 层的 remoteAddr——安全组一旦被放开 8081，伪造 XFF 也绕不过限流。
-     *
-     * 采信时取 `X-Forwarded-For` 的**最后一个值**，而不是第一个：
-     *   - nginx 按本文档配置覆写为 $remote_addr 时，只有一个值，取哪个都对；
-     *   - 万一有人按旧文档写成 $proxy_add_x_forwarded_for（追加），最左值完全由客户端
-     *     控制，任何人都能靠加一个请求头拿到无限配额；最后一个值才是 nginx 追加的真实来源。
-     * 旧实现取第一个值，正是这个可被绕过的写法。
+     * 规则见 [ClientIpResolver]。2026-11-26 从本类抽出：网页收银台是第二个按 IP 限流的
+     * 入口，两份实现一定会漂移，而限流这种东西一处松就等于没有。
      */
-    private fun clientIp(request: HttpServletRequest): String? {
-        val direct = request.remoteAddr?.takeIf { it.isNotBlank() }
-        if (direct == null || !isTrustedProxy(direct)) return direct
-
-        request.getHeader("X-Forwarded-For")
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.lastOrNull { it.isNotEmpty() }
-            ?.let { return it }
-
-        request.getHeader("X-Real-IP")?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
-        return direct
-    }
-
-    /** 可信反代：只认本机回环。以后若加 LB，把它的地址加进来。 */
-    private fun isTrustedProxy(addr: String): Boolean =
-        addr == "127.0.0.1" || addr == "0:0:0:0:0:0:0:1" || addr == "::1" || addr.startsWith("127.")
+    private fun clientIp(request: HttpServletRequest): String? = clientIpResolver.resolve(request)
 
     /**
      * 日志安全：统一委托给 [Sensitive.safeLog]，与限流桶、金额校验日志用同一套净化规则。
@@ -274,7 +256,10 @@ class AlipayController(
         val outcome = payOrderService.markPaid(
             outTradeNo = outTradeNo,
             tradeNo = params["trade_no"],
+            // 支付宝 2026-11 起只下发 buyer_open_id，buyer_user_id 已停发（实测为空）。
+            // 两个都传：open_id 是当前唯一能支撑找回的标识，user_id 兼容老订单。
             buyerUserId = params["buyer_user_id"],
+            buyerOpenId = params["buyer_open_id"],
             buyerLogonId = params["buyer_logon_id"],
             paidAmountYuan = params["total_amount"],
             notifyRaw = params.entries.joinToString("&") { "${it.key}=${it.value}" },
@@ -282,8 +267,8 @@ class AlipayController(
         when (outcome) {
             PayOrderService.MarkPaidOutcome.Marked ->
                 log.info(
-                    "异步通知已落单 outTradeNo={} tradeNo={} buyerUserId={}",
-                    safe(outTradeNo), safe(params["trade_no"]), safe(params["buyer_user_id"]),
+                    "异步通知已落单 outTradeNo={} tradeNo={} buyerHash={}",
+                    safe(outTradeNo), safe(params["trade_no"]), Sensitive.buyerHash(params["buyer_user_id"]),
                 )
 
             PayOrderService.MarkPaidOutcome.AlreadyPaid ->
@@ -327,6 +312,7 @@ class AlipayController(
             outTradeNo = outTradeNo,
             tradeNo = result["trade_no"] as? String,
             buyerUserId = result["buyer_user_id"] as? String,
+            buyerOpenId = result["buyer_open_id"] as? String,
             buyerLogonId = result["buyer_logon_id"] as? String,
             paidAmountYuan = result["total_amount"] as? String,
         )
@@ -378,7 +364,19 @@ class AlipayController(
                 .body(mapOf("success" to false, "code" to "RATE_LIMITED", "message" to "操作过于频繁，请稍后再试"))
         }
         return runCatching { identityService.buildAuthInfo() }.fold(
-            onSuccess = { ResponseEntity.ok(mapOf("success" to true, "data" to mapOf("auth_info" to it))) },
+            onSuccess = { ticket ->
+                // 同时下发 target_id：/recover 必须带回它才受理，
+                // 这样「别人拿到的授权串」不能直接用来兑换我们用户的凭证。
+                ResponseEntity.ok(
+                    mapOf(
+                        "success" to true,
+                        "data" to mapOf(
+                            "auth_info" to ticket.authInfo,
+                            "target_id" to ticket.targetId,
+                        ),
+                    ),
+                )
+            },
             onFailure = {
                 log.error("生成 authInfo 失败", it)
                 ResponseEntity.internalServerError()
@@ -387,8 +385,16 @@ class AlipayController(
         )
     }
 
-    /** 找回请求：App 授权拿到的 auth_code（一次性，短时有效） */
-    data class RecoverRequest(val authCode: String = "")
+    /**
+     * 找回请求。
+     *
+     * @param authCode App 授权拿到的 auth_code（一次性，短时有效）
+     * @param targetId /auth-info 下发的 target_id。**必填且一次性**：
+     *   它把「我们发起过的那一次授权」和「这次兑换」绑定起来，
+     *   使外部批量生成的授权串无法被用于兑换他人凭证。
+     *   老客户端不带该字段时会收到 400 TARGET_ID_REQUIRED。
+     */
+    data class RecoverRequest(val authCode: String = "", val targetId: String = "")
 
     /**
      * 换手机第二步：用 auth_code 换出支付宝用户号，反查是否买过，命中则签发权益凭证。
@@ -424,25 +430,63 @@ class AlipayController(
                 .body(mapOf("success" to false, "code" to "INVALID_ARGUMENT", "message" to "授权信息为空"))
         }
 
-        val buyerUserId = identityService.exchangeUserId(req.authCode)
-            ?: return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(
+        // target_id 校验必须在换 user_id **之前**：
+        // 否则一个伪造请求仍会白白消耗一次支付宝侧的 auth_code 兑换配额。
+        if (!identityService.consumeTargetId(req.targetId)) {
+            log.warn("找回请求的 target_id 无效或已过期，拒绝")
+            return ResponseEntity.badRequest().body(
+                mapOf(
+                    "success" to false,
+                    "code" to "TARGET_ID_REQUIRED",
+                    "message" to "授权会话已失效，请重新发起找回",
+                ),
+            )
+        }
+
+        val identity = identityService.exchangeIdentity(req.authCode)
+            ?: run {
+                // 授权兑换就失败了：记一笔，让 health 能看出「找回在报错」而不是一直绿着
+                recoveryMetrics.recordFailure()
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(
                 mapOf(
                     "success" to false,
                     "code" to "AUTH_FAILED",
                     "message" to "支付宝授权校验失败，请重试或联系客服",
-                ),
-            )
+                    ),
+                )
+            }
 
-        val paid = payOrderService.findPaidByBuyer(buyerUserId)
+        // 两种标识都查、结果合并：
+        //   - open_id：2026-11 之后的新订单（支付宝只给这个）
+        //   - user_id：2026-11 之前的老订单
+        // 只查其中一个会让另一批用户彻底找不回。按订单号去重，
+        // 因为同一笔历史订单可能两个标识都命中。
+        val byOpenId = identity.openId?.let { payOrderService.findPaidByBuyerOpenId(it) } ?: emptyList()
+        val byUserId = identity.userId?.let { payOrderService.findPaidByBuyer(it) } ?: emptyList()
+        val paid = (byOpenId + byUserId).distinctBy { it.outTradeNo }
+
+        // 记录「这次找回到底命不命中」：这是唯一能发现
+        // 「pid 配了但归属标识对不上」的运行时信号（见 RecoveryMetrics 的说明）
+        recoveryMetrics.recordAttempt(matched = paid.isNotEmpty())
+
         val earliestPaidAt = paid.mapNotNull { it.paidAt }.minOrNull()
-        log.info("找回查询 buyerUserId={} 命中已支付订单 {} 笔", safe(buyerUserId), paid.size)
+        log.info(
+            "找回查询 openIdHash={} userIdHash={} 命中已支付订单 {} 笔（open_id {} / user_id {}）",
+            Sensitive.buyerHash(identity.openId),
+            Sensitive.buyerHash(identity.userId),
+            paid.size,
+            byOpenId.size,
+            byUserId.size,
+        )
 
         // 命中已付款订单才签发凭证。paidAt 缺失（历史数据）用当前时间兜底：
         // 凭证里的 paidAt 只用于展示「什么时候买的」，不是授权依据。
         val credential = if (paid.isNotEmpty() && configStatus.entitlementReady) {
             runCatching {
                 entitlementSigner.issue(
-                    buyerUserId = buyerUserId,
+                    // 凭证里的 buyerUserId 只用于「归属同一买家」的展示与对账，
+                    // 优先用 open_id 与当前订单口径一致；老订单则退回 user_id。
+                    buyerUserId = identity.openId ?: identity.userId ?: "",
                     productId = PayOrderService.PRODUCT_ID,
                     paidAt = earliestPaidAt ?: System.currentTimeMillis(),
                 )

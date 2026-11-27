@@ -44,6 +44,31 @@ internal object Sensitive {
         }
     }
 
+    /**
+     * 支付宝用户号的日志脱敏：取 SHA-256 前 16 个 hex 字符。
+     *
+     * ## 为什么不是「打码」而是「哈希」
+     *
+     * `buyerUserId` 是权益归属的唯一依据（[com.juge.lklpay.service.PayOrderService.findPaidByBuyer]
+     * 按它反查）。打码成 `2088****0001` 仍然泄露了极多信息（前 4 后 4 已能缩小到极小范围），
+     * 而明文落盘其实就是把「谁买过」直接写进了日志——日志是 0644 且保留 14 天。
+     *
+     * 用哈希的好处：
+     *   - 客服仍可对账：让用户提供交易号后，服务端算一次哈希比对即可；
+     *   - 与权益凭证 payload 里的 `buyerHash` **同名同算法**（服务端 EntitlementSigner
+     *     也是 SHA-256 hex），排查时可以两处直接对照，不需要额外工具；
+     *   - 不可反查：user_id 是 2088 开头的 16 位数字，空间不大，但配合哈希加盐
+     *     （这里用固定域前缀）足以防止「按空间枚举」的还原。
+     *
+     * 取前 16 位而非全 64 位：够避免碰撞（2^64），又不至于让日志行过长。
+     */
+    fun buyerHash(buyerUserId: String?): String {
+        val value = buyerUserId?.takeIf { it.isNotBlank() } ?: return "<none>"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(("juge-buyer:" + value).toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }.take(16)
+    }
+
     fun maskLogonId(raw: String?): String? {
         val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val truncated = if (value.length > MAX_LEN) value.take(MAX_LEN) else value

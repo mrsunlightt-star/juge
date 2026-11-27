@@ -23,6 +23,8 @@ import jakarta.persistence.Table
         // 「找回已购」按买家 user_id 反查，是唯一的等值查询入口，且会随订单量线性变慢。
         // 不建索引时这把查询是全表扫。
         Index(name = "idx_pay_order_buyer_user_id", columnList = "buyer_user_id"),
+        // 找回现在按 open_id 查（user_id 已不再下发），这条索引是当前唯一的等值入口
+        Index(name = "idx_pay_order_buyer_open_id", columnList = "buyer_open_id"),
         // 定时清理与运营查「哪些单还没付」都按状态 + 创建时间过滤
         Index(name = "idx_pay_order_status_created_at", columnList = "status,created_at"),
     ],
@@ -50,9 +52,30 @@ class PayOrder(
     @Column(name = "trade_no", length = 64)
     var tradeNo: String? = null,
 
-    /** 支付宝用户唯一 ID：找回激活的主键 */
+    /**
+     * 支付宝用户号（2088 开头的 user_id）：找回激活的旧主键。
+     *
+     * **2026-11-26 起支付宝在异步通知里不再下发这个字段**（隐私合规调整），
+     * 改为只给 [buyerOpenId]。真实首单实测：notify 参数里只有 buyer_open_id，
+     * 于是这一列恒为 null，「换机找回」按 user_id 反查永远查不到东西 ——
+     * 而找回功能的自检只看 pid 配没配，配了照样报 recoveryReady=true。
+     * 保留此列是为了兼容调整之前的历史订单。
+     */
     @Column(name = "buyer_user_id", length = 64)
     var buyerUserId: String? = null,
+
+    /**
+     * 支付宝给本应用的买家标识（buyer_open_id）：**当前唯一可用的权益归属依据**。
+     *
+     * open_id 是「应用维度」的用户标识：同一个支付宝账号在不同 app_id 下
+     * 拿到不同的 open_id，但同一个 app_id 下恒定。用它反查订单既够用
+     * （我们只服务自己这一个应用），又比 user_id 更符合支付宝的隐私口径。
+     *
+     * 为什么不用 buyer_logon_id 代替：那一列入库前已脱敏（只留前 3 后 4），
+     * 不可还原、也不可作为等值查询的键。
+     */
+    @Column(name = "buyer_open_id", length = 128)
+    var buyerOpenId: String? = null,
 
     /** **已脱敏**的买家账号（手机号/邮箱），仅用于人工核对，不可还原 */
     @Column(name = "buyer_logon_id", length = 128)

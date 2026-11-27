@@ -16,6 +16,10 @@
 Description=Juge Pay Server (Alipay orders and PRO entitlements)
 After=network-online.target
 Wants=network-online.target
+# 异常时不要无限重启把机器拖死。StartLimit* 必须写在 [Unit] 段，
+# 放 [Service] 里 systemd 会忽略（且新版会告警）。
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 [Service]
 Type=simple
@@ -24,7 +28,19 @@ Group=juge
 WorkingDirectory=/opt/juge/lkl-pay-server
 # 权限 600，属主 juge。里面放 PAY_DB_PASSWORD 与 ALIPAY_PID，绝不进仓库。
 EnvironmentFile=/opt/juge/lkl-pay-server/setenv
+# 以 prod profile 启动：缺 PAY_DB_PASSWORD 会拒绝启动（ProductionSafetyCheck），
+# 因此「库口令为空」不会再是一个能跑起来的线上状态。
+#
+# 关于 alipay.pid：EXEC_START 里用 ${ALIPAY_PID} 展开。留空时——
+#   prod + 空 pid 默认会**拒绝启动**（AlipayConfigStatus.requirePid）。
+# 这里的 --alipay.require-pid=false 是**显式**的「本期先不开放找回」决定：
+#   /api/alipay/auth-info 会如实返回 503 RECOVERY_UNAVAILABLE，
+#   App 里的找回入口点了会给出「找回功能暂不可用」。这是诚实的降级，
+#   好过填一个假 PID 让自检报 recoveryReady=true 但支付宝侧必然授权失败。
+# 拿到真实 PID 后：写进 setenv 的 ALIPAY_PID，并删掉下面这行 --alipay.require-pid=false。
 ExecStart=/usr/bin/java -jar /opt/juge/lkl-pay-server/app.jar \
+    --spring.profiles.active=prod \
+    --alipay.require-pid=false \
     --alipay.pid=${ALIPAY_PID} \
     --alipay.private-key-path=/etc/juge/alipay_app_private_key.txt \
     --alipay.alipay-public-key-path=/etc/juge/alipay_public_key.txt \
@@ -39,6 +55,17 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/opt/juge/data /opt/juge/logs /opt/juge/lkl-pay-server/data /opt/juge/lkl-pay-server/logs
+
+# 关键：新建文件一律 600 / 目录 700。
+# 没有这一行时，systemd 默认 umask 是 0022，于是**进程写出来的东西天然是 0644**：
+#   - 日志（含订单号）、H2 库文件（含全部买家支付宝用户号）、每日备份
+#     在服务器上对本机任意账户可读；
+#   - 实测现状正是如此（certs/entitlement_private_key.pem 曾为 -rw-r--r--）。
+# 这不是一次性的手误，而是「不显式设 umask 就必然长这样」，所以必须从 unit 层面封住。
+UMask=0077
+
+# 内存约束：异常时不要把整台机器拖死
+MemoryMax=512M
 
 StandardOutput=journal
 StandardError=journal

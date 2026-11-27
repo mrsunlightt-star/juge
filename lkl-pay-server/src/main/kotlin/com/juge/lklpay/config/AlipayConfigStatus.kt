@@ -4,6 +4,7 @@ import com.juge.lklpay.service.AlipayKeyLoader
 import com.juge.lklpay.service.EntitlementSigner
 import jakarta.annotation.PostConstruct
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 /**
@@ -24,7 +25,20 @@ import org.springframework.stereotype.Component
 class AlipayConfigStatus(
     private val props: AlipayProperties,
     private val entitlementSigner: EntitlementSigner,
+    /**
+     * 缺 pid 时是否拒绝启动。
+     *
+     * 默认按 profile 决定：prod 为 true（拒绝启动），其余为 false（只 WARN）。
+     * 见 [validate] 里的说明。
+     */
+    @Value("\${alipay.require-pid:#{null}}") private val requirePidOverride: Boolean?,
+    @Value("\${spring.profiles.active:}") private val activeProfiles: String,
 ) {
+
+    /** 未显式配置时，prod profile 下强制要求 pid */
+    private val requirePid: Boolean
+        get() = requirePidOverride
+            ?: activeProfiles.split(',').map { it.trim() }.any { it == "prod" }
 
     private val log = LoggerFactory.getLogger(AlipayConfigStatus::class.java)
 
@@ -89,8 +103,7 @@ class AlipayConfigStatus(
 
         // 非致命：pid 只影响「找回已购」，不影响下单/查单
         if (props.pid.isBlank()) {
-            log.warn(
-                """
+            val message = """
                 ┌─────────────────────────────────────────────────────────────────────
                 │ 启动自检：alipay.pid 未配置 —— 「换机找回 PRO」将 100% 不可用
                 │   /api/alipay/auth-info 会恒返回 503 RECOVERY_UNAVAILABLE
@@ -100,8 +113,26 @@ class AlipayConfigStatus(
                 │       --alipay.pid=2088xxxxxxxxxxxx
                 │ 若本期不开放找回功能，可忽略本条 WARN，但 App 内的找回入口应同步隐藏
                 └─────────────────────────────────────────────────────────────────────
-                """.trimIndent()
-            )
+            """.trimIndent()
+
+            // 生产环境直接拒绝启动。
+            //
+            // 原先这里只打一条 WARN，而这条 WARN 已经被两次审查连续发现「线上至今未配」——
+            // 说明 warn 级别在这个项目里等于没人看。缺 pid 的效果是「换机找回 100% 失败」，
+            // 而它又**不影响下单/查单**，属于最容易被自测放过的那类缺陷：
+            // 开发者跑通支付就以为上线了，直到用户换手机来投诉。
+            //
+            // 因此：prod profile 下缺 pid = 拒绝启动，逼部署时做一次明确决定。
+            // 确实要关闭找回的，显式设 alipay.require-pid=false，让「关掉」成为一个
+            // 有记录的配置动作，而不是一个被遗忘的空字符串。
+            if (requirePid) {
+                log.error(message)
+                throw IllegalStateException(
+                    "alipay.pid 未配置：换机找回功能不可用。" +
+                        "请配置 PID，或显式设置 alipay.require-pid=false 关闭该功能",
+                )
+            }
+            log.warn(message)
         }
 
         // 凭证密钥不可用只影响「新设备能不能拿到权益」，不该拦住进程启动，

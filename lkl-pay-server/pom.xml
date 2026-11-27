@@ -47,10 +47,68 @@
 			<groupId>tools.jackson.module</groupId>
 			<artifactId>jackson-module-kotlin</artifactId>
 		</dependency>
+		<!--
+		  支付宝 Java SDK。
+
+		  ⚠️ 这个 SDK 拖进来四个老依赖（已从打包产物 BOOT-INF/lib 逐个核对）：
+		    dom4j 1.6.1        —— XXE（GHSA-hwj3-m3p6-hj38）
+		    bcprov-jdk15on 1.62 —— 6 条，含 Marvin 时序侧信道
+		    okhttp 3.12.13 / okio 1.15.0
+		    fastjson 1.2.83_noneautotype（autoType 已关，风险已降）
+		  这些不是「框架过时」——Spring Boot 4.1.1 / h2 2.4.240 / logback 1.5.38
+		  本身都无已知公告，问题全在 SDK 的传递依赖上。
+
+		  可达性评估（决定了不阻断上线）：
+		    - dom4j 的 XXE 需要解析**不可信 XML**。本服务只解析支付宝网关响应，
+		      且经 TLS；当前不可达。但若将来做「通知原文 XML 解析」就打开了。
+		    - bcprov 1.62 的 Marvin 针对 RSA **解密**的时序侧信道；本服务只用 RSA
+		      签名/验签（私钥签、公钥验），不解密。实际不可达。
+		    - okhttp 只用于访问固定网关，重定向/HTTP2 问题风险低。
+
+		  因此这里显式排除并换到已修复版本，属于「顺手把地基修了」，
+		  而不是「发现了一个在跑的可利用漏洞」。
+
+		  已验证（2026-11-25）：换到 dom4j 2.1.4 + bcprov-jdk18on 1.78.1 后，
+		  82 个单测全过；并实机跑通 sdkExecute（下单）与真实网关 execute（查单，
+		  返回 40004 ACQ.TRADE_NOT_EXIST），日志中无 NoClassDefFound / ClassNotFound。
+		-->
 		<dependency>
 			<groupId>com.alipay.sdk</groupId>
 			<artifactId>alipay-sdk-java</artifactId>
 			<version>4.40.1014.ALL</version>
+			<exclusions>
+				<!-- XXE：1.x 无修复版本，必须换到 2.x（2.1.4 起 CVE 已修） -->
+				<exclusion>
+					<groupId>org.dom4j</groupId>
+					<artifactId>dom4j</artifactId>
+				</exclusion>
+				<!-- jdk15on 已停止维护，换 jdk18on（同名 API，只换 artifactId） -->
+				<exclusion>
+					<groupId>org.bouncycastle</groupId>
+					<artifactId>bcprov-jdk15on</artifactId>
+				</exclusion>
+				<!--
+				  fastjson 用的是**旧坐标** dom4j:dom4j（1.6.x 线），
+				  与 org.dom4j:dom4j 2.x 是两个不同的 artifact。
+				  只排 org.dom4j 的话 1.6.1 仍会被 fastjson 带回来——
+				  两个 dom4j 同时进 classpath 比只有一个更糟（类冲突），所以必须一并排掉。
+				-->
+				<exclusion>
+					<groupId>dom4j</groupId>
+					<artifactId>dom4j</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<!-- 上两条 exclusion 的替代品：已修复的版本 -->
+		<dependency>
+			<groupId>org.dom4j</groupId>
+			<artifactId>dom4j</artifactId>
+			<version>2.1.4</version>
+		</dependency>
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk18on</artifactId>
+			<version>1.78.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

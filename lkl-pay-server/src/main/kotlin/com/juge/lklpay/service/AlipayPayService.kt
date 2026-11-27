@@ -110,6 +110,7 @@ class AlipayPayService(private val props: AlipayProperties) {
             "receipt_amount" to response.receiptAmount,
             // 买家标识：查单路径同样带回，供订单落库与后续「找回激活」使用
             "buyer_user_id" to response.buyerUserId,
+            "buyer_open_id" to response.buyerOpenId,
             "buyer_logon_id" to response.buyerLogonId,
             "code" to response.code,
             "sub_code" to response.subCode,
