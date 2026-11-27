@@ -1,13 +1,14 @@
 # 组件风格总览与实现方案
 
 > 这份文档回答两件事：
-> 1. **现有 39 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
+> 1. **现有 36 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
 > 2. **新增一个风格要动哪些地方** —— 一份可照着做的改动清单。
 >
 > 配套文档：`docs/component-style-guide.md`（图片处理脚本 `tools/process_component_image.py` 的用法与踩坑）。
 >
-> **与代码对齐核对：2026-11-21** —— `PRESETS` 39 条、`WidgetShape` 43 个取值、
-> `ShapeFamily` 13 个家族、免费预设 2 款（纯色圆角 / 青年雕塑）。
+> **与代码对齐核对：2026-11-27** —— `PRESETS` 36 条、`WidgetShape` 31 个取值、
+> `ShapeFamily` 11 个家族、免费预设 2 款（纯色圆角 / 天气盒子）。
+> 本轮删除四款风格（复古像素 / 蜡笔彩虹框 / 小霸王游戏机 / 可爱Doro），形状、家族、渲染器与素材一并下架。
 > §4 / §5 的清单是**用脚本从 `WidgetStyle.kt` / `ShapeTraits.kt` 反查生成**的，不要手抄；
 > 改动预设或形状后请重跑核对脚本（在 `.scratch/style-doc-drift/issues/01-resync-style-overview.md`），
 > 并更新这一行的日期。
@@ -21,7 +22,7 @@
 | 要素 | 说明 | 取值 |
 | --- | --- | --- |
 | **① 路线** | 这个风格靠什么画出来 | A 纯代码卡片 / B 整卡贴图 / C 图文明信片（见 §3） |
-| **② 形状** | 组件的外轮廓 | `WidgetShape` 的 33 个取值之一（见 §5） |
+| **② 形状** | 组件的外轮廓 | `WidgetShape` 的 31 个取值之一（见 §5） |
 | **③ 素材** | 有没有图、图的透明处理方式 | 无素材 / 整幅抠图 / 实景照片不抠 |
 | **④ 文字落点** | 正文压在哪个区域 | 留白区、避开装饰（见 §6） |
 
@@ -53,7 +54,7 @@
 | `presetImageResNameSquare` | **方版素材**（4×4 用） | 组件比例 < 1.4 时优先用它；为空则一律用横版。见 style-guide §0.1 |
 | `bestDisplaySize` | **最佳显示尺寸**（App 预览按它出图） | `WIDE_4X2`（250×110）/ `SQUARE_4X4`（250×250）；按素材原生画布定，见 style-guide §0.1.2。**不落 JSON**：读档时按 `presetId` 解析当前预设定义 |
 | `font` / `fontSizeSp` / `fontBold` / `fontItalic` / `fontColor` / `textAlign` | 文字排版 | `WidgetFont` 有 10 种（系统默认 + 7 款中文字体 + 2 款英文字体；英文款 `latinOnly`，中文仍回退系统字体） |
-| `shadow` | 文字阴影 | 小霸王游戏机用它做**荧光晕** |
+| `shadow` | 文字阴影 | 可开关；文案类风格默认关闭 |
 | `gradientColors` / `gradientAngle` | 背景渐变 | **已停用**（2026-10-24 按产品要求全部组件停用：读档清零、预设不再声明、界面无入口；渲染通路保留仅作 JSON 兼容） |
 | `bgBlurRadius` / `bgScrimAlpha` | 背景模糊 / 压暗 | **已停用**（同上：读档清零、预设不声明、界面无入口） |
 | `showCardShadow` | 卡片投影 | **已全部关闭**（2026-10-24 按产品要求移除全部预设的卡片投影；字段保留，存档读档时以当前预设为准自动跟随）。柔度定义见 `WidgetRenderPipeline.drawCardBackground` |
@@ -63,8 +64,7 @@
 
 ### 2.2 免费与会员
 
-- **免费预设只有 2 个**：`FREE_PRESET_IDS = {"p_pure_round", "p_youth_sculpture"}`（纯色圆角、青年雕塑）。
-  前者在经典风格行，后者在明信片风格行首。
+- **免费预设只有 2 个**：`FREE_PRESET_IDS = {"p_pure_round", "p_weather_box"}`（纯色圆角、天气盒子）。
 - 判定走 `isProPreset(style)`：**按 `presetId` 身份**，不按字段匹配（字段匹配能被"改一个字段"绕过）。
 - 字体、字号、颜色、圆角、不透明度这些**细节调整全部免费**，不在会员范围内。
 - ⚠️ `PRESETS` 列表**中间删条目会导致按下标取用的地方错位**；新增一律**追加到末尾**，并在分类列表里按 `presetId`/`shape`/`presetImageResName` 定位而不是按下标。
@@ -98,37 +98,38 @@
 | 风格 | 形状 | 素材 | 特殊处理 |
 | --- | --- | --- | --- |
 | 羽毛信纸 | `FEATHER_LETTER` | `feather_letter` | 专用轮廓 `drawFeatherLetterPath()`，信纸居中、四周留边 |
-| 复古像素 | `PIXEL_RETRO` | `pixel_retro` | 矩形轮廓，文字避开四周虚线框 |
 | 撕边牛皮手账 | `NIUPI_SHOUZHANG` | `niupi_shouzhang` | |
 | 教室黑板 | `CLASSROOM_BLACKBOARD` | `classroom_blackboard` | 粉笔白字写在绿板面上 |
 | 毛绒森林 | `PLUSH_FOREST` | `plush_forest` | |
-| 小霸王游戏机 | `SUBOR_CONSOLE` | `subor_console` | 素材是**未通电**的深灰玻璃屏，代码叠绿色荧光底 + 扫描线 + 暗角 + 玻璃反光 |
 | 萌宠乐园 | `PET_PARK` | `pet_park` | 粉色花边毛毡框 + 框顶六只毛毡小动物（猫狗兔鼠狐熊猫），框内奶油面板承载正文。素材原稿是**纯白底**（同样被压成无 alpha 的 RGB），按「低饱和 + 高亮 + 与边界连通」抠掉；白猫的绒毛与白底之间原图就没有硬边，门槛提到 240 才保住耳朵 |
 | 春天与小狗 **（4×2）** | `SPRING_DOG` | `spring_dog` | 萌宠横框：2176×1088 真透明素材，浅色毛绒边框 + 顶部探头小狗 + 左侧毛绒树花丛 + 右下角小人；白色面板承载正文，不铺底色、强制直角，正文避开左右装饰。归类萌宠、默认 **4×2** |
 | 大眼猫咪 **（4×2）** | `BIG_EYE_CAT` | `big_eye_cat` | 萌宠横框：2176×1088 真透明素材，粉色卡面 + 米色毛绒边框 + 右侧大眼猫咪 + 左下沙发/台灯 + 右上爱心气球；正文落在猫咪左侧净空区，不铺底色、强制直角。归类萌宠、默认 **4×2** |
-| 蜡笔彩虹框 **（4×2 原生）** | `CRAYON_FRAME` | `crayon_frame` | 蓝/绿/粉三色蜡笔波浪框 + 框内近白纸面，左上红蜡笔爱心、右下黄蜡笔气球；框外抠成透明。设计稿 2048×1152 是 16:9 画布、框只占中间一条（上下各留 21%~27% 透明），**入库前按内容框裁到 1826×627**，否则铺满后框会缩在中间。裁后 2.91:1，4×2 上纵向多铺约 28%。⚠️ **这款风格不出 4×4 版**（产品决定，2026-10-08）：4×4 上素材要纵向拉近 2.9 倍，爱心会拉成细条；**不要**替它补方版素材 |
+| 记忆港湾 **（4×4）** | `MEMORY_HARBOR` | `memory_harbor` | 明信片：1536×1536 真透明素材，上半是乡村小院模型，下半是米色波浪留言框。框内原始透明，`PetFrameRenderer` 先铺 `backgroundColor`（默认纯白）再压素材，因此颜色只改文本显示区；归类明信片、默认 **4×4**，4×2 横向拉伸是已知代价 |
 | 跨栏小子 **（4×4 专属）** | `HURDLE_BOY` | `hurdle_boy` | 明信片：素材原生 **1536×1536**——上半是跨栏少年 + 栏杆的**真透明抠图**（alpha=0 约 55.6%，人物/栏杆以外透出壁纸，沿人物边缘呈不规则形状），下半是素材自带的白色记分牌正文框（牌面 x 186~1356 / y 670~1405，牌角自带圆角）。卡面/牌面都烘在素材里，不铺背景色（加入 `SHAPES_WITHOUT_BACKGROUND_COLOR`）；牌角本身是圆角，**不强制直角**、圆角步进器可用。上半透明所以 `transparentTop=true`、跳过整卡投影。产品要求归类为明信片风格、默认 **4×4**，**不出 4×2 版**；4×2 上横向拉约 97% 是已知且接受的。**不要**给它补横版素材 |
-| 可爱Doro **（4×4 专属）** | `CUTE_DORO` | `cute_doro` | 萌宠：设计师新出的**原生 2048×2048 方形构图**（2026-10-22 由 1536 升到 2048 高清版，构图不变）——粉发毛绒角色在上、奶油色留言板占下方约 42%~94%，四周透明；不再裁切/放大，留言板圆角完整保留。素材本身就是设计好的角色+板子，不铺背景色（加入 `SHAPES_WITHOUT_BACKGROUND_COLOR`）。产品要求归类为萌宠风格、默认 **4×4**，**不出 4×2 版**；4×2 上横向拉约 97% 是已知且接受的 |
 | 蓝色鲸鱼 **（4×2 专属）** | `BLUE_WHALE` | `blue_whale` | 萌宠卡：浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼。设计稿 250×110（2.27:1），按 4×2 画布渲染成 2048×1024（横向压缩约 12%，圆角和鲸鱼几乎看不出）。卡面、描边、鲸鱼都烘在素材里，不铺背景色（加入 `SHAPES_WITHOUT_BACKGROUND_COLOR`）；浅灰卡与描边自带 9.5 圆角，渲染时**强制 0 圆角**（加入 `SQUARE_CORNER_SHAPES`）避免管线再切一刀。正文落在鲸鱼上方的留白区。产品要求归类为萌宠风格、默认 **4×2** |
 | 春天到了 **（4×4）** | `SPRING_ARRIVAL` | `spring_arrival` | 萌宠方框：2048×2048 真透明素材，松鼠、花枝、蝴蝶与藤蔓围绕浅色卡面；素材自带正文卡面，不铺背景色。入库已裁透明外圈并按原比例居中补方，正文安全区同步映射到新画布，归类萌宠、默认 **4×4** |
 | 太空小狗 **（4×4）** | `SPACE_DOG` | `space_dog` | 萌宠方框：2048×2048 真透明素材，太空犬与宇航员围绕透明窗口；代码在窗口内先铺浅色承托层，再把素材压在最上层，保证角色边缘完整且文字可读。入库已裁透明外圈并补方，避免 4×4 下整体显得比其他方卡小一圈。归类萌宠、默认 **4×4** |
 | Q萌海盗团 **（4×4）** | `Q_PIRATE_CREW` | `q_pirate_crew` | 萌宠方框：2048×2048 真透明素材，海盗角色、船与宝箱围绕透明窗口；同样由代码在窗口内补浅色承托层。入库已裁透明外圈并补方，正文安全区同步放大。归类萌宠、默认 **4×4** |
-| 中华田园犬 **（4×2）** | `CHINESE_RURAL_DOG` | `chinese_rural_dog` | 萌宠横框：2176×1088 真透明素材，黄色骨头/爪印边框 + 顶部探头小狗；中央透明窗口直接透出壁纸，不铺底色、不补承托层，正文避开边框落在中央区域。归类萌宠、默认 **4×2** |
+| 中华田园犬 **（4×2）** | `CHINESE_RURAL_DOG` | `chinese_rural_dog` | 萌宠横框：2176×1088 真透明素材，黄色骨头/爪印边框 + 顶部探头小狗；中央窗口由 `PetFrameRenderer` 先铺一层**可换色底板**（默认纯白，跟随「文本显示区背景颜色」）再把素材压上去，正文落在这块底板上、不再直接压壁纸。归类萌宠、默认 **4×2** |
 | 熊猫宝宝 **（4×2）** | `PANDA_BABY` | `panda_baby` | 萌宠横框：2176×1088 真透明素材，竹节边框 + 顶部趴着的熊猫，框内自带米色纸面；不铺底色，正文落在纸面内并避开竹节与熊猫。归类萌宠、默认 **4×2** |
 | 极速 **（4×2 专属）** | `SPEED` | `speed` | 经典：原画布 2176×1088 真透明赛车仪表框，入库时裁透明外圈到 1872×878，避免桌面主体比其他 4×2 风格小一圈。顶部黄色车模/方向盘与右下角车手都在素材里；中央浅色面板承载正文，不铺底色、强制直角，避免方角裁到碳纤维边框。产品要求归类经典风格、默认 **4×2** |
 | 极速机车 **（4×2 专属）** | `SPEED` | `speed_motorcycle` | 经典：原画布 2172×1086 真透明摩托车仪表框，入库时裁透明外圈到 1715×862，避免桌面主体偏小。顶部奖杯/摩托车与四周赛车装饰都在素材里；复用极速的中央浅色面板文字安全区，不铺底色、强制直角。产品要求归类经典风格、默认 **4×2** |
-| 天气盒子 | `WEATHER_BOX` | `weather_box_cavity` | 白盒 + 内凹腔体；腔体几何由 `WeatherBoxRenderer` 按尺寸现算，只用 `CENTER_FIT` 摆腔底素材 |
+| 胆小者 **（4×2 专属）** | `TIMID_ONE` | `timid_one` | 经典：2176×1088 整幅暗黑奇幻边框，绿色触须、红色眼睛与上下铜色符号都烘在素材里。素材本身完全不透明且正好是 2:1，按整幅 `STRETCH` 铺满 4×2；中央深色面板承载正文，不铺底色、强制直角。产品要求归类经典风格、默认 **4×2**，不出 4×4 版 |
+| 天气盒子 **（免费）** | `WEATHER_BOX` | `weather_box_cavity` | 白盒 + 内凹腔体；腔体几何由 `WeatherBoxRenderer` 按尺寸现算，只用 `CENTER_FIT` 摆腔底素材。2026-11-25 起接手免费名额，同时排在明信片行首位 |
 | 雪落宫墙 / 深海鲸歌 / 夏天的海 / 夏日荷花 | `WINTER_PALACE` / `DEEP_SEA` / `SUMMER_SEA` / `SUMMER_LOTUS` | `winter_frame` / `deepsea_frame` / `summersea_frame` / `lotus_frame` | 「画框卡片」族：卡纸 + 相框 + 角落点缀，素材由 `FramedCardRenderer` 自己摆（见 §3 补充）。四款点缀分别是 `winter_branch` 950×360、`deepsea_whale` 915×405、`summersea_accent` 950×360、`lotus_accent` 938×398，**全部是真透明抠图**，不得带矩形卡纸底 |
 | 可爱四小只 **（4×2 专属）** | `CUTE_FOUR_KIDS` | `cute_four_kids` | 2026-10-07 改版：四个头像横排在左下角，素材是透明底的「头像条」，压在背景色铺出的卡面上。设计稿就是 1824×912（2:1），**按产品决定不出 4×4 版**，4×4 上的拉伸是已知且接受的。旧存档（左右分割卡 + 等比完整显示）读档时按 `PRESET_LEGACY_LOOKS` 自动迁移到本形状与拉伸铺满，不必重新套用预设 |
-| 青年雕塑 **（4×4 专属）** | `YOUTH_SCULPTURE` | `youth_sculpture` | 2026-10-21 改版：上方 130/250 = 52% 是雕塑图（内嵌 1920×1280 原图，肩部在 52% 处裁齐），下半是**代码绘制**的正文面板（默认白色，跟随「小组件背景颜色」）。素材已裁成「只保留上半雕塑图」的 2048×2048 带 alpha 方版，下半透明由代码面板补上；使用 `CUTOUT_POSTCARD` 家族 + `fillsBottomPanelOnly`，上半不透明，所以 `transparentTop=false`，整卡投影/1dp 描边照常。**按产品决定不出 4×2 版**，4×2 上的横向拉伸是已知且接受的。presetId 保持不变，已保存/已落桌面的旧组件读档时直接跟到新造型，不必重新套用预设。圆角交给管线裁，**不强制直角**、圆角步进器可用（12dp 起） |
 
 > 例外：`WEATHER_BOX`（盒面）与 `WINTER_PALACE` / `DEEP_SEA` / `SUMMER_SEA` / `SUMMER_LOTUS`（卡纸）
 > 虽然也吃一整张素材，但素材只占画面的一部分，**背景色就是它们的盒面 / 卡纸底色**，因此可以设
 > （见 §7.1 名单）——它们的素材由家族绘制自己摆放，不走整卡铺图。
 >
-> 另一类能设背景色的是「卡面即底色」的整卡贴图：**青年雕塑**（新版卡面为纯白）。
-> 它们填的是素材卡面自己的颜色，作用不是包边，而是**调低不透明度时整卡褪成同色**
-> （不填就会露出上一个风格的底色）。
+> `backgroundColor` 对它们来说是**盒面 / 卡纸底色**：调低不透明度时整卡褪成同色，
+> 而不是露出上一个风格的底色。
+>
+> **记忆港湾**与**中华田园犬**是透明素材上的文本区底色例外：素材四周（田园犬是中央窗口之外）仍透壁纸，
+> 但留言框 / 中央窗口内部由代码承托，`backgroundColor` 只画在那块底板上。两者的颜色控件文案都显示为
+> 「文本显示区背景颜色」，不会给整张透明素材铺方形底色。承托层都在 `PetFrameRenderer.drawTextBacking`
+> 里、在铺素材**之前**画，素材随后压在最上层，因此底板可以略微探进画框内沿而不盖住边框装饰。
 
 ### 路线 C：图文明信片（图占一半，代码画另一半）
 
@@ -147,7 +148,7 @@
 
 > ⚠️ 明信片类的 `backgroundColor` 是**文字区底色**，不是整卡底色。图区单独铺图，两处不能各写一遍矩形（共用 `splitImageRect()`）。
 
-## 4. 全部 39 个风格清单
+## 4. 全部 36 个风格清单
 
 `PRESETS` 的顺序**就是**下表下标（新增只能追加到末尾）。名称取自 §4.1 的六份分类清单，
 完整清单由脚本从 `WidgetStyle.kt` 反查生成，不要手抄。
@@ -164,35 +165,32 @@
 | 7 |绝命毒师 | `p_breaking_bad` | SPLIT_CARD | C | `breaking_bad` | PRO |
 | 8 |毛绒小狗 | `p_fluffy_dog` | SPLIT_CARD_HORIZONTAL | C | `fluffy_dog` | PRO |
 | 9 |羽毛信纸 | `p_feather_letter` | FEATHER_LETTER | B | `feather_letter` | PRO |
-| 10 |复古像素 | `p_pixel_retro` | PIXEL_RETRO | B | `pixel_retro` | PRO |
-| 11 |可爱四小只 | `p_cute_four_kids` | CUTE_FOUR_KIDS | B | `cute_four_kids` | PRO |
-| 12 |蓝色便签 | `p_blue_note` | BLUE_NOTE | A | — | PRO |
-| 13 |撕边牛皮手账 | `p_niupi_shouzhang` | NIUPI_SHOUZHANG | B | `niupi_shouzhang` | PRO |
-| 14 |得意doro | `p_deyi_doro` | SPLIT_CARD_HORIZONTAL | C | `deyi_doro` | PRO |
-| 15 |教室黑板 | `p_classroom_blackboard` | CLASSROOM_BLACKBOARD | B | `classroom_blackboard` | PRO |
-| 16 |书香书架 | `p_bookshelf` | BOOKSHELF | A | — | PRO |
-| 17 |毛绒森林 | `p_plush_forest` | PLUSH_FOREST | B | `plush_forest` | PRO |
-| 18 |小霸王游戏机 | `p_subor_console` | SUBOR_CONSOLE | B | `subor_console` | PRO |
-| 19 |天气盒子 | `p_weather_box` | WEATHER_BOX | B | `weather_box_cavity` | PRO |
-| 20 |雪落宫墙 | `p_winter_palace` | WINTER_PALACE | B | `winter_frame` | PRO |
-| 21 |深海鲸歌 | `p_deep_sea` | DEEP_SEA | B | `deepsea_frame` | PRO |
-| 22 |夏天的海 | `p_summer_sea` | SUMMER_SEA | B | `summersea_frame` | PRO |
-| 23 |夏日荷花 | `p_summer_lotus` | SUMMER_LOTUS | B | `lotus_frame` | PRO |
-| 24 |春天与小狗 | `p_spring_dog` | SPRING_DOG | B | `spring_dog` | PRO |
-| 25 |萌宠乐园 | `p_pet_park` | PET_PARK | B | `pet_park` | PRO |
-| 26 |青年雕塑 | `p_youth_sculpture` | YOUTH_SCULPTURE | B | `youth_sculpture` | **免费** |
-| 27 |蜡笔彩虹框 | `p_crayon_frame` | CRAYON_FRAME | B | `crayon_frame` | PRO |
-| 28 |可爱Doro | `p_cute_doro` | CUTE_DORO | B | `cute_doro` | PRO |
-| 29 |蓝色鲸鱼 | `p_blue_whale` | BLUE_WHALE | B | `blue_whale` | PRO |
-| 30 |跨栏小子 | `p_hurdle_boy` | HURDLE_BOY | B | `hurdle_boy` | PRO |
-| 31 |春天到了 | `p_spring_arrival` | SPRING_ARRIVAL | B | `spring_arrival` | PRO |
-| 32 |太空小狗 | `p_space_dog` | SPACE_DOG | B | `space_dog` | PRO |
-| 33 |Q萌海盗团 | `p_q_pirate_crew` | Q_PIRATE_CREW | B | `q_pirate_crew` | PRO |
-| 34 |中华田园犬 | `p_chinese_rural_dog` | CHINESE_RURAL_DOG | B | `chinese_rural_dog` | PRO |
-| 35 |熊猫宝宝 | `p_panda_baby` | PANDA_BABY | B | `panda_baby` | PRO |
-| 36 |极速 | `p_speed` | SPEED | B | `speed` | PRO |
-| 37 |极速机车 | `p_speed_motorcycle` | SPEED | B | `speed_motorcycle` | PRO |
-| 38 |大眼猫咪 | `p_big_eye_cat` | BIG_EYE_CAT | B | `big_eye_cat` | PRO |
+| 10 |可爱四小只 | `p_cute_four_kids` | CUTE_FOUR_KIDS | B | `cute_four_kids` | PRO |
+| 11 |蓝色便签 | `p_blue_note` | BLUE_NOTE | A | — | PRO |
+| 12 |撕边牛皮手账 | `p_niupi_shouzhang` | NIUPI_SHOUZHANG | B | `niupi_shouzhang` | PRO |
+| 13 |得意doro | `p_deyi_doro` | SPLIT_CARD_HORIZONTAL | C | `deyi_doro` | PRO |
+| 14 |教室黑板 | `p_classroom_blackboard` | CLASSROOM_BLACKBOARD | B | `classroom_blackboard` | PRO |
+| 15 |书香书架 | `p_bookshelf` | BOOKSHELF | A | — | PRO |
+| 16 |毛绒森林 | `p_plush_forest` | PLUSH_FOREST | B | `plush_forest` | PRO |
+| 17 |天气盒子 | `p_weather_box` | WEATHER_BOX | B | `weather_box_cavity` | **免费** |
+| 18 |雪落宫墙 | `p_winter_palace` | WINTER_PALACE | B | `winter_frame` | PRO |
+| 19 |深海鲸歌 | `p_deep_sea` | DEEP_SEA | B | `deepsea_frame` | PRO |
+| 20 |夏天的海 | `p_summer_sea` | SUMMER_SEA | B | `summersea_frame` | PRO |
+| 21 |夏日荷花 | `p_summer_lotus` | SUMMER_LOTUS | B | `lotus_frame` | PRO |
+| 22 |春天与小狗 | `p_spring_dog` | SPRING_DOG | B | `spring_dog` | PRO |
+| 23 |萌宠乐园 | `p_pet_park` | PET_PARK | B | `pet_park` | PRO |
+| 24 |蓝色鲸鱼 | `p_blue_whale` | BLUE_WHALE | B | `blue_whale` | PRO |
+| 25 |跨栏小子 | `p_hurdle_boy` | HURDLE_BOY | B | `hurdle_boy` | PRO |
+| 26 |春天到了 | `p_spring_arrival` | SPRING_ARRIVAL | B | `spring_arrival` | PRO |
+| 27 |太空小狗 | `p_space_dog` | SPACE_DOG | B | `space_dog` | PRO |
+| 28 |Q萌海盗团 | `p_q_pirate_crew` | Q_PIRATE_CREW | B | `q_pirate_crew` | PRO |
+| 29 |中华田园犬 | `p_chinese_rural_dog` | CHINESE_RURAL_DOG | B | `chinese_rural_dog` | PRO |
+| 30 |熊猫宝宝 | `p_panda_baby` | PANDA_BABY | B | `panda_baby` | PRO |
+| 31 |极速 | `p_speed` | SPEED | B | `speed` | PRO |
+| 32 |极速机车 | `p_speed_motorcycle` | SPEED | B | `speed_motorcycle` | PRO |
+| 33 |大眼猫咪 | `p_big_eye_cat` | BIG_EYE_CAT | B | `big_eye_cat` | PRO |
+| 34 |记忆港湾 | `p_memory_harbor` | MEMORY_HARBOR | B | `memory_harbor` | PRO |
+| 35 |胆小者 | `p_timid_one` | TIMID_ONE | B | `timid_one` | PRO |
 
 ### 4.1 界面上怎么分组展示
 
@@ -200,14 +198,14 @@
 
 | 列表 | 界面标题 | 内容（当前） |
 | --- | --- | --- |
-| `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、羽毛信纸、复古像素、蓝色便签、撕边牛皮手账、教室黑板、蜡笔彩虹框、极速、极速机车、小霸王游戏机（12 条） |
-| `PET_PRESETS` | 萌宠风格 · 会员专属 | 得意doro、毛绒小狗、可爱四小只、蓝色鲸鱼、中华田园犬、熊猫宝宝、春天与小狗、大眼猫咪、毛绒森林、萌宠乐园、可爱Doro、春天到了、太空小狗、Q萌海盗团（14 条） |
-| `POSTCARD_LEADING_PRESETS` | 明信片风格（**行首**的整幅贴图） | 青年雕塑（1 条） |
+| `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、羽毛信纸、蓝色便签、撕边牛皮手账、教室黑板、极速、极速机车、胆小者（10 条） |
+| `PET_PRESETS` | 萌宠风格 · 会员专属 | 得意doro、毛绒小狗、可爱四小只、蓝色鲸鱼、中华田园犬、熊猫宝宝、春天与小狗、大眼猫咪、毛绒森林、萌宠乐园、春天到了、太空小狗、Q萌海盗团（13 条） |
+| `POSTCARD_LEADING_PRESETS` | 明信片风格（**行首**的整幅贴图，唯一的免费款） | 天气盒子（1 条） |
 | `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书香书架（1 条） |
-| `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 天气盒子、雪落宫墙、深海鲸歌、夏天的海、夏日荷花、跨栏小子（6 条） |
+| `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、夏天的海、夏日荷花、跨栏小子、记忆港湾（6 条） |
 | `ILLUSTRATION_PRESETS` | 明信片风格（插图素材） | 5 张插图的 `资源名 → 展示名` 映射 |
 
-> 六份清单合计覆盖**全部 39 条**预设。
+> 六份清单合计覆盖**全部 36 条**预设。
 
 > 经典与萌宠两行都按组件最佳尺寸稳定排序：**4×2 在前、4×4 在后**；同一尺寸内保持原有顺序。
 
@@ -220,16 +218,16 @@
 
 > 萌宠/角色类素材刻意**不放进 `ILLUSTRATION_PRESETS`**，避免同一批图在明信片行重复出现。
 >
-> `POSTCARD_RENDERED_PRESETS` 里的场景卡（天气盒子 + 画框卡片族）都是「素材只占画面一部分、其余由代码画」的类型。缩略图**必须按组件真实渲染**（`WidgetCanvasRenderer.renderThumbnail`，统一 **180×96dp 外框**，内容按各自 `bestDisplaySize` 等比：4×2 → 180×79、4×4 → 96×96），不能裁原图，否则形状/铺图方式的差异在缩略图上完全看不出来。按 `presetId` 定位，避免 `PRESETS` 新增条目时索引漂移。
+> `POSTCARD_RENDERED_PRESETS` 里的场景卡（画框卡片族）与行首的天气盒子都是「素材只占画面一部分、其余由代码画」的类型。缩略图**必须按组件真实渲染**（`WidgetCanvasRenderer.renderThumbnail`，统一 **180×96dp 外框**，内容按各自 `bestDisplaySize` 等比：4×2 → 180×79、4×4 → 96×96），不能裁原图，否则形状/铺图方式的差异在缩略图上完全看不出来。按 `presetId` 定位，避免 `PRESETS` 新增条目时索引漂移。
 > 行首的 `POSTCARD_LEADING_PRESETS` 同理（整幅铺贴 + 正文安全区的观感只有真实渲染才看得见）。
 
 ---
 
 ## 5. 形状清单（`WidgetShape`）
 
-33 个取值（其中 32 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
+31 个取值（其中 30 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
 「可内缩」列直接对应 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`；其他开关
-（强制直角 / 整幅透明底 / 素材自己摆放 / 只铺下半面板 / 上半透明）见 §7 与 `ShapeTraits.kt` 的对应名单。
+（强制直角 / 整幅透明底 / 素材自己摆放）见 §7 与 `ShapeTraits.kt` 的对应名单。
 
 | 形状 | 外轮廓怎么来的 | 可内缩 | 备注 |
 | --- | --- | --- | --- |
@@ -240,13 +238,11 @@
 | `SPLIT_CARD` | 圆角矩形 | ✅ |  |
 | `SPLIT_CARD_HORIZONTAL` | 圆角矩形 | ✅ |  |
 | `FEATHER_LETTER` | `drawFeatherLetterPath()` | ❌ |  |
-| `PIXEL_RETRO` | 圆角矩形 | ❌ |  |
 | `BLUE_NOTE` | 圆角矩形 | ❌ |  |
 | `NIUPI_SHOUZHANG` | 圆角矩形 | ❌ |  |
 | `CLASSROOM_BLACKBOARD` | 圆角矩形 | ❌ |  |
 | `BOOKSHELF` | 圆角矩形（**自身即组件**，无外框） | ❌ | 圆角步进器不生效 |
 | `PLUSH_FOREST` | 圆角矩形（**强制 0 圆角**） | ❌ |  |
-| `SUBOR_CONSOLE` | 圆角矩形（**强制 0 圆角**） | ❌ |  |
 | `WEATHER_BOX` | 圆角矩形（白盒 + 内凹腔体） | ✅ | 素材由家族自己摆放；背景色是盒面底色（见 §7.1） |
 | `WINTER_PALACE` | 圆角矩形（卡纸 + 相框 + 角落点缀） | ❌ | 素材由家族自己摆放；背景色是卡纸底色（见 §7.1） |
 | `DEEP_SEA` | 圆角矩形（卡纸 + 相框 + 角落点缀） | ❌ | 素材由家族自己摆放；背景色是卡纸底色（见 §7.1） |
@@ -255,20 +251,19 @@
 | `SPRING_DOG` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠花框；毛绒框、白色面板与角色装饰都在素材里 |
 | `PET_PARK` | 圆角矩形（**强制 0 圆角**） | ❌ | 整幅毛毡风插画：粉色花边毛毡框 + 框顶六只小动物，框外已抠透明 |
 | `CUTE_FOUR_KIDS` | 圆角矩形（**强制 0 圆角**） | ❌ | 四个头像**横排**在左下角（2026-10-07 从「左侧 2×2 网格」改版），卡面由背景色铺；圆角会啃掉最左侧头像的下角 |
-| `YOUTH_SCULPTURE` | 圆角矩形 | ✅ | 上半 52% 雕塑图在不透明素材里，下半正文面板由代码绘制（`CUTOUT_POSTCARD` + `fillsBottomPanelOnly`，`transparentTop=false`）；背景色可调；**不强制直角**（圆角步进器可用） |
-| `CRAYON_FRAME` | 圆角矩形（**强制 0 圆角**） | ❌ | 整幅手绘素材：蜡笔波浪框 + 框内白纸面 + 两枚小装饰，框外已抠透明 |
 | `HURDLE_BOY` | 圆角矩形 | ❌ | 上半跨栏少年/栏杆真透明抠图 + 下半白色记分牌都在素材里；牌角自带圆角，不铺背景色、不强制直角 |
-| `CUTE_DORO` | 圆角矩形 | ❌ | 原生 2048×2048 方形构图：角色在上 + 奶油色留言板在下，四周透明；不铺背景色 |
 | `BLUE_WHALE` | 圆角矩形（**强制 0 圆角**） | ❌ | 浅灰卡面 + #4998CD 描边 + 右下角鲸鱼都在素材里；卡面/描边自带圆角，不铺背景色 |
 | `SPRING_ARRIVAL` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×2048 真透明萌宠花框，中央自带浅色卡面；不铺背景色 |
 | `SPACE_DOG` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×2048 真透明萌宠花框，中央透明窗口由 `PetFrameRenderer` 补正文承托 |
 | `Q_PIRATE_CREW` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×2048 真透明萌宠花框，中央透明窗口由 `PetFrameRenderer` 补正文承托 |
-| `CHINESE_RURAL_DOG` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，中央透明窗口直接透壁纸；正文几何复用 `PetFrameRenderer`，不补承托 |
+| `CHINESE_RURAL_DOG` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，中央窗口由 `PetFrameRenderer` 补可换色底板（默认白）；正文几何复用同一套 `textRect` |
 | `PANDA_BABY` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，框内自带米色纸面；正文几何复用 `PetFrameRenderer` |
 | `BIG_EYE_CAT` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，右侧猫咪与房间装饰都在素材里；正文几何复用 `PetFrameRenderer` |
 | `SPEED` | 圆角矩形（**强制 0 圆角**） | ❌ | 真透明赛车 / 摩托车仪表框，中央浅色面板承载正文；不铺背景色 |
+| `TIMID_ONE` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 不透明暗黑奇幻边框，触须、眼睛与铜色符号都在素材里；中央深色面板承载正文 |
+| `MEMORY_HARBOR` | 圆角矩形（**强制 0 圆角**） | ❌ | 1536×1536 真透明明信片：上半小院模型 + 下半留言框；框内代码承托层支持换色 |
 
-**「可内缩」（`CARD_INSET_DP = 4dp`）**：名单在 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`——`RECTANGLE` / `HANDBOOK_TAPE` / `SPLIT_CARD` / `SPLIT_CARD_HORIZONTAL` / `WEATHER_BOX` / `YOUTH_SCULPTURE`。
+**「可内缩」（`CARD_INSET_DP = 4dp`）**：名单在 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`——`RECTANGLE` / `HANDBOOK_TAPE` / `SPLIT_CARD` / `SPLIT_CARD_HORIZONTAL` / `WEATHER_BOX`。
 
 > ⚠️ 这一列说的是「内容按 `rectF`/`outerRect` 布局，内缩**不会溢出**」，即**能不能**内缩；
 > **要不要**内缩由 `RenderScene.cardInset` 另判：`traits.insetCapable && style.showCardShadow`——
@@ -294,7 +289,6 @@
 | SPLIT_CARD | 48% + 12dp | 12dp | 16dp | 16dp | 落下半 |
 | SPLIT_CARD_HORIZONTAL | 12dp | 12dp | 33.3% + 12dp | 12dp | 落右半 |
 | FEATHER_LETTER | 16% | 14% | 10% | 20% | 右侧多留避羽毛笔 |
-| PIXEL_RETRO | 12% | 12% | 10% | 10% | 避虚线框 |
 | BLUE_NOTE | 高度×76/363×0.85 | 高度×76/363 | 8% | 8% | 避 NOTE 与底部签条 |
 | NIUPI_SHOUZHANG | 11% | 11% | 11% | 11% | 避撕边 |
 | CLASSROOM_BLACKBOARD | 12% | 高 70%（止于 82%） | 9% | 9% | 避木框与粉笔槽 |
@@ -303,22 +297,18 @@
 | SPRING_DOG | 27% | 高 55% | 20% | 90% | 白色面板中央；左侧避开毛绒树，上下避开小狗与小人的装饰（白面板实测 x 10.6%~92.0% / y 18.0%~88.1%） |
 | PET_PARK | 38% | 高 49% | 8% | 92% | 毛毡框内的奶油面板（素材 2080×1184：面板内沿 x 77~1973 / y 404~1062，再留余量不贴花边） |
 | CUTE_FOUR_KIDS | 10% | 高 62% | 8% | 92% | 头像条**上方**的整幅留白区（头像条占设计稿 1824×912 的 y 689~840，再留 3.5% 间隔） |
-| YOUTH_SCULPTURE | 56% | 高 34% | 8% | 92% | 上半 52% 雕塑图以下的代码面板（正文从图片下沿再留 4% 起，底部留 10%） |
 | HURDLE_BOY | 49% | 高 37% | 16% | 84% | 白色记分牌内（素材 1536×1536：牌面 x 186~1356 / y 670~1405，距牌边左右约 10dp、上下约 13dp，不贴牌边与内沿） |
-| CUTE_DORO | 50% | 高 40% | 9% | 91% | 奶油留言板内（板约 y 42%~94%，正文从 50% 起、到 90% 止，避开角色与圆角） |
 | BLUE_WHALE | 18% | 高 52% | 8% | 92% | 鲸鱼上方的留白区（素材 2048×1024：鲸鱼占 x 80%~100% / y 72.7%~100%，正文底部到 70% 为止） |
 | SPRING_ARRIVAL | 23.4% | 高 64.0% | 17.4% | 84.8% | 松鼠花框内的浅色卡面（透明外圈裁除后重新映射） |
 | SPACE_DOG | 28.7% | 高 53.8% | 17.5% | 77.2% | 太空犬与宇航员之间的透明窗口；代码补承托层 |
 | Q_PIRATE_CREW | 29.2% | 高 56.8% | 15.6% | 77.6% | 海盗角色与船饰之间的透明窗口；正文区与承托层对齐画框中心，代码补承托层 |
-| CHINESE_RURAL_DOG | 30% | 高 56% | 9% | 91% | 黄色骨头/爪印框中央透明窗口；正文避开顶部小狗与四周边框 |
+| CHINESE_RURAL_DOG | 30% | 高 56% | 9% | 91% | 黄色骨头/爪印框中央窗口；底板取 x 7.5%~92.5% / y 27.8%~88.3%（整块落在透明窗口内），正文再向内收 |
 | PANDA_BABY | 30% | 高 56% | 10% | 90% | 竹框内米色纸面；正文避开顶部熊猫与四周竹节 |
+| MEMORY_HARBOR | 71% | 高 19% | 16% | 84% | 下半米色波浪留言框内；承托层略大于正文区并压到边框下方，素材后绘遮住外缘 |
 | SPEED | 30% | 高 48% | 16% | 83% | 赛车 / 摩托车仪表框中央浅色面板；右侧避开边框装饰 |
-| CRAYON_FRAME | 17.5% | 高 67% | 14.5% | 12.5% | 蜡笔框内的白纸面（素材 1826×627：纸面 x 0.052~0.952 / y 0.137~0.861），左避红爱心（右沿 x 0.133）、右避黄气球（左沿 x 0.890） |
-| SUBOR_CONSOLE | 屏幕内 + 4dp | 屏幕内 − 4dp | 屏幕内 + 6dp | 屏幕内 − 6dp | 屏幕矩形相对 `CENTER_FIT` 模型算 |
+| TIMID_ONE | 23.5% | 高 54.5% | 11% | 89% | 中央深色净空区；避开触须、上下铜色符号与右上眼睛 |
 | WEATHER_BOX | 腔体下沿 + 8dp | 盒底 − 8dp | 16dp | 16dp | 腔体下方的白留白区，组件变高只加文字不加腔体 |
 | WINTER_PALACE / DEEP_SEA / SUMMER_SEA / SUMMER_LOTUS | 相框下沿 + 3dp | 底 − max(5dp, 高×2.5%) | max(14dp, 宽×5%) | max(12dp, 宽×3.5%) | 相框下方整幅留白带（与 `FramedCardRenderer` 同一份布局） |
-
-> **素材内固定位置**（小霸王屏幕）用 `centerFitRect()` 先算出 `CENTER_FIT` 的实际落位，再按比例取屏幕矩形 —— 这样组件是 4×3 还是 4×4，文字都贴在屏幕上。
 
 ---
 
@@ -330,7 +320,11 @@
 
 主体四周透明、插画不铺满整幅位图 —— 设了背景色会在主体外围露出一圈圆角卡片。
 
-`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SUBOR_CONSOLE`、`SPRING_DOG`、`PET_PARK`、`CRAYON_FRAME`、`HURDLE_BOY`、`CUTE_DORO`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`
+`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`HURDLE_BOY`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`
+
+> **`CHINESE_RURAL_DOG` 不在这份名单里**：它的中央窗口有代码底板（`PetFrameRenderer.textBackingRect`），
+> 背景色只画在窗口内部，不会在骨头/爪印边框外露出方角色块。与 `MEMORY_HARBOR` 同理，
+> 界面上文案是「文本显示区背景颜色」（判定入口 `WidgetStyle.hasTextAreaBackground(shape)`）。
 
 > 判定入口是 `WidgetStyle.supportsBackgroundColor(shape)`；渲染时也会强制按透明处理，所以**旧组件不用重新保存**也不会露出包裹卡片。
 
@@ -338,7 +332,7 @@
 
 在 `ui/adjust/ShapeBackgroundCard.kt` 一处维护（桌面快捷面板已移除，不再有需要同步的第二处）：
 
-`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SUBOR_CONSOLE`、`SPRING_DOG`、`CRAYON_FRAME`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`
+`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`
 
 步进器**永远渲染**（只是置灰，右侧显示「此形状无需调整」），避免切换形状时控件消失导致列表高度突变、页面自动上滑。
 
@@ -350,7 +344,7 @@
 
 ### 7.3 渲染层强制外框圆角为 0 的形状
 
-`PLUSH_FOREST`、`SUBOR_CONSOLE`、`SPRING_DOG`、`CRAYON_FRAME`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`
+`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`
 
 原因：整幅贴图类的角上压着的就是**素材自己画的东西**，裁圆角等于"作品被切角"；
 而套用预设时圆角是**继承**上一个风格的（`StylePresetCard` 里 `preset.copy(cornerRadiusDp = …)`），
@@ -366,16 +360,13 @@
 | --- | --- | --- | --- |
 | `SPRING_DOG` | 毛绒框四个角 | 需按新素材重新测量 | 需按新素材重新测量 |
 | `PET_PARK` | 毛毡框下沿两角 | 0 | 1053px（笔画 684px） |
-| `CRAYON_FRAME` | 最外侧的蜡笔波浪尖 | 0 | 693px（笔画 433px） |
 | `PLUSH_FOREST` | 底部毛绒草地 | 0 | 780px（笔画 775px） |
 | `CUTE_FOUR_KIDS` | **白卡四角**——切到的是卡面，不是头像（12dp 头像 0px、30dp 仅 10px）。直角是这款的设计选择 | 2568px（笔画 0px） | 15792px（笔画 10px） |
-| `SUBOR_CONSOLE` | 标准尺寸下**切不到**：`CENTER_FIT` 把机身缩在中间、四角本来就透明 | 0 | 0 |
 
 > 4×4 下除 `SPRING_DOG`（12dp 273px/34px、30dp 5647px/3661px）与 `CUTE_FOUR_KIDS`（同 4×2）外，其余均与上表一致或为 0。
 >
 > ⚠️ **这张表不是删条目的依据**：它是标准 4×2 / 4×4 预览下的数字。用户在桌面上把组件**拖小**（占的
-> 格数变少）时，同一个圆角在卡片上占的比例更大、切得更多；`SUBOR_CONSOLE` 还多一层——它的素材是
-> 1.604:1，组件长宽比一接近它，`CENTER_FIT` 就把机身撑满四角。再加上"从上一个风格继承来一个大圆角"
+> 格数变少）时，同一个圆角在卡片上占的比例更大、切得更多；再加上"从上一个风格继承来一个大圆角"
 > 这条路径，切到的东西都跟着变。
 > 删一条**不会让任何测试变红**（`ShapeCornerAdjustTest` 只核对"强制直角 ⇒ 步进器置灰"），而桌面上的老组件会当场多一刀。
 
@@ -385,7 +376,7 @@
 | --- | --- |
 | `STRETCH` | 图就是按组件比例设计的（整卡贴图类），直接铺满 |
 | `CENTER_CROP` | 实景照片，铺满、多余裁掉；会先自动裁掉素材四周的近白相框（`detectLightBorder()`，阈值 228，相框占比 >30% 时回退原图） |
-| `CENTER_FIT` | **透明抠图**，或整幅实物模型 / 腔底素材（小霸王游戏机、天气盒子）：等比完整显示，绝不裁主体 |
+| `CENTER_FIT` | **透明抠图**，或整幅实物模型 / 腔底素材（天气盒子）：等比完整显示，绝不裁主体 |
 | `CENTER_CROP_TOP` | 等比铺满且**顶部对齐**：顶部主体（如趴着的猫）不被裁，多余高度从底部裁；自定义背景图可选 |
 | `TILE` | 平铺 |
 
@@ -510,10 +501,11 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 | 删掉的风格在旧组件上崩掉 | 存档里 shape 名已不存在 | `fromJsonString` 的 `safeEnum` 降级为 `RECTANGLE`（字段全保留），老组件变普通圆角卡 |
 | 预设改版后，桌面上的老组件还是旧造型（形状 / 铺图方式 / 素材都停在上一版） | 存档里是套用当时那份样式副本：字段**合法、只是过时**，`safeEnum` 只兜「值已非法」，兜不住这一类 | 读档时按 `presetId` 迁移（`WidgetStyle.caughtUpWithPreset`）：形状用户不可调、是旧值就换成当前预设的；铺图方式用户可调，仅当存档值仍等于上一版预设值才迁移；方版素材字段缺失时补齐。某款预设改到「形状 / 铺图方式」这一层时，往 `PRESET_LEGACY_LOOKS` 追加一条旧值 |
 | 背景色在主体外围露一圈 | 透明抠图形状被设了背景色 | 加进 `SHAPES_WITHOUT_BACKGROUND_COLOR` |
+| 窗口类风格正文压在壁纸上读不清（或想给窗口换个底色） | 透明窗口内没有代码承托层，正文直接透出桌面 | 在 `PetFrameRenderer.textBackingRect` 里给出承托矩形、`drawTextBacking` 里按「文本显示区背景色」铺（参考 `MEMORY_HARBOR` / `CHINESE_RURAL_DOG`），并把形状从 `SHAPES_WITHOUT_BACKGROUND_COLOR` 移出、登记进 `TEXT_AREA_BACKGROUND_SHAPES` |
 | 宽横幅两侧露白边 | 素材自带近白相框 | `CENTER_CROP` 会自动 `detectLightBorder()` 裁掉（阈值 228，相框 >30% 时回退原图） |
 | 明信片底色叠两遍、不透明度失真 | 图区和文字区各铺了一次底色 | 图区只铺图，文字区单独画（共用 `splitImageRect()`） |
 | 新增/删除预设后免费风格错乱 | 按下标取用 `PRESETS` | 一律追加到末尾 + 按 `presetId`/`shape`/资源名定位 |
-| 半透明卡面被画成白卡 | 管线为投影先补一层**不透明**底色，玻璃被垫实 | 卡面交家族自己画（归入 `TRANSPARENT_CARD_SHAPES`，当前无成员），投影只画卡外（裁掉卡内） |
+| 半透明卡面被画成白卡 | 管线为投影先补一层**不透明**底色，玻璃被垫实 | 卡面交家族自己画（归入 `TRANSPARENT_CARD_SHAPES`），投影只画卡外（裁掉卡内） |
 | 卡片四周多出一圈透壁纸的透明带，launcher 重挂载组件时还会在那圈里闪白 | 内缩原先按**形状**一刀切，没有投影的样式也留了 4dp——那圈边除了透出壁纸别无用处，正好给 launcher 的白色占位底当出风口 | 内缩条件改绑「轮廓外沿有东西要放」：`traits.insetCapable && style.showCardShadow`（`RenderScene.cardInset`）——当前只有投影需要外沿空间 |
 | 卡片外多出一圈白框（深色壁纸上尤其明显） | 描边是 STROKE，**居中**画在路径上：一半落在卡片外那圈透明内缩上、压在壁纸里。设计稿里的边框本来在图片内部，这条边是凭空多出来的 | 描边前 `clipPath(scene.path)`，整条描边落在卡面内（`WidgetRenderPipeline.drawBorderInsideCard`） |
 | 描边比设定值细一半（如 `cardBorderWidthDp = 1` 只画出 0.5dp） | 上一条的代价：裁掉外侧后只剩一半线宽可见，而字段名说的是"描边宽度" | 卡片描边处标称线宽按 `cardBorderWidthDp * 2` 给，让字段等于**可见宽度**；撕纸那条白边是内部固定宽度，按原样给 |
