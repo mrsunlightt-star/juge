@@ -36,7 +36,15 @@ fun ProActivationDialog(
     isRecovering: Boolean,
     onActivate: () -> Unit,
     onRecover: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /**
+     * 「已有激活码？」—— 官网网页购买后回 App 激活的入口。
+     *
+     * 为什么非要留这个入口：App 内直付被支付宝商户资质卡住（要求 App 已上架，
+     * 而上架要求软著，审查 60 日）。这段时间用户唯一的购买路径是官网，
+     * 拿到的是一串激活码；没有这个入口，那些码就无处可用。
+     */
+    onOpenRedeem: () -> Unit = {}
 ) {
     AppDialog(
         visible = show,
@@ -88,7 +96,9 @@ fun ProActivationDialog(
                 )
             } else {
                 AppText(
-                    text = "点击下方按钮，将拉起支付宝完成支付。",
+                    // 过渡期用手机网站支付：会跳到浏览器里的支付宝收银台，
+                    // 付完自动回到 App 激活。如实告知，避免用户以为点错了。
+                    text = "点击下方按钮，将打开浏览器用支付宝完成付款，付完自动回到句阁激活。",
                     role = AppTextRole.micro
                 )
                 AppPrimaryButton(
@@ -99,7 +109,7 @@ fun ProActivationDialog(
                     loading = isPaying
                 )
                 AppText(
-                    text = "支付成功后自动激活，无需手动操作。",
+                    text = "付款成功后自动激活，无需手动操作；若浏览器询问「是否打开句阁」，请点允许。",
                     role = AppTextRole.micro
                 )
                 AppTextButton(
@@ -117,6 +127,15 @@ fun ProActivationDialog(
                 AppTextButton(
                     text = if (isRecovering) "正在核验…" else "已购买过？用支付宝找回",
                     onClick = onRecover,
+                    enabled = !isPaying && !isRecovering,
+                    color = accentBlue
+                )
+
+                // 网页购买后回 App 激活。放在「找回」下方：
+                // 两者都是「已经付过钱但当前没激活」的情形，位置相邻最自然。
+                AppTextButton(
+                    text = "已有激活码？手动激活",
+                    onClick = onOpenRedeem,
                     enabled = !isPaying && !isRecovering,
                     color = accentBlue
                 )

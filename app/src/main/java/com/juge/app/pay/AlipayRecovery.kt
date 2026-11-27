@@ -61,10 +61,22 @@ object AlipayRecovery {
         val credential: String?,
     )
 
+    /**
+     * `/auth-info` 的产物：给支付宝 SDK 的授权串 + 本次授权会话标识。
+     *
+     * [targetId] 必须原样带到 `/recover`：服务端把它当「我们确实发起过这次授权」
+     * 的凭据（一次性、10 分钟过期）。早先 App 只取了 `auth_info` 而丢掉 `target_id`，
+     * 于是 `/recover` 恒定 400 TARGET_ID_REQUIRED —— 「换机找回」这条路从未真正走通。
+     */
+    internal data class AuthTicket(
+        val authInfo: String,
+        val targetId: String,
+    )
+
     internal data class Dependencies(
-        val fetchAuthInfo: suspend () -> Result<String> = ::fetchAuthInfo,
+        val fetchAuthInfo: suspend () -> Result<AuthTicket> = ::fetchAuthInfo,
         val authorize: (Activity, String) -> String? = ::authorize,
-        val confirmPurchase: suspend (String) -> Result<PurchaseRecord> = ::confirmPurchase,
+        val confirmPurchase: suspend (String, String) -> Result<PurchaseRecord> = ::confirmPurchase,
         val activate: (Context, Long, String) -> Boolean = { context, paidAt, credential ->
             TrialManager.getInstance(context).activateWithEntitlement(
                 credential = credential,
@@ -75,7 +87,7 @@ object AlipayRecovery {
     )
 
     internal suspend fun recover(activity: Activity, dependencies: Dependencies): Outcome {
-        val authInfo = dependencies.fetchAuthInfo().getOrElse { e ->
+        val ticket = dependencies.fetchAuthInfo().getOrElse { e ->
             Timber.e(e, "AlipayRecovery: 取 authInfo 失败")
             return Outcome.Failed(
                 (e as? AlipayPayApi.ApiException)?.message?.takeIf { it.isNotBlank() }
@@ -83,13 +95,14 @@ object AlipayRecovery {
             )
         }
 
-        val authCode = withContext(Dispatchers.IO) { dependencies.authorize(activity, authInfo) }
+        val authCode = withContext(Dispatchers.IO) { dependencies.authorize(activity, ticket.authInfo) }
         if (authCode.isNullOrBlank()) {
             // 授权页被用户关掉 / 未安装支付宝：都不算错误，按取消处理
             return Outcome.Canceled
         }
 
-        val record = dependencies.confirmPurchase(authCode).getOrElse { e ->
+        // target_id 必须与服务端签发的那一次配对，且只能用一次（服务端消费即删）。
+        val record = dependencies.confirmPurchase(authCode, ticket.targetId).getOrElse { e ->
             Timber.e(e, "AlipayRecovery: 核验购买记录失败")
             return Outcome.Failed(
                 (e as? AlipayPayApi.ApiException)?.message?.takeIf { it.isNotBlank() }
@@ -118,32 +131,44 @@ object AlipayRecovery {
 
     // ==================== 服务端接口 ====================
 
-    private suspend fun fetchAuthInfo(): Result<String> = withContext(Dispatchers.IO) {
+    private suspend fun fetchAuthInfo(): Result<AuthTicket> = withContext(Dispatchers.IO) {
         runCatching {
             val resp = ServerClient.post("/api/alipay/auth-info", JSONObject())
             if (!resp.isOk) {
                 // 503 RECOVERY_UNAVAILABLE 时 message 已经是「找回功能暂不可用，请联系客服」
                 throw AlipayPayApi.failure(resp, "找回服务暂时不可用")
             }
-            resp.body.getJSONObject("data").getString("auth_info")
+            val data = resp.body.getJSONObject("data")
+            val authInfo = data.optString("auth_info")
+            val targetId = data.optString("target_id")
+            // 缺任一字段都当作服务端异常：只拿 auth_info 去换必然被 /recover 拒绝，
+            // 不如在这里就说清楚，别让用户走完支付宝授权再看到失败。
+            if (authInfo.isBlank() || targetId.isBlank()) {
+                throw AlipayPayApi.ApiException("找回服务返回不完整，请稍后重试或联系客服")
+            }
+            AuthTicket(authInfo = authInfo, targetId = targetId)
         }
     }
 
-    private suspend fun confirmPurchase(authCode: String): Result<PurchaseRecord> = withContext(Dispatchers.IO) {
-        runCatching {
-            val body = JSONObject().apply { put("authCode", authCode) }
-            val resp = ServerClient.post("/api/alipay/recover", body)
-            if (!resp.isOk) throw AlipayPayApi.failure(resp, "核验失败，请稍后重试")
-            val data = resp.body.getJSONObject("data")
-            PurchaseRecord(
-                found = data.optBoolean("found", false),
-                // 服务端没给或给了 null 时保持 null，由 activate 用当前时间兜底
-                paidAt = if (data.isNull("paid_at")) null
-                else data.optLong("paid_at", 0L).takeIf { it > 0L },
-                credential = data.optString("credential", "").takeIf { it.isNotBlank() },
-            )
+    private suspend fun confirmPurchase(authCode: String, targetId: String): Result<PurchaseRecord> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val body = JSONObject().apply {
+                    put("authCode", authCode)
+                    put("targetId", targetId)
+                }
+                val resp = ServerClient.post("/api/alipay/recover", body)
+                if (!resp.isOk) throw AlipayPayApi.failure(resp, "核验失败，请稍后重试")
+                val data = resp.body.getJSONObject("data")
+                PurchaseRecord(
+                    found = data.optBoolean("found", false),
+                    // 服务端没给或给了 null 时保持 null，由 activate 用当前时间兜底
+                    paidAt = if (data.isNull("paid_at")) null
+                    else data.optLong("paid_at", 0L).takeIf { it > 0L },
+                    credential = data.optString("credential", "").takeIf { it.isNotBlank() },
+                )
+            }
         }
-    }
 
     // ==================== 支付宝授权 ====================
 

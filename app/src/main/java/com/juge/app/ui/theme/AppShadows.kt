@@ -22,11 +22,11 @@ import androidx.compose.ui.unit.dp
 object AppShadows {
 
     /** 阴影基色：中性黑的低透明度变体，比纯黑柔和 */
-    val ambientShadow = Color(0x14000000) // 约 8%
-    val spotShadow = Color(0x26000000) // 约 15%
+    val ambientShadow = Color(0x1A000000) // 约 10%
+    val spotShadow = Color(0x2E000000) // 约 18%
 
     /** 区块卡片：贴在页面上但微微浮起 */
-    val card: Dp = 8.dp
+    val card: Dp = 10.dp
 
     /** 弹窗/浮层：离页面更高，影子更宽更淡 */
     val dialog: Dp = 16.dp

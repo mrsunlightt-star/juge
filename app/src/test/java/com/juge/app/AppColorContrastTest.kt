@@ -72,6 +72,7 @@ class AppColorContrastTest {
         palettes.forEach { (label, p) ->
             assertContrast("$label accentBlue 状态描边 on cardBg", p.accentBlue, p.cardBg, 3.0)
             assertContrast("$label accentFillStrong 填充 on cardBg", p.accentFillStrong, p.cardBg, 3.0)
+            assertContrast("$label accentFillStrong 顶栏图标 on panelTrack", p.accentFillStrong, p.panelTrack, 3.0)
             assertContrast("$label premiumGoldDeep 图标 on cardBg", p.premiumGoldDeep, p.cardBg, 3.0)
             assertContrast("$label dangerRed 图标 on cardBg", p.dangerRed, p.cardBg, 3.0)
             assertContrast("$label textTertiary 图标 on cardBg", p.textTertiary, p.cardBg, 3.0)

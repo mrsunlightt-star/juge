@@ -31,8 +31,8 @@ class PresetImageDecodeSizeTest {
     }
 
     @Test
-    fun `2048 方图按目标尺寸解码而不是按密度放大`() {
-        val bitmap = decode("youth_sculpture", 1125, 1125)
+    fun `方图按目标尺寸解码而不是按密度放大`() {
+        val bitmap = decode("memory_harbor", 1125, 1125)
         assertEquals(1125, bitmap.width)
         assertEquals(1125, bitmap.height)
         assertEquals(1125 * 1125 * 4, bitmap.byteCount)

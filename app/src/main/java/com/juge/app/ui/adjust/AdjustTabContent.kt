@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
-import com.juge.app.data.AppBackgroundPreset
 import com.juge.app.data.UserColorPresets
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppText
@@ -78,8 +77,6 @@ fun AdjustTabContent(
     selectedReminderId: Long,
     selectedStyle: WidgetStyle,
     selectedContent: String,
-    selectedAppBackground: AppBackgroundPreset,
-    onAppBackgroundSelect: (AppBackgroundPreset) -> Unit,
     onStyleStateChange: (WidgetStyle) -> Unit,
     onContentStateChange: (String) -> Unit,
     onSelectPreset: (Int, Long, WidgetStyle) -> Unit,
@@ -184,19 +181,9 @@ fun AdjustTabContent(
             }
         }
 
-        // 3. 🖼 App 预览区背景
-        item(key = "app_background_card") {
-            SectionEntrance(key = "app_background_card", index = 2, entered = enteredSections) {
-                AppBackgroundCard(
-                    selected = selectedAppBackground,
-                    onSelect = onAppBackgroundSelect,
-                )
-            }
-        }
-
-        // 4. ✍️ 文本内容与字形定制
+        // 3. ✍️ 文本内容与字形定制
         item(key = "text_style_card") {
-            SectionEntrance(key = "text_style_card", index = 3, entered = enteredSections) {
+            SectionEntrance(key = "text_style_card", index = 2, entered = enteredSections) {
                 TextStyleCard(
                     selectedStyle = selectedStyle,
                     selectedContent = selectedContent,
@@ -209,7 +196,7 @@ fun AdjustTabContent(
             }
         }
 
-        // 5. 🎨 色彩与质感艺术
+        // 4. 🎨 色彩与质感艺术
         item(key = "color_texture_card") {
             ColorTextureCard(
                 selectedStyle = selectedStyle,
@@ -228,7 +215,7 @@ fun AdjustTabContent(
             )
         }
 
-        // 6. 🖼 物理形状与背景材质
+        // 5. 🖼 物理形状与背景材质
         item(key = "shape_background_card") {
             ShapeBackgroundCard(
                 isActivated = isActivated,
@@ -242,7 +229,7 @@ fun AdjustTabContent(
             )
         }
 
-        // 7. 保存修改并同步按钮
+        // 6. 保存修改并同步按钮
         item {
             AppPrimaryButton(
                 text = "保存并应用到桌面小组件",

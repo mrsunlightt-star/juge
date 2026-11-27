@@ -277,6 +277,14 @@ class TrialManager private constructor(context: Context) {
         /** 换机后凭付款时的支付宝账号找回 */
         const val PAY_METHOD_RECOVER = "支付宝找回"
 
+        /**
+         * 官网网页购买后，在 App 内手动兑换凭证。
+         *
+         * 与 [PAY_METHOD_ALIPAY]（App 内直付）分开记：App 内支付被商户资质卡住时，
+         * 网页这条路是过渡期唯一能收到钱的通道，会员卡上如实显示来源便于对账与客服核对。
+         */
+        const val PAY_METHOD_WEB = "网页购买"
+
         const val PAY_METHOD_DEV = "开发开关"
         const val PAY_METHOD_UNRECORDED = "未记录"
 

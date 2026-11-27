@@ -3,6 +3,7 @@ package com.juge.app
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.juge.app.data.DbHelper
@@ -102,15 +103,15 @@ class ProEntryUiTest {
     }
 
     @Test
-    fun `已激活时顶栏换成PRO徽章且可点开会员状态`() {
+    fun `已激活时顶栏换成同尺寸PRO圆钮且可点开会员状态`() {
         var openedStatus = false
         setTopBar(isActivated = true, onOpenPro = {}, onOpenStatus = { openedStatus = true })
 
-        compose.onNodeWithText("PRO").assertIsDisplayed()
+        compose.onNodeWithContentDescription("PRO 会员").assertIsDisplayed()
         compose.onNodeWithText("激活PRO ${ProPurchase.PRICE_TEXT}").assertDoesNotExist()
 
-        compose.onNodeWithText("PRO").performClick()
-        assertTrue("点徽章应该打开会员状态卡", openedStatus)
+        compose.onNodeWithContentDescription("PRO 会员").performClick()
+        assertTrue("点会员圆钮应该打开会员状态卡", openedStatus)
     }
 
     @Test

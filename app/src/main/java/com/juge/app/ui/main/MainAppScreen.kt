@@ -43,11 +43,11 @@ import com.juge.app.data.TrialManager
 import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetStyle
 import com.juge.app.pay.ProPurchase
+import com.juge.app.pay.WebCheckout
 import com.juge.app.ui.AppText
 import com.juge.app.ui.PreviewMetrics
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.animateToPageOnUserInput
-import com.juge.app.ui.heroAlignment
 import com.juge.app.ui.requiresProForDesktop
 import com.juge.app.ui.swipeBackChrome
 import com.juge.app.ui.swipeBackToPage
@@ -88,6 +88,22 @@ fun MainAppScreen(
     activity: ComponentActivity,
     startOnActivate: Boolean,
     targetEditConfigId: Long,
+    /**
+     * 网页付款后由深度链接带回的一次性 token。
+     *
+     * 非空时本屏负责兑换并激活（见下方 LaunchedEffect）。用 State 而不是普通参数：
+     * 用户可能在 App 已运行的情况下被浏览器唤起（singleTask → onNewIntent），
+     * 那时本屏不会重建，只有观察到值变化才能触发。
+     */
+    webToken: String? = null,
+    /**
+     * token 已兑换（成功、失败、或确认无需兑换）后回调，由持有方清空。
+     *
+     * 必须清空的原因：兑换接口是 10 次/分钟限流。留着不清，每次重组
+     * （切换页签、旋转屏幕、任何状态变化）都会重新进入 LaunchedEffect 发起请求，
+     * 几秒内就能把配额打满，反而把真正需要兑换的那一次挡在门外。
+     */
+    onWebTokenConsumed: () -> Unit = {},
     startOnAdjust: Boolean = false,
     startTutorialExpanded: Boolean = false,
     isDarkTheme: Boolean,
@@ -139,6 +155,49 @@ fun MainAppScreen(
     // 协议行打开的协议全文：null / "user" / "privacy" / "license"
     var showLegalDoc by remember { mutableStateOf<String?>(null) }
 
+    // 网页付款后浏览器唤起本 App：用 token 换凭证并激活。
+    //
+    // 这是「App 内点支付 → 网页收银台 → 回 App 已激活」全自动链路的最后一环，
+    // 用户全程不需要看到激活码。
+    //
+    // key 用 webToken 本身：同一个 token 只兑换一次。兑换成功后由调用方清空它，
+    // 否则每次重组都会再发一次请求（那可是 10 次/分钟限流的接口）。
+    LaunchedEffect(webToken) {
+        val token = webToken ?: return@LaunchedEffect
+
+        // 已经是会员就不再兑换：token 是一次性的，白白消费掉会让
+        // 「想给第二台设备激活」的用户失去凭据。
+        if (trialManager.isActivated()) {
+            onWebTokenConsumed()
+            return@LaunchedEffect
+        }
+
+        when (val outcome = WebCheckout.redeemByToken(context, token)) {
+            WebCheckout.Outcome.Activated -> {
+                isActivatedState = true
+                ReminderWidgetProvider.triggerUpdateAllWidgets(context)
+                Toast.makeText(context, "🎉 PRO 已激活，全部风格已解锁！", Toast.LENGTH_SHORT).show()
+            }
+            WebCheckout.Outcome.NotPaidYet -> Toast.makeText(
+                context,
+                "尚未收到付款确认。如果你刚付完款，请稍等几秒后重新打开句阁。",
+                Toast.LENGTH_LONG,
+            ).show()
+            WebCheckout.Outcome.Expired -> Toast.makeText(
+                context,
+                "激活凭据已失效。请回购买页面重新进入，或联系客服核对。",
+                Toast.LENGTH_LONG,
+            ).show()
+            is WebCheckout.Outcome.Failed ->
+                Toast.makeText(context, outcome.message, Toast.LENGTH_LONG).show()
+        }
+
+        // 无论结果如何都清空：同一个 token 重复提交没有意义
+        // （服务端首次查看后即进入 10 分钟重试窗口，之后一律失效），
+        // 留着只会重复打限流配额。
+        onWebTokenConsumed()
+    }
+
     // 上次支付被中断（App 被杀 / 切后台）时复查留存订单，兜底「已付款但没激活成功」
     LaunchedEffect(Unit) {
         if (!trialManager.isActivated() &&
@@ -173,9 +232,6 @@ fun MainAppScreen(
         }
     }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
-    var selectedAppBackground by remember {
-        mutableStateOf(AppPrefs.appBackground(context))
-    }
 
     // 编辑状态弹窗控制 (专属于书库内容编辑)
     var editingReminderForContent by remember { mutableStateOf<Reminder?>(null) }
@@ -331,7 +387,7 @@ fun MainAppScreen(
     // 渲染比例正确的前提下，盒子只提供"预览区域"的视觉高度，不影响卡片形状。
     val previewBoxHeightDp = PreviewMetrics.previewBoxHeightDp(previewHeightForPage(pagerState.currentPage, currentStyle))
 
-    // 抽屉上沿在 root 坐标中的位置（px）：顶部海滩图按它精确收边，图片下缘正好落在抽屉上沿，
+    // 抽屉上沿在 root 坐标中的位置（px）：顶部插画按它精确收边，图片下缘正好落在抽屉上沿，
     // 两者之间不再露出一条底色缝；抽屉圆角下面也由底板的 darkBg 兜底。
     // 用实测值而不是固定 dp：状态栏高度、字体缩放、4×4/4×2 预览高度都会挪动抽屉上沿。
     var drawerTopPx by remember { mutableStateOf(0) }
@@ -533,7 +589,7 @@ fun MainAppScreen(
         onLegalDismiss = { showLegalDoc = null }
     )
 
-    // 抽屉毛玻璃：背景源在 MainScreenBackground（极光/海滩图），
+    // 抽屉毛玻璃：背景源在 MainScreenBackground（极光/森林草地插画），
     // 面板本体在这里做实时模糊采样。
     val hazeState = remember { HazeState() }
     // 软件渲染下 Haze 会退回 RenderScript，而 Robolectric 的软件画布拿不到输入 Surface（NPE）。
@@ -549,8 +605,6 @@ fun MainAppScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         MainScreenBackground(
             heroHeight = heroHeight,
-            heroImageRes = selectedAppBackground.imageRes,
-            heroAlignment = selectedAppBackground.heroAlignment,
             hazeState = hazeState,
         ) {
             // 顶部区域（顶栏 + 预览轮播 + 组件标签）不在抽屉里，也纳入右滑返回：
@@ -630,8 +684,8 @@ fun MainAppScreen(
                     .clip(AppShape.sheet)
                     .hazeEffect(
                         state = hazeState,
-                        // 日间白 45% / 夜间深底 55% tint（比 HazeMaterials.thin 的 60% 更透一档，用户确认）：
-                        // 面板顶边透出模糊的海滩图带，玻璃质感由它提供；噪点保持 0
+                        // 日间白 35% / 夜间深底 55% tint（比 HazeMaterials.thin 的 60% 更透两档）：
+                        // 面板顶边透出模糊的插画带，玻璃质感由它提供；噪点保持 0
                         style = HazeStyle(
                             backgroundColor = drawerGlassBg,
                             tint = HazeTint(drawerGlassTint),
@@ -747,11 +801,6 @@ fun MainAppScreen(
                                 selectedReminderId = selectedReminder?.id ?: -1L,
                                 selectedStyle = currentStyle,
                                 selectedContent = textContentState,
-                                selectedAppBackground = selectedAppBackground,
-                                onAppBackgroundSelect = { preset ->
-                                    selectedAppBackground = preset
-                                    AppPrefs.setAppBackground(context, preset)
-                                },
                                 onStyleStateChange = { updateCurrentStyle(it) },
                                 onContentStateChange = { textContentState = it },
                                 onSelectPreset = { wId, rId, newStyle ->

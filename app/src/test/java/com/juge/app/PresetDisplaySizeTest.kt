@@ -29,13 +29,12 @@ class PresetDisplaySizeTest {
         val expected = linkedMapOf(
             // 尺寸专属（style-guide §0.1 的「尺寸专属」表）
             "p_cute_four_kids" to WidgetDisplaySize.WIDE_4X2,
-            "p_youth_sculpture" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：蜡笔彩虹框的最佳显示尺寸是 4:2（4×2 原生，方版素材未交付）
-            "p_crayon_frame" to WidgetDisplaySize.WIDE_4X2,
+            // 青年雕塑（p_youth_sculpture）2026-11-25 下架、蜡笔彩虹框 / 可爱Doro /
+            // 小霸王游戏机 2026-11-27 下架，尺寸条目随之删除
             // 产品点名：跨栏小子归类为明信片风格，默认 4×4（素材原生 1536×1536）
             "p_hurdle_boy" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：可爱Doro归类为萌宠风格，默认 4×4（原生 2048×2048 方形构图）
-            "p_cute_doro" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：记忆港湾归类为明信片风格，默认 4×4（素材原生 1536×1536）
+            "p_memory_harbor" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：蓝色鲸鱼归类为萌宠风格，默认 4:2（设计稿 250×110）
             "p_blue_whale" to WidgetDisplaySize.WIDE_4X2,
             // 明信片行按 4×4 设计：天气盒子 + 画框卡片族
@@ -48,8 +47,6 @@ class PresetDisplaySizeTest {
             "p_plush_forest" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：萌宠乐园的最佳显示尺寸是 4:4
             "p_pet_park" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：小霸王游戏机改为 4:4（方形下模型更大、屏幕放得下两行正文）
-            "p_subor_console" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：三款新增萌宠花框均使用 2048×2048 透明素材，默认 4:4
             "p_spring_arrival" to WidgetDisplaySize.SQUARE_4X4,
             "p_space_dog" to WidgetDisplaySize.SQUARE_4X4,
@@ -65,6 +62,8 @@ class PresetDisplaySizeTest {
             "p_speed" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：极速机车归类经典风格，素材原生 2172×1086，默认 4:2
             "p_speed_motorcycle" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：胆小者归类经典风格，素材原生 2176×1088，默认 4:2
+            "p_timid_one" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))
@@ -73,7 +72,7 @@ class PresetDisplaySizeTest {
 
     @Test
     fun `带方版素材的风格一律按 4×4 预览`() {
-        // 毛绒森林 / 萌宠乐园（青年雕塑的方版直接写在 presetImageResName 里）
+        // 毛绒森林 / 萌宠乐园（这两款的方版是单独的 presetImageResNameSquare 素材）
         val withSquareAsset = WidgetStyle.PRESETS.filter { it.presetImageResNameSquare != null }
         assertEquals("带方版素材的风格数变了，检查尺寸与素材是否配对", 2, withSquareAsset.size)
         withSquareAsset.forEach {

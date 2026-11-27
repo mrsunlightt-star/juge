@@ -60,14 +60,17 @@ class WidgetStyleJsonTest {
     }
 
     @Test
-    fun `青年雕塑预设的描边保留、投影跟随预设关闭`() {
+    fun `天气盒子预设读档后字段原样保留`() {
         // 2026-10-24 全量下架卡片投影：预设里已不再声明 showCardShadow，
-        // 存档读档时由 caughtUpWithPreset 以当前预设为准自动跟随
-        val sculpture = WidgetStyle.PRESETS.first { it.presetId == "p_youth_sculpture" }
-        assertFalse(sculpture.showCardShadow)
-        val restored = WidgetStyle.fromJsonString(sculpture.toJsonString())
+        // 存档读档时由 caughtUpWithPreset 以当前预设为准自动跟随。
+        // 2026-11-25 青年雕塑下架后，它接手了免费名额，这条覆盖免费款的读档回路。
+        val weatherBox = WidgetStyle.PRESETS.first { it.presetId == "p_weather_box" }
+        assertFalse(weatherBox.showCardShadow)
+        val restored = WidgetStyle.fromJsonString(weatherBox.toJsonString())
         assertFalse(restored.showCardShadow)
-        assertEquals(1f, restored.cardBorderWidthDp)
+        assertEquals(0f, restored.cardBorderWidthDp)
+        assertEquals("weather_box_cavity", restored.presetImageResName)
+        assertEquals(WidgetShape.WEATHER_BOX, restored.shape)
     }
 
     @Test
@@ -242,10 +245,11 @@ class WidgetStyleJsonTest {
 
     @Test
     fun `free presets are not pro`() {
-        // 当前规则：「纯色圆角」与「青年雕塑」免费，其余风格一律会员专属。
+        // 当前规则：「纯色圆角」与「天气盒子」免费，其余风格一律会员专属。
+        // （2026-11-25 青年雕塑下架，免费名额按产品要求转给天气盒子。）
         // 按 id 逐个点名而不是只数个数——免费名单变化时，失败信息要能直接指出多/少了哪一款
         val freePresetIds = WidgetStyle.PRESETS.filterNot { WidgetStyle.isProPreset(it) }.map { it.presetId }
-        assertEquals(listOf("p_pure_round", "p_youth_sculpture"), freePresetIds)
+        assertEquals(listOf("p_pure_round", "p_weather_box"), freePresetIds)
     }
 
     @Test
@@ -400,6 +404,21 @@ class WidgetStyleJsonTest {
     }
 
     @Test
+    fun `记忆港湾归入明信片风格并支持文本区背景色`() {
+        val (name, style) = WidgetStyle.POSTCARD_RENDERED_PRESETS.single { it.first == "记忆港湾" }
+        assertEquals("记忆港湾", name)
+        assertEquals("p_memory_harbor", style.presetId)
+        assertEquals(WidgetShape.MEMORY_HARBOR, style.shape)
+        assertEquals("memory_harbor", style.presetImageResName)
+        assertEquals(WidgetDisplaySize.SQUARE_4X4, style.bestDisplaySize)
+        assertEquals(android.graphics.Color.WHITE, style.backgroundColor)
+        assertTrue(
+            "文本显示区需要支持换色，不能和透明素材外围一起锁成不可设置",
+            WidgetStyle.supportsBackgroundColor(style.shape),
+        )
+    }
+
+    @Test
     fun `极速归入经典风格并使用透明赛车仪表素材`() {
         val (name, style) = WidgetStyle.CLASSIC_PRESETS.single { it.first == "极速" }
         assertEquals("p_speed", style.presetId)
@@ -407,9 +426,9 @@ class WidgetStyleJsonTest {
         assertEquals("speed", style.presetImageResName)
         assertFalse("透明框外不能再铺整卡背景色", WidgetStyle.supportsBackgroundColor(style.shape))
         assertTrue(
-            "极速应排在 4×4 的小霸王游戏机之前",
+            "经典行的条目顺序应与 PRESETS 声明一致：极速在极速机车之前",
             WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == "极速" } <
-                WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == "小霸王游戏机" },
+                WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == "极速机车" },
         )
     }
 
@@ -422,9 +441,24 @@ class WidgetStyleJsonTest {
         assertEquals(WidgetDisplaySize.WIDE_4X2, style.bestDisplaySize)
         assertFalse("透明框外不能再铺整卡背景色", WidgetStyle.supportsBackgroundColor(style.shape))
         assertTrue(
-            "$name 应排在 4×4 的小霸王游戏机之前",
-            WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == name } <
-                WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == "小霸王游戏机" },
+            "$name 应排在极速之后（与 PRESETS 声明顺序一致）",
+            WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == "极速" } <
+                WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == name },
+        )
+    }
+
+    @Test
+    fun `胆小者归入经典风格并使用四比二整幅素材`() {
+        val (name, style) = WidgetStyle.CLASSIC_PRESETS.single { it.first == "胆小者" }
+        assertEquals("p_timid_one", style.presetId)
+        assertEquals(WidgetShape.TIMID_ONE, style.shape)
+        assertEquals("timid_one", style.presetImageResName)
+        assertEquals(WidgetDisplaySize.WIDE_4X2, style.bestDisplaySize)
+        assertFalse("整幅素材不应再铺背景色", WidgetStyle.supportsBackgroundColor(style.shape))
+        assertTrue(
+            "$name 应排在极速之后（与 PRESETS 声明顺序一致）",
+            WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == "极速" } <
+                WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == name },
         )
     }
 }

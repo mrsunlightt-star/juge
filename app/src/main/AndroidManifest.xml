@@ -28,10 +28,33 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.MyApplication.Starting"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!--
+              网页付款完成后自动回 App 激活。
+
+              为什么不用 App Links（https://puretxt.cn/activate?token=…）：
+                - 需要 assetlinks.json 在线上可达 + 系统校验通过，冷启动首次会延迟
+                - 小米/华为等国产 ROM 对未校验的 https intent-filter 常直接弹
+                  「用哪个应用打开」的选择框，体验比自定义 scheme 更差
+                - 浏览器在处理自定义 scheme 时更可靠
+
+              代价：任何应用都能声明同一个 scheme 来抢这个 intent。
+              但这不构成攻击面 —— token 是一次性凭据，服务端首次查看后即标记消费，
+              抢到也换不出第二份凭证；且我们不在 URL 里放订单号。
+
+              ⚠ 改 scheme 时必须同步改 juge-website/assets/js/pay-result.js 的 APP_SCHEME。
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="juge" android:host="activate" />
             </intent-filter>
 
             <!-- 桌面长按图标弹出的快捷方式：一键添加 4×4 / 4×2 组件 -->

@@ -75,21 +75,22 @@ internal fun ColorTextureCard(
         )
 
         // 4.2. 卡片背景颜色设置
-        // 主体四周透明的形状不支持背景色：控件常驻置灰，点击弹窗说明原因
+        // 主体四周透明且没有代码承托区的形状不支持背景色：控件常驻置灰，点击弹窗说明原因
+        // 记忆港湾的透明留言框、中华田园犬的中央窗口例外——背景色只作用于文本显示区，
+        // 文案随之改称「文本显示区背景颜色」。
         // （与"外框圆角（此形状无需调整）"保持同一套处理方式）
         val canSetBackgroundColor = WidgetStyle.supportsBackgroundColor(selectedStyle.shape)
+        val backgroundColorLabel = when {
+            WidgetStyle.hasTextAreaBackground(selectedStyle.shape) -> "文本显示区背景颜色"
+            canSetBackgroundColor -> "小组件背景颜色"
+            else -> "小组件背景颜色（此形状无法设置）"
+        }
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.alpha(if (canSetBackgroundColor) 1f else 0.45f),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)
             ) {
-                AppSectionLabel(
-                    if (canSetBackgroundColor) {
-                        "小组件背景颜色"
-                    } else {
-                        "小组件背景颜色（此形状无法设置）"
-                    }
-                )
+                AppSectionLabel(backgroundColorLabel)
 
                 // 预设背景色彩：与字体颜色同一套流式布局，颜色多了自动换行
                 ColorPresetFlow(

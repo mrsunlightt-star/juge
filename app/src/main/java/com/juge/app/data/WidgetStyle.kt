@@ -61,13 +61,11 @@ enum class WidgetShape(val displayName: String) {
     SPLIT_CARD("图文明信片"),
     SPLIT_CARD_HORIZONTAL("左右分割明信片"),
     FEATHER_LETTER("羽毛信纸"),
-    PIXEL_RETRO("复古像素"),
     BLUE_NOTE("蓝色便签"),
     NIUPI_SHOUZHANG("撕边牛皮手账"),
     CLASSROOM_BLACKBOARD("教室黑板"),
     BOOKSHELF("书香书架"),
     PLUSH_FOREST("毛绒森林"),
-    SUBOR_CONSOLE("小霸王游戏机"),
     WEATHER_BOX("天气盒子"),
     WINTER_PALACE("雪落宫墙"),
     DEEP_SEA("深海鲸歌"),
@@ -82,26 +80,10 @@ enum class WidgetShape(val displayName: String) {
     // 正文落在头像上方整幅留白区。头像方块几何取自设计稿 1824×912：
     // 每块 170×151、1px #C9C9C9 描边、圆角 3，横排于 x 49/239/429/619、y 689。
     CUTE_FOUR_KIDS("可爱四小只"),
-    // 青年雕塑（2026-10-21 改版）：整幅明信片——纯白卡面 + 上方约 52% 的雕塑图
-    //（内嵌 1920×1280 原图，肩部在 52% 处裁齐），下方整片留白放正文。素材 2048×2048。
-    // presetId 保持不变，已落桌面/已保存的旧组件读档时直接跟到新造型，
-    // 不必重新套用预设。
-    // ⚠️ 这是一款 **4×4 专属**风格：设计稿就是 250×250 方版，按产品决定**不出 4×2 版**。
-    // 它在 4×2 组件上会被横向拉宽约 97%，这是已知且被接受的，**不要**给它补横版素材。
-    YOUTH_SCULPTURE("青年雕塑"),
-    // 蜡笔彩虹框：整幅手绘素材——蓝/绿/粉三色蜡笔波浪描边 + 框内近白纸面，
-    // 左上角一颗红蜡笔爱心、右下角一只黄蜡笔气球。素材原稿 2048×1152 是 16:9 画布、
-    // 框只占中间一条（四周透明留白 7%~27%），入库前已按内容框裁到 1826×627。
-    CRAYON_FRAME("蜡笔彩虹框"),
     // 跨栏小子：明信片——上半是跨栏少年 + 栏杆的**真透明抠图**（不规则形状，透出壁纸），
     // 下半是素材自带的白色记分牌正文框（素材 1536×1536：牌面 x 186~1356 / y 670~1405）。
     // 牌面与牌角圆角都在素材里，不铺背景色；牌角本身是圆角，不强制直角。
     HURDLE_BOY("跨栏小子"),
-    // 可爱Doro：萌宠——原生 2048×2048 方形构图（粉发毛绒角色 + 奶油色留言板），
-    // 角色在上、留言板占下方约 42%~94%，四周透明；正文直接写在留言板里。
-    // 2026-10-21 用设计师新出的方形版替换了原来的 2:1 裁切放大版，不再需要裁两侧；
-    // 2026-10-22 换成同构图的 2048×2048 高清版。
-    CUTE_DORO("可爱Doro"),
     // 蓝色鲸鱼：4×2 萌宠卡——浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼，
     // 卡面与描边都烘在素材里（设计稿 250×110），右上/左上留白放正文。
     BLUE_WHALE("蓝色鲸鱼"),
@@ -112,7 +94,7 @@ enum class WidgetShape(val displayName: String) {
     // Q萌海盗团：2048×2048 真透明萌宠花框，中央是透明窗口；同样由代码补正文承托层。
     Q_PIRATE_CREW("Q萌海盗团"),
     // 中华田园犬：2176×1088 真透明萌宠花框，黄色骨头/爪印边框 + 顶部探头小狗；
-    // 中央透明窗口直接透出壁纸，默认 4×2。
+    // 中央窗口由代码铺一层可换色的正文底板（默认白色），默认 4×2。
     CHINESE_RURAL_DOG("中华田园犬"),
     // 熊猫宝宝：2176×1088 真透明萌宠花框，竹节边框 + 顶部趴着的熊猫；
     // 框内自带米色纸面承载正文，默认 4×2。
@@ -123,6 +105,13 @@ enum class WidgetShape(val displayName: String) {
     // 大眼猫咪：2176×1088 真透明毛绒花框，粉色卡面左侧留白、右侧是大眼猫咪，
     // 顶部爱心气球与左下角沙发/台灯都在素材里；正文落在猫咪左侧，默认 4×2。
     BIG_EYE_CAT("大眼猫咪"),
+    // 记忆港湾：1536×1536 真透明方形明信片——上半是乡村小院模型，
+    // 下半是素材自带的米色留言框，框内原始为透明；代码在框内铺可换色承托层后再压素材。
+    // 产品要求归类明信片风格、默认 4×4。
+    MEMORY_HARBOR("记忆港湾"),
+    // 胆小者：2176×1088 整幅暗黑奇幻边框，触须、眼睛与铜色符号都在素材里。
+    // 素材本身铺满 4×2 卡面，不依赖透明底；正文落在中央深色净空区。
+    TIMID_ONE("胆小者"),
 }
 
 /**
@@ -484,16 +473,31 @@ data class WidgetStyle(
             "p_texture_landscape" to "p_pure_round",
             "p_happy_dog" to "p_fluffy_dog",
             "p_panda_bamboo" to "p_pet_park",
-            "p_boy_room" to "p_youth_sculpture",
+            // p_boy_room / p_after_school 原先迁到「青年雕塑」，2026-11-25 青年雕塑下架后
+            // 改迁同为 4×4 明信片体例、且同样是免费款的天气盒子
+            "p_boy_room" to "p_weather_box",
             "p_postcard_note" to "p_bookshelf",
             "p_v_for_vendetta" to "p_fight_club",
             "p_la_la_land" to "p_fight_club",
             // 2026-11-17 下架：旧组件迁移到同形象家族的现有预设
             "p_fluffy_cat" to "p_fluffy_dog",
             "p_keep_smiling" to "p_pure_round",
-            "p_after_school" to "p_youth_sculpture",
+            "p_after_school" to "p_weather_box",
             // 时序天空下架后，已保存的试装组件回到免费默认款
             "p_time_sky" to "p_pure_round",
+            // 2026-11-25 下架：青年雕塑整款删除（免费身份转给天气盒子），
+            // 已落库/已落桌面的旧组件整份换成同为 4×4 明信片、同样免费的天气盒子
+            "p_youth_sculpture" to "p_weather_box",
+            // 2026-11-27 下架：复古像素 / 蜡笔彩虹框 / 小霸王游戏机 / 可爱Doro
+            // 四款连形状、渲染器与素材一起删除，旧组件按观感最近的在售款迁移：
+            //  · 复古像素（薄荷绿卡片 + 描边）→ 教室黑板（同为经典行、深色板面 + 描边字）
+            //  · 蜡笔彩虹框（框内白纸面）→ 纯色圆角（免费白卡，正文可读性最好）
+            //  · 小霸王游戏机（4×4 实物模型 + 屏幕）→ 天气盒子（4×4、免费、屏幕类构图）
+            //  · 可爱Doro（4×4 萌宠 + 下方留言板）→ 萌宠乐园（4×4 萌宠花框）
+            "p_pixel_retro" to "p_classroom_blackboard",
+            "p_crayon_frame" to "p_pure_round",
+            "p_subor_console" to "p_weather_box",
+            "p_cute_doro" to "p_pet_park",
         )
 
         /**
@@ -546,6 +550,13 @@ data class WidgetStyle(
             if (out.presetImageResNameSquare == null) {
                 out = out.copy(presetImageResNameSquare = current.presetImageResNameSquare)
             }
+            // 中华田园犬的底板是 2026-11-27 才加的：此前它的中央窗口完全透壁纸，
+            // 预设与存档里的 backgroundColor 都是全透明。底板加进来后，旧存档读档时若底色
+            // 仍是全透明，就补成当前预设的白色底板——否则底板上了线、老组件还是正文压壁纸。
+            // 只在 alpha == 0 时兜底，用户自己选过实色的存档不动（记忆港湾从上线起就有底板，不在其列）。
+            if (current.shape == WidgetShape.CHINESE_RURAL_DOG && Color.alpha(out.backgroundColor) == 0) {
+                out = out.copy(backgroundColor = current.backgroundColor)
+            }
             return out
         }
 
@@ -558,6 +569,9 @@ data class WidgetStyle(
 
         fun supportsBackgroundColor(shape: WidgetShape): Boolean =
             WidgetStyleCatalog.supportsBackgroundColor(shape)
+
+        fun hasTextAreaBackground(shape: WidgetShape): Boolean =
+            WidgetStyleCatalog.hasTextAreaBackground(shape)
 
         fun isProPreset(style: WidgetStyle): Boolean = WidgetStyleCatalog.isProPreset(style)
 

@@ -28,6 +28,12 @@ class AlipayRecoveryFlowTest {
 
     private val credential = TestEntitlements.sign()
 
+    /** `/auth-info` 的正常产物：授权串 + 与之配对的 target_id */
+    private fun authTicket(
+        authInfo: String = "auth-info",
+        targetId: String = "target-id-1",
+    ) = AlipayRecovery.AuthTicket(authInfo = authInfo, targetId = targetId)
+
     @Test
     fun `找回成功后用服务端返回的购买时间激活`() = runBlocking {
         val paidAt = 1_700_000_000_000L
@@ -37,9 +43,9 @@ class AlipayRecoveryFlowTest {
         val outcome = AlipayRecovery.recover(
             activity,
             AlipayRecovery.Dependencies(
-                fetchAuthInfo = { Result.success("auth-info") },
+                fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = {
+                confirmPurchase = { _, _ ->
                     Result.success(
                         AlipayRecovery.PurchaseRecord(found = true, paidAt = paidAt, credential = credential)
                     )
@@ -60,9 +66,9 @@ class AlipayRecoveryFlowTest {
         AlipayRecovery.recover(
             activity,
             AlipayRecovery.Dependencies(
-                fetchAuthInfo = { Result.success("auth-info") },
+                fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = {
+                confirmPurchase = { _, _ ->
                     Result.success(
                         AlipayRecovery.PurchaseRecord(found = true, paidAt = 1L, credential = credential)
                     )
@@ -85,9 +91,9 @@ class AlipayRecoveryFlowTest {
         AlipayRecovery.recover(
             activity,
             AlipayRecovery.Dependencies(
-                fetchAuthInfo = { Result.success("auth-info") },
+                fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = {
+                confirmPurchase = { _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = true, paidAt = null, credential = credential))
                 },
                 activate = { _, at, _ -> recordedAt = at; true },
@@ -104,9 +110,9 @@ class AlipayRecoveryFlowTest {
         val outcome = AlipayRecovery.recover(
             activity,
             AlipayRecovery.Dependencies(
-                fetchAuthInfo = { Result.success("auth-info") },
+                fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = {
+                confirmPurchase = { _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = false, paidAt = null, credential = null))
                 },
                 activate = { _, _, _ -> activated = true; true },
@@ -124,9 +130,9 @@ class AlipayRecoveryFlowTest {
         val outcome = AlipayRecovery.recover(
             activity,
             AlipayRecovery.Dependencies(
-                fetchAuthInfo = { Result.success("auth-info") },
+                fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = {
+                confirmPurchase = { _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = true, paidAt = 1L, credential = null))
                 },
                 activate = { _, _, _ -> activated = true; true },
@@ -147,9 +153,9 @@ class AlipayRecoveryFlowTest {
         val outcome = AlipayRecovery.recover(
             activity,
             AlipayRecovery.Dependencies(
-                fetchAuthInfo = { Result.success("auth-info") },
+                fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> null },
-                confirmPurchase = { queried = true; Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
+                confirmPurchase = { _, _ -> queried = true; Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
                 activate = { _, _, _ -> true },
             ),
         )
@@ -167,7 +173,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.failure(IllegalStateException("boom")) },
                 authorize = { _, _ -> authorized = true; "x" },
-                confirmPurchase = { Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
+                confirmPurchase = { _, _ -> Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
                 activate = { _, _, _ -> true },
             ),
         )
@@ -183,9 +189,9 @@ class AlipayRecoveryFlowTest {
         AlipayRecovery.recover(
             activity,
             AlipayRecovery.Dependencies(
-                fetchAuthInfo = { Result.success("auth-info") },
+                fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = {
+                confirmPurchase = { _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = true, paidAt = 1L, credential = "  "))
                 },
                 activate = { _, _, received -> seen = received; true },
@@ -193,5 +199,60 @@ class AlipayRecoveryFlowTest {
         )
 
         assertEquals("空白凭证必须在到达 activate 之前就被拦下", "sentinel", seen)
+    }
+
+    // ==================== target_id 契约（回归） ====================
+    //
+    // 服务端 /recover 要求 auth-code 与 /auth-info 下发的 target_id 配对，
+    // 且 target_id 一次性消费。早先 App 只取了 data.auth_info、把 target_id 丢掉，
+    // 于是每条找回请求都收到 400 TARGET_ID_REQUIRED，
+    // 「已购买过？用支付宝找回」在真机上从未成功过一次。
+
+    @Test
+    fun `auth-info 下发的 targetId 必须原样回传给 recover`() = runBlocking {
+        var sentAuthCode: String? = null
+        var sentTargetId: String? = null
+
+        AlipayRecovery.recover(
+            activity,
+            AlipayRecovery.Dependencies(
+                fetchAuthInfo = { Result.success(authTicket(authInfo = "ai", targetId = "tid-abc")) },
+                authorize = { _, _ -> "auth-code-xyz" },
+                confirmPurchase = { code, tid ->
+                    sentAuthCode = code
+                    sentTargetId = tid
+                    Result.success(AlipayRecovery.PurchaseRecord(found = false, paidAt = null, credential = null))
+                },
+                activate = { _, _, _ -> true },
+            ),
+        )
+
+        assertEquals("auth-code-xyz", sentAuthCode)
+        // 丢掉它 = /recover 恒 400，找回功能整体不可用
+        assertEquals("tid-abc", sentTargetId)
+    }
+
+    @Test
+    fun `auth-info 缺 target_id 时提前失败且不拉起授权`() = runBlocking {
+        // 走到这里说明服务端响应不完整；与其让用户走完支付宝授权再看到 400，
+        // 不如在拉起收银台之前就给出可读提示。
+        val outcome = AlipayRecovery.recover(
+            activity,
+            AlipayRecovery.Dependencies(
+                fetchAuthInfo = {
+                    Result.failure(
+                        com.juge.app.pay.AlipayPayApi.ApiException("找回服务返回不完整，请稍后重试或联系客服")
+                    )
+                },
+                authorize = { _, _ -> error("不应拉起支付宝") },
+                confirmPurchase = { _, _ -> error("不应请求 /recover") },
+                activate = { _, _, _ -> true },
+            ),
+        )
+
+        assertTrue(outcome is AlipayRecovery.Outcome.Failed)
+        assertTrue(
+            (outcome as AlipayRecovery.Outcome.Failed).message.contains("找回服务返回不完整")
+        )
     }
 }

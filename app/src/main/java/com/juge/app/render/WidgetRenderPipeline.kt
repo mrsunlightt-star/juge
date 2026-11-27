@@ -18,9 +18,6 @@ import com.juge.app.render.PaperRenderer.drawPaperTexture
 import com.juge.app.render.SplitCardRenderer.SPLIT_CARD_HORIZONTAL_RATIO
 import com.juge.app.render.SplitCardRenderer.SPLIT_CARD_RATIO
 import com.juge.app.render.SplitCardRenderer.splitImageRect
-import com.juge.app.render.SuborRenderer.drawSuborCrtOverlay
-import com.juge.app.render.SuborRenderer.drawSuborScreenGlow
-import com.juge.app.render.SuborRenderer.suborScreenRect
 import com.juge.app.render.TapeRenderer.drawTape
 import com.juge.app.render.TornPaperRenderer.TORN_BORDER_ALPHA
 import com.juge.app.render.TornPaperRenderer.generateTornPath
@@ -196,7 +193,7 @@ internal object WidgetRenderPipeline {
 
         // 绘制卡片软阴影（移至 clip 外部以防被气泡边界截断）。
         // 整幅透明底的形状没有卡片外框，阴影只该跟着各自的文本框走，因此在家族绘制里单独处理。
-        // 透明顶部的形状要跳过整卡投影；青年雕塑的上半不透明，投影照常画。
+        // 透明顶部的形状（跨栏小子）要跳过整卡投影，否则会在抠图周围画出一圈圆角矩形。
         if (style.showCardShadow && !traits.transparentCard && !traits.transparentTop) {
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = scene.effectiveBgColor
@@ -242,8 +239,7 @@ internal object WidgetRenderPipeline {
         }
         bgPaint.alpha = scene.alpha
         // 背景色为透明时不填充，避免 alpha 被强制为 255 后把透明底画成黑色。
-        // 抠图明信片不在这里铺整卡底色：背景色只由 drawCutoutPostcardPanel 铺下半正文面板
-        if (Color.alpha(scene.effectiveBgColor) > 0 && !traits.transparentCard && !traits.fillsBottomPanelOnly) {
+        if (Color.alpha(scene.effectiveBgColor) > 0 && !traits.transparentCard) {
             if (traits.isSplitCard) {
                 // 图文明信片：文字显示区（下半/右半）的底色由下方 panelPaint 单独绘制，
                 // 这里只铺图片区，避免同一底色叠两遍导致不透明度失真
@@ -345,13 +341,6 @@ internal object WidgetRenderPipeline {
     fun drawFamilyChrome(scene: RenderScene) {
         when (scene.traits.family) {
             ShapeFamily.SPLIT_CARD -> drawSplitCardPanel(scene)
-            // 青年雕塑：只用背景色铺下半正文面板
-            ShapeFamily.CUTOUT_POSTCARD -> drawCutoutPostcardPanel(scene)
-            // 小霸王游戏机：素材的显像管玻璃原本是"未通电"的深灰玻璃，
-            // 这里在屏幕区域内叠一层绿色荧光底，让屏幕看起来是开机的
-            ShapeFamily.SUBOR_CONSOLE -> drawSuborScreenGlow(
-                scene.canvas, suborScreenRect(scene.outerRect), scene.densityScale
-            )
             // 蓝色便签：在蓝色大底上追加顶部 NOTE 区域与底部米白签条
             ShapeFamily.BLUE_NOTE -> drawBlueNoteChrome(
                 scene.canvas, scene.targetWidth.toFloat(), scene.targetHeight.toFloat(),
@@ -417,18 +406,6 @@ internal object WidgetRenderPipeline {
             )
             canvas.drawRect(rightRect, panelPaint)
         }
-        canvas.restore()
-    }
-
-    /**
-     * 青年雕塑：背景色只铺下半的正文面板，面板同样受「背景不透明度」控制。
-     * 面板矩形与正文安全区共用 [CutoutPostcardRenderer] 的比例。
-     */
-    private fun drawCutoutPostcardPanel(scene: RenderScene) {
-        val canvas = scene.canvas
-        canvas.save()
-        canvas.clipPath(scene.outerPath)
-        canvas.drawRect(CutoutPostcardRenderer.panelRect(scene.outerRect), scene.bgPaint)
         canvas.restore()
     }
 
@@ -521,12 +498,6 @@ internal object WidgetRenderPipeline {
     /** 6. 压在正文之上的叠加层 */
     fun drawTopOverlays(scene: RenderScene) {
         val densityScale = scene.densityScale
-
-        // 小霸王游戏机：扫描线 + 暗角 + 玻璃反光压在文字之上，
-        // 让文字看起来是"透过显像管玻璃"看到的，而不是贴在图上
-        if (scene.traits.family == ShapeFamily.SUBOR_CONSOLE) {
-            drawSuborCrtOverlay(scene.canvas, suborScreenRect(scene.outerRect), densityScale)
-        }
 
         // 手账胶带贴纸：左上角黄胶带 + 右下角粉胶带
         if (scene.traits.family == ShapeFamily.HANDBOOK_TAPE) {

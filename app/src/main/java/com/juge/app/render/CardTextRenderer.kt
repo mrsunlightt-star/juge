@@ -11,10 +11,6 @@ import com.juge.app.render.BookshelfRenderer.SHELF_PANEL_TEXT_PAD_Y_DP
 import com.juge.app.render.BookshelfRenderer.bookshelfPanelRect
 import com.juge.app.render.SplitCardRenderer.SPLIT_CARD_HORIZONTAL_RATIO
 import com.juge.app.render.SplitCardRenderer.SPLIT_CARD_RATIO
-import com.juge.app.render.SuborRenderer.SUBOR_GLOW_RADIUS_DP
-import com.juge.app.render.SuborRenderer.SUBOR_SCREEN_TEXT_PAD_X_DP
-import com.juge.app.render.SuborRenderer.SUBOR_SCREEN_TEXT_PAD_Y_DP
-import com.juge.app.render.SuborRenderer.suborScreenRect
 import com.juge.app.render.WeatherBoxRenderer.WEATHER_BOX_TEXT_PAD_X_DP
 import com.juge.app.render.WeatherBoxRenderer.WEATHER_BOX_TEXT_PAD_Y_DP
 import com.juge.app.render.WeatherBoxRenderer.weatherBoxCavityRect
@@ -71,16 +67,6 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 val cardTop = verticalInset // 顶部让出信封尖角
                 TextBox(paddingLeft, textWidth, cardTop, targetHeight - cardTop - targetHeight * 0.14f)
-            }
-            WidgetShape.PIXEL_RETRO -> {
-                // 复古像素：文字落在薄荷绿背景区，避开四周深蓝虚线边框与红框
-                val verticalInset = targetHeight * 0.12f
-                val lateral = targetWidth * 0.10f
-                val paddingLeft = lateral
-                val paddingRight = targetWidth - lateral
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                val cardTop = verticalInset // 顶部让出虚线边框
-                TextBox(paddingLeft, textWidth, cardTop, targetHeight - cardTop - targetHeight * 0.12f)
             }
             WidgetShape.BLUE_NOTE -> {
                 // 蓝色便签：顶部让出 NOTE + 信息钮，底部让出米白签条
@@ -157,31 +143,6 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.38f, targetHeight * 0.49f)
             }
-            WidgetShape.CRAYON_FRAME -> {
-                // 蜡笔彩虹框：正文落在蜡笔框内的白纸面上，并避开左上爱心与右下气球。
-                // 比例取自素材实测（素材 1826×627 裁自设计稿内容框：白纸面 x 0.052~0.952 /
-                // y 0.137~0.861，爱心 x 0.089~0.133 / y 0.247~0.375，气球 x 0.890~0.917 / y 0.595~0.707），
-                // 左右各留出约 3dp 不贴装饰与蜡笔描边；素材按 STRETCH 铺满，故比例与组件尺寸无关
-                val paddingLeft = targetWidth * 0.145f
-                val paddingRight = targetWidth * 0.875f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.175f, targetHeight * 0.67f)
-            }
-            WidgetShape.YOUTH_SCULPTURE -> {
-                // 青年雕塑：上半 130/250 = 52% 是素材图，
-                // 下半是代码绘制的正文面板
-                //（比例见 CutoutPostcardRenderer）。正文从 56% 起、到 90% 止，
-                // 左右各留 8%，不贴图片下沿和卡片边缘
-                val paddingLeft = targetWidth * CutoutPostcardRenderer.TEXT_SIDE_RATIO
-                val paddingRight = targetWidth * (1f - CutoutPostcardRenderer.TEXT_SIDE_RATIO)
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(
-                    paddingLeft,
-                    textWidth,
-                    targetHeight * CutoutPostcardRenderer.TEXT_TOP_RATIO,
-                    targetHeight * CutoutPostcardRenderer.TEXT_HEIGHT_RATIO
-                )
-            }
             WidgetShape.HURDLE_BOY -> {
                 // 跨栏小子：正文落在素材自带的白色记分牌里。
                 // 牌面实测（素材 1536×1536）：x 186~1356 / y 670~1405，
@@ -192,15 +153,6 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth * 0.84f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.49f, targetHeight * 0.37f)
-            }
-            WidgetShape.CUTE_DORO -> {
-                // 可爱Doro：原生 2048×2048 方形构图——角色在上、奶油色留言板在下方，
-                // 留言板约 y 42%~94%；正文从 50% 起、到 90% 止，左右各留 9%，
-                // 避开角色和板的圆角
-                val paddingLeft = targetWidth * 0.09f
-                val paddingRight = targetWidth * 0.91f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.50f, targetHeight * 0.40f)
             }
             WidgetShape.BLUE_WHALE -> {
                 // 蓝色鲸鱼：素材 2048×1024，右下角鲸鱼占 x 80%~100% / y 72.7%~100%；
@@ -220,28 +172,25 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.29f, targetHeight * 0.59f)
             }
+            WidgetShape.TIMID_ONE -> {
+                // 胆小者：文字落在素材中央的深色净空区，四周避开触须、
+                // 上下铜色符号与右上眼睛。素材按 STRETCH 铺满，因此比例与组件尺寸无关。
+                val paddingLeft = targetWidth * 0.11f
+                val paddingRight = targetWidth * 0.89f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.235f, targetHeight * 0.545f)
+            }
             WidgetShape.SPRING_ARRIVAL,
             WidgetShape.SPACE_DOG,
             WidgetShape.Q_PIRATE_CREW,
             WidgetShape.CHINESE_RURAL_DOG,
             WidgetShape.PANDA_BABY,
-            WidgetShape.BIG_EYE_CAT -> {
-                // 萌宠花框共用 PetFrameRenderer 的窗口几何；素材按 STRETCH 铺满，
+            WidgetShape.BIG_EYE_CAT,
+            WidgetShape.MEMORY_HARBOR -> {
+                // 透明花框共用 PetFrameRenderer 的窗口几何；素材按 STRETCH 铺满，
                 // 因此 4×2、4×4 与桌面上的其他比例都能保持正文与外框的相对位置一致。
                 val rect = PetFrameRenderer.textRect(style.shape, outerRect)
                 TextBox(rect.left, rect.width(), rect.top, rect.height())
-            }
-            WidgetShape.SUBOR_CONSOLE -> {
-                // 小霸王游戏机：素材按 CENTER_FIT 等比完整显示，正文只落在机身屏幕的玻璃区域内。
-                // 屏幕矩形由素材内测得的相对位置换算，组件是 4×3 还是 4×4 文字都始终贴在屏幕上
-                val screen = suborScreenRect(outerRect)
-                val textPadX = SUBOR_SCREEN_TEXT_PAD_X_DP * densityScale
-                val textPadY = SUBOR_SCREEN_TEXT_PAD_Y_DP * densityScale
-                val paddingLeft = screen.left + textPadX
-                val paddingRight = screen.right - textPadX
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                val cardTop = screen.top + textPadY
-                TextBox(paddingLeft, textWidth, cardTop, (screen.bottom - textPadY - cardTop).coerceAtLeast(1f))
             }
             WidgetShape.WEATHER_BOX -> {
                 // 天气盒子：正文落在腔体下方的白色留白区。留白区从腔体下沿切起，
@@ -288,6 +237,13 @@ internal object CardTextRenderer {
      *
      * 新付费规则：预览任意风格、桌面默认免费、仅在"同步到桌面"时弹付费，渲染层不感知会员状态。
      */
+    // Lint 的 InlinedApi 在此函数内是误报，逐条核实结论：
+    //   LineBreaker.JUSTIFICATION_MODE_INTER_WORD 声明在 API 29，但它是
+    //   static final int，编译期内联成字面量 1；真正调用的
+    //   StaticLayout.Builder.setJustificationMode 自 API 26 起存在
+    //   （已查 android-37 的 api-versions.xml：since="26"）。
+    //   而 isJustify 自带 SDK_INT >= O(26) 守卫，26/27/28 上只会传入合法值 1。
+    @Suppress("InlinedApi")
     fun drawContent(scene: RenderScene) {
         val canvas = scene.canvas
         val context = scene.context
@@ -315,15 +271,8 @@ internal object CardTextRenderer {
 
             // 阴影设置
             if (style.shadow.enabled) {
-                // 小霸王游戏机：显像管荧光晕。预设里的阴影半径是像素值，在 3x 密度下几乎看不见，
-                // 这里按密度放大到 dp 级别，让文字真正"发"出绿色荧光
-                val shadowRadius = if (style.shape == WidgetShape.SUBOR_CONSOLE) {
-                    SUBOR_GLOW_RADIUS_DP * densityScale
-                } else {
-                    style.shadow.radius
-                }
                 setShadowLayer(
-                    shadowRadius,
+                    style.shadow.radius,
                     style.shadow.dx,
                     style.shadow.dy,
                     style.shadow.color
@@ -334,6 +283,10 @@ internal object CardTextRenderer {
         // 两端对齐（JUSTIFY）依赖 StaticLayout 的 justification 能力（API 26+），
         // 低版本回退为左对齐；词间距拉伸只在折行行生效，末行保持正常排布（标准行为）
         val alignKey = style.textAlign.uppercase(Locale.ROOT)
+        // Lint 会报 InlinedApi：JUSTIFICATION_MODE_INTER_WORD 声明在 API 29。
+        // 已核实为误报——它是 static final int，编译期内联成字面量 1；
+        // 真正的调用 setJustificationMode 自 API 26 起存在（api-versions.xml: since="26"），
+        // 而这里的 SDK_INT >= O 守卫正好覆盖 26+。26/27/28 上传的是合法值 1，不会崩。
         val isJustify = alignKey == "JUSTIFY" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
         val textAlignment = when {
             alignKey == "LEFT" -> Layout.Alignment.ALIGN_NORMAL

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,7 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -76,15 +77,13 @@ private val HeroTextShadow = Shadow(
  * 顶部导航栏：品牌标题 + 刷新按钮 + 夜色开关 + 会员入口 + 开发开关。
  *
  * 会员入口按激活状态分流（产品要求，2026-10）：
- * - **未激活**：保持金色的「激活PRO ￥3.99」胶囊，点击直接进付费墙——这是待激活用户
- *   在 App 顶端唯一且最醒目的转化入口；
- * - **已激活**：胶囊换成「我的」图标（与刷新/日夜同款 38dp 白圆），点开账户中心——
- *   买断之后 PRO 徽章不再提供任何动作，用户真正需要的是会员状态与账号操作。
+ * - **未激活**：保持金色的「激活PRO ￥3.99」胶囊，视觉高度与同排圆钮一致；
+ * - **已激活**：收成 38×38dp 金色圆钮，与刷新/日夜的尺寸和触控节奏一致。
  *
- * 三颗圆钮（刷新 / 日夜 / 我的）的底色与图标色跟随 App 主题：
- * - 日间：白圆 + `selectBlue` 浅蓝图标——与页签、筛选胶囊和主按钮同一套选中色；
+ * 刷新与日夜两颗圆钮的底色与图标色跟随 App 主题：
+ * - 日间：`panelTrack` 冷灰圆 + `accentFillStrong` 图标——降低英雄区顶部的视觉抢占；
  * - 夜间：`surfaceRaised` 暗色浮起面 + 夜间 `selectBlue`——英雄区整体压暗 52%~64%，
- *   再摆三块纯白圆就成了全屏最亮的东西，与「真正的暗黑背景」主题冲突。
+ *   再摆亮色圆就成了全屏最亮的东西，与「真正的暗黑背景」主题冲突。
  *
  * 从 MainAppScreen 原样搬出（第 3/3 步拆 MainActivity），只把内联闭包改成入参：
  * 刷新结果、激活状态变化、打开支付弹窗/账户中心四个动作交回调用方。
@@ -108,15 +107,15 @@ fun MainTopBar(
     // 48dp 热区保留，但不再画默认圆形 Ripple；按钮反馈由触感和图标状态承担。
     val refreshInteraction = remember { MutableInteractionSource() }
     val themeInteraction = remember { MutableInteractionSource() }
-    // 顶栏圆钮的底色/图标色随主题动画插值：前景统一为全局浅蓝选中色。
+    // 顶栏圆钮的底色/图标色随主题动画插值；亮色模式压低表面亮度，夜间仍用暗色浮起面。
     val themeProgress = LocalAppDarkThemeProgress.current
     val circleSurface = lerp(
-        AppPalette.Light.surfaceRaised,
+        AppPalette.Light.panelTrack,
         AppPalette.Dark.surfaceRaised,
         themeProgress,
     )
     val circleTint = lerp(
-        AppPalette.Light.selectBlue,
+        AppPalette.Light.accentFillStrong,
         AppPalette.Dark.selectBlue,
         themeProgress,
     )
@@ -143,7 +142,7 @@ fun MainTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)
         ) {
-            // 视觉仍是 38dp 白圆，热区借外层 48dp Box 补齐
+            // 视觉仍是 38dp 圆钮，热区借外层 48dp Box 补齐
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -188,8 +187,7 @@ fun MainTopBar(
                             ambientColor = AppShadows.ambientShadow,
                             spotColor = AppShadows.spotShadow,
                         )
-                        // 不画 1dp 描边（2026-10 改版）：38dp 白圆自身的填充 + 柔和阴影
-                        // 已经能和英雄区的天空/压暗拉开边界，白描边在亮天空上本来也看不见。
+                        // 不画 1dp 描边：冷灰圆面靠柔和阴影从英雄区中轻轻浮起。
                         .background(circleSurface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -210,7 +208,7 @@ fun MainTopBar(
                 }
             }
 
-            // 夜色开关：与刷新按钮同款 38dp 白圆 + 48dp 热区；英雄区夜间整体压暗，白圆日夜都成立
+            // 夜色开关：与刷新按钮同款 38dp 圆钮 + 48dp 热区
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -236,7 +234,7 @@ fun MainTopBar(
                             ambientColor = AppShadows.ambientShadow,
                             spotColor = AppShadows.spotShadow,
                         )
-                        // 同刷新圆：去掉白色 1dp 描边，只留白圆填充 + 阴影。
+                        // 同刷新圆：去掉 1dp 描边，只留冷灰填充 + 阴影。
                         .background(circleSurface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -256,13 +254,11 @@ fun MainTopBar(
             }
 
             if (isActivated) {
-                // 已激活：金色 PRO 徽章，点开会员状态卡（买过的东西在哪儿看，得有个落点）。
-                // 本机没有账号可看、可退、可注销，所以这里不提供「我的」页。
-                // 徽章视觉高约 28dp，外层 48dp 补足触控热区（与待激活胶囊同规格）。
+                // 已激活：收成与刷新/日夜同尺寸的金色圆钮，外层 48dp 补足触控热区。
                 Box(
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(AppShape.pill)
+                        .size(48.dp)
+                        .clip(CircleShape)
                         .clickable(
                             onClickLabel = "查看会员状态",
                             role = Role.Button,
@@ -272,27 +268,28 @@ fun MainTopBar(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .clip(AppShape.pill)
+                            .size(38.dp)
+                            .shadow(
+                                elevation = AppShadows.control,
+                                shape = CircleShape,
+                                clip = false,
+                                ambientColor = AppShadows.ambientShadow,
+                                spotColor = AppShadows.spotShadow,
+                            )
+                            .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(listOf(premiumGold, premiumGoldEnd)),
-                                AppShape.pill,
-                            )
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                                CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.WorkspacePremium,
-                            contentDescription = null,
+                            imageVector = Icons.Outlined.WorkspacePremium,
+                            contentDescription = "PRO 会员",
                             tint = premiumGoldInk,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "PRO",
-                            style = AppType.label,
-                            color = premiumGoldInk
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -302,7 +299,7 @@ fun MainTopBar(
                 // 金色底用深棕字，既保留 PRO 的金色识别，又满足 4.5:1
                 val badgeContent = premiumGoldInk
 
-                // 胶囊视觉高约 28dp，外层 48dp 高度补足触控热区
+                // 胶囊与同排圆钮统一为 38dp 高，外层 48dp 补足触控热区
                 Box(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
@@ -318,17 +315,25 @@ fun MainTopBar(
                 ) {
                     Row(
                         modifier = Modifier
+                            .height(38.dp)
+                            .shadow(
+                                elevation = AppShadows.control,
+                                shape = AppShape.pill,
+                                clip = false,
+                                ambientColor = AppShadows.ambientShadow,
+                                spotColor = AppShadows.spotShadow,
+                            )
                             .clip(AppShape.pill)
                             .background(badgeBg)
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // 扁平线性图标替代实体 emoji：未激活用 Premium 徽章
+                        // 与其他顶栏按钮保持同一视觉尺寸和线性图标语言
                         Icon(
-                            imageVector = Icons.Filled.WorkspacePremium,
+                            imageVector = Icons.Outlined.WorkspacePremium,
                             contentDescription = null,
                             tint = badgeContent,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(

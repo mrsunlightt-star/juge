@@ -145,11 +145,9 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         shape != WidgetShape.BOOKSHELF &&
         shape != WidgetShape.TORN_PAPER &&
         // 以下全部在渲染层强制直角：整幅插画/自带框角的素材，裁圆角会切掉剑身、
-        // 毛绒小树、实物模型、竹框、毛毡框、头像条与蜡笔框
+        // 毛绒小树、竹框、毛毡框与头像条
         shape != WidgetShape.PLUSH_FOREST &&
-        shape != WidgetShape.SUBOR_CONSOLE &&
         shape != WidgetShape.SPRING_DOG &&
-        shape != WidgetShape.CRAYON_FRAME &&
         shape != WidgetShape.PET_PARK &&
         shape != WidgetShape.CUTE_FOUR_KIDS &&
         // 素材里的浅灰卡面与蓝色描边自带圆角，管线再裁会切到描边
@@ -162,5 +160,9 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         shape != WidgetShape.PANDA_BABY &&
         // 极速：赛车仪表框四角自带碳纤维边框，裁圆角会切掉素材
         shape != WidgetShape.SPEED &&
+        // 胆小者：素材四角的触须、眼睛与铜色符号都贴着画布边缘
+        shape != WidgetShape.TIMID_ONE &&
         // 大眼猫咪：毛绒框与房间装饰贴着素材四角，裁圆角会切掉素材
-        shape != WidgetShape.BIG_EYE_CAT
+        shape != WidgetShape.BIG_EYE_CAT &&
+        // 记忆港湾：小院模型与米色留言框贴着方形画布，圆角会切掉素材
+        shape != WidgetShape.MEMORY_HARBOR

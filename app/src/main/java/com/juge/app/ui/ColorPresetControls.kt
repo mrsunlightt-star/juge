@@ -136,7 +136,7 @@ fun DeleteColorPresetDialog(
     }
 }
 
-/** 主体四周透明的形状（信纸/撕纸/牛皮/猫咪趴/书架）无法设置背景色时的说明弹窗 */
+/** 主体四周透明的形状（信纸/撕纸/牛皮/书架/萌宠花框）无法设置背景色时的说明弹窗 */
 @Composable
 fun BackgroundColorBlockedDialog(show: Boolean, onDismiss: () -> Unit) {
     AppDialog(
@@ -147,7 +147,7 @@ fun BackgroundColorBlockedDialog(show: Boolean, onDismiss: () -> Unit) {
             AppDialogSurface {
             AppDialogTitle("此组件无法设置背景颜色")
             AppText(
-                text = "当前风格的主体四周是透明的（如信纸、撕纸、牛皮手账、猫咪趴、书架），" +
+                text = "当前风格的主体四周是透明的（如信纸、撕纸、牛皮手账、书架、萌宠花框），" +
                     "设置背景色会在主体外围露出一圈卡片背景，因此该风格不提供背景色调整。\n" +
                     "如需更换底色，可切换到其他组件风格。",
                 role = AppTextRole.bodySecondary

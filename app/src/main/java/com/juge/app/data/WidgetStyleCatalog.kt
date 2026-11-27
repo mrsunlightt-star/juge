@@ -3,7 +3,7 @@ package com.juge.app.data
 import android.graphics.Color
 
 /**
- * 内置风格目录：39 款预设，以及围绕它们的分类视图与付费判定。
+ * 内置风格目录：36 款预设，以及围绕它们的分类视图与付费判定。
  *
  * 原先是 [WidgetStyle] 的 companion 成员，模型、序列化、商品目录、付费判定挤在同一个
  * 1500 行文件里：改一款预设的配色要滚过序列化代码，改序列化又要滚过 900 行素材定义。
@@ -141,27 +141,6 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 羽毛信纸"
         ), // 29. 羽毛信纸 (PRO)
 
-        // 复古像素 (PRO)：像素风方框(红框+虚线+薄荷绿底)即卡片，文字落框内留白
-        WidgetStyle(
-            presetId = "p_pixel_retro",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 横版素材 1825×793（2.3:1）
-            shape = WidgetShape.PIXEL_RETRO,
-            cornerRadiusDp = 8f,
-            backgroundColor = android.graphics.Color.TRANSPARENT, // 框外透明
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            bgImageScaleMode = ImageScaleMode.STRETCH, // 像素图铺满
-            font = WidgetFont.SOURCE_HAN_SERIF,
-            fontSizeSp = 22f,
-            fontColor = Color.parseColor("#1B2A4A"), // 深蓝黑,匹配像素风
-            textAlign = "CENTER",
-            fontBold = true,
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "pixel_retro",
-            authorSignature = "—— 复古像素"
-        ), // 30. 复古像素 (PRO)
-
         // 可爱四小只 (PRO)：四个圆形萌宠头像(企鹅帽/蓝绿双马尾/黄脸/粉发双丸子)横排在卡片左下角，
         // 正文落在头像上方的整幅留白区（设计稿 1824×912）
         WidgetStyle(
@@ -293,35 +272,7 @@ internal object WidgetStyleCatalog {
             presetImageResNameSquare = "plush_forest_square",
             authorSignature = "—— 毛绒森林"
         ), // 40. 毛绒森林 (PRO)
-        // 小霸王游戏机 (PRO)：3D 渲染的实物模型——机身居中、左右各一只手柄，正文落在机身屏幕上
-        WidgetStyle(
-            presetId = "p_subor_console",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品点名（2026-10-08）：方形下模型更大、屏幕放得下两行正文；4×2 只剩一行、两侧还是大片留白
-            shape = WidgetShape.SUBOR_CONSOLE,
-            cornerRadiusDp = 0f,
-            backgroundColor = Color.TRANSPARENT,
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            // 整幅实物模型等比完整显示：组件是 4×3 还是 4×4 都不会被拉伸或裁切
-            bgImageScaleMode = ImageScaleMode.CENTER_FIT,
-            font = WidgetFont.DEFAULT,
-            fontSizeSp = 16f,
-            fontColor = Color.parseColor("#A8FF9A"), // 绿色荧光：模拟单色显像管通电显示
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "subor_console",
-            // 屏幕为通电的绿色荧光屏，给文字叠一层绿色荧光晕（半径由渲染器按密度放大）
-            shadow = TextShadow(
-                enabled = true,
-                color = Color.parseColor("#9970FF6E"),
-                radius = 4f,
-                dx = 0f,
-                dy = 0f
-            ),
-            authorSignature = "—— 小霸王游戏机"
-        ), // 41. 小霸王游戏机 (PRO)
-        // 天气盒子 (PRO)：白色盒体正面挖出一个内凹的方形小腔，腔底是蓝天微缩城市
+        // 天气盒子 (免费)：白色盒体正面挖出一个内凹的方形小腔，腔底是蓝天微缩城市
         // （云/太阳/楼群），腔体四周留白即正文区。盒体、腔体内凹的暗角与高光全部由
         // 渲染器按当前组件尺寸现算，素材只是腔底那一块画面，因此 4×2 / 4×4 都不会拉伸。
         WidgetStyle(
@@ -341,7 +292,7 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             presetImageResName = "weather_box_cavity",
             authorSignature = "—— 天气盒子"
-        ), // 49. 天气盒子 (PRO)
+        ), // 49. 天气盒子 (免费)
         // 雪落宫墙 (PRO)：整卡米色卡纸，木框雪景宫墙照片按真实比例摆在上方，
         // 梅枝贴右下角。相框带羽化米边，梅枝是真透明抠图，卡纸底色由
         // 「背景颜色」绘制（默认米白），文字落在相框下方的留白带。
@@ -472,84 +423,6 @@ internal object WidgetStyleCatalog {
             presetImageResNameSquare = "pet_park_square",
             authorSignature = "—— 萌宠乐园"
         ), // 61. 萌宠乐园 (PRO)
-        // 青年雕塑 (免费, 2026-10-21 改版)：整幅明信片——纯白卡面 + 上方 52% 雕塑图，
-        // 下方整片留白放正文。设计稿原生 250×250，已按 SVG 渲染成 2048×2048 方版；
-        // 只出 4×4（见 WidgetShape.YOUTH_SCULPTURE 的说明），不填预设的方版字段。
-        //
-        // presetId 刻意保持不变：已保存/已落桌面的旧组件读档时直接跟到新造型，
-        // 不必重新套用预设。
-        //
-        // 底色写成素材卡面自己的纯白：不透明度调低时整卡褪成同色，而不是露出上一个风格的底色。
-        // 阴影 + 1dp 细描边与「纯色圆角」同款——免费风格的既有视觉定义，
-        // 老存档读取时 upgradedForFreeStyle() 也会把这两项补齐，预设不写就会在重载时跳一下。
-        WidgetStyle(
-            presetId = "p_youth_sculpture",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 4×4 专属：设计稿只有 250×250 方版，不出 4×2 版
-            shape = WidgetShape.YOUTH_SCULPTURE,
-            cornerRadiusDp = 12f, // 设计稿的「12dp 圆角参考」
-            backgroundColor = Color.WHITE,
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.SOURCE_HAN_SERIF, // 宋体：与纪念碑式的雕塑气质一致
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#3F3B36"), // 暖石灰：压白色面板
-            textAlign = "CENTER",
-            cardBorderWidthDp = 1f,
-            cardBorderColor = Color.parseColor("#140F172A"),
-            presetImageResName = "youth_sculpture",
-            authorSignature = "—— 青年雕塑"
-        ), // 62. 青年雕塑 (免费)
-        // 蜡笔彩虹框 (PRO)：整幅手绘素材——蓝/绿/粉三色蜡笔波浪描边，框内近白纸面，
-        // 左上角一颗红蜡笔爱心、右下角一只黄蜡笔气球。
-        //
-        // 素材原稿 2048×1152 是 16:9 画布，框只占中间一条（上下各留 21%~27% 透明），
-        // 整幅入库铺满后框会缩到中间、四周空一圈，所以**按内容框裁到 1826×627** 再入库。
-        // 裁后 2.91:1、4×2 卡面 2.27:1，按 STRETCH 铺满：4×2 上纵向多铺约 28%
-        // （爱心与气球略变高；蜡笔线条本来就粗细不匀，这点变形看不出来）。
-        // ⚠️ 4×4 上纵向要拉近 2.9 倍，爱心会拉成细条——**产品决定这款风格不出 4×4 版**
-        // （2026-10-08：同「可爱四小只」，不要替它补方版素材）。
-        //
-        // 框外已抠成透明（透出壁纸），所以不设背景色、也不跟随外框圆角。
-        WidgetStyle(
-            presetId = "p_crayon_frame",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品点名：最佳显示尺寸 4:2（4×2 原生，无方版素材）
-            shape = WidgetShape.CRAYON_FRAME,
-            cornerRadiusDp = 12f,
-            backgroundColor = android.graphics.Color.TRANSPARENT,
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#3B4A5A"), // 铅笔灰蓝：压白纸面，与蓝蜡笔同调
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "crayon_frame",
-            authorSignature = "—— 蜡笔彩虹框"
-        ), // 63. 蜡笔彩虹框 (PRO)
-        // 可爱Doro (PRO)：萌宠——设计师新出的原生 2048×2048 方形版，
-        // 粉发毛绒角色在上、奶油色留言板占下方约 42%~94%，四周透明；
-        // 不再裁切/放大，留言板圆角完整保留，正文直接写在板子里。
-        WidgetStyle(
-            presetId = "p_cute_doro",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4×4
-            shape = WidgetShape.CUTE_DORO,
-            cornerRadiusDp = 12f,
-            backgroundColor = android.graphics.Color.TRANSPARENT,
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#6B4A4A"), // 暖棕红：压奶油色留言板
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "cute_doro",
-            authorSignature = "—— 可爱Doro"
-        ), // 67. 可爱Doro (PRO)
         // 蓝色鲸鱼 (PRO)：4×2 萌宠卡——浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼。
         // 设计稿 250×110，卡面/描边/鲸鱼都烘在 2048×1024 素材里；
         // 白框与描边本身是圆角，形状强制 0 圆角避免管线再把卡角切一刀。
@@ -640,13 +513,16 @@ internal object WidgetStyleCatalog {
             presetImageResName = "q_pirate_crew",
             authorSignature = "—— Q萌海盗团"
         ),
-        // 中华田园犬 (PRO)：2176×1088 真透明萌宠花框，中央透明窗口直接透出壁纸。
+        // 中华田园犬 (PRO)：2176×1088 真透明萌宠花框，黄色骨头/爪印边框 + 顶部探头小狗。
+        // 中央窗口原本直接透出壁纸，正文压在桌面壁纸上很难读——现在由 PetFrameRenderer
+        // 在窗口内先铺一层底板、素材随后压在最上层，底板颜色跟随「文本显示区背景颜色」，
+        // 默认白色。背景色只作用于窗口内部，边框外不会露出方角色块。
         WidgetStyle(
             presetId = "p_chinese_rural_dog",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
             shape = WidgetShape.CHINESE_RURAL_DOG,
             cornerRadiusDp = 0f,
-            backgroundColor = android.graphics.Color.TRANSPARENT,
+            backgroundColor = Color.WHITE, // 文本显示区底板：默认白色，可换色
             bgImageScaleMode = ImageScaleMode.STRETCH,
             font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 18f,
@@ -726,6 +602,47 @@ internal object WidgetStyleCatalog {
             presetImageResName = "big_eye_cat",
             authorSignature = "—— 大眼猫咪"
         ),
+        // 记忆港湾 (PRO)：1536×1536 真透明方形明信片——上半是乡村小院模型，
+        // 下半是素材自带的米色留言框，框内原始为透明。
+        // 正文承托层先由代码在框内铺白，再压素材；底色跟随「文本显示区背景颜色」，
+        // 因此用户换色时只改留言框内部，不会给透明素材外围铺上一整张方形底。
+        WidgetStyle(
+            presetId = "p_memory_harbor",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4×4
+            shape = WidgetShape.MEMORY_HARBOR,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.WHITE,
+            backgroundOpacity = 1f,
+            backgroundImagePath = null,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#4F453B"), // 暖棕灰：压白色留言区
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "memory_harbor",
+            authorSignature = "—— 记忆港湾"
+        ),
+        // 胆小者 (PRO)：2176×1088 整幅暗黑奇幻边框，触须、眼睛与铜色符号都在素材里。
+        // 素材是完整不透明卡面，正好是 2:1，整幅 STRETCH 铺满 4×2；不铺底色、强制直角。
+        WidgetStyle(
+            presetId = "p_timid_one",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
+            shape = WidgetShape.TIMID_ONE,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.SOURCE_HAN_SERIF,
+            fontSizeSp = 18f,
+            fontBold = true,
+            fontColor = Color.parseColor("#D8C7A0"),
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "timid_one",
+            authorSignature = "—— 胆小者"
+        ),
     )
 
     /**
@@ -740,11 +657,11 @@ internal object WidgetStyleCatalog {
     val DEFAULT: WidgetStyle = PRESETS.first { it.presetId == "p_pure_round" }
 
     // 免费预设：按身份 id 判定，未激活用户可直接套用。
-    // 当前规则：「纯色圆角」与「青年雕塑」免费，其余风格一律会员专属。
+    // 当前规则：「纯色圆角」与「天气盒子」免费，其余风格一律会员专属。
     // 字体、字号、颜色、圆角、不透明度等细节调整不在此列，全部免费。
     private val FREE_PRESET_IDS = setOf(
-        "p_pure_round",      // 纯色圆角
-        "p_youth_sculpture"  // 青年雕塑
+        "p_pure_round",   // 纯色圆角
+        "p_weather_box"   // 天气盒子（2026-11-25 青年雕塑下架后接手的免费名额）
     )
 
     // 主体四周透明的形状：这些形状的插画/装饰并不铺满整个组件位图，背景色只会在主体外围
@@ -755,38 +672,53 @@ internal object WidgetStyleCatalog {
         WidgetShape.NIUPI_SHOUZHANG,
         WidgetShape.BOOKSHELF,
         WidgetShape.PLUSH_FOREST,
-        WidgetShape.SUBOR_CONSOLE,
         // 春天与小狗：毛绒框与白色卡面是素材本身的一部分，框外透明处透出壁纸；
         // 再铺一层背景色会在卡外露出一圈色块
         WidgetShape.SPRING_DOG,
         // 萌宠乐园：同理——毛毡框内面板是素材自带的，框外（小动物周围）透明处透壁纸
         WidgetShape.PET_PARK,
-        // 蜡笔彩虹框：同理——蜡笔框外一侧是透明的（透出壁纸），
-        // 再铺一层背景色会在蜡笔描边外露出一圈方角色块
-        WidgetShape.CRAYON_FRAME,
         // 跨栏小子：少年/栏杆抠图 + 白色记分牌都在素材里，周边透明；
         // 铺底色会把上半的透明区和记分牌外缘一起填掉
         WidgetShape.HURDLE_BOY,
-        // 可爱Doro：角色与留言板是整张抠图，上方透明；铺底色会把透明区域填掉
-        WidgetShape.CUTE_DORO,
         // 蓝色鲸鱼：浅灰卡面与蓝色描边都烘在素材里，铺底色会填掉卡外四角
         WidgetShape.BLUE_WHALE,
         // 方版萌宠花框：角色与装饰周围是透明区，铺底色会变成方形色块
         WidgetShape.SPRING_ARRIVAL,
         WidgetShape.SPACE_DOG,
         WidgetShape.Q_PIRATE_CREW,
-        // 中华田园犬 / 熊猫宝宝：外框与中央窗口都在素材里，铺底色会填掉透明区域
-        WidgetShape.CHINESE_RURAL_DOG,
+        // 熊猫宝宝：外框与中央窗口都在素材里，铺底色会填掉透明区域。
+        // 中华田园犬已从这份名单移出：它的中央窗口由代码铺可换色底板（见 PetFrameRenderer），
+        // 背景色只作用于窗口内部，不会在骨头/爪印边框外露出方角色块。
         WidgetShape.PANDA_BABY,
         // 极速：赛车仪表框外已抠透明，铺底色会在轮廓外露出一圈方角
         WidgetShape.SPEED,
         // 大眼猫咪：毛绒框与粉色卡面都在素材里，框外透明处要露出壁纸
-        WidgetShape.BIG_EYE_CAT
+        WidgetShape.BIG_EYE_CAT,
+        // 胆小者：整幅素材自带暗色卡面与边框，背景色不会改变最终观感
+        WidgetShape.TIMID_ONE
+    )
+
+    /**
+     * 背景色**只作用于文本显示区**的形状：素材外框与透明区都在图里，
+     * 代码先在正文窗口内铺一层可换色底板、再把素材压在最上层。
+     *
+     * 与 [supportsBackgroundColor] 的区别是「底色画在哪」：这类形状支持换色，
+     * 但底色不会铺到整卡，所以界面文案要写明是「文本显示区背景颜色」。
+     */
+    private val TEXT_AREA_BACKGROUND_SHAPES = setOf(
+        // 记忆港湾：下半米色留言框内原始透明
+        WidgetShape.MEMORY_HARBOR,
+        // 中华田园犬：中央窗口原始透明
+        WidgetShape.CHINESE_RURAL_DOG,
     )
 
     /** 该形状是否支持设置背景色 */
     fun supportsBackgroundColor(shape: WidgetShape): Boolean =
         shape !in SHAPES_WITHOUT_BACKGROUND_COLOR
+
+    /** 背景色是否只落在文本显示区（而不是整卡） */
+    fun hasTextAreaBackground(shape: WidgetShape): Boolean =
+        shape in TEXT_AREA_BACKGROUND_SHAPES
 
     /**
      * 判断一个样式是否属于付费预设。
@@ -857,21 +789,23 @@ internal object WidgetStyleCatalog {
         "拟物撕纸" to PRESETS[1],
         "复古手账" to PRESETS[2],
         "羽毛信纸" to (PRESETS.firstOrNull { it.shape == WidgetShape.FEATHER_LETTER } ?: PRESETS[0]),
-        "复古像素" to (PRESETS.firstOrNull { it.shape == WidgetShape.PIXEL_RETRO } ?: PRESETS[0]),
         "蓝色便签" to (PRESETS.firstOrNull { it.shape == WidgetShape.BLUE_NOTE } ?: PRESETS[0]),
         "撕边牛皮手账" to (PRESETS.firstOrNull { it.shape == WidgetShape.NIUPI_SHOUZHANG } ?: PRESETS[0]),
         "教室黑板" to (PRESETS.firstOrNull { it.shape == WidgetShape.CLASSROOM_BLACKBOARD } ?: PRESETS[0]),
-        "小霸王游戏机" to (PRESETS.firstOrNull { it.shape == WidgetShape.SUBOR_CONSOLE } ?: PRESETS[0]),
-        "蜡笔彩虹框" to (PRESETS.firstOrNull { it.presetId == "p_crayon_frame" } ?: PRESETS[0]),
         "极速" to (PRESETS.firstOrNull { it.presetId == "p_speed" } ?: PRESETS[0]),
         "极速机车" to (PRESETS.firstOrNull { it.presetId == "p_speed_motorcycle" } ?: PRESETS[0]),
+        "胆小者" to (PRESETS.firstOrNull { it.presetId == "p_timid_one" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
     // 与 POSTCARD_RENDERED_PRESETS 同样按组件真实渲染缩略图——整幅铺贴 + 正文面板的观感，
     // 裁原图是看不出来的。与代码绘制组分开列，避免"这组都是代码画的"的说法被说破。
+    //
+    // 2026-11-25：「青年雕塑」下架，行首的免费款换成**天气盒子**（免费身份一并接手）。
+    // 它是明信片行里唯一的免费风格，所以放在行首；为避免同一款在行里出现两次，
+    // 它**只在本组**出现，POSTCARD_RENDERED_PRESETS 里已去掉。
     val POSTCARD_LEADING_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
-        "青年雕塑" to (PRESETS.firstOrNull { it.presetId == "p_youth_sculpture" } ?: PRESETS[0])
+        "天气盒子" to (PRESETS.firstOrNull { it.presetId == "p_weather_box" } ?: PRESETS[0])
     )
 
     // 明信片风格行里的代码绘制预设：没有插图素材，由 WidgetCanvasRenderer 直接绘制整幅组件。
@@ -884,13 +818,14 @@ internal object WidgetStyleCatalog {
     // 明信片风格行里的「立体场景」预设：缩略图必须**按组件真实渲染**
     // （而非裁原图），否则形状/铺图方式的差异在缩略图上完全看不出来。按 presetId 定位，
     // 避免 PRESETS 新增条目时索引漂移。
+    // 天气盒子不在这里：它是免费款、排在行首（POSTCARD_LEADING_PRESETS），重复列出会在行里出两遍
     val POSTCARD_RENDERED_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
-        "天气盒子" to (PRESETS.firstOrNull { it.presetId == "p_weather_box" } ?: PRESETS[0]),
         "雪落宫墙" to (PRESETS.firstOrNull { it.presetId == "p_winter_palace" } ?: PRESETS[0]),
         "深海鲸歌" to (PRESETS.firstOrNull { it.presetId == "p_deep_sea" } ?: PRESETS[0]),
         "夏天的海" to (PRESETS.firstOrNull { it.presetId == "p_summer_sea" } ?: PRESETS[0]),
         "夏日荷花" to (PRESETS.firstOrNull { it.presetId == "p_summer_lotus" } ?: PRESETS[0]),
-        "跨栏小子" to (PRESETS.firstOrNull { it.presetId == "p_hurdle_boy" } ?: PRESETS[0])
+        "跨栏小子" to (PRESETS.firstOrNull { it.presetId == "p_hurdle_boy" } ?: PRESETS[0]),
+        "记忆港湾" to (PRESETS.firstOrNull { it.presetId == "p_memory_harbor" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画
@@ -900,7 +835,6 @@ internal object WidgetStyleCatalog {
         "可爱四小只" to (PRESETS.firstOrNull { it.presetImageResName == "cute_four_kids" } ?: PRESETS[0]),
         "毛绒森林" to (PRESETS.firstOrNull { it.shape == WidgetShape.PLUSH_FOREST } ?: PRESETS[0]),
         "萌宠乐园" to (PRESETS.firstOrNull { it.presetId == "p_pet_park" } ?: PRESETS[0]),
-        "可爱Doro" to (PRESETS.firstOrNull { it.presetId == "p_cute_doro" } ?: PRESETS[0]),
         "蓝色鲸鱼" to (PRESETS.firstOrNull { it.presetId == "p_blue_whale" } ?: PRESETS[0]),
         "春天到了" to (PRESETS.firstOrNull { it.presetId == "p_spring_arrival" } ?: PRESETS[0]),
         "太空小狗" to (PRESETS.firstOrNull { it.presetId == "p_space_dog" } ?: PRESETS[0]),

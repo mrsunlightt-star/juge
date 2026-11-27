@@ -28,9 +28,6 @@ internal enum class ShapeFamily {
     /** 图文明信片（上下 / 左右分割）：一半铺图，另一半是代码绘制的文字区 */
     SPLIT_CARD,
 
-    /** 抠图明信片：上半是透明抠图，下半是代码绘制的正文面板（背景色可调） */
-    CUTOUT_POSTCARD,
-
     /** 萌宠花框：外框由素材提供，透明窗口可补代码绘制的正文承托层 */
     PET_FRAME,
 
@@ -40,8 +37,6 @@ internal enum class ShapeFamily {
     /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
-    /** 小霸王游戏机：素材本体 + 屏幕绿荧光底 + 压在正文上的 CRT 叠加层 */
-    SUBOR_CONSOLE,
 
     /** 天气盒子：白盒挖内凹腔体，腔下留白放正文 */
     WEATHER_BOX,
@@ -77,14 +72,8 @@ internal class ShapeTraits(
     /** 不走「整卡铺背景图」：素材由家族自己的绘制逻辑摆放 */
     val drawsOwnBackground: Boolean,
     /**
-     * 只在下半部分铺底色：整卡铺底色会把上半的图片区域填掉，
-     * 或在图片背后多叠一层（青年雕塑）。底色由家族绘制逻辑按
-     * [CutoutPostcardRenderer.panelRect] 画在正文面板上。
-     */
-    val fillsBottomPanelOnly: Boolean,
-    /**
-     * 上半部分透明：上半的人物抠图以外要透出壁纸，所以不能画整卡投影；
-     * 青年雕塑的上半是不透明雕塑图，投影照常画。
+     * 上半部分透明：上半的人物抠图以外要透出壁纸，所以不能画整卡投影
+     * （跨栏小子的上半是少年 + 栏杆的不规则抠图）。
      */
     val transparentTop: Boolean,
 ) {
@@ -120,8 +109,6 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.SPLIT_CARD_HORIZONTAL,
     // 天气盒子：盒体与腔体都按 outerRect 布局，内缩安全
     WidgetShape.WEATHER_BOX,
-    // 青年雕塑：卡面就是整幅素材，内容全按 outerRect 布局，内缩（给投影让位）安全
-    WidgetShape.YOUTH_SCULPTURE,
 )
 
 /**
@@ -136,25 +123,20 @@ private val INSET_CAPABLE_SHAPES = setOf(
  * CUTE_FOUR_KIDS 与 4×2 相同，其余 4×4 均为 0）：
  *  · SPRING_DOG     绿框四个角——**12dp 就会切到**：4×2 653/280px，4×4 273/34px；30dp 6473/4154px
  *  · PET_PARK       毛毡框下沿两角：12dp 0，30dp 1053/684px
- *  · CRAYON_FRAME   最外侧的蜡笔波浪尖：12dp 0，30dp 693/433px
  *  · PLUSH_FOREST   底部毛绒草地：12dp 0，30dp 780/775px
  *  · CUTE_FOUR_KIDS 白卡四角——切到的是**卡面**，不是头像（12dp 头像 0px、30dp 仅 10px）。
  *                   直角是这款的设计选择（整卡留白到边），别写成"保护头像条"
- *  · SUBOR_CONSOLE  标准尺寸下**切不到**：`CENTER_FIT` 把机身缩在中间，四角本来就是透明的
  *
  * **③ 别照 ② 的数字删条目**：上表是标准 4×2 / 4×4 预览下测的。用户在桌面上把组件**拖小**（占的格数
- * 变少）时，同一个圆角在卡片上占的比例更大、切得更多；`SUBOR_CONSOLE` 还多一层——它的素材是
- * 1.604:1，组件长宽比一接近它，`CENTER_FIT` 就把机身撑满四角；再加上"从上一个风格继承来一个大
- * 圆角"这条路径，切到的东西都跟着变。删一条**不会让任何测试变红**（`ShapeCornerAdjustTest`
+ * 变少）时，同一个圆角在卡片上占的比例更大、切得更多；再加上"从上一个风格继承来一个大圆角"
+ * 这条路径，切到的东西都跟着变。删一条**不会让任何测试变红**（`ShapeCornerAdjustTest`
  * 只核对"强制直角 ⇒ 圆角步进器禁用"），而桌面上的老组件会当场多一刀。
  */
 private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.PLUSH_FOREST,
-    WidgetShape.SUBOR_CONSOLE,
     WidgetShape.SPRING_DOG,
     WidgetShape.PET_PARK,
     WidgetShape.CUTE_FOUR_KIDS,
-    WidgetShape.CRAYON_FRAME,
     // 蓝色鲸鱼：浅灰卡面与 #4998CD 描边本身的圆角都在素材里，管线再裁圆角会切到描边
     WidgetShape.BLUE_WHALE,
     // 方版萌宠花框：外框四角都有角色、花枝或船饰，裁圆角会直接切掉素材
@@ -168,6 +150,10 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.SPEED,
     // 大眼猫咪：毛绒框、爱心气球、沙发与猫咪都贴着素材边缘，圆角会切掉装饰
     WidgetShape.BIG_EYE_CAT,
+    // 记忆港湾：小院与留言框都贴着方形画布边缘，圆角会切掉模型和框角
+    WidgetShape.MEMORY_HARBOR,
+    // 胆小者：触须、眼睛与铜色符号都贴着素材四角，圆角会切掉画面
+    WidgetShape.TIMID_ONE,
 )
 
 /**
@@ -188,6 +174,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.SPEED,
     // 大眼猫咪：毛绒框外透明，背景色不能铺到整卡
     WidgetShape.BIG_EYE_CAT,
+    // 记忆港湾：素材四周透明，背景色只用于下半留言框内部
+    WidgetShape.MEMORY_HARBOR,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -197,11 +185,6 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.DEEP_SEA,
     WidgetShape.SUMMER_SEA,
     WidgetShape.SUMMER_LOTUS,
-)
-
-/** 底色只铺下半正文面板的形状：上半是素材图，下半是代码面板 */
-private val BOTTOM_PANEL_SHAPES = setOf(
-    WidgetShape.YOUTH_SCULPTURE,
 )
 
 /** 上半透明的底部面板型明信片：不能画整卡投影，否则会在抠图周围露出一圈圆角矩形 */
@@ -218,7 +201,6 @@ private val TRAITS: Map<WidgetShape, ShapeTraits> = WidgetShape.entries.associat
         forcesSquareCorners = shape in SQUARE_CORNER_SHAPES,
         transparentCard = shape in TRANSPARENT_CARD_SHAPES,
         drawsOwnBackground = shape in OWN_BACKGROUND_SHAPES,
-        fillsBottomPanelOnly = shape in BOTTOM_PANEL_SHAPES,
         transparentTop = shape in TRANSPARENT_TOP_SHAPES,
     )
 }
@@ -232,7 +214,6 @@ internal fun WidgetShape.traits(): ShapeTraits = TRAITS.getValue(this)
  */
 internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.RECTANGLE,
-    WidgetShape.PIXEL_RETRO,
     WidgetShape.NIUPI_SHOUZHANG,
     WidgetShape.CLASSROOM_BLACKBOARD,
     WidgetShape.PLUSH_FOREST,
@@ -245,18 +226,12 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 可爱四小只：头像条压在卡面左下角，走普通圆角矩形（卡面由背景色铺、头像条由背景图铺）
     WidgetShape.CUTE_FOUR_KIDS -> ShapeFamily.ROUND_RECT
 
-    // 青年雕塑：上半是不透明雕塑图，下半是代码面板（背景色可调），
-    // 上半不透明，所以整卡投影照常画
-    WidgetShape.YOUTH_SCULPTURE -> ShapeFamily.CUTOUT_POSTCARD
-
-    // 蜡笔彩虹框：蜡笔框、爱心、气球全在素材里，装饰由素材提供，走普通圆角矩形（无内缩、不额外绘制）
-    WidgetShape.CRAYON_FRAME,
     // 跨栏小子：少年/栏杆抠图 + 白色记分牌全在素材里，装饰由素材提供
     WidgetShape.HURDLE_BOY,
-    // 可爱Doro：毛绒角色 + 奶油色留言板全在素材里，装饰由素材提供
-    WidgetShape.CUTE_DORO,
     // 极速：赛车仪表框、车模、方向盘与车手全在素材里，装饰由素材提供
     WidgetShape.SPEED,
+    // 胆小者：暗黑边框、触须、眼睛与铜色符号全在素材里，装饰由素材提供
+    WidgetShape.TIMID_ONE,
     // 蓝色鲸鱼：浅灰卡面 + 蓝描边 + 右下鲸鱼全在素材里，装饰由素材提供
     WidgetShape.BLUE_WHALE -> ShapeFamily.ROUND_RECT
 
@@ -267,7 +242,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.CHINESE_RURAL_DOG,
     WidgetShape.PANDA_BABY,
     // 大眼猫咪：毛绒框、猫咪与房间装饰都由素材提供，正文几何走萌宠花框
-    WidgetShape.BIG_EYE_CAT -> ShapeFamily.PET_FRAME
+    WidgetShape.BIG_EYE_CAT,
+    // 记忆港湾：乡村模型、米色留言框与透明窗都由素材提供，正文几何走同一个透明框家族
+    WidgetShape.MEMORY_HARBOR -> ShapeFamily.PET_FRAME
 
     WidgetShape.TORN_PAPER -> ShapeFamily.TORN_PAPER
     WidgetShape.FEATHER_LETTER -> ShapeFamily.FEATHER_LETTER
@@ -277,7 +254,6 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.SPLIT_CARD_HORIZONTAL -> ShapeFamily.SPLIT_CARD
     WidgetShape.BLUE_NOTE -> ShapeFamily.BLUE_NOTE
     WidgetShape.BOOKSHELF -> ShapeFamily.BOOKSHELF
-    WidgetShape.SUBOR_CONSOLE -> ShapeFamily.SUBOR_CONSOLE
     WidgetShape.WEATHER_BOX -> ShapeFamily.WEATHER_BOX
     WidgetShape.WINTER_PALACE,
     WidgetShape.DEEP_SEA,

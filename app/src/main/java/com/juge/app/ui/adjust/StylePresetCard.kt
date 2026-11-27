@@ -42,7 +42,7 @@ internal fun StylePresetCard(
         // 分类标题**不带尺寸后缀**：一行里各款风格的最佳显示尺寸本就各不相同
         // （见 WidgetStyle.bestDisplaySize），挂一个尺寸会误导。
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)) {
-            // 1. 经典风格（含免费款「纯色圆角」，其余为会员专属；另一款免费「青年雕塑」在明信片行首）
+            // 1. 经典风格（含免费款「纯色圆角」，其余为会员专属；另一款免费「天气盒子」在明信片行首）
             PresetRow(
                 presets = WidgetStyle.CLASSIC_PRESETS,
                 title = "经典风格",
@@ -96,7 +96,7 @@ internal fun StylePresetCard(
             // 标题由行自己渲染（与经典/萌宠行同款），**不再写在这里**——
             // 2e9f34b 拆分 AdjustTabContent 时，正是因为标题散在调用方，整行被搬掉后标题也一起丢了。
             // 不带尺寸后缀：这一行混着各自独立的固定尺寸，挂一个尺寸会误导（见 PostcardPresetsRow 注释）；
-            // 也不写「会员专属」——行首的「青年雕塑」是免费款，免费/付费由条目自己的角标标（同经典行）
+            // 也不写「会员专属」——行首的「天气盒子」是免费款，免费/付费由条目自己的角标标（同经典行）
             PostcardPresetsRow(
                 title = "明信片风格",
                 selectedStyle = selectedStyle,

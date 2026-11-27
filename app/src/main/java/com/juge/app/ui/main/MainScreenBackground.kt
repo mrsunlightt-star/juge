@@ -44,20 +44,18 @@ import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.gridLine
 
 /**
- * 主界面底板：顶部「阳光海滩」图 + 薄荷极光渐变，内部套 Scaffold 与纵向 Column。
+ * 主界面底板：顶部森林草地插画 + 薄荷极光渐变，内部套 Scaffold 与纵向 Column。
  * 方格网只保留在**日间**的抽屉上沿以上（被顶图盖住，仅首帧兜底）；夜间不画网格——
  * 网格色是强调色 12%，在纯黑上会泛蓝，与中性黑背景冲突。
  *
- * 顶部预览区（顶栏 + 组件预览 + 提示行）铺一张明亮的海滩插画，图像顶部是蓝天，
+ * 顶部预览区（顶栏 + 组件预览 + 提示行）固定铺森林草地插画，图像顶部是蓝天，
  * 因此顶栏文字保持白色并加一层暗压与文字阴影；页面其余部分保留原来的
  * 薄荷极光渐变，底部抽屉照旧压在图像下缘。抽屉是毛玻璃，透出来的是纯极光色，
  * 不再叠方格网——网格线会从卡片缝隙里透成一层方格纹理。
  *
  * [heroHeight] 是顶部图片的高度，由调用方测量抽屉上沿后传入，图片下缘与抽屉上沿对齐；
  * 测到之前可先传估算值，测量完成后会自动贴合。
- * [heroImageRes] / [heroAlignment] 用来换图时调整构图：`sunny_beach` 已按运行时可见区域
- * 预裁成右对齐构图（遮阳伞与沙滩在右），运行时只剩极小的等比裁切余量；
- * 换成主体在左侧的素材时，把 [heroAlignment] 改成 `Alignment.TopStart` 或 `TopCenter`。
+ * 素材是 1:1 构图：左侧树冠、右侧月亮，运行时使用 `TopCenter` 裁切并保留天空留白。
  *
  * 图片底部不再渐隐到 [darkBg]：那样画面会一路"溶"进抽屉的填充色，接缝两侧色值完全相同，
  * 边界也就消失了。现在改为在最后约 10% 的高度把画面压暗，图片下缘因此比画面整体更深、
@@ -68,8 +66,6 @@ import com.juge.app.ui.theme.gridLine
 @Composable
 fun MainScreenBackground(
     heroHeight: Dp = 380.dp,
-    heroImageRes: Int = R.drawable.sunny_beach,
-    heroAlignment: Alignment = Alignment.TopEnd,
     hazeState: HazeState,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -111,7 +107,7 @@ fun MainScreenBackground(
                         )
 
                         // 2. 网站同款精细方格网 (Subtle Clean Grid)
-                        //    只画在抽屉上沿以上：这一段被顶部海滩图完全盖住，
+                        //    只画在抽屉上沿以上：这一段被顶部插画完全盖住，
                         //    仅在首帧/无图时作为兜底露出来。
                         //    夜间跳过：网格色是强调色 12%，在纯黑上会泛蓝（见 drawGrid 的说明）。
                         // heroPx 始终要算：下一段「抽屉上沿以下铺平底色」也用它，
@@ -138,7 +134,7 @@ fun MainScreenBackground(
                         //    还剩一截很浅的尾巴（mist→底色只差一两个色阶），8-bit 量化的
                         //    抖动点透过半透明面板会显成一层密密麻麻的颗粒（用户反馈）。
                         //    平坦底色没有渐变可抖，玻璃后面恢复干净；玻璃的「透」由
-                        //        顶边那截模糊的海滩图（HeroBackdrop 多画的一个圆角带）
+                        //        顶边那截模糊的插画（HeroBackdrop 多画的一个圆角带）
                         //    和更低的 tint 提供，不靠背景色洗。
                         drawRect(
                             color = pageBg,
@@ -149,8 +145,6 @@ fun MainScreenBackground(
             ) {
                 HeroBackdrop(
                     height = heroHeight,
-                    imageRes = heroImageRes,
-                    alignment = heroAlignment,
                 )
             }
 
@@ -170,11 +164,10 @@ fun MainScreenBackground(
 }
 
 /**
- * 顶部海滩图。
+ * 顶部森林草地插画。
  *
  * - 从屏幕最顶端开始绘制，因此状态栏区域也是蓝天；
- * - 素材已按运行时可见区域预裁（只保留右侧遮阳伞与沙滩，左侧海浪已裁掉），
- *   运行时 `TopEnd` + `Crop` 只做极小的等比裁切，构图不再依赖运行期裁切；
+ * - 素材是正方形构图，运行时 `TopCenter` + `Crop` 保留左侧树冠、月亮和大面积天空；
  * - 顶部加一层暗压、保证白色顶栏文字在亮蓝天空上也能读；
  * - 图片高度取「绘制盒高度」与「可见 hero × [HERO_IMAGE_OVERSCAN]」的较大值：
  *   前者保证圆角缺口不漏底，后者只在特别高的 hero 上保留一点构图余量；
@@ -193,8 +186,6 @@ fun MainScreenBackground(
 @Composable
 private fun HeroBackdrop(
     height: Dp,
-    imageRes: Int,
-    alignment: Alignment,
 ) {
     val density = LocalDensity.current
     val visibleHeightPx = with(density) { height.toPx() }
@@ -236,14 +227,14 @@ private fun HeroBackdrop(
                 },
         ) {
             Image(
-                painter = painterResource(imageRes),
+                painter = painterResource(R.drawable.meadow_preview_background),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alignment = alignment,
+                alignment = Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize(),
             )
-            // 夜间模式同一张海滩图整体加深压暗：顶栏白字本就带阴影，压暗后依然可读；
-            // 画面变夜色海滩，同时与深色抽屉玻璃的接缝落差也保持住。
+            // 夜间模式同一张插画整体加深压暗：顶栏白字本就带阴影，压暗后依然可读；
+            // 画面变夜色森林，同时与深色抽屉玻璃的接缝落差也保持住。
             //
             // 这里必须按主题动画进度插值，不能直接读 LocalAppDarkTheme：
             // 布尔值在点击瞬间翻转，会让整块英雄图先跳到终态，而抽屉仍在渐变，
@@ -275,5 +266,5 @@ private fun HeroBackdrop(
     }
 }
 
-/** 图片相对 hero 区多画的高度倍率：底部约 7% 的高光沙带被裁掉，画面视觉上下移 */
+/** 图片相对 hero 区多画的高度倍率：底部约 7% 的高光草带被裁掉，画面视觉上下移 */
 private const val HERO_IMAGE_OVERSCAN = 1.07f

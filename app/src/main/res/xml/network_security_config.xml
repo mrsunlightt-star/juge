@@ -3,7 +3,18 @@
   网络安全配置：
   1. 全局禁止明文 HTTP 流量（cleartextTrafficPermitted=false），支付/登录/注册必须走 TLS；
   2. 对 puretxt.cn 显式禁用明文；
-  3. debug-overrides 仅供本地联调放行 http（如 10.0.2.2:8081），Release 不生效。
+  3. debug-overrides **只放开信任锚点**（系统 CA + 用户 CA），它**不能让明文 HTTP 通过**。
+
+  ⚠️ 第 3 条以前写的是「debug-overrides 仅供本地联调放行 http」，那是**错的**：
+     `<debug-overrides>` 在 Android 的语义里只覆盖 trust-anchors，不会覆盖
+     base-config 的 cleartextTrafficPermitted。按旧注释把 baseUrl 改成
+     http://10.0.2.2:8081 会直接被 CLEARTEXT_NOT_PERMITTED 拒绝，
+     然后有人可能图省事去把 base-config 改成 true 再忘了改回来——那才是真正的风险。
+
+     要联调明文 HTTP，正确做法是在 **debug 源集**里放一份覆盖用的配置：
+       app/src/debug/res/xml/network_security_config.xml
+     在其中把 base-config 的 cleartextTrafficPermitted 设为 true（并保留 pin-set）。
+     debug-overrides 保留现状即可（它让 debug 包能信任 Charles/mitmproxy 的根证书）。
 
   证书固定（pinning）：只 pin 链上的 CA（Let's Encrypt 中间 CA + 根），**不 pin 叶子证书**。
   理由：叶子证书 90 天就要续期一次，pin 叶子等于每次自动续期都把用户挡在门外；

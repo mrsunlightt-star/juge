@@ -4,6 +4,7 @@ import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,7 +72,7 @@ class RemovedPresetFallbackTest {
             "p_texture_landscape" to "p_pure_round",
             "p_happy_dog" to "p_fluffy_dog",
             "p_panda_bamboo" to "p_pet_park",
-            "p_boy_room" to "p_youth_sculpture",
+            "p_boy_room" to "p_weather_box",
             "p_postcard_note" to "p_bookshelf",
             "p_v_for_vendetta" to "p_fight_club",
             "p_la_la_land" to "p_fight_club",
@@ -91,7 +92,7 @@ class RemovedPresetFallbackTest {
         val fallbacks = mapOf(
             "p_fluffy_cat" to "p_fluffy_dog",
             "p_keep_smiling" to "p_pure_round",
-            "p_after_school" to "p_youth_sculpture",
+            "p_after_school" to "p_weather_box",
         )
         fallbacks.forEach { (removedId, replacementId) ->
             val json = """
@@ -101,6 +102,28 @@ class RemovedPresetFallbackTest {
             assertEquals("$removedId 未迁移到 $replacementId", replacementId, migrated.presetId)
             assertNotEquals("迁移后不应继续引用已删除素材", "removed_asset", migrated.presetImageResName)
         }
+    }
+
+    @Test
+    fun `2026-11-25 下架的青年雕塑读档后换成免费款天气盒子`() {
+        val json = """
+            {
+              "presetId": "p_youth_sculpture",
+              "shape": "YOUTH_SCULPTURE",
+              "cornerRadiusDp": 8.0,
+              "backgroundOpacity": 0.85,
+              "presetImageResName": "youth_sculpture"
+            }
+        """.trimIndent()
+        val migrated = WidgetStyle.fromJsonString(json)
+        // 免费身份一并转给天气盒子：老用户不会因为这款下架突然被要求买 PRO
+        assertEquals("p_weather_box", migrated.presetId)
+        assertEquals(WidgetShape.WEATHER_BOX, migrated.shape)
+        assertNotEquals("迁移后不应继续引用已删除素材", "youth_sculpture", migrated.presetImageResName)
+        assertEquals("weather_box_cavity", migrated.presetImageResName)
+        // 用户可调项保留
+        assertEquals(8f, migrated.cornerRadiusDp)
+        assertEquals(0.85f, migrated.backgroundOpacity)
     }
 
     @Test
@@ -125,6 +148,69 @@ class RemovedPresetFallbackTest {
         assertEquals("p_pure_round", migrated.presetId)
         assertEquals(WidgetShape.RECTANGLE, migrated.shape)
         assertEquals(18f, migrated.cornerRadiusDp)
+    }
+
+    @Test
+    fun `2026-11-27 下架的四款风格读档后迁移到在售替代款`() {
+        val fallbacks = mapOf(
+            "p_pixel_retro" to "p_classroom_blackboard",
+            "p_crayon_frame" to "p_pure_round",
+            "p_subor_console" to "p_weather_box",
+            "p_cute_doro" to "p_pet_park",
+        )
+        fallbacks.forEach { (removedId, replacementId) ->
+            // 形状枚举已随风格一起删除：存档里的 shape 名必然读不成枚举值
+            val json = """
+                {
+                  "presetId": "$removedId",
+                  "shape": "${removedId.removePrefix("p_").uppercase()}",
+                  "cornerRadiusDp": 14.0,
+                  "backgroundOpacity": 0.9,
+                  "presetImageResName": "$removedId"
+                }
+            """.trimIndent()
+            val migrated = WidgetStyle.fromJsonString(json)
+            assertEquals("$removedId 未迁移到 $replacementId", replacementId, migrated.presetId)
+            assertNotEquals("迁移后不应继续引用已删除素材", "$removedId", migrated.presetImageResName)
+            // 用户可调项保留
+            assertEquals("$removedId 迁移后圆角应保留", 14f, migrated.cornerRadiusDp)
+            assertEquals("$removedId 迁移后不透明度应保留", 0.9f, migrated.backgroundOpacity)
+            // 替代预设带素材时，迁移后必须换成那份素材；纯代码款（纯色圆角）没有素材名
+            val replacementAsset = WidgetStyle.PRESETS
+                .first { it.presetId == replacementId }
+                .presetImageResName
+            assertEquals(
+                "$removedId 迁移后应使用 $replacementId 的素材",
+                replacementAsset,
+                migrated.presetImageResName,
+            )
+        }
+    }
+
+    @Test
+    fun `中华田园犬的旧存档读档后补上白色底板`() {
+        // 底板是 2026-11-27 加的：此前这款风格的窗口完全透壁纸，存档里 backgroundColor = 透明。
+        // 读档时若不补齐，桌面上的老组件会继续让正文压在壁纸上。
+        val legacy = """
+            {
+              "presetId": "p_chinese_rural_dog",
+              "shape": "CHINESE_RURAL_DOG",
+              "backgroundColor": 0,
+              "backgroundOpacity": 1.0
+            }
+        """.trimIndent()
+        val migrated = WidgetStyle.fromJsonString(legacy)
+        assertEquals("p_chinese_rural_dog", migrated.presetId)
+        assertEquals(WidgetShape.CHINESE_RURAL_DOG, migrated.shape)
+        assertEquals("旧存档应补成默认白色底板", android.graphics.Color.WHITE, migrated.backgroundColor)
+
+        // 用户自己选过的实色不动（迁移只在底色是全透明时兜底）
+        val tinted = legacy.replace("\"backgroundColor\": 0", "\"backgroundColor\": ${android.graphics.Color.rgb(255, 243, 214)}")
+        assertEquals(
+            "用户选过的底板色不应被覆盖",
+            android.graphics.Color.rgb(255, 243, 214),
+            WidgetStyle.fromJsonString(tinted).backgroundColor,
+        )
     }
 
     @Test

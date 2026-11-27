@@ -107,13 +107,12 @@ class WidePetFrameLayoutTest {
     }
 
     @Test
-    fun `横版萌宠花框禁用底色与圆角并保留正文窗口`() {
+    fun `横版萌宠花框禁用整卡底色并保留正文窗口`() {
         val outerRect = RectF(0f, 0f, 2000f, 1000f)
         for (shape in drawableByShape.keys) {
             val traits = shape.traits()
             assertTrue("$shape 应跳过整卡底色与投影", traits.transparentCard)
             assertTrue("$shape 必须由渲染层强制直角", traits.forcesSquareCorners)
-            assertFalse("$shape 不应支持背景色", WidgetStyle.supportsBackgroundColor(shape))
 
             val textRect = PetFrameRenderer.textRect(shape, outerRect)
             assertTrue("$shape 正文左侧离边框太近", textRect.left / outerRect.width() >= 0.09f)
@@ -122,6 +121,62 @@ class WidePetFrameLayoutTest {
             assertTrue("$shape 正文底部离边框太近", textRect.bottom / outerRect.height() <= 0.86f)
             assertTrue("$shape 正文宽度不足", textRect.width() / outerRect.width() >= 0.78f)
             assertTrue("$shape 正文高度不足", textRect.height() / outerRect.height() >= 0.54f)
+        }
+    }
+
+    /**
+     * 中华田园犬的中央窗口原本完全透壁纸，正文压在桌面上读不清——现在由代码先铺
+     * 一层可换色底板（默认白）再把素材压上去。这里锁三件事：底板必须整块落在透明窗口内
+     * （否则会在骨头/爪印上糊一块白）、窗口内部必须真的被底板覆盖、且底色跟随用户选择。
+     */
+    @Test
+    fun `中华田园犬的正文区支持换色底板并落在透明窗口内`() {
+        val shape = WidgetShape.CHINESE_RURAL_DOG
+        assertTrue("正文区底板需要支持换色", WidgetStyle.supportsBackgroundColor(shape))
+        assertTrue("界面文案应写明是文本显示区背景色", WidgetStyle.hasTextAreaBackground(shape))
+
+        val preset = WidgetStyle.PRESETS.single { it.presetId == "p_chinese_rural_dog" }
+        assertEquals("默认底板应为白色", Color.WHITE, preset.backgroundColor)
+
+        val outerRect = RectF(0f, 0f, 2000f, 1000f)
+        val textRect = PetFrameRenderer.textRect(shape, outerRect)
+        val backingRect: RectF = requireNotNull(PetFrameRenderer.textBackingRect(shape, outerRect)) {
+            "中华田园犬需要一层正文底板"
+        }
+        assertTrue("正文区不得超出底板", textRect.left >= backingRect.left)
+        assertTrue("正文区不得超出底板", textRect.top >= backingRect.top)
+        assertTrue("正文区不得超出底板", textRect.right <= backingRect.right)
+        assertTrue("正文区不得超出底板", textRect.bottom <= backingRect.bottom)
+    }
+
+    @Test
+    fun `中华田园犬的正文底板默认白色且跟随背景色更换`() {
+        val style = WidgetStyle.PRESETS.single { it.presetId == "p_chinese_rural_dog" }
+        assertEquals("默认正文底板应为白色", Color.WHITE, plateColor(style))
+
+        val tinted = Color.rgb(255, 240, 214)
+        assertEquals(
+            "正文底板应跟随「文本显示区背景颜色」",
+            tinted,
+            plateColor(style.copy(backgroundColor = tinted)),
+        )
+    }
+
+    /** 渲染一张 4×2 组件，取窗口内偏左上、正文压不到的净空处像素 */
+    private fun plateColor(style: WidgetStyle): Int {
+        val bitmap = WidgetCanvasRenderer.render(
+            context = RuntimeEnvironment.getApplication(),
+            widthDp = 250,
+            heightDp = 110,
+            content = "",
+            style = style,
+        )
+        try {
+            val x = (bitmap.width * 0.20f).toInt()
+            val y = (bitmap.height * 0.45f).toInt()
+            return bitmap.getPixel(x, y)
+        } finally {
+            bitmap.recycle()
         }
     }
 }

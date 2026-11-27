@@ -177,6 +177,25 @@ object ProPurchase {
      * 这种情况保留 pending 订单（下次启动会再查一次），并明确告诉用户去联系客服，
      * 而不是写一个下次启动就会被判无效的本地激活状态。
      */
+    /**
+     * 订单号的日志打码。
+     *
+     * `Timber.w` 在 release 包里是保留的（proguard-rules.pro 的 assumenosideeffects
+     * 只删 v/d/i，刻意保留 WARN 以上用于真机诊断）。而订单号 + `/api/alipay/query`
+     * 能换出一份**永久有效、不绑设备**的 PRO 权益凭证——所以它不该以完整形式进 logcat。
+     *
+     * 保留前 8 位（yyyyMMdd）便于和订单时间、客服截图对齐，后 4 位用于碰撞区分，
+     * 中间打码后无法用于调用 /query。
+     */
+    private fun maskOrderNo(orderNo: String?): String {
+        if (orderNo.isNullOrBlank()) return "<none>"
+        return if (orderNo.length <= 12) {
+            orderNo.take(4) + "****"
+        } else {
+            orderNo.take(8) + "****" + orderNo.takeLast(4)
+        }
+    }
+
     private suspend fun finishPaid(
         context: Context,
         outTradeNo: String,
@@ -185,7 +204,9 @@ object ProPurchase {
     ): Outcome =
         withContext(Dispatchers.IO) {
             if (credential.isNullOrBlank()) {
-                Timber.w("ProPurchase: 已支付但服务端未签发权益凭证 outTradeNo=%s", outTradeNo)
+                // 不打完整订单号：它配合 /api/alipay/query 能换出一份永久 PRO 凭证。
+                // Timber.w 在 release 包**是保留的**（proguard 只删 v/d/i），会进 logcat。
+                Timber.w("ProPurchase: 已支付但服务端未签发权益凭证 outTradeNo=%s", maskOrderNo(outTradeNo))
                 return@withContext Outcome.Failed("支付已到账，但服务端暂时无法签发权益凭证，请稍后重新打开应用或联系客服")
             }
             if (!dependencies.activate(context, credential)) {
@@ -195,7 +216,7 @@ object ProPurchase {
             // 但失败必须留痕：原实现把返回值丢掉了，清理失败时只会在每次启动重查一遍，
             // 而且没人知道为什么那条单号清不掉。
             if (!removePendingOrder(context, outTradeNo)) {
-                Timber.w("ProPurchase: 已激活但待查订单清理失败 outTradeNo=%s", outTradeNo)
+                Timber.w("ProPurchase: 已激活但待查订单清理失败 outTradeNo=%s", maskOrderNo(outTradeNo))
             }
             Outcome.Paid
         }

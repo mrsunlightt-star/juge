@@ -1,0 +1,192 @@
+package com.juge.app.pay
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.juge.app.data.TrialManager
+import com.juge.app.net.ServerClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import timber.log.Timber
+
+/**
+ * 网页收银台（手机网站支付）的 App 侧对接。
+ *
+ * ## 为什么是「跳浏览器」而不是 App 内收银台
+ *
+ * App 支付（[ProPurchase]）在支付宝侧要求「App 已上架」作为商户补全材料，
+ * 而上架要求软著证书（审查 60 日）。这段时间里 App 内直付拉不起收银台，
+ * 但手机网站支付可以 —— 它的材料清单只认营业执照 + ICP 备案 + 可访问的 H5 站点。
+ *
+ * ## 为什么用 Custom Tabs 而不是 WebView
+ *
+ * 支付宝的 H5 收银台会检测 WebView：部分版本直接拒绝渲染，另一些会尝试唤起
+ * 支付宝 App，而「WebView 内唤起另一个 App」在国产 ROM 上极不稳定。
+ * Custom Tabs 是浏览器级容器，收银台会当作普通浏览器处理，唤起链路正常，
+ * 且用户能在地址栏看到真实域名（对支付场景是必要的信任信号）。
+ *
+ * 不需要引入 `androidx.browser`：Custom Tabs 的 Service Action 是约定好的
+ * Intent（`android.support.customtabs.action.CustomTabsService`），
+ * 直接用 `Intent.ACTION_VIEW` + 浏览器包名即可，省一个依赖。
+ *
+ * ## 完整链路
+ *
+ * ```
+ * App 点「支付宝支付」
+ *   → Custom Tabs 打开 https://puretxt.cn/buy.html?from=app
+ *   → 付款
+ *   → 支付宝回跳 https://puretxt.cn/pay-result.html?token=xxx&fromApp=1
+ *   → 结果页自动跳 juge://activate?token=xxx
+ *   → 系统唤起本 App（singleTask + onNewIntent）
+ *   → [redeemByToken] 用 token 换凭证 → 验签落盘 → 已激活
+ * ```
+ *
+ * 用户全程不需要看到、也不需要抄任何码。唯一的人工环节是浏览器问
+ * 「是否打开句阁」时点允许。
+ */
+object WebCheckout {
+
+    /** 购买页地址。`from=app` 会让结果页自动唤起本 App 而不是展示激活码。 */
+    fun checkoutUrl(siteBase: String = DEFAULT_SITE): String =
+        "$siteBase/buy.html?from=app"
+
+    /**
+     * 在 Custom Tabs 里打开付款页。
+     *
+     * 不用 `activity.startActivity` 直接开：那会跳出本 App 的进程，
+     * 用户付完回来时本 Activity 可能已被回收 —— 虽然 token 兑换不依赖内存状态，
+     * 但体验上会闪一次启动动画。Custom Tabs 与宿主共享进程，回退更顺。
+     *
+     * @return false 表示设备上没有可用的浏览器（极少见，但仍要给出提示）
+     */
+    fun openCheckout(activity: Activity, siteBase: String = DEFAULT_SITE): Boolean = try {
+        val uri = Uri.parse(checkoutUrl(siteBase))
+        // CustomTabsService 的约定 Action。用 EXTRA_SESSION 之外的最简形式：
+        // 只需要「在浏览器里打开这个 URL」，工具栏配色之类的属于锦上添花。
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            // 显式指定为「新任务」：从 Activity 上下文开始，否则某些 ROM 会在
+            // 本 App 的任务栈里打开浏览器，返回行为会变得很奇怪
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        activity.startActivity(intent)
+        true
+    } catch (e: Exception) {
+        Timber.e(e, "WebCheckout: 无法打开浏览器")
+        false
+    }
+
+    // ==================== 深度链接回跳 ====================
+
+    /** 深度链接的 scheme，必须与 AndroidManifest 的 intent-filter 一致 */
+    const val SCHEME = "juge"
+
+    /** 深度链接的 host */
+    const val HOST = "activate"
+
+    /**
+     * 从启动 Intent 里取出 token。
+     *
+     * @return token；不是本 App 的深度链接、或没带 token 时返回 null
+     */
+    fun extractToken(intent: Intent?): String? {
+        val data: Uri = intent?.data ?: return null
+        if (!SCHEME.equals(data.scheme, ignoreCase = true)) return null
+        if (!HOST.equals(data.host, ignoreCase = true)) return null
+        return data.getQueryParameter("token")?.takeIf { it.isNotBlank() }
+    }
+
+    // ==================== token 兑换 ====================
+
+    sealed interface Outcome {
+        /** 已激活并落盘 */
+        data object Activated : Outcome
+
+        /** 服务端说这个 token 无效 / 已过期 / 已用过 */
+        data object Expired : Outcome
+
+        /** 还没付款成功（用户可能提前返回了），稍后重试即可 */
+        data object NotPaidYet : Outcome
+
+        /** 流程性失败 */
+        data class Failed(val message: String) : Outcome
+    }
+
+    internal data class RedeemResult(
+        val credential: String,
+    )
+
+    internal data class Dependencies(
+        val redeem: suspend (String) -> Result<RedeemResult> = ::redeemRemote,
+        val activate: (Context?, String) -> Boolean = { context, credential ->
+            requireNotNull(context) { "生产路径必须传入 Context" }
+            TrialManager.getInstance(context).activateWithEntitlement(
+                credential = credential,
+                payMethod = TrialManager.PAY_METHOD_WEB,
+            )
+        },
+    )
+
+    /**
+     * 用结果页带回的 token 换凭证并激活。
+     *
+     * 与 [WebPurchaseRedeem]（手输激活码）走同一个服务端接口 `/api/webpay/result`，
+     * 区别只在凭据来源：这里是浏览器自动带回的 token，那边是用户手抄的码。
+     * 两条路最终都落到「服务端签凭证 → 客户端验签落盘」，判据完全一致。
+     */
+    suspend fun redeemByToken(context: Context?, token: String): Outcome =
+        redeemByToken(context, token, Dependencies())
+
+    internal suspend fun redeemByToken(
+        context: Context?,
+        token: String,
+        dependencies: Dependencies,
+    ): Outcome {
+        if (token.isBlank()) return Outcome.Expired
+
+        val result = dependencies.redeem(token).getOrElse { e ->
+            Timber.e(e, "WebCheckout: token 兑换失败")
+            val api = e as? AlipayPayApi.ApiException
+            return when {
+                // 410 = token 失效；410 之外，服务端用 code 表达具体原因
+                api?.message?.contains("失效") == true -> Outcome.Expired
+                else -> Outcome.Failed(api?.message?.takeIf { it.isNotBlank() } ?: "激活失败，请稍后重试")
+            }
+        }
+
+        return withContext(Dispatchers.IO) {
+            if (dependencies.activate(context, result.credential)) Outcome.Activated
+            else {
+                Timber.e("WebCheckout: 服务端返回的凭证本地验签失败")
+                Outcome.Failed("凭证校验失败，请更新到最新版本或联系客服")
+            }
+        }
+    }
+
+    private suspend fun redeemRemote(token: String): Result<RedeemResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject().apply { put("token", token) }
+            val resp = ServerClient.post("/api/webpay/result", body)
+            if (!resp.isOk) throw AlipayPayApi.failure(resp, "激活失败，请稍后重试")
+
+            val data = resp.body.getJSONObject("data")
+            val status = data.optString("status")
+            if (status != "PAID") {
+                // CREATED / CLOSED：还没付款成功。用专门的异常让上层区分「能重试」
+                // 与「真的失败了」—— 用户可能在支付宝里还没点确认就切回来了。
+                throw AlipayPayApi.ApiException("尚未收到付款确认", CODE_NOT_PAID)
+            }
+            val credential = data.optString("credential")
+            if (credential.isBlank()) {
+                throw AlipayPayApi.ApiException("服务端暂时无法签发凭证，请稍后重试或联系客服")
+            }
+            RedeemResult(credential)
+        }
+    }
+
+    private const val CODE_NOT_PAID = "NOT_PAID"
+
+    private const val DEFAULT_SITE = "https://puretxt.cn"
+}

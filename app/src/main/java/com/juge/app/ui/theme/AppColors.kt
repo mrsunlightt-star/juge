@@ -138,9 +138,10 @@ internal data class AppPalette(
             auroraSky = Color(0xFF38BDF8), // 晴空蓝
             auroraMist = Color(0xFFBAE6FD), // 晨露浅青
             overlayCard = Color(0xFF1E2436),
-            drawerGlassBg = Color(0xFFFFFFFF),
-            // 白 45% tint（比 HazeMaterials.thin 的 60% 更透一档，用户确认）
-            drawerGlassTint = Color(0x73FFFFFF),
+            // 抽屉底比白卡深一档，避免毛玻璃把卡片和背景洗成同一层。
+            drawerGlassBg = Color(0xFFF3F6F9),
+            // 白 35% tint（比 HazeMaterials.thin 的 60% 更透两档）
+            drawerGlassTint = Color(0x59FFFFFF),
         )
 
         /**

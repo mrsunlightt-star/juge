@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import com.juge.app.data.AppBackgroundPreset
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.adjust.AdjustTabContent
@@ -52,8 +51,6 @@ class WidgetSizeHintTimingTest {
                     selectedReminderId = 1L,
                     selectedStyle = selectedStyle,
                     selectedContent = "",
-                    selectedAppBackground = AppBackgroundPreset.entries.first(),
-                    onAppBackgroundSelect = {},
                     onStyleStateChange = { selectedStyle = it },
                     onContentStateChange = {},
                     onSelectPreset = { _, _, style -> selectedStyle = style },
@@ -69,7 +66,7 @@ class WidgetSizeHintTimingTest {
 
         // 模拟用户只在 App 内切到 4×4 风格：此处不应出现尺寸弹窗。
         compose.runOnIdle {
-            selectedStyle = WidgetStyle.PRESETS.first { it.presetId == "p_youth_sculpture" }
+            selectedStyle = WidgetStyle.PRESETS.first { it.presetId == "p_weather_box" }
         }
         compose.waitForIdle()
         compose.onAllNodesWithText("建议调整桌面组件尺寸").assertCountEquals(0)

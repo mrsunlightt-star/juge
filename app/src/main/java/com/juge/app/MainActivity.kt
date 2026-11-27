@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import com.juge.app.data.AppPrefs
 import com.juge.app.data.DbHelper
 import com.juge.app.data.TrialManager
+import com.juge.app.pay.WebCheckout
 
 class MainActivity : ComponentActivity() {
 
@@ -39,6 +40,15 @@ class MainActivity : ComponentActivity() {
 
     /** 一键固定不可用时置 true：进 App 后自动切到「个性定制」并展开添加教程 */
     private var startOnAdjustTutorial = false
+
+    /**
+     * 网页付款完成后由深度链接带回的一次性 token，待兑换。
+     *
+     * 用 `mutableStateOf` 而不是普通字段：Compose 侧要观察它变化后触发兑换。
+     * 冷启动（onCreate）与运行中（onNewIntent）两条路都会写它 ——
+     * singleTask 下用户在浏览器付完款回来走的正是后者。
+     */
+    private var pendingWebToken by mutableStateOf<String?>(null)
 
     private val dbHelper: DbHelper get() = _dbHelper!!
     private val trialManager: TrialManager get() = _trialManager!!
@@ -57,6 +67,9 @@ class MainActivity : ComponentActivity() {
 
         val goToActivate = intent.getBooleanExtra("go_to_activate", false)
         val editConfigId = intent.getLongExtra("config_id", -1L)
+
+        // 网页付款完成后浏览器跳 juge://activate?token=…，冷启动时从这里取
+        pendingWebToken = WebCheckout.extractToken(intent)
 
         // 桌面长按图标的「添加组件」快捷方式入口：记下待固定组件，等 onResume 后再拉起系统确认框
         // （部分桌面在 Activity 尚未恢复时会忽略 requestPinAppWidget）
@@ -104,6 +117,10 @@ class MainActivity : ComponentActivity() {
                         activity = this@MainActivity,
                         startOnActivate = goToActivate,
                         targetEditConfigId = editConfigId,
+                        // 网页付款后浏览器唤起的 token。兑换完立即清空：
+                        // 不清的话每次重组都会再发一次兑换请求，而这个接口有 10 次/分钟限流。
+                        webToken = pendingWebToken,
+                        onWebTokenConsumed = { pendingWebToken = null },
                         startOnAdjust = startOnAdjustTutorial,
                         startTutorialExpanded = startOnAdjustTutorial,
                         isDarkTheme = isDarkTheme,
@@ -121,6 +138,27 @@ class MainActivity : ComponentActivity() {
         )
         WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = !dark
+    }
+
+    /**
+     * singleTask 下，App 已在后台时浏览器唤起的深度链接会走这里而不是 onCreate。
+     *
+     * 必须调 `setIntent`：不调的话 getIntent() 一直是旧的启动 Intent，
+     * 而很多系统路径（以及后续可能的 onSaveInstanceState 恢复）会读它。
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+
+        val token = WebCheckout.extractToken(intent)
+        if (token != null) {
+            pendingWebToken = token
+            return
+        }
+        // 桌面快捷方式的「添加组件」也可能在运行中到达，与 onCreate 的处理保持一致
+        if (intent.action == ACTION_ADD_WIDGET) {
+            pendingPinWidgetKind = intent.getStringExtra("widget_kind")
+        }
     }
 
     override fun onResume() {

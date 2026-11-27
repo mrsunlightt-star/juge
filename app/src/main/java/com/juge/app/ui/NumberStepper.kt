@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -177,6 +178,21 @@ private fun StepButton(
             latestOnStep()
             haptics.tap()
             delay(STEP_REPEAT_INTERVAL_MS)
+        }
+    }
+
+    // 手势被取消时（按住后拖出按钮、被父容器抢走手势）必须复位 [repeating]。
+    //
+    // [repeating] 是「本手势已经连发过、松手不要再补一步」的跨手势旗标，
+    // 只有 onClick 会清它。而取消路径不触发 onClick：旗标停在 true，下一记点击就会
+    // 被误判成「长按已连发过」而整次丢弃——观感是「这一下点了没反应，得再点一次」。
+    //
+    // 复位挂在 PressInteraction.Cancel 上而不是压在连发协程的 finally 里：协程的取消
+    // 与 onClick 谁先跑取决于帧对齐，放在 finally 会让正常松手偶尔被多补一步。
+    // 交互事件与手势一一对应，时序没有歧义。
+    LaunchedEffect(interaction) {
+        interaction.interactions.collect { event ->
+            if (event is PressInteraction.Cancel) repeating = false
         }
     }
 

@@ -14,31 +14,73 @@ import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetConfigBinding
 import timber.log.Timber
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 
 open class ReminderWidgetProvider : AppWidgetProvider() {
 
+    /**
+     * 广播入口的唯一闸门。
+     *
+     * receiver 必须 exported=true 才能收到系统的 APPWIDGET_UPDATE（见 AndroidManifest），
+     * 一旦导出，任何第三方应用都能往这个组件发广播。**必须先分清哪些 action 是
+     * 受保护广播、哪些不是**，而不是笼统地「信任系统 action」：
+     *
+     * | action | AOSP protected-broadcast | 第三方可伪造 |
+     * | --- | --- | --- |
+     * | APPWIDGET_UPDATE | 否（12/13/14/15 逐版本确认） | **能** |
+     * | APPWIDGET_RESTORED | 是 | 不能 |
+     * | miui.appwidget.action.APPWIDGET_UPDATE | 否（自定义） | 能 |
+     * | APPWIDGET_DELETED / ENABLED / DISABLED | 是 | 不能 |
+     *
+     * 早先的实现只对 MIUI 那条分支做了归属过滤，把系统 action 直接交给 super ——
+     * 但 APPWIDGET_UPDATE 同样可伪造，伪造者能塞任意多个组件 ID 进 onUpdate，
+     * 每个 ID 都会排一个完整位图渲染任务进单线程队列，并把 ID 记进只增不删的
+     * latestRenderRequest。几百个随机 ID 就足以打出 OOM 或让桌面组件长时间白屏。
+     *
+     * 所以这里对所有会触发渲染的 action 统一做三件事：截断数量、求归属交集、再交下去。
+     */
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        if (ACTION_MIUI_UPDATE == action) {
-            // 这个自定义 action 任何应用都能发：receiver 必须 exported=true 才能收到系统的
-            // APPWIDGET_UPDATE，而自定义 action 与系统 action 共用同一个入口。
-            // 所以不信任广播里自带的组件 ID，只保留「系统当前确实登记在本应用名下」的那些，
-            // 否则第三方应用就能用伪造/随机 ID 让本应用做无意义的读库与位图渲染。
-            val appWidgetManager = AppWidgetManager.getInstance(context)
-            val requested = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
-            if (requested != null) {
-                val owned = getAllAppWidgetIds(context).toSet()
-                val ids = requested
-                    .take(MAX_BROADCAST_WIDGET_IDS)
-                    .filter { it in owned }
-                    .toIntArray()
-                if (ids.isNotEmpty()) {
-                    onUpdate(context, appWidgetManager, ids)
-                }
-            }
-        } else {
+
+        // 会触发渲染路径的 action：系统 APPWIDGET_UPDATE 与 MIUI 自定义刷新。
+        // 两者都不可信，都要过同一道过滤。
+        val isRenderTrigger = action == ACTION_APPWIDGET_UPDATE ||
+            action == ACTION_MIUI_UPDATE
+
+        if (!isRenderTrigger) {
+            // 其余 action（RESTORED / DELETED / ENABLED / DISABLED 等）在 AOSP 里都是
+            // protected-broadcast，只有系统能发，交给 super 处理即可。
             super.onReceive(context, intent)
+            return
+        }
+
+        val requested = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+        if (requested == null) {
+            super.onReceive(context, intent)
+            return
+        }
+
+        // 1) 截断数量：伪造广播可以带任意长的数组，先砍到上限
+        // 2) 求归属交集：只保留「系统当前确实登记在本应用名下」的 ID
+        val owned = getAllAppWidgetIds(context).toSet()
+        val ids = requested
+            .take(MAX_BROADCAST_WIDGET_IDS)
+            .filter { it in owned }
+            .toIntArray()
+
+        // 没有任何归属 ID：这必然是一条伪造广播（或系统发的空更新），不入队、不渲染。
+        // 不调用 super：super 的 onUpdate 会拿原始数组再走一遍渲染。
+        if (ids.isEmpty()) return
+
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        if (action == ACTION_MIUI_UPDATE) {
+            onUpdate(context, appWidgetManager, ids)
+        } else {
+            // 系统 action：用过滤后的数组替换原始 extras 再交给 super，
+            // 让 AppWidgetProvider 走它自己的分发（内部会调到本类的 onUpdate）
+            super.onReceive(
+                context,
+                Intent(intent).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+            )
         }
     }
 
@@ -62,6 +104,9 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                     // 这里跑在 widget-render daemon 线程上，该线程没有未捕获异常处理器，
                     // 漏掉一个 Error 就是整个进程被带走（用户桌面上的组件全白）。
                     Timber.e(t, "onUpdate failed for widget %d", appWidgetId)
+                } finally {
+                    // 渲染完成（无论成败）就摘掉世代号记录，避免 Map 长期累积
+                    clearRenderGeneration(appWidgetId, generation)
                 }
             }
         }
@@ -73,19 +118,24 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
         // 世代号让「连续多次」只剩最后一次真正渲染（见 nextRenderGeneration 的说明）。
         val generation = nextRenderGeneration(appWidgetId)
         dispatchAsync(context) { ctx, manager ->
-            if (isSuperseded(appWidgetId, generation)) {
-                Timber.i("widget render id=%d 的缩放请求已被取代，跳过本次", appWidgetId)
-                return@dispatchAsync
-            }
             try {
+                if (isSuperseded(appWidgetId, generation)) {
+                    Timber.i("widget render id=%d 的缩放请求已被取代，跳过本次", appWidgetId)
+                    return@dispatchAsync
+                }
                 updateAppWidget(ctx, manager, appWidgetId)
             } catch (t: Throwable) {
                 // 同 onUpdate：缩放时的重画是最容易撞上 OOM 的路径，必须兜 Throwable
                 Timber.e(t, "onAppWidgetOptionsChanged failed for widget %d", appWidgetId)
+            } finally {
+                clearRenderGeneration(appWidgetId, generation)
             }
         }
     }
 
+    // 同 pendingRestoreIds：OPTION_APPWIDGET_RESTORE_COMPLETED 是内联字符串常量，
+    // 低版本写入的是个系统不认识的 key，等于「标记无效」，恢复流程自会重来一次。
+    @Suppress("InlinedApi")
     override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
         synchronized(bindingLock) {
             if (oldWidgetIds.size != newWidgetIds.size || oldWidgetIds.any { it <= 0 } ||
@@ -211,6 +261,8 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_MIUI_UPDATE = "miui.appwidget.action.APPWIDGET_UPDATE"
+        /** 系统刷新 action。与 MIUI 自定义 action 一样可被第三方伪造，见 onReceive */
+        private const val ACTION_APPWIDGET_UPDATE = "android.appwidget.action.APPWIDGET_UPDATE"
         /** 组件绑定与组件级样式缓存所在 prefs。CropImageHelper 清理背景图时也按它查引用 */
         internal const val PREFS_WIDGET_BINDINGS = "widget_bindings_prefs"
         // goAsync 持有广播的安全上限，需小于系统广播超时（约 10s），留出余量
@@ -229,10 +281,30 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
         private val DECLARED_COMPACT_SIZE_DP = 250 to 110
         private val DECLARED_BIG_SIZE_DP = 250 to 250
 
-        // 单线程队列：多个组件依次渲染，避免并发解码位图导致内存峰值过高
-        private val renderExecutor: ExecutorService = Executors.newSingleThreadExecutor { r ->
-            Thread(r, "widget-render").apply { isDaemon = true }
-        }
+        /**
+         * 渲染队列容量。
+         *
+         * 原先是 newSingleThreadExecutor()，即**无界** LinkedBlockingQueue：
+         * 一条伪造的 APPWIDGET_UPDATE 广播塞 500 个 ID，就会排 500 个完整位图渲染任务
+         * （每个 5~12 MB 峰值），单线程慢慢消化，足够把进程打到 OOM。
+         *
+         * 组件渲染天然是「最后那一帧算数」，所以队列满了就丢最旧的请求：
+         * 丢弃不会让界面停在错误状态——真正需要的那次要么还在队列里，要么已被新请求取代。
+         */
+        private const val RENDER_QUEUE_CAPACITY = 16
+
+        // 单线程 + 有界队列：多个组件依次渲染，避免并发解码位图导致内存峰值过高，
+        // 同时给「洪水式伪造广播」一个硬上界（见 RENDER_QUEUE_CAPACITY）
+        private val renderExecutor: ExecutorService =
+            java.util.concurrent.ThreadPoolExecutor(
+                1,
+                1,
+                0L,
+                java.util.concurrent.TimeUnit.MILLISECONDS,
+                java.util.concurrent.ArrayBlockingQueue(RENDER_QUEUE_CAPACITY),
+                { r -> Thread(r, "widget-render").apply { isDaemon = true } },
+                java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
+            )
 
         // ===== 渲染请求去重（P1-24）=====
         //
@@ -255,6 +327,21 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
 
         private fun isSuperseded(appWidgetId: Int, generation: Long): Boolean =
             latestRenderRequest[appWidgetId]?.let { it != generation } ?: false
+
+        /**
+         * 渲染结束后摘掉自己的世代号。
+         *
+         * latestRenderRequest 原先是**只增不删**的：每个出现过的 appWidgetId 都会永久留下
+         * 一条记录。正常使用下 ID 数量有限（桌面组件数），但伪造广播可以塞任意多 ID
+         * （虽然现在已被 onReceive 截断并求了归属交集，这里仍作为第二道保险）。
+         *
+         * 只有在「自己的世代号仍是最新」时才移除：若期间已有新请求覆盖，那条新记录
+         * 必须留着给后续任务做取代判定，不能被我删掉。
+         */
+        private fun clearRenderGeneration(appWidgetId: Int, generation: Long?) {
+            if (generation == null) return
+            latestRenderRequest.remove(appWidgetId, generation)
+        }
 
         /**
          * 根据 appWidgetId 的 options 估算桌面的网格尺寸 (如 "4*2", "4*3", "4*4")
@@ -491,6 +578,11 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
             restoreProbeResult = emptySet()
         }
 
+        // Lint 的 InlinedApi 在这是误报：OPTION_APPWIDGET_RESTORE_COMPLETED 声明在 API 30，
+        // 但它是 static final String，编译期内联成字符串字面量。低版本上它只是个
+        // 永远不会出现在 Bundle 里的 key —— containsKey 返回 false，即
+        // 「没有待恢复项」，正是期望的降级行为，不会崩。
+        @Suppress("InlinedApi")
         private fun pendingRestoreIds(context: Context, targets: Set<String>, completed: Set<String>): Set<Int> {
             val ids = getAllAppWidgetIds(context).sorted()
             val key = RestoreProbeKey(ids, targets, completed)

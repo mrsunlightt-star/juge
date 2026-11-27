@@ -315,12 +315,39 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         return list
     }
 
+    // ── 容错取值：列不存在时返回默认值，而不是抛异常 ──
+    //
+    // getColumnIndexOrThrow 在缺列时抛 IllegalArgumentException。对「库结构不完美」
+    // 这种场景，崩溃循环（且用户无法自救）比少显示一个字段严重得多。
+
+    private fun Cursor.intOr(column: String, fallback: Int): Int {
+        val i = getColumnIndex(column)
+        return if (i < 0 || isNull(i)) fallback else getInt(i)
+    }
+
+    private fun Cursor.longOr(column: String, fallback: Long): Long {
+        val i = getColumnIndex(column)
+        return if (i < 0 || isNull(i)) fallback else getLong(i)
+    }
+
+    /** 读非空字符串列（缺列/NULL 时返回 fallback） */
+    private fun Cursor.stringOr(column: String, fallback: String): String {
+        val i = getColumnIndex(column)
+        return if (i < 0 || isNull(i)) fallback else getString(i) ?: fallback
+    }
+
+    /** 读可空字符串列（如 style_json：NULL 是有意义的「未设置样式」） */
+    private fun Cursor.nullableString(column: String): String? {
+        val i = getColumnIndex(column)
+        return if (i < 0 || isNull(i)) null else getString(i)
+    }
+
     private fun parseCategory(cursor: Cursor): Category {
         return Category(
-            id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
-            name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
-            sortOrder = cursor.getInt(cursor.getColumnIndexOrThrow("sort_order")),
-            createdAt = cursor.getLong(cursor.getColumnIndexOrThrow("created_at"))
+            id = cursor.longOr("id", 0L),
+            name = cursor.stringOr("name", ""),
+            sortOrder = cursor.intOr("sort_order", 0),
+            createdAt = cursor.longOr("created_at", 0L)
         )
     }
 
@@ -458,15 +485,28 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         db.delete("reminders", "id = ?", arrayOf(id.toString()))
     }
 
+    /**
+     * 读一行 reminders。
+     *
+     * 列缺失时给默认值而不是抛异常。原先全部用 getColumnIndexOrThrow：
+     * 库结构一旦不完美（磁盘损坏、外部渠道覆盖安装留下的旧结构、某个升级路径漏了列），
+     * 它会抛 IllegalArgumentException 一路穿到 MainAppScreen 启动加载的
+     * `LaunchedEffect { withContext(IO) { getAllReminders() } }`——那里没有 try，
+     * 进程崩溃，**而且每次启动都崩**（库还是坏的）。用户除了清数据没有出路，
+     * 而清数据会丢掉全部金句。
+     *
+     * 现在退化为「这一列按默认值读」，最坏结果是列表少显示某个字段，
+     * 而不是 App 打不开。缺列本身另有 onUpgrade/onDowngrade 的幂等补列逻辑负责修复。
+     */
     private fun parseReminder(cursor: Cursor): Reminder {
         return Reminder(
-            id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
-            content = cursor.getString(cursor.getColumnIndexOrThrow("content")),
-            categoryId = cursor.getLong(cursor.getColumnIndexOrThrow("category_id")),
-            isFavorite = cursor.getInt(cursor.getColumnIndexOrThrow("is_favorite")) == 1,
-            styleJson = cursor.getString(cursor.getColumnIndexOrThrow("style_json")),
-            createdAt = cursor.getLong(cursor.getColumnIndexOrThrow("created_at")),
-            sortOrder = cursor.getInt(cursor.getColumnIndexOrThrow("sort_order"))
+            id = cursor.longOr("id", 0L),
+            content = cursor.stringOr("content", ""),
+            categoryId = cursor.longOr("category_id", 0L),
+            isFavorite = cursor.intOr("is_favorite", 0) == 1,
+            styleJson = cursor.nullableString("style_json"),
+            createdAt = cursor.longOr("created_at", 0L),
+            sortOrder = cursor.intOr("sort_order", 0)
         )
     }
 
@@ -563,17 +603,22 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     private fun parseWidgetConfig(cursor: Cursor): WidgetConfig {
         // onDowngrade 补建的是带列的新表，但极端场景（外部覆盖旧 APK 建的老结构）没有该列：
-        // 列缺失时按旧版规则用名称前缀兜底，避免getColumnIndexOrThrow 直接炸
+        // 列缺失时按旧版规则用名称前缀兜底（其余列由 intOr/longOr/stringOr 容错）
         val autoIdx = cursor.getColumnIndex("auto_created")
+        val name = cursor.stringOr("name", "")
         return WidgetConfig(
-            id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
-            name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
-            content = cursor.getString(cursor.getColumnIndexOrThrow("content")),
-            sizeType = cursor.getString(cursor.getColumnIndexOrThrow("size_type")),
-            styleJson = cursor.getString(cursor.getColumnIndexOrThrow("style_json")),
-            autoCreated = if (autoIdx >= 0) cursor.getInt(autoIdx) == 1 else cursor.getString(
-                cursor.getColumnIndexOrThrow("name")
-            ).startsWith(WidgetConfigBinding.AUTO_CONFIG_NAME_PREFIX)
+            id = cursor.longOr("id", 0L),
+            name = name,
+            content = cursor.stringOr("content", ""),
+            sizeType = cursor.stringOr("size_type", "4x2"),
+            // WidgetConfig.styleJson 是非空类型：缺列时给空串，渲染端对空样式有默认处理
+            styleJson = cursor.nullableString("style_json").orEmpty(),
+            // 缺 auto_created 列时按旧版规则用名称前缀推断（与 addWidgetConfigAutoCreatedColumn 一致）
+            autoCreated = if (autoIdx >= 0) {
+                cursor.getInt(autoIdx) == 1
+            } else {
+                name.startsWith(WidgetConfigBinding.AUTO_CONFIG_NAME_PREFIX)
+            }
         )
     }
 

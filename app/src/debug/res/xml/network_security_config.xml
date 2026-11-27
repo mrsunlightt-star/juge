@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  **仅 debug 构建**的网络安全配置：让本地联调能走明文 HTTP。
+
+  为什么需要单独一份：
+  release 的 res/xml/network_security_config.xml 里 base-config 是
+  cleartextTrafficPermitted="false"，而 `<debug-overrides>` 只覆盖 trust-anchors，
+  **不能**放开明文。所以「在 debug-overrides 里放行 http」这个流传很广的说法是错的
+  （原注释就是这么写的，照着做会卡在 CLEARTEXT_NOT_PERMITTED）。
+
+  Android 的资源覆盖规则：src/debug/res 会覆盖 src/main/res 的同名资源，
+  且只在 debug variant 生效。因此这份文件不会进入 release APK。
+
+  保留的内容：
+  - pin-set 原样保留 —— 联调「生产域名」时仍然走 pinning，避免调试时无意绕过防线；
+  - debug-overrides 保留用户 CA，便于 Charles / mitmproxy 抓包。
+  只把 base-config 的 cleartext 打开，用于 10.0.2.2 / 局域网 IP。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">puretxt.cn</domain>
+        <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">nWN7PSep5XDQdge5zK24CnCRXHr3KvzhKEGxsdqCX9E=</pin>
+            <pin digest="SHA-256">fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>

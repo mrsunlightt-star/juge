@@ -16,6 +16,17 @@ android {
 
     signingConfigs {
         create("release") {
+            // 显式开 v3 / v4 签名方案（默认只出 v2）。
+            //
+            // 为什么值得管：v1 对 minSdk 24 已经没用（Android 7+ 全支持 v2），
+            // 但 **v3 是密钥轮换通道** —— 没有它，将来密钥泄露或丢失时无法让新旧密钥
+            // 并存过渡，只能让所有用户卸载重装，而重装会丢掉本地全部金句
+            // （数据在应用私有目录，卸载即删）。
+            // v4 配合 Play 的增量安装，顺带开启。
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = true
             // keystore.properties 被 .gitignore 挡在仓库外，干净 clone / CI 上没有它。
             // 早先无条件 rootProject.file(null) 会在**配置阶段**直接抛异常，
             // 连 lint / 单测都跑不起来。这里只在四项齐全时填签名配置：

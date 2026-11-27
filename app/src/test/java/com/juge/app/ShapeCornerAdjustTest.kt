@@ -48,7 +48,7 @@ class ShapeCornerAdjustTest {
             WidgetShape.HANDBOOK_TAPE,
             WidgetShape.BLUE_NOTE,
             WidgetShape.SPLIT_CARD,
-            WidgetShape.YOUTH_SCULPTURE,
+            WidgetShape.WEATHER_BOX,
         )) {
             assertTrue("$shape 的圆角由用户设置决定，步进器应可用", canAdjustCardCorner(shape))
         }

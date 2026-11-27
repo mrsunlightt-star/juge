@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.juge.app.ui.AppNumberStepperRow
 import com.juge.app.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,5 +96,65 @@ class AppNumberStepperTest {
         setRow(enabled = false)
         compose.onNodeWithText("此形状无需调整").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("增大字体大小").assertCountEquals(0)
+    }
+
+    /**
+     * 长按连发后**拖出按钮**取消，紧接着的一记点击必须照常生效。
+     *
+     * 回归背景：`repeating` 是「本手势已连发过、松手不再补一步」的**跨手势**旗标，
+     * 原先只有 `onClick` 会清它。手指按住后拖出按钮时 `clickable` 走取消分支、不触发
+     * `onClick`，旗标就停在 true，下一记点击被误判成「长按已连发过」整次丢弃——
+     * 用户看到的就是「这一下点了没反应，得再点一次」。
+     *
+     * 真机（emulator-5554，Android 15）实证：修复前该场景下后续点击 0/5 生效，
+     * 修复后 5/5 生效。
+     */
+    @Test
+    fun `长按拖走后下一次点击仍生效`() {
+        setRow()
+        val plus = compose.onNodeWithContentDescription("增大字体大小")
+
+        // 按住到连发区间（> 420ms），再拖出按钮边界取消本次手势
+        plus.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1000)
+        plus.performTouchInput {
+            moveTo(Offset(center.x + 400f, center.y))
+            up()
+        }
+        compose.mainClock.advanceTimeBy(32)
+        compose.waitForIdle()
+
+        val afterCancel = value
+        // 关键：down 与 up 之间不推进时钟 —— 与「极快点击 / input tap」同形。
+        // 一旦中间跨帧，连发协程就有机会在开头把旗标复位，bug 不再复现。
+        plus.performTouchInput {
+            down(center)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(32)
+        compose.waitForIdle()
+
+        assertEquals(
+            "拖走取消后的一记点击不能被吞掉",
+            afterCancel + 1f,
+            value,
+            0.001f,
+        )
+    }
+
+    /** 连发后正常松手：值必须停在连发末值，不能再被补一步 */
+    @Test
+    fun `长按连发松手后不补步`() {
+        setRow()
+        val plus = compose.onNodeWithContentDescription("增大字体大小")
+        plus.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1000)
+        plus.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(32)
+        compose.waitForIdle()
+        val settled = value
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        assertEquals("松手后值不应继续变化", settled, value, 0.001f)
     }
 }

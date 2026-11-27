@@ -15,7 +15,7 @@ import org.junit.Test
 class PaywallPolicyTest {
 
     private val freeStyle = WidgetStyle.PRESETS.first { it.presetId == "p_pure_round" }
-    private val proStyle = WidgetStyle.PRESETS.first { it.presetId == "p_cute_doro" }
+    private val proStyle = WidgetStyle.PRESETS.first { it.presetId == "p_big_eye_cat" }
     private val widgetId = 42
 
     @Test

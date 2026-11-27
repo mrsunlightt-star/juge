@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +58,7 @@ import kotlinx.coroutines.withContext
 /**
  * 缩略图卡片的统一外框：旧版 150×80 的 1.2 倍（用户定档：再大就显得整行笨重）。
  *
- * 同一行里混着 4×2 与 4×4 风格（例如经典行的小霸王游戏机、萌宠行的猫趴），
+ * 同一行里混着 4×2 与 4×4 风格（例如萌宠行的萌宠乐园、明信片行的天气盒子），
  * 如果让每张图按自身比例决定宽高，行高会被最大的方形卡撑住，前面的横卡被顶出
  * 一大块空白。因此所有条目共用这个盒子，图在盒内等比居中。
  */
@@ -176,7 +177,19 @@ fun PresetRow(
                 }
 
                 Column(
-                    modifier = Modifier.width(PresetThumbnailBox.width.dp),
+                    modifier = Modifier
+                        .width(PresetThumbnailBox.width.dp)
+                        // 图片和名称属于同一个选择项：点到名称也要立即选中。
+                        // 只给缩略图挂 clickable 时，4×4 风格的名称落在图片下方，
+                        // 第一次点名称会被当成空白区吃掉，表现为“要点两次”。
+                        // 不额外画整条目的按压反馈，视觉仍以选中描边为准。
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            haptics.tap()
+                            onPresetClick(presetName, preset)
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // 未选中画 0.5dp 发丝描边（用户要求：分类风格缩略图需要一圈细边框），
@@ -202,10 +215,6 @@ fun PresetRow(
                                 color = borderColor,
                                 shape = AppShape.thumbnail
                             )
-                            .clickable {
-                                haptics.tap()
-                                onPresetClick(presetName, preset)
-                            }
                     ) {
                         if (presetBitmap != null) {
                             Image(

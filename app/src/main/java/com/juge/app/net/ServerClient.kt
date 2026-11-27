@@ -15,8 +15,13 @@ object ServerClient {
 
     /**
      * 正式环境走备案域名；本地联调改为 http://10.0.2.2:8081（模拟器）或局域网 IP 后重新编译。
-     * 注意：联调改成 http 时会被 networkSecurityConfig 拦截，需同步在
-     * res/xml/network_security_config.xml 的 debug-overrides 中临时放行。
+     *
+     * 注意：联调改成 http 时会被 networkSecurityConfig 按 CLEARTEXT_NOT_PERMITTED 拦截。
+     * 放行的正确方式是**在 debug 源集**加一份覆盖配置
+     * （app/src/debug/res/xml/network_security_config.xml，把 base-config 的
+     * cleartextTrafficPermitted 设为 true）——**不是**改这里的 debug-overrides：
+     * `<debug-overrides>` 只覆盖 trust-anchors，对明文放行无效。
+     * 早先这条注释写错了，照着做会卡住，且容易诱发「直接改 base-config 再忘改回来」。
      *
      * 这里**不是**防篡改手段，别指望它挡住 Xposed：`val` 编译后就是个普通的静态 final 字段，
      * 挂个 hook 换个值照样生效。真正的防线是 HTTPS + 证书 pinning

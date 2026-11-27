@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,6 +101,7 @@ internal fun PostcardPresetsRow(
             ) {
             // 首位：整幅贴图预设（按产品要求排在明信片行第一个）。
             // 缩略图按组件真实渲染——整幅铺贴 + 正文安全区的观感，裁原图看不出来。
+            // 2026-11-25 起行首是免费款「天气盒子」（原「青年雕塑」下架，免费身份转给它）。
             WidgetStyle.POSTCARD_LEADING_PRESETS.forEach { (presetName, preset) ->
                 RenderedPresetItem(
                     presetName = presetName,
@@ -214,7 +217,21 @@ private fun RenderedPresetItem(
         label = "postcardBorderColor"
     )
     Column(
-        modifier = Modifier.width(PresetThumbnailBox.width.dp),
+        modifier = Modifier
+            .width(PresetThumbnailBox.width.dp)
+            // 整个条目可点：4×4 缩略图很高，名称在其下方，不能把名称排除在触控区外。
+            // 不额外画整条目的按压反馈，视觉仍以选中描边为准。
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.tap()
+                val newPresetStyle = preset.copy(
+                    backgroundOpacity = selectedStyle.backgroundOpacity,
+                    cornerRadiusDp = selectedStyle.cornerRadiusDp
+                )
+                previewOrApplyPreset(newPresetStyle, isActivated, onStyleStateChange) { onApply(it) }
+            },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -224,14 +241,6 @@ private fun RenderedPresetItem(
                 // 盒内等比显示后，横卡上下/方卡左右会有留白：留白保持透明，透出页面近白底色
                 // （2026-10-24 按用户要求去掉浅灰衬底——衬底让缩略图像蒙了一层灰）
                 .clip(AppShape.thumbnail)
-                .clickable {
-                    haptics.tap()
-                    val newPresetStyle = preset.copy(
-                        backgroundOpacity = selectedStyle.backgroundOpacity,
-                        cornerRadiusDp = selectedStyle.cornerRadiusDp
-                    )
-                    previewOrApplyPreset(newPresetStyle, isActivated, onStyleStateChange) { onApply(it) }
-                }
         ) {
             if (bitmap != null) {
                 Image(
@@ -307,7 +316,23 @@ private fun IllustrationPresetItems(
         )
 
         Column(
-            modifier = Modifier.width(PresetThumbnailBox.width.dp),
+            modifier = Modifier
+                .width(PresetThumbnailBox.width.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    haptics.tap()
+                    // 形状与配色都取自素材预设（不继承上一个风格的底色，见 illustrationStyle 注释），
+                    // 圆角与不透明度沿用用户当前设置，与经典/萌宠/明信片行的预设行为一致
+                    val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).copy(
+                        backgroundOpacity = selectedStyle.backgroundOpacity,
+                        cornerRadiusDp = selectedStyle.cornerRadiusDp
+                    )
+                    previewOrApplyPreset(newStyle, isActivated, onStyleStateChange) {
+                        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, it)
+                    }
+                },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
         Box(
@@ -320,18 +345,6 @@ private fun IllustrationPresetItems(
                     color = borderColor,
                     shape = AppShape.thumbnail
                 )
-                .clickable {
-                     haptics.tap()
-                     // 形状与配色都取自素材预设（不继承上一个风格的底色，见 illustrationStyle 注释），
-                     // 圆角与不透明度沿用用户当前设置，与经典/萌宠/明信片行的预设行为一致
-                     val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).copy(
-                         backgroundOpacity = selectedStyle.backgroundOpacity,
-                         cornerRadiusDp = selectedStyle.cornerRadiusDp
-                     )
-                    previewOrApplyPreset(newStyle, isActivated, onStyleStateChange) {
-                        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, it)
-                    }
-                }
         ) {
             // 图内只放画面；名称以独立文本显示在缩略图下方（与其他风格行统一）
             AsyncImage(
