@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.juge.app",
+      "sha256_cert_fingerprints": [
+        "66:4E:7C:4E:92:F9:F4:F9:4A:28:DD:D9:34:C8:3E:CE:4D:36:A6:DB:F1:0D:C0:CE:05:8E:69:34:22:39:BC:D1"
+      ]
+    }
+  }
+]

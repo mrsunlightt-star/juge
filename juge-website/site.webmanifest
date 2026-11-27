@@ -1,7 +1,7 @@
 {
   "name": "句阁 DeskQuotes · 把阳光与力量 留在每天看得见的地方",
   "short_name": "句阁",
-  "description": "Android 桌面金句与自律提醒小组件：42 款风格、32 种形状、8 款字体，内容本地保存。",
+  "description": "Android 桌面金句与自律提醒小组件：41 款风格、36 种形状、10 款字体，内容本地保存，不设账号。",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FBFFFD",

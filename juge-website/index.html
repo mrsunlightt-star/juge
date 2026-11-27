@@ -4,12 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>句阁 DeskQuotes · 把阳光与力量，留在每天看得见的地方</title>
-<meta name="description" content="句阁是一款 Android 桌面金句与自律提醒小组件。42 款风格、32 种形状、8 款字体，内容全部本地保存，零广告、无统计 SDK；联网只用于你主动选择的账号与支付，4×2 / 4×4 自由摆放。">
+<meta name="description" content="句阁是一款 Android 桌面金句与自律提醒小组件。36 款风格、31 种形状、10 款字体，内容全部本地保存，零广告、无统计 SDK；不设账号，联网只用于支付宝支付与权益找回，4×2 / 4×4 自由摆放。">
 <meta name="theme-color" content="#FBFFFD">
+<!-- 安全响应头（静态托管场景的兜底；生产由 nginx add_header 覆盖，见 deploy/nginx-juge-api.conf）。
+     script-src 不再需要 'unsafe-inline'：内联脚本已抽到 assets/js/site.03714548.js。
+     style-src 仍留 'unsafe-inline'：页面用了大量内联 <style> 与元素级 style，
+     拆分的收益不抵风险，暂时保留。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:title" content="句阁 DeskQuotes · 把阳光与力量，留在每天看得见的地方">
-<meta property="og:description" content="42 款风格、32 种形状、8 款字体，为每一句话找到它该有的样子。">
+<meta property="og:description" content="36 款风格、31 种形状、10 款字体，为每一句话找到它该有的样子。">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/styles/lotus_frame.webp">
+<meta property="og:image" content="assets/styles/big_eye_cat.webp">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,6 +25,8 @@
 @font-face{font-family:AppWenKai;src:url("assets/fonts/web/LXGWWenKai-subset.woff2") format("woff2");font-display:swap;font-weight:400}
 @font-face{font-family:AppSerif;src:url("assets/fonts/web/SourceHanSerif-subset.woff2") format("woff2");font-display:swap;font-weight:400}
 @font-face{font-family:AppMaShan;src:url("assets/fonts/web/MaShanZheng-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppGaramond;src:url("assets/fonts/web/EBGaramond-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppCaveat;src:url("assets/fonts/web/Caveat-subset.woff2") format("woff2");font-display:swap;font-weight:400}
 
 :root{
   --bg:#FBFFFD; --ink:#16342B; --body:#5D7D72; --muted:#8FA9A0;
@@ -85,7 +93,7 @@ h1{margin:24px 0 0;font-size:58px;line-height:1.38;letter-spacing:-.01em;font-we
 
 /* stage */
 .stage{position:relative;width:100%;max-width:596px;margin-left:auto;aspect-ratio:596/640}
-.glow{position:absolute;left:42%;top:-14%;width:72%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,214,128,.62),rgba(255,219,153,0) 70%);pointer-events:none}
+.glow{position:absolute;left:22%;top:-14%;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,214,128,.62),rgba(255,219,153,0) 70%);pointer-events:none}
 .dcard{position:absolute;left:6.38%;top:5%;width:87.25%;height:94%;border-radius:40px;overflow:hidden;
   background:linear-gradient(180deg,#E3F2FF 0%,#EDF9F1 55%,#DBF5E7 100%);container-type:inline-size}
 .dcard .clock{position:absolute;left:6.15%;top:4%;font-size:2.3cqw;font-weight:500;color:var(--ink)}
@@ -97,12 +105,6 @@ h1{margin:24px 0 0;font-size:58px;line-height:1.38;letter-spacing:-.01em;font-we
 .w-quote span{font-size:1.73cqw;color:var(--muted)}
 .w-scenery{top:34%;height:25%;overflow:hidden;background:#E6F4FF}
 .w-scenery img{width:100%;height:100%;object-fit:cover}
-.w-pet{top:61.67%;height:20.67%;background:#fff;display:flex;overflow:hidden}
-.w-pet .thumb{width:21.93%;flex:none;overflow:hidden;background:var(--mint-w)}
-.w-pet .thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
-.w-pet .txt{display:flex;flex-direction:column;justify-content:center;padding:0 4.2%;gap:2px}
-.w-pet .txt p{margin:0;font-family:var(--kai);font-size:3.08cqw;line-height:1.6;color:var(--ink)}
-.w-pet .txt span{font-size:1.73cqw;color:var(--muted)}
 .w-night{top:85%;height:9.33%;border-radius:999px;background:var(--mint-d);display:grid;place-items:center;color:#fff;
   font-family:var(--serif);font-size:3.27cqw;box-shadow:0 12px 24px -12px rgba(14,154,107,.85)}
 .float{position:absolute;right:-4%;top:-2.2%;width:30.5%;aspect-ratio:182/98;border-radius:18px;overflow:hidden;transform:rotate(6deg);
@@ -144,17 +146,18 @@ h2{margin:0;font-size:42px;line-height:1.38;font-weight:700;letter-spacing:-.01e
 .art.plain{background:#fff;border:1px solid var(--line);padding:0}
 .art.b-1 p{font-family:var(--kai);font-size:20px;color:var(--ink)}
 .art.b-2 p{font-size:14px;color:#F4FFF8;font-weight:500}
-.art.b-3 p{font-family:var(--mono);font-size:11px;font-weight:700;color:#0B4A3A;letter-spacing:.06em}
+.art.b-3 p{position:absolute;left:12%;right:12%;top:42%;z-index:2;font-family:var(--kai);font-size:14px;color:#5A3B1F}
 .art.b-4 p{font-family:var(--serif);font-size:14px;color:#4A3A28}
 .art.b-5::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,rgba(4,26,40,0) 0%,rgba(4,26,40,.66) 100%);z-index:0}
 .art.b-5 p{position:absolute;left:9%;right:9%;bottom:11%;z-index:2;font-size:15px;color:#fff;text-shadow:0 1px 4px rgba(0,20,35,.7)}
 .art.b-6 p{position:absolute;left:9%;right:9%;top:18%;z-index:2;font-size:14px;color:#23402C}
 .art.b-7::after{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.8) 100%);z-index:0}
 .art.b-7 p{position:absolute;left:9%;right:9%;bottom:9%;z-index:2;font-size:15px;color:#8C2B22}
-.art.b-8 p{font-family:var(--serif);font-size:13px;color:#2B442F}
-.art.b-9{background:#FFF8F2}
-.art.b-9 img{object-fit:contain}
-.art.b-9 p{font-size:14px;font-weight:700;color:#33404F}
+.art.b-8 p{position:absolute;left:12%;right:12%;top:42%;z-index:2;font-family:var(--kai);font-size:14px;color:#3F4E2F}
+.art.b-9 p{position:absolute;left:14%;right:54%;top:29%;z-index:2;font-family:var(--kai);font-size:14px;color:#6B3F4A}
+.art.b-10 p{position:absolute;left:22%;right:22%;top:37%;z-index:2;font-family:var(--kai);font-size:14px;color:#596C45}
+.art.b-11 p{position:absolute;left:15%;right:15%;top:39%;z-index:2;font-family:var(--serif);font-size:15px;font-weight:700;color:#D8C7A0}
+.art.b-12 p{position:absolute;left:18%;right:18%;top:43%;z-index:2;font-family:var(--sans);font-size:14px;font-weight:700;color:#202833}
 .card-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .card-meta b{font-size:14px;font-weight:700}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 11px;border-radius:999px;font-size:9.5px;font-weight:700;letter-spacing:.02em}
@@ -184,6 +187,8 @@ h2{margin:0;font-size:42px;line-height:1.38;font-weight:700;letter-spacing:-.01e
 .f-kai{font-family:var(--kai)}
 .f-mao{font-family:var(--brush)}
 .f-yuan{font-family:"Yuanti SC","YouYuan","Quicksand",var(--sans);font-size:24px!important}
+.f-garamond{font-family:AppGaramond,Georgia,serif}
+.f-caveat{font-family:AppCaveat,"Bradley Hand",cursive;font-size:29px!important}
 
 /* ---------- facts ---------- */
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
@@ -245,21 +250,14 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
 .ft-col a{font-size:12.5px;color:#376256;transition:color .2s}
 .ft-col a:hover{color:var(--mint-d)}
 .ft-line{height:1px;background:var(--line);margin:44px 0 24px}
+.ft-biz{font-size:10.5px;line-height:2.05;color:var(--muted)}
+.ft-biz b{display:block;margin-bottom:4px;color:var(--body);font-weight:700}
+.ft-biz a{color:var(--mint-d)}
 .ft-bot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
 .beian{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
 .beian a{display:inline-flex;align-items:center;gap:4px}
 .beian img{width:14px;height:14px;object-fit:contain;opacity:.85}
 .ft-bot a:hover{color:var(--mint-d)}
-
-/* ---------- modal ---------- */
-.modal{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:rgba(10,40,32,.4);backdrop-filter:blur(4px)}
-.modal[open]{display:grid}
-.modal-box{background:#fff;border-radius:28px;padding:36px;max-width:400px;width:100%;text-align:center;box-shadow:0 40px 80px -24px rgba(10,40,32,.45)}
-.modal-box .logo{margin:0 auto 16px;width:52px;height:52px;border-radius:16px}
-.modal-box h3{margin:0;font-size:20px}
-.modal-box p{margin:12px 0 0;font-size:13px;line-height:1.9;color:var(--body)}
-.modal-box .fine{margin-top:14px;font-size:10.5px;color:var(--muted)}
-.modal-box .btn{margin-top:22px;width:100%}
 
 /* ---------- responsive ---------- */
 @media (max-width:1180px){
@@ -307,6 +305,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
   .frow p{font-size:20px!important}
   .spec-q{font-size:26px;line-height:1.7}
   .amount{font-size:48px}
+  .price-l h2{font-size:26px;line-height:1.45}
   .cta h2{font-size:28px}
   .cta{padding:56px 0}
   .ft{padding:48px 0 24px}
@@ -332,10 +331,11 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
       <a href="#fonts">字如其人</a>
       <a href="#how">三步上手</a>
       <a href="#price">价格</a>
+      <a href="buy.html">购买</a>
     </nav>
     <div class="hd-r">
-      <span class="ver">v1.0</span>
-      <button class="btn btn-primary btn-sm" data-open-download>免费下载</button>
+      <span class="ver" id="verBadge">v1.0.0</span>
+      <a class="btn btn-primary btn-sm" href="download/juge-latest.apk" download>免费下载</a>
       <button class="menu-btn" id="menuBtn" aria-label="菜单" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="#16342B" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
@@ -351,9 +351,10 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
       <div class="hero-copy">
         <span class="pill"><i></i>Android 桌面小组件 · 积极向上 · 纯粹无广告</span>
         <h1>把阳光与力量<br>留在每天看得见的地方</h1>
-        <p class="sub">句阁是一款让桌面更有生命力的本地金句与自律提醒工具。<span class="sub-br"><br></span>42 款风格、32 种形状、8 款字体，换一张纸，就换一种心情。</p>
+        <p class="sub">句阁是一款让桌面更有生命力的本地金句与自律提醒工具。<span class="sub-br"><br></span>36 款风格、31 种形状、10 款字体，换一张纸，就换一种心情。</p>
         <div class="hero-act">
-          <button class="btn btn-primary btn-md" data-open-download>下载 APK · ¥3.99 买断</button>
+          <a class="btn btn-primary btn-md" href="buy.html">购买 PRO · ¥3.99 买断</a>
+          <a class="btn btn-ghost btn-md" href="download/juge-latest.apk" download>下载 APK</a>
         </div>
         <p class="trust">Android 7.0 及以上 &nbsp;·&nbsp; 华为 / 小米 / OPPO / vivo / 荣耀</p>
       </div>
@@ -371,17 +372,12 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
           </div>
 
           <div class="w w-scenery">
-            <img src="assets/styles/lotus_frame.webp" alt="" width="640" height="337" fetchpriority="high">
-          </div>
-
-          <div class="w w-pet">
-            <span class="thumb"><img src="assets/styles/happy_dog.webp" alt="" width="100" height="124"></span>
-            <span class="txt"><p>今天也要<br>开开心心哦！</p><span>快乐小狗 · 左右分割</span></span>
+            <img src="assets/styles/big_eye_cat.webp" alt="" width="640" height="320" fetchpriority="high">
           </div>
 
           <div class="w w-night">“星辰大海”</div>
         </div>
-        <div class="float"><img src="assets/styles/pixel_retro.webp" alt="" width="182" height="98"></div>
+        <div class="float"><img src="assets/styles/chinese_rural_dog.webp" alt="" width="182" height="98"></div>
       </div>
     </div>
   </section>
@@ -403,7 +399,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
         <article class="step">
           <span class="num">02</span>
           <h3>挑一张喜欢的纸</h3>
-          <p>42 款风格、32 种形状、8 款字体。字号、行高、字距、圆角、阴影都能调，直到它看起来像你的字。</p>
+          <p>36 款风格、31 种形状、10 款字体。字号、行高、字距、圆角、不透明度都能调，直到它看起来像你的字。</p>
         </article>
         <article class="step">
           <span class="num">03</span>
@@ -419,7 +415,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
     <div class="wrap">
       <div class="sec-h center">
         <span class="kicker">02 · 风格谱系</span>
-        <h2>四十二种纸 一张一张挑</h2>
+        <h2>四十一种纸 一张一张挑</h2>
         <p class="lede">从一张白纸，到粉笔黑板、深海画框、毛毡小动物。<br>风格不是滤镜，是形状、纸纹、插画和排版一起换掉。</p>
       </div>
 
@@ -435,8 +431,8 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
         </article>
 
         <article class="card">
-          <div class="art b-3"><img src="assets/styles/pixel_retro.webp" alt="复古像素风格组件" loading="lazy" width="800" height="348"><p>START YOUR FRESH DAY</p></div>
-          <div class="card-meta"><b>复古像素</b><span class="tag pro">PRO</span></div>
+          <div class="art b-3"><img src="assets/styles/chinese_rural_dog.webp" alt="中华田园犬风格组件" loading="lazy" width="800" height="400"><p>今天也要摇尾巴</p></div>
+          <div class="card-meta"><b>中华田园犬</b><span class="tag pro">PRO</span></div>
         </article>
 
         <article class="card">
@@ -460,17 +456,32 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
         </article>
 
         <article class="card">
-          <div class="art b-8"><img src="assets/styles/panda_bamboo.webp" alt="竹林熊猫风格组件" loading="lazy" width="800" height="455"><p>宁可食无肉，不可居无竹</p></div>
-          <div class="card-meta"><b>竹林熊猫</b><span class="tag pro">PRO</span></div>
+          <div class="art b-8"><img src="assets/styles/panda_baby.webp" alt="熊猫宝宝风格组件" loading="lazy" width="800" height="400"><p>慢慢来，也很好</p></div>
+          <div class="card-meta"><b>熊猫宝宝</b><span class="tag pro">PRO</span></div>
         </article>
 
         <article class="card">
-          <div class="art b-9"><img src="assets/styles/crayon_frame.webp" alt="蜡笔彩虹框风格组件" loading="lazy" width="800" height="275"><p>做自己的小太阳</p></div>
-          <div class="card-meta"><b>蜡笔彩虹框</b><span class="tag pro">PRO</span></div>
+          <div class="art b-12"><img src="assets/styles/speed.webp" alt="极速风格组件" loading="lazy" width="800" height="375"><p>一路向前，别停</p></div>
+          <div class="card-meta"><b>极速</b><span class="tag pro">PRO</span></div>
+        </article>
+
+        <article class="card">
+          <div class="art b-10"><img src="assets/styles/spring_dog.webp" alt="春天与小狗风格组件" loading="lazy" width="800" height="400"><p>今天也要开开心心</p></div>
+          <div class="card-meta"><b>春天与小狗</b><span class="tag pro">PRO</span></div>
+        </article>
+
+        <article class="card">
+          <div class="art b-9"><img src="assets/styles/big_eye_cat.webp" alt="大眼猫咪风格组件" loading="lazy" width="800" height="400"><p>慢慢来，也很好</p></div>
+          <div class="card-meta"><b>大眼猫咪</b><span class="tag pro">PRO</span></div>
+        </article>
+
+        <article class="card">
+          <div class="art b-11"><img src="assets/styles/timid_one.webp" alt="胆小者风格组件" loading="lazy" width="800" height="400"><p>怕归怕，还是往前走</p></div>
+          <div class="card-meta"><b>胆小者</b><span class="tag pro">PRO</span></div>
         </article>
       </div>
 
-      <p class="foot-note">免费风格 2 款：纯色圆角 / 青年雕塑（4×4 专属）—— 买断 PRO 后，新增风格直接免费获得。</p>
+      <p class="foot-note">36 款风格中有 2 款免费：纯色圆角 / 天气盒子（明信片行首位）—— 买断 PRO 后，新增风格直接免费获得。</p>
     </div>
   </section>
 
@@ -479,8 +490,8 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
     <div class="wrap">
       <div class="sec-h">
         <span class="kicker">03 · 字如其人</span>
-        <h2>一个字 有八种脾气</h2>
-        <p class="lede">同一句话，换一种笔锋，心境就变了。八款字体随你挑，标题的骨、正文的气，都是可以调的。</p>
+        <h2>一个字 有十种脾气</h2>
+        <p class="lede">同一句话，换一种笔锋，心境就变了。十款字体随你挑，中英文都有自己的表达。</p>
       </div>
 
       <div class="spec">
@@ -489,8 +500,8 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
           <p class="spec-a">— 霞鹜文楷 · 温润治愈</p>
         </div>
         <div class="spec-meta">
-          <b>8 FONTS</b>
-          <p>内置字体已按《通用规范汉字表》8105 字子集化，只为让安装包轻一点。</p>
+          <b>10 FONTS</b>
+          <p>包含 8 款中文可用字体与 2 款英文字体；中文与拉丁字形均已按实际使用子集化。</p>
         </div>
       </div>
 
@@ -503,6 +514,8 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
         <div class="frow"><b>霞鹜文楷</b><p class="f-kai">做自己的光，不必借谁的光</p><span>温润 · 手写</span></div>
         <div class="frow"><b>毛笔楷书</b><p class="f-mao">做自己的光，不必借谁的光</p><span>遒劲 · 传统</span></div>
         <div class="frow"><b>jf open 粉圆</b><p class="f-yuan">做自己的光，不必借谁的光</p><span>圆润 · 可爱</span></div>
+        <div class="frow"><b>英文衬线 Garamond</b><p class="f-garamond">Stay curious, stay kind.</p><span>英文 · 衬线</span></div>
+        <div class="frow"><b>英文手写 Caveat</b><p class="f-caveat">Stay curious, stay kind.</p><span>英文 · 手写</span></div>
       </div>
     </div>
   </section>
@@ -513,13 +526,13 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
       <div class="sec-h">
         <span class="kicker kicker-sky">04 · 轻与净</span>
         <h2>轻 净 不打扰</h2>
-        <p class="lede">没有开屏广告，没有信息流，没有后台心跳。它只在你改字的时候工作一下；联网只发生在两件事上：登录账号、支付。</p>
+        <p class="lede">没有开屏广告，没有信息流，没有后台心跳。它只在你改字的时候工作一下；联网只发生在支付和权益找回时，不设账号。</p>
       </div>
       <div class="facts">
         <article class="fact"><b>0</b><h3>后台常驻</h3><p>updatePeriodMillis 设为 0，只在保存时重绘一次，待机功耗和系统时钟一个水平。</p></article>
-        <article class="fact"><b>100%</b><h3>本地存储</h3><p>文字、样式、背景图都在手机 SQLite 里，没有统计 SDK，也没有广告 SDK。</p></article>
-        <article class="fact"><b>1 项</b><h3>申请权限</h3><p>只申请联网，可选的账号登录与支付宝支付用得到。相册走系统选择器，不申请存储权限。</p></article>
-        <article class="fact"><b>1 次</b><h3>买断</h3><p>¥3.99 永久有效，换机可用账号找回，不注册也能买。</p></article>
+        <article class="fact"><b>100%</b><h3>本地存储</h3><p>文字、分类、样式与背景图都保存在应用私有存储中，没有统计 SDK，也没有广告 SDK。</p></article>
+        <article class="fact"><b>1 项</b><h3>申请权限</h3><p>只申请联网，用于支付宝支付、查单与换机找回。相册走系统选择器，不申请存储权限。</p></article>
+        <article class="fact"><b>1 次</b><h3>买断</h3><p>¥3.99 永久有效，权益绑定付款支付宝账号，换机可直接找回，不设账号。</p></article>
       </div>
     </div>
   </section>
@@ -532,16 +545,18 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
           <span class="kicker">05 · 一次买断</span>
           <h2>一次买断 没有第二次</h2>
           <div class="bullets">
-            <div class="bullet"><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>42 款风格、32 种形状、8 款字体，全部解锁</div>
+            <div class="bullet"><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>36 款风格、31 种形状、10 款字体，全部解锁</div>
             <div class="bullet"><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>之后新增的风格，买断用户直接免费获得</div>
-            <div class="bullet"><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>换机可用账号找回已购权益，账号是可选的</div>
+            <div class="bullet"><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>不设账号；换机用付款时的支付宝账号找回已购权益</div>
+            <div class="bullet"><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>可将全部金句按分类导出为 Markdown 文件</div>
           </div>
         </div>
         <div class="price-r">
           <span class="amount">¥3.99</span>
           <span class="meta">永久有效 · 支付宝</span>
-          <button class="btn btn-primary btn-lg" data-open-download>下载并激活 PRO</button>
-          <span class="note">具体金额以应用内激活面板为准</span>
+          <a class="btn btn-primary btn-lg" href="buy.html">立即购买 · 支付宝</a>
+          <a class="btn btn-ghost btn-lg" href="download/juge-latest.apk" download style="margin-top:8px">先下载 APK</a>
+          <span class="note">付款后即时发放会员授权凭证，回 App 激活</span>
         </div>
       </div>
     </div>
@@ -553,7 +568,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
       <div class="sec-h">
         <span class="kicker">06 · 常见问题</span>
         <h2>你可能想问的</h2>
-        <p class="lede">耗电 / 隐私 / 添加方式 / 权益，四个最常被问到的问题。</p>
+        <p class="lede">耗电 / 隐私 / 添加方式 / 导出 / 权益，六个最常被问到的问题。</p>
       </div>
       <div class="faq">
         <details open>
@@ -562,7 +577,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
         </details>
         <details>
           <summary>我的金句会上传吗？<span class="ic"></span></summary>
-          <p>不会。文字、分类、样式和自定义背景图都存在手机本地数据库里。句阁不接统计 SDK，也不接广告 SDK，飞行模式下排版和渲染照常工作。</p>
+          <p>不会。文字、分类、样式和自定义背景图都保存在手机的应用私有存储里。句阁不接统计 SDK，也不接广告 SDK，飞行模式下排版和渲染照常工作。</p>
         </details>
         <details>
           <summary>为什么没有「一键添加到桌面」？<span class="ic"></span></summary>
@@ -573,8 +588,12 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
           <p>需要在系统设置里给句阁开两项权限：「显示悬浮窗」和「后台弹出界面」。部分厂商默认拦截后台 Activity 启动，开完就能正常弹出。</p>
         </details>
         <details>
+          <summary>金句可以导出吗？<span class="ic"></span></summary>
+          <p>可以。PRO 用户可在「PRO 会员」弹窗中把全部金句按分类导出为 Markdown 文件，方便自己备份或继续编辑。</p>
+        </details>
+        <details>
           <summary>换手机后会员还在吗？<span class="ic"></span></summary>
-          <p>登录状态下购买会绑定账号，换机登录即可找回；未登录购买时权益只绑定当前设备。账号是可选的，不注册也能完整使用。</p>
+          <p>在。权益绑定付款时使用的支付宝账号。换机或重装后，在「PRO 会员」弹窗点「已购买过？用支付宝找回」，通过支付宝确认身份即可恢复，不需要账号和密码。</p>
         </details>
       </div>
     </div>
@@ -586,8 +605,8 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
       <h2>明天早上 让桌面替你说一句</h2>
       <p>一次买断 ¥3.99，永久有效。装好之后，它不会再来打扰你。</p>
       <div class="cta-act">
-        <button class="btn btn-lg btn-white" data-open-download>下载 APK</button>
-        <a class="btn btn-lg btn-line" href="privacy.html">隐私政策</a>
+        <a class="btn btn-lg btn-white" href="download/juge-latest.apk" download>下载 APK</a>
+        <a class="btn btn-lg btn-line" href="buy.html">购买 PRO</a>
       </div>
     </div>
   </section>
@@ -602,7 +621,7 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
           <span class="brand-txt"><b>句阁 DeskQuotes</b></span>
         </a>
         <p class="ft-slogan">把阳光与力量<br>留在每天看得见的地方</p>
-        <p class="ft-pkg">com.juge.app &nbsp;·&nbsp; v1.0</p>
+        <p class="ft-pkg">com.juge.app &nbsp;·&nbsp; v<span id="verFooter">1.0.0</span></p>
       </div>
       <div class="ft-cols">
         <div class="ft-col">
@@ -626,6 +645,14 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
       </div>
     </div>
     <div class="ft-line"></div>
+    <!-- 经营者信息：网站销售数字内容时须公示经营主体与客服渠道，
+         支付渠道审核与本页可购买状态是同一件事，见 buy.html 底部同款信息块。 -->
+    <div class="ft-biz">
+      <b>经营者信息</b>
+      于都县虞都之南科技工作室（个体工商户）· 经营项目：自研软件「句阁 DeskQuotes」会员授权销售 ·
+      客服邮箱 <a href="mailto:787415091@qq.com">787415091@qq.com</a>（工作日 9:00–21:00，24 小时内回复）
+    </div>
+    <div class="ft-line"></div>
     <div class="ft-bot">
       <span>© 2026 句阁 DeskQuotes · 于都县虞都之南科技工作室</span>
       <span class="beian"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">赣ICP备2026021624号-1</a><a href="https://beian.mps.gov.cn/#/query/webSearch?code=36073102000250" target="_blank" rel="noreferrer"><img src="assets/police-beian.png" alt="公安联网备案图标" width="14" height="14" loading="lazy">赣公网安备36073102000250号</a></span>
@@ -633,36 +660,6 @@ details p{margin:12px 0 0;max-width:900px;font-size:13px;line-height:2;color:var
   </div>
 </footer>
 
-<div class="modal" id="dlModal" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
-  <div class="modal-box">
-    <span class="logo"><img src="logo-96.png" alt="" width="38" height="38"></span>
-    <h3 id="dlTitle">句阁即将开放下载</h3>
-    <p>应用备案已通过（赣ICP备2026021624号-2A），正在完成各应用商店的上架流程。开放下载后，这里会第一时间更新。</p>
-    <p class="fine">系统要求：Android 7.0 及以上</p>
-    <button class="btn btn-primary btn-md" data-close-download>知道了</button>
-  </div>
-</div>
-
-<script>
-(function(){
-  var hd=document.getElementById('hd'),mb=document.getElementById('menuBtn');
-  if(mb){mb.addEventListener('click',function(){
-    var open=hd.classList.toggle('menu-open');
-    mb.setAttribute('aria-expanded',open?'true':'false');
-  });}
-  var nav=document.getElementById('nav');
-  if(nav){nav.addEventListener('click',function(e){
-    if(e.target.tagName==='A'){hd.classList.remove('menu-open');if(mb)mb.setAttribute('aria-expanded','false');}
-  });}
-
-  var modal=document.getElementById('dlModal');
-  function open(){modal.setAttribute('open','');document.body.style.overflow='hidden';}
-  function close(){modal.removeAttribute('open');document.body.style.overflow='';}
-  Array.prototype.forEach.call(document.querySelectorAll('[data-open-download]'),function(b){b.addEventListener('click',open);});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-close-download]'),function(b){b.addEventListener('click',close);});
-  modal.addEventListener('click',function(e){if(e.target===modal)close();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-})();
-</script>
+<script src="assets/js/site.03714548.js" defer></script>
 </body>
 </html>

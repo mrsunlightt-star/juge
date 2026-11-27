@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>付款结果 · 句阁 DeskQuotes</title>
+<meta name="description" content="句阁 PRO 会员付款结果页：展示本次购买的会员授权凭证与激活指引。">
+<meta name="theme-color" content="#FBFFFD">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#FBFFFD; --ink:#16342B; --body:#5D7D72; --muted:#8FA9A0;
+  --line:#E3F1EA; --line2:#E6F4EE;
+  --mint:#12B981; --mint-d:#0E9A6B; --mint-s:#D8F6E8; --mint-w:#F0FAF5;
+  --sun:#FFB020; --sun-s:#FFF2D8;
+  --danger:#D9534F; --danger-s:#FDECEA;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --pad:24px; --max:720px;
+  --shadow-s:0 10px 24px -8px rgba(18,110,84,.12);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+
+.hd{border-bottom:1px solid var(--line);background:rgba(251,255,253,.92);backdrop-filter:blur(10px);position:sticky;top:0}
+.hd-in{height:68px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;overflow:hidden;display:block;flex:none}
+.logo img{width:100%;height:100%;display:block}
+.brand b{font-size:17px}
+.back{font-size:13px;color:var(--mint-d)}
+
+main{padding:52px 0 76px}
+
+.state{text-align:center;margin-bottom:30px}
+.state .icon{width:64px;height:64px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;background:var(--mint-s)}
+.state .icon svg{width:30px;height:30px;display:block}
+/* 图标显隐用 class 切换，不用 hidden：
+   SVGElement 上没有 hidden 这个反射属性（那是 HTMLElement 的 IDL 属性），
+   JS 里写 svg.hidden = false 只是挂了个普通 JS 字段，DOM 上那行 hidden 特性永不消失。
+   症状是三枚图标同时可见 —— 已经在真机尺寸下踩过一次。 */
+.state .icon svg.off{display:none}
+.state .icon.err{background:var(--danger-s)}
+.state .icon.wait{background:var(--sun-s)}
+.state h1{margin:0;font-size:24px;line-height:1.4}
+.state p{margin:10px 0 0;font-size:13px;color:var(--body)}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px 26px;margin-bottom:16px}
+.card h2{margin:0 0 14px;font-size:14px;font-weight:700}
+
+.code-box{display:flex;align-items:center;gap:8px;padding:16px 18px;border-radius:14px;background:var(--mint-w);border:1px dashed var(--mint)}
+/* 短码：单独占一行 + 字距拉开，用户要照着屏幕手抄。
+   横排（码在左、复制在右）在 390px 宽下必然把 19 字符的码挤成两行，
+   所以改成竖排：码在上、按钮在下。 */
+.code-box.short{flex-direction:column;align-items:stretch;gap:12px;padding:20px 14px}
+/* 19 个字符 × 22px × (1 + .12 字距) 在 390px 视口下仍会溢出。
+   这里用 clamp 让字号随视口收缩，并且**不**用 nowrap ——
+   溢出裁切比折行更糟：用户会看不到最后一位，抄出来永远兑换失败。
+   字距收到 .06em，配合左右各 14px 内边距，常见手机宽度下都是单行。 */
+.code-box.short code{font-size:clamp(16px,4.6vw,22px);letter-spacing:.06em;text-align:center;word-break:break-all}
+.code-box.short .copy-btn{height:40px;width:100%}
+.alt{margin-top:16px;padding:0;background:transparent;border-radius:0}
+.alt summary{font-size:12.5px;color:var(--body);padding:0}
+.alt summary .ic::before,.alt summary .ic::after{background:var(--body)}
+.alt .code-box{margin-top:12px}
+.alt .fine{margin-top:8px;text-align:left}
+.code-box code{flex:1;min-width:0;font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.14em;color:var(--ink);word-break:break-all}
+.copy-btn{flex:none;height:34px;padding:0 16px;border-radius:999px;background:var(--mint);color:#fff;font-size:12px;font-weight:500}
+.copy-btn:hover{background:#0FB174}
+
+.rows{display:flex;flex-direction:column;gap:0;font-size:12.5px}
+.rows .row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.rows .row:last-child{border-bottom:0}
+.rows .k{color:var(--muted);flex:none}
+.rows .v{color:var(--body);text-align:right;word-break:break-all}
+
+ol.steps{margin:0;padding-left:20px;font-size:12.5px;line-height:2.05;color:var(--body)}
+ol.steps li{margin-bottom:5px}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:999px;font-size:14px;font-weight:600}
+/* .btn 的 display:flex 会覆盖 UA 的 [hidden]{display:none} —— 属性选择器优先级低于类选择器。
+   隐藏按钮必须用一个类，而不是 hidden 特性。这里踩过一次（结果页里「下载 APK」没藏掉）。 */
+.btn.gone{display:none!important}
+/* 光晕收紧：与 buy.html 的 .pay-btn 同一个原因 —— 0 12px 26px -12px 的下沿
+ * 会延伸到按钮下方约 13px，把紧接着的 .fine 说明文字压在绿色上，看起来发虚。
+ * 这两处必须一起改，否则两个页面同一种按钮会长得不一样。 */
+.btn-primary{background:var(--mint);color:#fff;box-shadow:0 6px 18px -10px rgba(18,185,129,.75)}
+.btn-primary:hover{background:#0FB174}
+.btn-ghost{background:#fff;border:1px solid #CFE9DD;color:var(--ink)}
+.btn-ghost:hover{border-color:var(--mint)}
+
+.act{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.size-hint{font-size:11px;font-weight:400;opacity:.75;margin-left:6px}
+
+.fine{margin:26px 0 0;font-size:11.5px;line-height:1.95;color:var(--muted);text-align:center}
+.fine a{color:var(--mint-d);text-decoration:underline;text-underline-offset:2px}
+
+.ft{border-top:1px solid var(--line);padding:24px 0 40px;font-size:11px;color:var(--muted)}
+.ft-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ft a:hover{color:var(--mint-d)}
+
+@media (max-width:680px){
+  main{padding:34px 0 56px}
+  .state h1{font-size:20px}
+  .card{padding:20px;border-radius:18px}
+  .code-box code{font-size:13px;letter-spacing:.04em;line-height:1.7}
+}
+</style>
+</head>
+<body>
+
+<header class="hd"><div class="wrap hd-in">
+  <a class="brand" href="index.html"><span class="logo"><img src="logo-96.png" alt="" width="34" height="34"></span><b>句阁 DeskQuotes</b></a>
+  <a class="back" href="index.html">返回首页</a>
+</div></header>
+
+<main class="wrap">
+
+  <!-- 状态区：三枚图标预先写在 DOM 里，pay-result.js 只切换显隐（不写 innerHTML） -->
+  <div class="state" id="state">
+    <span class="icon wait" id="stateIcon">
+      <svg id="iconWait" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#D98A00" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="#D98A00" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg id="iconOk" class="off" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0E9A6B" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#0E9A6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg id="iconErr" class="off" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#D9534F" stroke-width="2"/><path d="M12 7.5v6M12 16.5v.01" stroke="#D9534F" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+    <h1 id="stateTitle">正在确认付款结果…</h1>
+    <p id="stateDesc">请稍候，正在向支付宝核对这笔订单的状态。</p>
+  </div>
+
+  <!-- 兑换码 + 凭证 -->
+  <section class="card" id="voucherCard" hidden>
+    <h2>激活码</h2>
+    <!-- 短码给「手抄到手机上」用：在店里买的、或者在电脑上买的，
+         手输一串 400 字符的凭证不现实，16 位码才是能用的形态。 -->
+    <div class="code-box short">
+      <code id="redeemCode">—</code>
+      <button class="copy-btn" id="copyRedeemBtn" type="button">复制</button>
+    </div>
+
+    <ol class="steps" style="margin-top:16px">
+      <li>打开句阁 App，进入「PRO 会员」弹窗</li>
+      <li>点「付完没自动回来？用激活码激活」</li>
+      <li>输入上面的激活码，确认后立即生效（一次有效，7 天内可用）</li>
+    </ol>
+
+    <details class="alt">
+      <summary>或者用完整凭证激活（复制粘贴，不用手抄）</summary>
+      <div class="code-box">
+        <code id="voucherCode">—</code>
+        <button class="copy-btn" id="copyBtn" type="button">复制</button>
+      </div>
+      <p class="fine">两者等价。完整凭证适合复制粘贴，激活码适合手输。</p>
+    </details>
+  </section>
+
+  <!-- 订单信息 -->
+  <section class="card" id="orderCard" hidden>
+    <h2>订单信息</h2>
+    <div class="rows">
+      <div class="row"><span class="k">商品</span><span class="v" id="orderGoods">句阁 PRO 会员</span></div>
+      <div class="row"><span class="k">金额</span><span class="v" id="orderAmount">¥3.99</span></div>
+      <div class="row"><span class="k">订单号</span><span class="v" id="orderNo">—</span></div>
+      <div class="row"><span class="k">状态</span><span class="v" id="orderStatus">—</span></div>
+    </div>
+  </section>
+
+  <div class="act">
+    <a class="btn btn-primary" id="dlBtn" href="download/juge-latest.apk" download>
+      下载句阁 APK<span class="size-hint" id="dlSize"></span>
+    </a>
+    <a class="btn btn-ghost" href="buy.html">返回购买页</a>
+  </div>
+
+  <p class="fine">
+    凭证已绑定本次付款的支付宝账号，换机可在 App 内「已购买过？用支付宝找回」恢复。<br>
+    遇到问题请联系 <a href="mailto:787415091@qq.com">787415091@qq.com</a>，并附上支付宝交易记录。
+  </p>
+
+</main>
+
+<footer class="ft"><div class="wrap ft-in">
+  <span>© 2026 句阁 DeskQuotes · 于都县虞都之南科技工作室</span>
+  <span><a href="terms.html">用户协议</a> · <a href="privacy.html">隐私政策</a> · 赣ICP备2026021624号-1</span>
+</div></footer>
+
+<script src="assets/js/pay-result.4eaee6ff.js" defer></script>
+</body>
+</html>
