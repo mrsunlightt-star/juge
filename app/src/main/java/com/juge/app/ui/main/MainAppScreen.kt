@@ -42,7 +42,7 @@ import com.juge.app.data.Reminder
 import com.juge.app.data.TrialManager
 import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetStyle
-import com.juge.app.pay.ProPurchase
+import com.juge.app.pay.ProProduct
 import com.juge.app.pay.WebCheckout
 import com.juge.app.ui.AppText
 import com.juge.app.ui.PreviewMetrics
@@ -178,14 +178,19 @@ fun MainAppScreen(
                 ReminderWidgetProvider.triggerUpdateAllWidgets(context)
                 Toast.makeText(context, "🎉 PRO 已激活，全部风格已解锁！", Toast.LENGTH_SHORT).show()
             }
+            // 下面两种都不是「没付钱」，而是「钱付了、这一次自动激活没走完」。
+            // 文案必须把用户领到那条**自助**的路上（激活码 / 找回），
+            // 否则他会以为只能找客服 —— 而客服也只能让他再做一遍同样的事。
             WebCheckout.Outcome.NotPaidYet -> Toast.makeText(
                 context,
-                "尚未收到付款确认。如果你刚付完款，请稍等几秒后重新打开句阁。",
+                "尚未收到付款确认。若已扣款，请稍等几秒后重新打开句阁；" +
+                    "仍未生效可点「付完没自动回来？用激活码激活」。",
                 Toast.LENGTH_LONG,
             ).show()
             WebCheckout.Outcome.Expired -> Toast.makeText(
                 context,
-                "激活凭据已失效。请回购买页面重新进入，或联系客服核对。",
+                "这次自动激活的凭据已失效（有效期 10 分钟）。" +
+                    "请用结果页上的 16 位激活码手动激活，或点「已购买过？用支付宝找回」。",
                 Toast.LENGTH_LONG,
             ).show()
             is WebCheckout.Outcome.Failed ->
@@ -198,16 +203,14 @@ fun MainAppScreen(
         onWebTokenConsumed()
     }
 
-    // 上次支付被中断（App 被杀 / 切后台）时复查留存订单，兜底「已付款但没激活成功」
-    LaunchedEffect(Unit) {
-        if (!trialManager.isActivated() &&
-            ProPurchase.recoverPending(context) is ProPurchase.Outcome.Paid
-        ) {
-            isActivatedState = true
-            ReminderWidgetProvider.triggerUpdateAllWidgets(context)
-            Toast.makeText(context, "🎉 已找回支付订单，PRO 激活成功！", Toast.LENGTH_SHORT).show()
-        }
-    }
+    // 这里原先有一段「启动时复查待查订单队列」（ProPurchase.recoverPending），
+    // 兜底「App 支付途中被杀，回来时没人接结果」。
+    // 2026-11-27 App 支付下线后该队列不再存在：网页付款的结论由服务端订单表持有，
+    // 断掉的只有「浏览器 → App」那一次跳转，而它有两种更稳的补法 ——
+    //   1. 结果页的「打开句阁并完成激活」按钮（token 仍在 10 分钟重试窗口内）
+    //   2. 付费墙里的「已有激活码？手动激活」（凭据换成 16 位码，7 天有效）
+    // 两者都不依赖本机留存任何东西，所以启动时无需再偷偷发请求
+    // （那还会白吃一次 60 次/分钟的查单限流配额）。
 
     // 换机找回走「付费墙 → 支付宝授权」那条路（见 AlipayRecovery），
     // 启动时不再有任何账号对账动作：没有登录态，也就没有可对账的东西。

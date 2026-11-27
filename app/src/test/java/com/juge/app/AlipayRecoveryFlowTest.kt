@@ -241,7 +241,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = {
                     Result.failure(
-                        com.juge.app.pay.AlipayPayApi.ApiException("找回服务返回不完整，请稍后重试或联系客服")
+                        com.juge.app.pay.PayApi.ApiException("找回服务返回不完整，请稍后重试或联系客服")
                     )
                 },
                 authorize = { _, _ -> error("不应拉起支付宝") },

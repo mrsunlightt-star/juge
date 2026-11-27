@@ -49,7 +49,7 @@ import com.juge.app.data.DbHelper
 import com.juge.app.data.Reminder
 import com.juge.app.data.TrialManager
 import com.juge.app.data.WidgetConfig
-import com.juge.app.pay.ProPurchase
+import com.juge.app.pay.ProProduct
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.AppShape
@@ -337,7 +337,7 @@ fun MainTopBar(
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = "激活PRO ${ProPurchase.PRICE_TEXT}",
+                            text = "激活PRO ${ProProduct.PRICE_TEXT}",
                             style = AppType.label,
                             color = badgeContent
                         )

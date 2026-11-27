@@ -2,7 +2,7 @@ package com.juge.app
 
 import android.content.Intent
 import android.net.Uri
-import com.juge.app.pay.AlipayPayApi
+import com.juge.app.pay.PayApi
 import com.juge.app.pay.WebCheckout
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -118,7 +118,7 @@ class WebCheckoutTest {
     @Test
     fun `尚未付款时给出可重试的结论`() = runBlocking {
         val deps = WebCheckout.Dependencies(
-            redeem = { Result.failure(AlipayPayApi.ApiException("尚未收到付款确认", "NOT_PAID")) },
+            redeem = { Result.failure(PayApi.ApiException("尚未收到付款确认", "NOT_PAID")) },
             activate = { _, _ -> true },
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
@@ -130,7 +130,7 @@ class WebCheckoutTest {
     @Test
     fun `token 失效时提示换凭据`() = runBlocking {
         val deps = WebCheckout.Dependencies(
-            redeem = { Result.failure(AlipayPayApi.ApiException("订单凭据已失效", "TOKEN_INVALID")) },
+            redeem = { Result.failure(PayApi.ApiException("订单凭据已失效", "TOKEN_INVALID")) },
             activate = { _, _ -> true },
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)

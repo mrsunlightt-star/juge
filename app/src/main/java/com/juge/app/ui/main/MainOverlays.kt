@@ -51,10 +51,8 @@ fun MainOverlays(
     // StateFlow，但退到后台后每次状态变化仍会把重组排进主线程队列——不省内存，
     // 省的是不可见界面上的无用帧。真正不能在后台跑的是流程本身，那个在 PayFlow 里。
     val flowState by PayFlow.state.collectAsStateWithLifecycle()
-    val isPaying = flowState == PayFlow.State.Paying
     val isRecovering = flowState == PayFlow.State.Recovering
     val isRedeeming = flowState == PayFlow.State.Redeeming
-    val isBusy = flowState != PayFlow.State.Idle
 
     // 兑换弹窗的输入与错误都提到这里：错误要显示在弹窗里（不能只弹 Toast），
     // 而输入内容必须跨旋转保留 —— 放进弹窗内部就随重组丢了。
@@ -89,13 +87,12 @@ fun MainOverlays(
     ProActivationDialog(
         show = showProDialog,
         isActivated = isActivated,
-        isPaying = isPaying,
         isRecovering = isRecovering,
-        // 过渡期走网页收银台：App 支付的商户资质要求「App 已上架」，
-        // 而上架要求软著（审查 60 日）。网页付款全程无感，付完自动回 App 激活。
+        // App 内支付已下线（`alipay.trade.app.pay` 要求 App 已上架 + 商户额度），
+        // 唯一购买路径是手机网站支付：跳浏览器付款 → 回 App 自动激活。
         onActivate = { PayFlow.startWebCheckout(activity) },
         onRecover = { PayFlow.startRecovery(activity) },
-        onDismiss = { if (!isPaying && !isRecovering) onProDialogDismiss() },
+        onDismiss = { if (!isRecovering) onProDialogDismiss() },
         // 官网购买后回 App 激活的入口。放在付费墙里（而不是设置页），
         // 因为用户此刻正是在「想买但点不动收银台」的情境里，这是唯一想到它的时机。
         onOpenRedeem = {

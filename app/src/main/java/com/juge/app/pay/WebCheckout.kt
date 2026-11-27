@@ -16,9 +16,9 @@ import timber.log.Timber
  *
  * ## 为什么是「跳浏览器」而不是 App 内收银台
  *
- * App 支付（[ProPurchase]）在支付宝侧要求「App 已上架」作为商户补全材料，
- * 而上架要求软著证书（审查 60 日）。这段时间里 App 内直付拉不起收银台，
- * 但手机网站支付可以 —— 它的材料清单只认营业执照 + ICP 备案 + 可访问的 H5 站点。
+ * App 支付（`alipay.trade.app.pay`）在支付宝侧要求「App 已上架」作为商户补全材料，
+ * 而上架要求软著证书（审查 60 日）。2026-11-27 起 App 内支付**整体下线**，
+ * 手机网站支付成为唯一通道 —— 它的材料清单只认营业执照 + ICP 备案 + 可访问的 H5 站点。
  *
  * ## 为什么用 Custom Tabs 而不是 WebView
  *
@@ -148,7 +148,7 @@ object WebCheckout {
 
         val result = dependencies.redeem(token).getOrElse { e ->
             Timber.e(e, "WebCheckout: token 兑换失败")
-            val api = e as? AlipayPayApi.ApiException
+            val api = e as? PayApi.ApiException
             return when {
                 // 410 = token 失效；410 之外，服务端用 code 表达具体原因
                 api?.message?.contains("失效") == true -> Outcome.Expired
@@ -169,18 +169,18 @@ object WebCheckout {
         runCatching {
             val body = JSONObject().apply { put("token", token) }
             val resp = ServerClient.post("/api/webpay/result", body)
-            if (!resp.isOk) throw AlipayPayApi.failure(resp, "激活失败，请稍后重试")
+            if (!resp.isOk) throw PayApi.failure(resp, "激活失败，请稍后重试")
 
             val data = resp.body.getJSONObject("data")
             val status = data.optString("status")
             if (status != "PAID") {
                 // CREATED / CLOSED：还没付款成功。用专门的异常让上层区分「能重试」
                 // 与「真的失败了」—— 用户可能在支付宝里还没点确认就切回来了。
-                throw AlipayPayApi.ApiException("尚未收到付款确认", CODE_NOT_PAID)
+                throw PayApi.ApiException("尚未收到付款确认", CODE_NOT_PAID)
             }
             val credential = data.optString("credential")
             if (credential.isBlank()) {
-                throw AlipayPayApi.ApiException("服务端暂时无法签发凭证，请稍后重试或联系客服")
+                throw PayApi.ApiException("服务端暂时无法签发凭证，请稍后重试或联系客服")
             }
             RedeemResult(credential)
         }

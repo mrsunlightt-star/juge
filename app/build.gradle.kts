@@ -48,10 +48,11 @@ android {
         // 停在被淘汰的 35 上会在提交审核时被拒；行为差异集中在对组件的边到边
         // （edge-to-edge）强制与前台服务类型声明，本应用都没有依赖旧行为。
         targetSdk = 37
-        // 版本号从 1 起步的那个值是脚手架默认值，一直没改过——每次发版都会
-        // 被商店判成「同一个包重复上传」。这里是第一次正式发布前的复位。
-        versionCode = 1
-        versionName = "1.0.0"
+        // versionCode 必须单调递增：商店据此判断「这是新包」，同号会被判成重复上传；
+        // 已经装了 1 的用户也必须能覆盖升级，所以不能沿用 1。
+        // 1.0.0 是首个上架版（App 内支付时期）；1.1.0 是「只走手机网站支付」这一版。
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

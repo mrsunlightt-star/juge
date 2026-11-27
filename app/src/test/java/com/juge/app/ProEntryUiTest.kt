@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.juge.app.data.DbHelper
 import com.juge.app.data.TrialManager
-import com.juge.app.pay.ProPurchase
+import com.juge.app.pay.ProProduct
 import com.juge.app.ui.main.MainTopBar
 import com.juge.app.ui.main.ProActivationDialog
 import com.juge.app.ui.main.ProStatusDialog
@@ -71,21 +71,21 @@ class ProEntryUiTest {
 
     private fun setDialog(
         isActivated: Boolean = false,
-        isPaying: Boolean = false,
         isRecovering: Boolean = false,
         onActivate: () -> Unit = {},
         onRecover: () -> Unit = {},
+        onOpenRedeem: () -> Unit = {},
     ) {
         compose.setContent {
             MyApplicationTheme {
                 ProActivationDialog(
                     show = true,
                     isActivated = isActivated,
-                    isPaying = isPaying,
                     isRecovering = isRecovering,
                     onActivate = onActivate,
                     onRecover = onRecover,
                     onDismiss = {},
+                    onOpenRedeem = onOpenRedeem,
                 )
             }
         }
@@ -96,9 +96,9 @@ class ProEntryUiTest {
         var openedPro = false
         setTopBar(isActivated = false, onOpenPro = { openedPro = true })
 
-        compose.onNodeWithText("激活PRO ${ProPurchase.PRICE_TEXT}").assertIsDisplayed()
+        compose.onNodeWithText("激活PRO ${ProProduct.PRICE_TEXT}").assertIsDisplayed()
         compose.onNodeWithText("PRO").assertDoesNotExist()
-        compose.onNodeWithText("激活PRO ${ProPurchase.PRICE_TEXT}").performClick()
+        compose.onNodeWithText("激活PRO ${ProProduct.PRICE_TEXT}").performClick()
         assertTrue(openedPro)
     }
 
@@ -108,7 +108,7 @@ class ProEntryUiTest {
         setTopBar(isActivated = true, onOpenPro = {}, onOpenStatus = { openedStatus = true })
 
         compose.onNodeWithContentDescription("PRO 会员").assertIsDisplayed()
-        compose.onNodeWithText("激活PRO ${ProPurchase.PRICE_TEXT}").assertDoesNotExist()
+        compose.onNodeWithText("激活PRO ${ProProduct.PRICE_TEXT}").assertDoesNotExist()
 
         compose.onNodeWithContentDescription("PRO 会员").performClick()
         assertTrue("点会员圆钮应该打开会员状态卡", openedStatus)
@@ -120,7 +120,7 @@ class ProEntryUiTest {
         var recovered = false
         setDialog(onActivate = { activated = true }, onRecover = { recovered = true })
 
-        compose.onNodeWithText("支付宝支付 ${ProPurchase.PRICE_TEXT}").assertIsDisplayed()
+        compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").assertIsDisplayed()
         compose.onNodeWithText("已购买过？用支付宝找回").assertIsDisplayed()
         compose.onNodeWithText("✓ 导出全部金句为 Markdown 文件").assertIsDisplayed()
 
@@ -130,12 +130,26 @@ class ProEntryUiTest {
     }
 
     @Test
+    fun `付费墙给出自动回跳失败时的激活码兜底入口`() {
+        var openedRedeem = false
+        setDialog(onOpenRedeem = { openedRedeem = true })
+
+        // 文案必须点明失败场景（「付完没自动回来」）：
+        // 只写「已有激活码」，刚付完款却没生效的用户不会意识到这是自己的路
+        compose.onNodeWithText("付完没自动回来？用激活码激活").assertIsDisplayed()
+        compose.onNodeWithText("付完没自动回来？用激活码激活").performClick()
+        assertTrue("兜底入口必须能打开激活码弹窗", openedRedeem)
+    }
+
+    @Test
     fun `已激活时付费墙只显示会员状态`() {
         setDialog(isActivated = true)
 
         compose.onNodeWithText("✨ 您已是 PRO 会员，感谢支持！").assertIsDisplayed()
-        compose.onNodeWithText("支付宝支付 ${ProPurchase.PRICE_TEXT}").assertDoesNotExist()
+        compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").assertDoesNotExist()
         compose.onNodeWithText("已购买过？用支付宝找回").assertDoesNotExist()
+        // 已是会员还展示「付完没自动回来」只会让人以为自己没买成功
+        compose.onNodeWithText("付完没自动回来？用激活码激活").assertDoesNotExist()
     }
 
     @Test

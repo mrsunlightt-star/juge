@@ -90,7 +90,7 @@ object AlipayRecovery {
         val ticket = dependencies.fetchAuthInfo().getOrElse { e ->
             Timber.e(e, "AlipayRecovery: 取 authInfo 失败")
             return Outcome.Failed(
-                (e as? AlipayPayApi.ApiException)?.message?.takeIf { it.isNotBlank() }
+                (e as? PayApi.ApiException)?.message?.takeIf { it.isNotBlank() }
                     ?: "找回服务暂时不可用，请稍后重试或联系客服"
             )
         }
@@ -105,7 +105,7 @@ object AlipayRecovery {
         val record = dependencies.confirmPurchase(authCode, ticket.targetId).getOrElse { e ->
             Timber.e(e, "AlipayRecovery: 核验购买记录失败")
             return Outcome.Failed(
-                (e as? AlipayPayApi.ApiException)?.message?.takeIf { it.isNotBlank() }
+                (e as? PayApi.ApiException)?.message?.takeIf { it.isNotBlank() }
                     ?: "核验购买记录失败，请稍后重试"
             )
         }
@@ -136,7 +136,7 @@ object AlipayRecovery {
             val resp = ServerClient.post("/api/alipay/auth-info", JSONObject())
             if (!resp.isOk) {
                 // 503 RECOVERY_UNAVAILABLE 时 message 已经是「找回功能暂不可用，请联系客服」
-                throw AlipayPayApi.failure(resp, "找回服务暂时不可用")
+                throw PayApi.failure(resp, "找回服务暂时不可用")
             }
             val data = resp.body.getJSONObject("data")
             val authInfo = data.optString("auth_info")
@@ -144,7 +144,7 @@ object AlipayRecovery {
             // 缺任一字段都当作服务端异常：只拿 auth_info 去换必然被 /recover 拒绝，
             // 不如在这里就说清楚，别让用户走完支付宝授权再看到失败。
             if (authInfo.isBlank() || targetId.isBlank()) {
-                throw AlipayPayApi.ApiException("找回服务返回不完整，请稍后重试或联系客服")
+                throw PayApi.ApiException("找回服务返回不完整，请稍后重试或联系客服")
             }
             AuthTicket(authInfo = authInfo, targetId = targetId)
         }
@@ -158,7 +158,7 @@ object AlipayRecovery {
                     put("targetId", targetId)
                 }
                 val resp = ServerClient.post("/api/alipay/recover", body)
-                if (!resp.isOk) throw AlipayPayApi.failure(resp, "核验失败，请稍后重试")
+                if (!resp.isOk) throw PayApi.failure(resp, "核验失败，请稍后重试")
                 val data = resp.body.getJSONObject("data")
                 PurchaseRecord(
                     found = data.optBoolean("found", false),

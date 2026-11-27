@@ -13,35 +13,39 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /**
- * 收银台 / 找回流程的进程级状态机。
+ * 收银台 / 找回 / 兑换三条流程的进程级状态机。
  *
  * ## 为什么不能挂在 Activity 上
  *
- * 原来这两条流程跑在 `activity.lifecycleScope.launch` 里：
+ * 原先这些流程跑在 `activity.lifecycleScope.launch` 里：
  * 拉起支付宝 → 用户旋转屏幕（或折叠屏展开、改系统字号触发重建）→
  * Activity 被销毁，协程在下一个挂起点被取消。
  * 此时支付宝那边**人还在付钱**，App 这边已经没有任何人接结果了：
  * 用户付完回来，界面停在支付前的样子，`isPaying` 也随旧 composition 一起蒸发，
  * 新 Activity 上按钮重新可点 —— 用户可能再付一次。
  *
- * 唯一还能兜住的是 pending 队列（下次冷启动的 [ProPurchase.recoverPending]），
- * 但那要等下次启动，用户当下看到的是「钱扣了，PRO 没到」。
- *
  * ## 现在怎么分工
  *
- * - **状态**（[state]）放进程级：旋转前后读到的是同一个 `Paying`，按钮不会复活。
- * - **执行**挂 [JugeApplication.appScope]：Activity 重建不会掐掉在途的收银台协程。
+ * - **状态**（[state]）放进程级：旋转前后读到的是同一个状态，按钮不会复活。
+ * - **执行**挂 [JugeApplication.appScope]：Activity 重建不会掐掉在途的协程。
  * - **结果**走 [events] 单向下发：新 composition 用 `for (event in events)` 收，
- *   所以「旋转期间完成的支付」会在重建后被补投一次，而不是被丢掉。
+ *   所以「旋转期间完成的操作」会在重建后被补投一次，而不是被丢掉。
  *
- * 线程：收银台与查单都在 IO 上；这里只做状态流转，不做阻塞调用。
+ * 线程：网络与验签都在 IO 上；这里只做状态流转，不做阻塞调用。
+ *
+ * ## 2026-11-27：App 内支付下线
+ *
+ * [State.Paying] 与 `startPurchase()` 已删除 —— App 支付（`alipay.trade.app.pay`）
+ * 在支付宝侧要求「App 已上架」，而上架又要求软著（审查 60 日），同时商户侧
+ * 收款额度被置 0，点下去必然失败。现在「买」只有一条路：跳浏览器走手机网站支付
+ * （[startWebCheckout]），付完自动回 App 激活，或手输激活码（[startRedeem]）。
  */
 object PayFlow {
 
     /** 当前正在跑哪条流程。界面据此置忙、并阻止第二条流程同时进入。 */
     sealed interface State {
         data object Idle : State
-        data object Paying : State
+
         data object Recovering : State
 
         /** 正在提交网页购买拿到的激活码（[WebPurchaseRedeem]） */
@@ -82,14 +86,13 @@ object PayFlow {
     val events: Channel<Event> = _events
 
     /**
-     * 两条流程的可替换入口。
+     * 三条流程的可替换入口。
      *
-     * 生产恒为默认实现；测试用它把「真的去拉起收银台」换成一个能立刻返回的闭包。
+     * 生产恒为默认实现；测试用它把「真的去拉起浏览器/授权」换成一个能立刻返回的闭包。
      * 之所以做成可替换字段而不是构造参数：本类是 object（要跨 composition 存活），
      * 没有构造点可注入。同 `EntitlementVerifier.testPublicKeyOverride` 的取舍。
      */
     internal class Runner(
-        val purchase: suspend (Activity) -> ProPurchase.Outcome = { ProPurchase.purchase(it) },
         val recover: suspend (Activity) -> AlipayRecovery.Outcome = { AlipayRecovery.recover(it) },
         val redeem: suspend (Activity, String) -> WebPurchaseRedeem.Outcome =
             { activity, code -> WebPurchaseRedeem.redeem(activity, code) },
@@ -118,32 +121,7 @@ object PayFlow {
     private fun scope(): CoroutineScope =
         appScope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO).also { appScope = it }
 
-    /** 买。重复调用（双击、旋转后再点）会被 [state] 挡住，不会并行下两单。 */
-    fun startPurchase(activity: Activity) {
-        if (_state.value != State.Idle) {
-            Timber.i("PayFlow: 已有流程在跑（%s），忽略本次购买请求", _state.value)
-            return
-        }
-        _state.value = State.Paying
-        scope().launch {
-            val outcome = runCatching { runner.purchase(activity) }
-                .getOrElse { error ->
-                    Timber.e(error, "PayFlow: 购买流程异常")
-                    ProPurchase.Outcome.Failed("支付流程出错，请稍后重试")
-                }
-            when (outcome) {
-                // Paid 已保证激活落盘，这里只发事件，不重复写 prefs。
-                ProPurchase.Outcome.Paid -> _events.send(Event.Activated("🎉 PRO 已激活，全部风格已解锁！"))
-                is ProPurchase.Outcome.Unpaid -> if (outcome.message.isNotEmpty()) {
-                    _events.send(Event.Notice(outcome.message))
-                }
-                is ProPurchase.Outcome.Failed -> _events.send(Event.Notice(outcome.message))
-            }
-            _state.value = State.Idle
-        }
-    }
-
-    /** 已买过 → 用支付宝授权核验。与购买共享同一个互斥状态。 */
+    /** 已买过 → 用支付宝授权核验。 */
     fun startRecovery(activity: Activity) {
         if (_state.value != State.Idle) {
             Timber.i("PayFlow: 已有流程在跑（%s），忽略本次找回请求", _state.value)
@@ -177,18 +155,18 @@ object PayFlow {
     }
 
     /**
-     * 跳浏览器用「手机网站支付」付款。
+     * 跳浏览器用「手机网站支付」付款 —— **App 内唯一的购买路径**。
      *
-     * ## 为什么不直接用 [startPurchase]
-     *
-     * App 支付（`alipay.trade.app.pay`）在支付宝侧要求「App 已上架」作为商户补全材料，
-     * 而上架要求软著证书（审查 60 日）。这段时间里 App 内直付拉不起收银台。
-     *
-     * ## 这条路的完整闭环
+     * ## 完整闭环（用户看不到任何码）
      *
      * 打开浏览器 → 付款 → 支付宝回跳结果页 → 结果页自动跳 `juge://activate?token=…`
      * → 系统唤起本 App（singleTask → onNewIntent）→ MainAppScreen 兑换并激活。
-     * **用户全程不需要看到激活码。**
+     *
+     * ## 兜底闭环（浏览器没能唤起 App）
+     *
+     * 结果页同时给出 16 位激活码与完整凭证，用户回 App 在付费墙点
+     * 「已有激活码？手动激活」贴进去即可（[startRedeem]）。两条路最终走的是
+     * 同一套判据 —— 服务端签发凭证 + 客户端验签落盘，区别只在凭据来源。
      *
      * ## 状态机怎么配合
      *
@@ -216,11 +194,11 @@ object PayFlow {
     /**
      * 用网页购买拿到的激活码激活。
      *
-     * 与购买/找回共享同一个互斥状态：三条路都会写同一份激活记录，
+     * 与找回共享同一个互斥状态：三条路都会写同一份激活记录，
      * 并行跑的话后写的那次可能覆盖前一次的结果。
      *
      * 失败留在弹窗里（Event.RedeemFailed），不关窗——用户改一位就能重试。
-     * 成功才关窗（Event.Activated），与购买/找回的行为一致。
+     * 成功才关窗（Event.Activated），与找回的行为一致。
      */
     fun startRedeem(activity: Activity, code: String) {
         if (_state.value != State.Idle) {

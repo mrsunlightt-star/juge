@@ -14,35 +14,52 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.juge.app.pay.ProPurchase
+import com.juge.app.pay.ProProduct
 import com.juge.app.ui.AppDialog
-import com.juge.app.ui.AppText
 import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppPrimaryButton
+import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
 import com.juge.app.ui.theme.AppTextRole
-import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.premiumGoldDeep
 import com.juge.app.ui.theme.textTertiary
 
+/**
+ * 付费墙（PRO 激活弹窗）。
+ *
+ * ## 为什么「买」只有一个按钮，却给了两条补救入口
+ *
+ * 购买只能走手机网站支付：点主按钮 → 浏览器里的支付宝收银台 → 付完 → 支付宝回跳
+ * 结果页 → 结果页自动唤回本 App 激活。这是**主路径**，用户全程看不到任何码。
+ *
+ * 但这条路径最后一步依赖浏览器肯不肯把自定义 scheme（`juge://activate`）交给本 App：
+ * 国产 ROM 会弹「用哪个应用打开」、部分浏览器会直接拒绝未知协议、用户也可能在弹窗上
+ * 点了取消。一旦这一步断掉，钱已经付了，用户却停在结果页上。
+ *
+ * 所以结果页把凭据**同时**排成两种形态（16 位激活码 / 完整凭证），本弹窗给出对应的
+ * 两条自助入口，与服务端判据完全一致：
+ *
+ * | 入口 | 凭据 | 有效期 | 适用 |
+ * |---|---|---|---|
+ * | 自动回跳（无需操作） | 结果页 URL 上的一次性 token | 首次查看后 10 分钟 | 主路径 |
+ * | 手动激活码 | 16 位码或 `v1.…` 完整凭证 | **7 天** | 回跳失败 / 付款后关掉了页面 |
+ * | 支付宝找回 | 付款时的支付宝账号 | 长期 | 换机、重装 |
+ *
+ * 第二条之所以必须在**付费墙里**（而不是藏在设置页）：用户此刻正在「想买但没生效」的
+ * 情境里，这是唯一会想到它的时刻。放在设置页等于没放。
+ */
 @Composable
 fun ProActivationDialog(
     show: Boolean,
     isActivated: Boolean,
-    isPaying: Boolean,
     isRecovering: Boolean,
     onActivate: () -> Unit,
     onRecover: () -> Unit,
     onDismiss: () -> Unit,
     /**
-     * 「已有激活码？」—— 官网网页购买后回 App 激活的入口。
-     *
-     * 为什么非要留这个入口：App 内直付被支付宝商户资质卡住（要求 App 已上架，
-     * 而上架要求软著，审查 60 日）。这段时间用户唯一的购买路径是官网，
-     * 拿到的是一串激活码；没有这个入口，那些码就无处可用。
+     * 「已有激活码？」—— 网页付款后回 App 激活的入口，也是自动回跳失败时的兜底。
      */
     onOpenRedeem: () -> Unit = {}
 ) {
@@ -66,7 +83,7 @@ fun ProActivationDialog(
                 )
             }
             AppText(
-                text = "${ProPurchase.PRICE_TEXT} 一次性买断 · 永久有效",
+                text = "${ProProduct.PRICE_TEXT} 一次性买断 · 永久有效",
                 role = AppTextRole.bodyStrongAccent
             )
 
@@ -96,17 +113,14 @@ fun ProActivationDialog(
                 )
             } else {
                 AppText(
-                    // 过渡期用手机网站支付：会跳到浏览器里的支付宝收银台，
-                    // 付完自动回到 App 激活。如实告知，避免用户以为点错了。
+                    // 如实告知会跳出 App：否则用户会以为点错了，或以为本 App 在偷跳
                     text = "点击下方按钮，将打开浏览器用支付宝完成付款，付完自动回到句阁激活。",
                     role = AppTextRole.micro
                 )
                 AppPrimaryButton(
-                    text = if (isPaying) "支付确认中…" else "支付宝支付 ${ProPurchase.PRICE_TEXT}",
+                    text = "支付宝支付 ${ProProduct.PRICE_TEXT}",
                     onClick = onActivate,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isPaying,
-                    loading = isPaying
+                    modifier = Modifier.fillMaxWidth()
                 )
                 AppText(
                     text = "付款成功后自动激活，无需手动操作；若浏览器询问「是否打开句阁」，请点允许。",
@@ -115,7 +129,6 @@ fun ProActivationDialog(
                 AppTextButton(
                     text = "暂不需要",
                     onClick = onDismiss,
-                    enabled = !isPaying,
                     color = textTertiary
                 )
             }
@@ -127,16 +140,17 @@ fun ProActivationDialog(
                 AppTextButton(
                     text = if (isRecovering) "正在核验…" else "已购买过？用支付宝找回",
                     onClick = onRecover,
-                    enabled = !isPaying && !isRecovering,
+                    enabled = !isRecovering,
                     color = accentBlue
                 )
 
-                // 网页购买后回 App 激活。放在「找回」下方：
-                // 两者都是「已经付过钱但当前没激活」的情形，位置相邻最自然。
+                // 自动回跳失败时的兜底入口。文案直接写出失败场景（「付完没自动回来」），
+                // 因为用户此刻的疑问正是「我付了，为什么没生效」——
+                // 只写「已有激活码」他不会意识到这与自己刚做的付款是同一件事。
                 AppTextButton(
-                    text = "已有激活码？手动激活",
+                    text = "付完没自动回来？用激活码激活",
                     onClick = onOpenRedeem,
-                    enabled = !isPaying && !isRecovering,
+                    enabled = !isRecovering,
                     color = accentBlue
                 )
             }

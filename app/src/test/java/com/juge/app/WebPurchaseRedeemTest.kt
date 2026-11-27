@@ -1,6 +1,6 @@
 package com.juge.app
 
-import com.juge.app.pay.AlipayPayApi
+import com.juge.app.pay.PayApi
 import com.juge.app.pay.WebPurchaseRedeem
 import com.juge.app.pay.WebPurchaseRedeem.Outcome
 import kotlinx.coroutines.runBlocking
@@ -123,7 +123,7 @@ class WebPurchaseRedeemTest {
     fun `服务端拒绝时归为 Rejected`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
             redeem = {
-                Result.failure(AlipayPayApi.ApiException("凭证无效、已被使用或已过期", "CODE_INVALID"))
+                Result.failure(PayApi.ApiException("凭证无效、已被使用或已过期", "CODE_INVALID"))
             },
             activate = { _, _, _ -> true },
         )
@@ -139,7 +139,7 @@ class WebPurchaseRedeemTest {
     @Test
     fun `限流归为可重试的 Failed`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
-            redeem = { Result.failure(AlipayPayApi.ApiException("操作过于频繁，请稍后再试", "RATE_LIMITED")) },
+            redeem = { Result.failure(PayApi.ApiException("操作过于频繁，请稍后再试", "RATE_LIMITED")) },
             activate = { _, _, _ -> true },
         )
 

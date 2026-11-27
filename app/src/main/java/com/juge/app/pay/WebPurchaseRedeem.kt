@@ -13,10 +13,15 @@ import timber.log.Timber
  *
  * ## 为什么需要它
  *
- * App 内支付（[ProPurchase]）在支付宝侧要求「App 已上架」作为商户资质材料，
- * 而上架要求软著证书，审查期 60 日。这段时间里 App 内的付费墙用不了，
- * 但**用户可以从官网买**：`https://puretxt.cn/buy.html` 走支付宝手机网站支付，
- * 付完拿到一段凭证，回到 App 用本类兑换。
+ * App 内支付（`alipay.trade.app.pay`）在支付宝侧要求「App 已上架」作为商户资质材料，
+ * 而上架要求软著证书，审查期 60 日。2026-11-27 起 App 内支付整体下线，
+ * 购买只有一条路：**从官网买** `https://puretxt.cn/buy.html` 走手机网站支付，
+ * 付完拿到 16 位激活码或完整凭证，回到 App 用本类兑换。
+ *
+ * 这条手输路径与自动回跳（[WebCheckout.redeemByToken]）互为兜底：
+ * 主路径是付款后浏览器自动唤回本 App，无需任何输入；但只要那一次唤回失败
+ * （浏览器拦自定义 scheme、用户在弹窗上点了取消、付款后手滑关掉了页面），
+ * 用户手上就只剩这张码。两条路的判据完全一致 —— 服务端签发凭证 + 客户端验签落盘。
  *
  * ## 与「找回」的关系
  *
@@ -96,7 +101,7 @@ object WebPurchaseRedeem {
 
         val result = dependencies.redeem(code).getOrElse { e ->
             Timber.e(e, "WebPurchaseRedeem: 兑换请求失败")
-            val api = e as? AlipayPayApi.ApiException
+            val api = e as? PayApi.ApiException
             val message = api?.message?.takeIf { it.isNotBlank() }
             // 服务端明确说「无效/已用/过期」时，把它归到 Rejected，
             // 让界面能给出「这张码用过了」这种准确提示，而不是笼统的「失败」。
@@ -189,14 +194,14 @@ object WebPurchaseRedeem {
         runCatching {
             val body = JSONObject().apply { put("code", code) }
             val resp = ServerClient.post("/api/webpay/redeem", body)
-            if (!resp.isOk) throw AlipayPayApi.failure(resp, "兑换失败，请稍后重试")
+            if (!resp.isOk) throw PayApi.failure(resp, "兑换失败，请稍后重试")
 
             val data = resp.body.getJSONObject("data")
             val credential = data.optString("credential")
             if (credential.isBlank()) {
                 // 服务端成功但没给凭证：凭证私钥没配好。这里不能放行，
                 // 否则会出现「提示成功但会员没生效」。
-                throw AlipayPayApi.ApiException("服务端暂时无法签发凭证，请稍后重试或联系客服")
+                throw PayApi.ApiException("服务端暂时无法签发凭证，请稍后重试或联系客服")
             }
             RedeemResult(
                 credential = credential,

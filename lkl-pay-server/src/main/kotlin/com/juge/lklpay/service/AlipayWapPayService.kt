@@ -188,6 +188,37 @@ class AlipayWapPayService(private val props: AlipayProperties) {
         }
     }
 
+    /**
+     * 异步通知验签（`/api/alipay/notify`）。
+     *
+     * 2026-11-27 从这里的前身 `AlipayPayService` 搬过来：App 支付下线后，异步通知
+     * 唯一服务的通道就是网页收银台，两条通道原本也共用同一个 notify_url 与同一套密钥。
+     * 留在两个类里各写一份，等于给「验签」这种安全边界留两条会漂移的实现。
+     *
+     * 先验签、再信任参数——未验签的参数可被任意伪造，绝不能用于变更订单状态。
+     * 验签通过后还要校验 app_id：防止「签名有效但不属于本应用」的通知被重放。
+     *
+     * @param rawParams 支付宝 POST 过来的原始表单参数（含 sign / sign_type）
+     */
+    fun verifyNotify(rawParams: Map<String, String>): Boolean {
+        // SDK 的 rsaCheckV1 会 remove 掉 sign / sign_type，必须传入可变 Map
+        val params = LinkedHashMap(rawParams)
+        val verified = try {
+            AlipaySignature.rsaCheckV1(params, alipayPublicKey, props.charset, props.signType)
+        } catch (e: Exception) {
+            log.error("支付宝通知验签异常", e)
+            false
+        }
+        if (!verified) return false
+
+        val notifyAppId = rawParams["app_id"]
+        if (notifyAppId != props.appId) {
+            log.warn("支付宝通知 app_id 不匹配：收到 {}，期望 {}", notifyAppId, props.appId)
+            return false
+        }
+        return true
+    }
+
     private fun fenToYuan(amountFen: Long): String =
         BigDecimal(amountFen).movePointLeft(2).setScale(2).toPlainString()
 

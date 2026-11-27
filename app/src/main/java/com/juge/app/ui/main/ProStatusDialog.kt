@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.juge.app.data.CrashReporter
 import com.juge.app.data.TrialManager
-import com.juge.app.pay.ProPurchase
+import com.juge.app.pay.ProProduct
 import com.juge.app.ui.AppDialog
 import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppPrimaryButton
@@ -163,12 +163,12 @@ fun ProStatusDialog(
             } else {
                 AppText(text = "当前是免费版", role = AppTextRole.bodySecondary)
                 AppText(
-                    text = "解锁全部内置风格与自定义背景图，${ProPurchase.PRICE_TEXT} 一次性买断，永久有效。",
+                    text = "解锁全部内置风格与自定义背景图，${ProProduct.PRICE_TEXT} 一次性买断，永久有效。",
                     role = AppTextRole.micro,
                     color = textTertiary,
                 )
                 AppPrimaryButton(
-                    text = "支付宝支付 ${ProPurchase.PRICE_TEXT}",
+                    text = "支付宝支付 ${ProProduct.PRICE_TEXT}",
                     onClick = onOpenPro,
                     modifier = Modifier.fillMaxWidth(),
                 )
