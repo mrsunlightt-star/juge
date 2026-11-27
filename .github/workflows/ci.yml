@@ -34,9 +34,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # packages 必须显式覆盖：该 action 的默认值是 `tools platform-tools`，
+      # 而 Google 已从 SDK 仓库下线 `tools` 包（repository2-3.xml 里没有
+      # path="tools"），默认值会让 sdkmanager 以 `Failed to find package 'tools'`
+      # 退出 1，整个 step 失败 —— 后面所有步骤随之 skipped。
+      # 这就是本 job 从 2026-11-17 建立起 9 次运行全部失败、Android lint 与单测
+      # 实际上从未执行过一次的原因。
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      # 平台包名是 `android-37.0` 而不是 `android-37`：后者在仓库里不存在，
+      # sdkmanager 会直接 `Failed to find package`。装上后落盘为 platforms/android-37.0，
+      # 正是 AGP 解析 compileSdk=37 时要找的目录。
       - name: 安装 compileSdk 37 平台
-        run: sdkmanager --install "platforms;android-37" "build-tools;37.0.0" > /dev/null
+        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: lint + 单测（排除像素基线）
         run: |
