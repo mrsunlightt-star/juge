@@ -1,16 +1,19 @@
 # 组件风格总览与实现方案
 
 > 这份文档回答两件事：
-> 1. **现有 36 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
+> 1. **现有 39 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
 > 2. **新增一个风格要动哪些地方** —— 一份可照着做的改动清单。
 >
 > 配套文档：`docs/component-style-guide.md`（图片处理脚本 `tools/process_component_image.py` 的用法与踩坑）。
 >
-> **与代码对齐核对：2026-11-27** —— `PRESETS` 36 条、`WidgetShape` 31 个取值、
+> **与代码对齐核对：2026-11-29** —— `PRESETS` 39 条、`WidgetShape` 34 个取值、
 > `ShapeFamily` 11 个家族、免费预设 2 款（纯色圆角 / 天气盒子）。
-> 本轮删除四款风格（复古像素 / 蜡笔彩虹框 / 小霸王游戏机 / 可爱Doro），形状、家族、渲染器与素材一并下架。
-> §4 / §5 的清单是**用脚本从 `WidgetStyle.kt` / `ShapeTraits.kt` 反查生成**的，不要手抄；
-> 改动预设或形状后请重跑核对脚本（在 `.scratch/style-doc-drift/issues/01-resync-style-overview.md`），
+> 2026-11-27 删除四款风格（复古像素 / 蜡笔彩虹框 / 小霸王游戏机 / 可爱Doro）；
+> 2026-11-29 新增三款「纸 + 笔」经典风格（复古纸张 / 纸条 / 便签），均 2048×1024、默认 4×2；
+> 同日再下架其中一款「纸条」（与复古纸张同一套画布与构图，判定为冗余）；
+> 复古纸张的正文安全区同日放宽（原来右边界写死 62%，右侧 26% 纸面白空，见 §6）。
+> §4 / §5 的清单是**用脚本从 `WidgetStyle.kt` / `ShapeTraits.kt` 反查核对**的，不要手抄；
+> 改动预设或形状后请跑 `python3 tools/check_style_docs.py`（CI 的 `style-docs` job 也会跑），
 > 并更新这一行的日期。
 
 ---
@@ -115,6 +118,8 @@
 | 极速 **（4×2 专属）** | `SPEED` | `speed` | 经典：原画布 2176×1088 真透明赛车仪表框，入库时裁透明外圈到 1872×878，避免桌面主体比其他 4×2 风格小一圈。顶部黄色车模/方向盘与右下角车手都在素材里；中央浅色面板承载正文，不铺底色、强制直角，避免方角裁到碳纤维边框。产品要求归类经典风格、默认 **4×2** |
 | 极速机车 **（4×2 专属）** | `SPEED` | `speed_motorcycle` | 经典：原画布 2172×1086 真透明摩托车仪表框，入库时裁透明外圈到 1715×862，避免桌面主体偏小。顶部奖杯/摩托车与四周赛车装饰都在素材里；复用极速的中央浅色面板文字安全区，不铺底色、强制直角。产品要求归类经典风格、默认 **4×2** |
 | 胆小者 **（4×2 专属）** | `TIMID_ONE` | `timid_one` | 经典：2176×1088 整幅暗黑奇幻边框，绿色触须、红色眼睛与上下铜色符号都烘在素材里。素材本身完全不透明且正好是 2:1，按整幅 `STRETCH` 铺满 4×2；中央深色面板承载正文，不铺底色、强制直角。产品要求归类经典风格、默认 **4×2**，不出 4×4 版 |
+| 复古纸张 **（4×2 专属）** | `RETRO_PAPER` | `retro_paper` | 经典「纸 + 笔」：原画布 2048×1056 真透明牛皮纸，满框裁到 1908×854 后再等比补成 2048×1024，避免桌面主体比其他 4×2 风格小一圈。纸面带折痕与做旧斑点、右下角压着钢笔，两者都烘在素材里；正文框 x 7%~88% / y 20%~77%——钢笔实测只占 x 67.3%~100%、y 72% 以下，正文吃到钢笔左沿为止，不再留右半幅白纸（2026-11-29 真机反馈修正），不铺底色、强制直角。产品要求归类经典风格、默认 **4×2** |
+| 便签 **（4×2 专属）** | `STICKY_NOTE` | `sticky_note` | 经典「纸 + 笔」：2176×1088 真透明三层叠纸，裁透明外圈到 2024×947 再补成 2048×1024。手撕纸边、下层露出的窄边与右下角黄铅笔都在素材里；正文落在最上层纸面（x 10%~73% / y 13%~85%），不铺底色、强制直角。原图透明区 RGB 偏绿，入库前做了颜色外扩 + 偏色像素替换，否则深色壁纸上会显出绿边 |
 | 天气盒子 **（免费）** | `WEATHER_BOX` | `weather_box_cavity` | 白盒 + 内凹腔体；腔体几何由 `WeatherBoxRenderer` 按尺寸现算，只用 `CENTER_FIT` 摆腔底素材。2026-11-25 起接手免费名额，同时排在明信片行首位 |
 | 雪落宫墙 / 深海鲸歌 / 夏天的海 / 夏日荷花 | `WINTER_PALACE` / `DEEP_SEA` / `SUMMER_SEA` / `SUMMER_LOTUS` | `winter_frame` / `deepsea_frame` / `summersea_frame` / `lotus_frame` | 「画框卡片」族：卡纸 + 相框 + 角落点缀，素材由 `FramedCardRenderer` 自己摆（见 §3 补充）。四款点缀分别是 `winter_branch` 950×360、`deepsea_whale` 915×405、`summersea_accent` 950×360、`lotus_accent` 938×398，**全部是真透明抠图**，不得带矩形卡纸底 |
 | 可爱四小只 **（4×2 专属）** | `CUTE_FOUR_KIDS` | `cute_four_kids` | 2026-10-07 改版：四个头像横排在左下角，素材是透明底的「头像条」，压在背景色铺出的卡面上。设计稿就是 1824×912（2:1），**按产品决定不出 4×4 版**，4×4 上的拉伸是已知且接受的。旧存档（左右分割卡 + 等比完整显示）读档时按 `PRESET_LEGACY_LOOKS` 自动迁移到本形状与拉伸铺满，不必重新套用预设 |
@@ -148,7 +153,7 @@
 
 > ⚠️ 明信片类的 `backgroundColor` 是**文字区底色**，不是整卡底色。图区单独铺图，两处不能各写一遍矩形（共用 `splitImageRect()`）。
 
-## 4. 全部 36 个风格清单
+## 4. 全部 39 个风格清单
 
 `PRESETS` 的顺序**就是**下表下标（新增只能追加到末尾）。名称取自 §4.1 的六份分类清单，
 完整清单由脚本从 `WidgetStyle.kt` 反查生成，不要手抄。
@@ -191,6 +196,9 @@
 | 33 |大眼猫咪 | `p_big_eye_cat` | BIG_EYE_CAT | B | `big_eye_cat` | PRO |
 | 34 |记忆港湾 | `p_memory_harbor` | MEMORY_HARBOR | B | `memory_harbor` | PRO |
 | 35 |胆小者 | `p_timid_one` | TIMID_ONE | B | `timid_one` | PRO |
+| 36 |复古纸张 | `p_retro_paper` | RETRO_PAPER | B | `retro_paper` | PRO |
+| 37 |便签 | `p_sticky_note` | STICKY_NOTE | B | `sticky_note` | PRO |
+| 38 |拟真报纸风 | `p_newspaper` | NEWSPAPER | B | `newspaper` | PRO |
 
 ### 4.1 界面上怎么分组展示
 
@@ -198,14 +206,14 @@
 
 | 列表 | 界面标题 | 内容（当前） |
 | --- | --- | --- |
-| `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、羽毛信纸、蓝色便签、撕边牛皮手账、教室黑板、极速、极速机车、胆小者（10 条） |
+| `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、羽毛信纸、蓝色便签、撕边牛皮手账、教室黑板、极速、极速机车、胆小者、复古纸张、便签、拟真报纸风（13 条） |
 | `PET_PRESETS` | 萌宠风格 · 会员专属 | 得意doro、毛绒小狗、可爱四小只、蓝色鲸鱼、中华田园犬、熊猫宝宝、春天与小狗、大眼猫咪、毛绒森林、萌宠乐园、春天到了、太空小狗、Q萌海盗团（13 条） |
 | `POSTCARD_LEADING_PRESETS` | 明信片风格（**行首**的整幅贴图，唯一的免费款） | 天气盒子（1 条） |
 | `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书香书架（1 条） |
 | `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、夏天的海、夏日荷花、跨栏小子、记忆港湾（6 条） |
 | `ILLUSTRATION_PRESETS` | 明信片风格（插图素材） | 5 张插图的 `资源名 → 展示名` 映射 |
 
-> 六份清单合计覆盖**全部 36 条**预设。
+> 六份清单合计覆盖**全部 39 条**预设。
 
 > 经典与萌宠两行都按组件最佳尺寸稳定排序：**4×2 在前、4×4 在后**；同一尺寸内保持原有顺序。
 
@@ -225,7 +233,7 @@
 
 ## 5. 形状清单（`WidgetShape`）
 
-31 个取值（其中 30 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
+34 个取值（其中 33 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
 「可内缩」列直接对应 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`；其他开关
 （强制直角 / 整幅透明底 / 素材自己摆放）见 §7 与 `ShapeTraits.kt` 的对应名单。
 
@@ -262,6 +270,9 @@
 | `SPEED` | 圆角矩形（**强制 0 圆角**） | ❌ | 真透明赛车 / 摩托车仪表框，中央浅色面板承载正文；不铺背景色 |
 | `TIMID_ONE` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 不透明暗黑奇幻边框，触须、眼睛与铜色符号都在素材里；中央深色面板承载正文 |
 | `MEMORY_HARBOR` | 圆角矩形（**强制 0 圆角**） | ❌ | 1536×1536 真透明明信片：上半小院模型 + 下半留言框；框内代码承托层支持换色 |
+| `RETRO_PAPER` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明牛皮纸 + 右下角钢笔；折痕、做旧斑点与笔都在素材里；纸边不规则，不铺背景色 |
+| `STICKY_NOTE` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明三层叠纸便签 + 右下角黄铅笔；手撕纸边与下层露边都在素材里，不铺背景色 |
+| `NEWSPAPER` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明报纸；四周排版文字围成环、左上角斜放铅笔，中央干净纸面承载正文；不铺背景色 |
 
 **「可内缩」（`CARD_INSET_DP = 4dp`）**：名单在 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`——`RECTANGLE` / `HANDBOOK_TAPE` / `SPLIT_CARD` / `SPLIT_CARD_HORIZONTAL` / `WEATHER_BOX`。
 
@@ -307,6 +318,8 @@
 | MEMORY_HARBOR | 71% | 高 19% | 16% | 84% | 下半米色波浪留言框内；承托层略大于正文区并压到边框下方，素材后绘遮住外缘 |
 | SPEED | 30% | 高 48% | 16% | 83% | 赛车 / 摩托车仪表框中央浅色面板；右侧避开边框装饰 |
 | TIMID_ONE | 23.5% | 高 54.5% | 11% | 89% | 中央深色净空区；避开触须、上下铜色符号与右上眼睛 |
+| RETRO_PAPER | 20% | 高 57% | 7% | 88% | 牛皮纸正文整幅；左上「NOTE」到 y 16.8%，右侧钢笔实测只占 x 67.3%~100% / y 72% 以下，正文吃到 88% 也不压笔 |
+| STICKY_NOTE | 13% | 高 72% | 10% | 73% | 最上层纸面；左侧让开下层露出的窄纸边，右侧避开黄铅笔（x 78.2% 起） |
 | WEATHER_BOX | 腔体下沿 + 8dp | 盒底 − 8dp | 16dp | 16dp | 腔体下方的白留白区，组件变高只加文字不加腔体 |
 | WINTER_PALACE / DEEP_SEA / SUMMER_SEA / SUMMER_LOTUS | 相框下沿 + 3dp | 底 − max(5dp, 高×2.5%) | max(14dp, 宽×5%) | max(12dp, 宽×3.5%) | 相框下方整幅留白带（与 `FramedCardRenderer` 同一份布局） |
 
@@ -320,7 +333,7 @@
 
 主体四周透明、插画不铺满整幅位图 —— 设了背景色会在主体外围露出一圈圆角卡片。
 
-`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`HURDLE_BOY`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`
+`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`HURDLE_BOY`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`STICKY_NOTE`
 
 > **`CHINESE_RURAL_DOG` 不在这份名单里**：它的中央窗口有代码底板（`PetFrameRenderer.textBackingRect`），
 > 背景色只画在窗口内部，不会在骨头/爪印边框外露出方角色块。与 `MEMORY_HARBOR` 同理，
@@ -332,7 +345,7 @@
 
 在 `ui/adjust/ShapeBackgroundCard.kt` 一处维护（桌面快捷面板已移除，不再有需要同步的第二处）：
 
-`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`
+`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`、`RETRO_PAPER`、`STICKY_NOTE`
 
 步进器**永远渲染**（只是置灰，右侧显示「此形状无需调整」），避免切换形状时控件消失导致列表高度突变、页面自动上滑。
 
@@ -344,7 +357,7 @@
 
 ### 7.3 渲染层强制外框圆角为 0 的形状
 
-`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`
+`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`、`RETRO_PAPER`、`STICKY_NOTE`
 
 原因：整幅贴图类的角上压着的就是**素材自己画的东西**，裁圆角等于"作品被切角"；
 而套用预设时圆角是**继承**上一个风格的（`StylePresetCard` 里 `preset.copy(cornerRadiusDp = …)`），

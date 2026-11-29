@@ -25,6 +25,20 @@ jobs:
           chmod +x mvnw
           ./mvnw -B -ntp test
 
+  style-docs:
+    name: 风格文档与代码对齐
+    runs-on: ubuntu-latest
+    # 文档的 §4/§5 清单历史上反复漂移（.scratch/style-doc-drift、2026-11-29 下架「纸条」），
+    # 而漂移**不会让任何 Kotlin 测试变红**——它只是让别人照着文档改代码时走错路。
+    # 这类检查放 CI 比放在 review 里靠人记着靠谱。
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: 核对 component-styles-overview.md
+        run: python3 tools/check_style_docs.py
+
   android:
     name: Android lint + 单测
     runs-on: ubuntu-latest
