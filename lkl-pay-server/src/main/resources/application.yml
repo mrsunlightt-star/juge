@@ -72,7 +72,7 @@ pay:
   products:
     pro_permanent:
       subject: "句阁 PRO 会员"
-      amount-fen: 399
+      amount-fen: 299
 
 # ── 支付宝 App 支付（alipay.trade.app.pay）──
 # 密钥体系为「公钥模式 + RSA2」：应用私钥本地保存，支付宝公钥从开放平台获取

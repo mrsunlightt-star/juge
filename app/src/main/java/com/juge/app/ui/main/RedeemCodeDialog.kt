@@ -123,7 +123,7 @@ fun RedeemCodeDialog(
             )
 
             AppText(
-                text = "激活码一次有效，激活后与本机绑定；换机可用支付宝账号找回。",
+                text = "激活码一次有效，激活后绑定本机（一份授权仅限一台设备）；换机时用付款的支付宝账号找回即可迁移。",
                 role = AppTextRole.micro
             )
         }
