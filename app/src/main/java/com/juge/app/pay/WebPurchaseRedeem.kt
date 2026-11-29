@@ -1,6 +1,7 @@
 package com.juge.app.pay
 
 import android.content.Context
+import com.juge.app.data.DeviceIdentity
 import com.juge.app.data.TrialManager
 import com.juge.app.net.ServerClient
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,11 @@ object WebPurchaseRedeem {
      * 把纯逻辑测试拖进 Robolectric。生产路径下 [redeem] 传进来的 context 恒非空。
      */
     internal data class Dependencies(
-        val redeem: suspend (String) -> Result<RedeemResult> = ::redeemRemote,
+        val redeem: suspend (String, String) -> Result<RedeemResult> = ::redeemRemote,
+        /** 本机设备标识，可注入以免测试依赖 Context / SharedPreferences */
+        val deviceKey: (Context?) -> String? = { context ->
+            context?.let { DeviceIdentity.deviceKeyHash(it) }
+        },
         val activate: (Context?, String, Long?) -> Boolean = { context, credential, paidAt ->
             requireNotNull(context) { "生产路径必须传入 Context" }
             TrialManager.getInstance(context).activateWithEntitlement(
@@ -99,7 +104,15 @@ object WebPurchaseRedeem {
         // 不在这里判断「码对不对」—— 那是验签的事。
         validateShape(code)?.let { return Outcome.Malformed(it) }
 
-        val result = dependencies.redeem(code).getOrElse { e ->
+        // 设备标识：产品定位是「一台设备」，服务端要求兑换必须带它。
+        // 取不到就直接失败，不要退化成「不带标识继续」——那会被服务端拒，
+        // 而且用户会收到一句看不懂的错误。
+        val deviceKey = withContext(Dispatchers.IO) { dependencies.deviceKey(context) }
+        if (deviceKey.isNullOrBlank()) {
+            return Outcome.Failed("无法读取本机设备信息，请更新到最新版本后重试")
+        }
+
+        val result = dependencies.redeem(code, deviceKey).getOrElse { e ->
             Timber.e(e, "WebPurchaseRedeem: 兑换请求失败")
             val api = e as? PayApi.ApiException
             val message = api?.message?.takeIf { it.isNotBlank() }
@@ -190,9 +203,14 @@ object WebPurchaseRedeem {
 
     // ==================== 服务端接口 ====================
 
-    private suspend fun redeemRemote(code: String): Result<RedeemResult> = withContext(Dispatchers.IO) {
+    private suspend fun redeemRemote(code: String, deviceKey: String): Result<RedeemResult> = withContext(Dispatchers.IO) {
         runCatching {
-            val body = JSONObject().apply { put("code", code) }
+            // 兑换码是「首次绑定设备」的入口（2026-11-28 起产品定位为「一台设备」），
+            // 所以必须带上本机标识；服务端拿不到会回 DEVICE_KEY_REQUIRED。
+            val body = JSONObject().apply {
+                put("code", code)
+                put("deviceKey", deviceKey)
+            }
             val resp = ServerClient.post("/api/webpay/redeem", body)
             if (!resp.isOk) throw PayApi.failure(resp, "兑换失败，请稍后重试")
 

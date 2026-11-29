@@ -2,6 +2,7 @@ package com.juge.app.data
 
 import android.util.Base64
 import org.json.JSONObject
+import timber.log.Timber
 import java.nio.charset.StandardCharsets
 import java.security.KeyFactory
 import java.security.MessageDigest
@@ -33,9 +34,15 @@ import java.security.spec.X509EncodedKeySpec
  *
  * - 验签只回答「这段声明是不是服务端签的」，不回答「这台设备有没有付过钱」；
  *   后者由服务端在签发前用支付宝 user_id 反查订单得出结论。
- * - 因此凭证**可以**被同一个用户复制到第二台设备上。产品定位本来就是
- *   「一台设备买一次、换机时用支付宝账号找回」，不做设备绑定，这里不额外加锁。
+ * - **设备绑定（2026-11-28 起）**：payload 里带 `deviceKeyHash`，客户端验签之后
+ *   还要和本机标识比对（见 [verifyForThisDevice]）。产品定位是「一台设备」，
+ *   所以凭证复制到第二台设备上**不再可用** —— 换机必须走支付宝找回，
+ *   由服务端把授权迁移过去并重签一份绑定新设备的凭证。
+ * - 因此 [verify] 仍然只做纯验签（不碰 Context），设备比对是调用方的事：
+ *   TrialManager 用 [verifyForThisDevice]，测试与排查用 [verify]。
  * - 公钥更换 = 已发出的凭证全部失效。换密钥前必须先让老版本发完新凭证。
+ * - 老凭证（无 `deviceKeyHash` 字段）一律判为「不匹配」：政策上线后它们必须
+ *   重走一次找回才能落到设备上，这是有意为之，不是兼容性缺陷。
  */
 object EntitlementVerifier {
 
@@ -66,9 +73,30 @@ tQIDAQAB
         val productId: String,
         /** SHA-256(支付宝用户号) 的 hex，仅用于日志/客服对账，不参与放行 */
         val buyerHash: String,
+        /**
+         * 绑定的设备标识（服务端存的那一份）。
+         *
+         * 空串 = 老凭证（2026-11-28 之前签发，payload 里没有这个字段）。
+         * 按「不匹配」处理 —— 见 [matchesDevice]。
+         */
+        val deviceKeyHash: String,
         val paidAt: Long,
         val issuedAt: Long,
     )
+
+    /**
+     * 这份凭证是否属于指定设备。
+     *
+     * 单独抽出来而不是塞进 [verify]，是为了让「验签」与「授权范围」两件事
+     * 在代码里也是两件事 —— 混在一起会让「为什么这台设备不能激活」
+     * 在排查时无从区分（是签名坏了，还是设备不对？）。
+     *
+     * 老凭证（deviceKeyHash 为空）恒不匹配：政策上线后它们必须重走找回。
+     */
+    fun Entitlement.matchesDevice(deviceKeyHash: String?): Boolean {
+        val current = deviceKeyHash?.takeIf { it.isNotBlank() } ?: return false
+        return this.deviceKeyHash.isNotBlank() && this.deviceKeyHash == current
+    }
 
     /**
      * 仅供单元测试：把内置公钥换成测试密钥对的公钥。
@@ -97,10 +125,31 @@ tQIDAQAB
             Entitlement(
                 productId = json.optString("productId", ""),
                 buyerHash = json.optString("buyerHash", ""),
+                deviceKeyHash = json.optString("deviceKeyHash", ""),
                 paidAt = json.optLong("paidAt", 0L),
                 issuedAt = json.optLong("issuedAt", 0L),
             )
         }.getOrNull()?.takeIf { it.productId == PRODUCT_ID }
+    }
+
+    /**
+     * 验签 **且** 校验设备归属 —— 放行判定应当走这一个。
+     *
+     * 与 [verify] 的区别只有一步，但这一步是「一台设备」策略的落点：
+     * 凭证合法不代表它能在这台机器上用。两个判断分开记录日志，
+     * 是为了让客服能区分「凭证伪造/损坏」与「用户在第二台设备上尝试」。
+     *
+     * @param deviceKeyHash 本机标识（[DeviceIdentity.deviceKeyHash]）。null = 取不到本机标识
+     */
+    fun verifyForThisDevice(credential: String?, deviceKeyHash: String?): Entitlement? {
+        val entitlement = verify(credential) ?: return null
+        if (entitlement.matchesDevice(deviceKeyHash)) return entitlement
+        Timber.w(
+            "EntitlementVerifier: 凭证合法但不属于本机（凭证设备=%s 本机=%s）",
+            entitlement.deviceKeyHash.take(8).ifEmpty { "<老凭证无设备字段>" },
+            deviceKeyHash?.take(8) ?: "<null>",
+        )
+        return null
     }
 
     private fun signatureValid(payload: ByteArray, signature: ByteArray, publicKeyPem: String): Boolean =

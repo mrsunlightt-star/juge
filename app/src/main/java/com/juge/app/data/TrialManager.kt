@@ -107,11 +107,18 @@ class TrialManager private constructor(context: Context) {
         }
 
         // 5. 权益凭证：唯一不可本地伪造的一环
+        //
+        // 自 2026-11-28 起还要满足「这份凭证属于本机」（产品定位：一台设备）。
+        // 用 verifyForThisDevice 而不是 verify：后者只验签，
+        // 拿着别人的凭证串贴进来同样能过——那正是本步要挡的东西。
         val credential = prefs.getString(obfuscateKey(KEY_ENTITLEMENT), null)
-        val entitlement = EntitlementVerifier.verify(credential)
+        val entitlement = EntitlementVerifier.verifyForThisDevice(
+            credential,
+            DeviceIdentity.deviceKeyHash(appContext),
+        )
         if (entitlement == null) {
             Timber.w(
-                "TrialManager: 本地状态自洽但缺少有效权益凭证（payMethod=%s），判为未激活",
+                "TrialManager: 本地状态自洽但缺少有效权益凭证或凭证不属于本机（payMethod=%s），判为未激活",
                 payMethod,
             )
             return false
@@ -136,9 +143,18 @@ class TrialManager private constructor(context: Context) {
         payMethod: String = PAY_METHOD_RECOVER,
         activatedAt: Long = 0L,
     ): Boolean {
-        val entitlement = EntitlementVerifier.verify(credential)
+        // 写入前就校验设备归属：把「不属于本机的凭证」挡在落盘之前，
+        // 而不是写进去再靠读路径拦。读路径也判（isActivated），
+        // 因为设备标识理论上可能变化，那时旧记录必须自动失效。
+        val entitlement = EntitlementVerifier.verifyForThisDevice(
+            credential,
+            DeviceIdentity.deviceKeyHash(appContext),
+        )
         if (entitlement == null) {
-            Timber.w("TrialManager: 权益凭证验签失败，拒绝写入激活状态 payMethod=%s", payMethod)
+            Timber.w(
+                "TrialManager: 权益凭证验签失败或不属于本机，拒绝写入激活状态 payMethod=%s",
+                payMethod,
+            )
             return false
         }
         val shownAt = when {
@@ -202,7 +218,14 @@ class TrialManager private constructor(context: Context) {
         return ActivationRecord(activatedAt = at, payMethod = method)
     }
 
-    /** 当前凭证内容（已验签）；未激活或凭证无效时为 null。仅供展示与排查。 */
+    /**
+     * 当前凭证内容；未激活或凭证无效时为 null。**仅供展示与排查**。
+     *
+     * 用 verify 而不是 verifyForThisDevice：这个方法的用途是「让用户在
+     * 『我的』页看到购买时间」，以及客服排查「他手上那份凭证到底是谁的」。
+     * 设备不匹配时恰恰更要能看到内容 —— 那正是要排查的现场。
+     * 放行判定在 [isActivated]，那里用的是带设备校验的版本。
+     */
     fun entitlement(): EntitlementVerifier.Entitlement? =
         EntitlementVerifier.verify(prefs.getString(obfuscateKey(KEY_ENTITLEMENT), null))
 

@@ -4,8 +4,10 @@ import com.juge.lklpay.config.AlipayConfigStatus
 import com.juge.lklpay.service.AlipayIdentityService
 import com.juge.lklpay.service.AlipayWapPayService
 import com.juge.lklpay.service.ClientIpResolver
+import com.juge.lklpay.service.DeviceBindingService
 import com.juge.lklpay.service.EntitlementSigner
 import com.juge.lklpay.service.PayApiThrottle
+import com.juge.lklpay.service.OrderFulfillmentService
 import com.juge.lklpay.service.PayOrderService
 import com.juge.lklpay.service.Sensitive
 import jakarta.servlet.http.HttpServletRequest
@@ -30,6 +32,10 @@ class AlipayController(
     private val clientIpResolver: ClientIpResolver,
     /** 找回的运行时观测：health 用它回答「通不通」，而不只是「配没配」 */
     private val recoveryMetrics: com.juge.lklpay.service.RecoveryMetrics,
+    /** 付款确认后的发货（兑换码）。见 OrderFulfillmentService 的说明 */
+    private val orderFulfillmentService: OrderFulfillmentService,
+    /** 单一设备授权：找回是唯一允许换机的通道 */
+    private val deviceBindingService: DeviceBindingService,
 ) {
 
     /**
@@ -137,14 +143,23 @@ class AlipayController(
             notifyRaw = params.entries.joinToString("&") { "${it.key}=${it.value}" },
         )
         when (outcome) {
-            PayOrderService.MarkPaidOutcome.Marked ->
+            PayOrderService.MarkPaidOutcome.Marked -> {
                 log.info(
                     "异步通知已落单 outTradeNo={} tradeNo={} buyerHash={}",
                     safe(outTradeNo), safe(params["trade_no"]), Sensitive.buyerHash(params["buyer_user_id"]),
                 )
+                // 付款确认即发货（2026-11-28）：兑换码不再等用户打开结果页才签发。
+                // 原先发货挂在「用户来查看」这个事件上，而结果页 token 只有几分钟窗口，
+                // 于是「付了款、没及时回页面」= 永远没有码。这里改挂到付款确认。
+                orderFulfillmentService.fulfill(outTradeNo)
+            }
 
-            PayOrderService.MarkPaidOutcome.AlreadyPaid ->
+            PayOrderService.MarkPaidOutcome.AlreadyPaid -> {
                 log.info("重复异步通知，已幂等忽略 outTradeNo={}", safe(outTradeNo))
+                // 仍然调一次发货：老订单（政策上线前就已支付）在通知重投时补发兑换码。
+                // fulfill 本身幂等，已有的码会原样返回，不会重复生成。
+                orderFulfillmentService.fulfill(outTradeNo)
+            }
 
             PayOrderService.MarkPaidOutcome.NotPaid ->
                 log.error("异步通知未能将本地订单转为已支付，需人工核查 outTradeNo={}", safe(outTradeNo))
@@ -224,8 +239,15 @@ class AlipayController(
      *   它把「我们发起过的那一次授权」和「这次兑换」绑定起来，
      *   使外部批量生成的授权串无法被用于兑换他人凭证。
      *   老客户端不带该字段时会收到 400 TARGET_ID_REQUIRED。
+     * @param deviceKey 本机设备标识（设备公钥的 SHA-256，base64url）。2026-11-28 新增。
+     *   产品定为「一台设备」后，找回同时承担两件事：确认买主身份 + **把授权迁到这台设备**。
+     *   不带它就无法迁移，返回 400 DEVICE_KEY_REQUIRED。
      */
-    data class RecoverRequest(val authCode: String = "", val targetId: String = "")
+    data class RecoverRequest(
+        val authCode: String = "",
+        val targetId: String = "",
+        val deviceKey: String = "",
+    )
 
     /**
      * 换手机第二步：用 auth_code 换出支付宝用户号，反查是否买过，命中则签发权益凭证。
@@ -274,6 +296,20 @@ class AlipayController(
             )
         }
 
+        // 设备标识同理由此之前挡下：没有它就没法把授权迁到本机，
+        // 后续一切都会白跑（还浪费一次支付宝侧兑换）。老版本 App 不带该字段，
+        // 会收到这个明确的 code —— 提示语要求用户升级，而不是让他反复重试。
+        if (req.deviceKey.isBlank()) {
+            log.warn("找回请求缺少设备标识，拒绝（客户端版本过旧？）")
+            return ResponseEntity.badRequest().body(
+                mapOf(
+                    "success" to false,
+                    "code" to "DEVICE_KEY_REQUIRED",
+                    "message" to "请更新到最新版本后再找回",
+                ),
+            )
+        }
+
         val identity = identityService.exchangeIdentity(req.authCode)
             ?: run {
                 // 授权兑换就失败了：记一笔，让 health 能看出「找回在报错」而不是一直绿着
@@ -311,8 +347,22 @@ class AlipayController(
         )
 
         // 命中已付款订单才签发凭证。paidAt 缺失（历史数据）用当前时间兜底：
-        // 凭证里的 paidAt 只用于展示「什么时候买的」，不是授权依据。
-        val credential = if (paid.isNotEmpty() && configStatus.entitlementReady) {
+        // 凭证里的 paidAt 只用于「什么时候买的」展示，不是授权依据。
+        //
+        // ## 设备绑定的处理（2026-11-28）
+        //
+        // 找回是**唯一**允许换机的通道，因此这里做「迁移」而非「占位」：
+        // 用户已经用支付宝证明了「我就是买主」，那么把这份授权的设备位改写到
+        // 本机是合法的。其余两条路径（结果页 / 兑换码）只能首次占位，不能改写。
+        //
+        // 一个买主可能命中多笔订单（重复购买、历史补单）。全部迁到本机，
+        // 因为「一台设备」约束的是「一份授权同时只能在一台设备上用」，
+        // 而不是「一个人只能在一台设备上激活」。
+        val deviceKey = req.deviceKey.trim()
+        val boundOrderNo = paid.firstOrNull()?.outTradeNo
+        val bindingOk = boundOrderNo != null && deviceBindingService.rebindAfterIdentityVerified(boundOrderNo, deviceKey)
+
+        val credential = if (bindingOk && configStatus.entitlementReady) {
             runCatching {
                 entitlementSigner.issue(
                     // 凭证里的 buyerUserId 只用于「归属同一买家」的展示与对账，
@@ -320,6 +370,7 @@ class AlipayController(
                     buyerUserId = identity.openId ?: identity.userId ?: "",
                     productId = PayOrderService.PRODUCT_ID,
                     paidAt = earliestPaidAt ?: System.currentTimeMillis(),
+                    deviceKeyHash = deviceKey,
                 )
             }.onFailure { log.error("权益凭证签发失败，本次找回不带凭证返回", it) }.getOrNull()
         } else {
@@ -334,6 +385,8 @@ class AlipayController(
                     put("paid_at", earliestPaidAt)
                     put("count", paid.size)
                     put("product_id", PayOrderService.PRODUCT_ID)
+                    // 让 App 能区分「找到了但迁不过来（没带设备标识）」与「真的没买过」
+                    put("device_bound", bindingOk)
                     if (credential != null) put("credential", credential)
                 },
             ),

@@ -119,7 +119,17 @@ object WebCheckout {
     )
 
     internal data class Dependencies(
-        val redeem: suspend (String) -> Result<RedeemResult> = ::redeemRemote,
+        val redeem: suspend (String, String) -> Result<RedeemResult> = ::redeemRemote,
+        /**
+         * 本机设备标识。**可注入**是为了让纯逻辑测试不必造 Context。
+         *
+         * 生产路径读 [com.juge.app.data.DeviceIdentity]；测试给一个固定串。
+         * 单独抽出来而不是在方法里直接调 DeviceIdentity，是因为这个参数决定
+         * 「凭证绑到哪台设备」，测试必须能指定它。
+         */
+        val deviceKey: (Context?) -> String? = { context ->
+            context?.let { com.juge.app.data.DeviceIdentity.deviceKeyHash(it) }
+        },
         val activate: (Context?, String) -> Boolean = { context, credential ->
             requireNotNull(context) { "生产路径必须传入 Context" }
             TrialManager.getInstance(context).activateWithEntitlement(
@@ -146,7 +156,14 @@ object WebCheckout {
     ): Outcome {
         if (token.isBlank()) return Outcome.Expired
 
-        val result = dependencies.redeem(token).getOrElse { e ->
+        // 设备标识：App 内流程（fromApp=1）带回 token 时，服务端据此签发
+        // 绑定到本机的凭证。纯网页流程没有 App，也就不会走到这里。
+        val deviceKey = withContext(Dispatchers.IO) { dependencies.deviceKey(context) }
+        if (deviceKey.isNullOrBlank()) {
+            return Outcome.Failed("无法读取本机设备信息，请更新到最新版本后重试")
+        }
+
+        val result = dependencies.redeem(token, deviceKey).getOrElse { e ->
             Timber.e(e, "WebCheckout: token 兑换失败")
             val api = e as? PayApi.ApiException
             return when {
@@ -165,9 +182,12 @@ object WebCheckout {
         }
     }
 
-    private suspend fun redeemRemote(token: String): Result<RedeemResult> = withContext(Dispatchers.IO) {
+    private suspend fun redeemRemote(token: String, deviceKey: String): Result<RedeemResult> = withContext(Dispatchers.IO) {
         runCatching {
-            val body = JSONObject().apply { put("token", token) }
+            val body = JSONObject().apply {
+                put("token", token)
+                put("deviceKey", deviceKey)
+            }
             val resp = ServerClient.post("/api/webpay/result", body)
             if (!resp.isOk) throw PayApi.failure(resp, "激活失败，请稍后重试")
 
@@ -180,6 +200,14 @@ object WebCheckout {
             }
             val credential = data.optString("credential")
             if (credential.isBlank()) {
+                // deviceConflict = 这份权益已绑在另一台设备上（服务端明确告知）。
+                // 换机必须走支付宝找回 —— 提示语要直接指向那条路，而不是让人重试。
+                if (data.optBoolean("deviceConflict")) {
+                    throw PayApi.ApiException(
+                        "该会员已在另一台设备上激活。请在 App 内点「已购买过？用支付宝找回」迁移授权",
+                        CODE_DEVICE_CONFLICT,
+                    )
+                }
                 throw PayApi.ApiException("服务端暂时无法签发凭证，请稍后重试或联系客服")
             }
             RedeemResult(credential)
@@ -187,6 +215,8 @@ object WebCheckout {
     }
 
     private const val CODE_NOT_PAID = "NOT_PAID"
+
+    private const val CODE_DEVICE_CONFLICT = "DEVICE_CONFLICT"
 
     private const val DEFAULT_SITE = "https://puretxt.cn"
 }

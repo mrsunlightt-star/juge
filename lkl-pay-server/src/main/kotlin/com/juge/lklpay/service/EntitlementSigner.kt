@@ -31,12 +31,17 @@ import java.util.Base64
  * ```
  *
  * payload 字段（顺序固定，便于客户端与测试复算）：
- * - `v`          凭证格式版本，当前 1
- * - `productId`  商品 ID，当前 pro_permanent
- * - `buyerHash`  SHA-256(支付宝用户号) 的 hex，**不落明文的用户号**
- * - `paidAt`     最早付款时间（毫秒）
- * - `issuedAt`   签发时间（毫秒）
- * - `nonce`      随机串，让同一份权益每次签发结果不同（便于日志对账，不做重放防护）
+ * - `v`              凭证格式版本，当前 1
+ * - `productId`      商品 ID，当前 pro_permanent
+ * - `buyerHash`      SHA-256(支付宝用户号) 的 hex，**不落明文的用户号**
+ * - `deviceKeyHash`  **绑定的设备标识**（客户端设备公钥的 SHA-256，base64url）。
+ *                    2026-11-28 新增：产品定为「一台设备」，客户端会把它与自己
+ *                    当前的设备标识逐字比对，不一致即拒绝放行。见
+ *                    [DeviceBindingService]。老凭证没有这个字段，客户端按「不匹配」处理
+ *                    —— 那正是已有用户的凭证会失效一次、需重走找回的原因。
+ * - `paidAt`         最早付款时间（毫秒）
+ * - `issuedAt`       签发时间（毫秒）
+ * - `nonce`          随机串，让同一份权益每次签发结果不同（便于日志对账，不做重放防护）
  *
  * ## 密钥从哪来
  *
@@ -65,12 +70,21 @@ class EntitlementSigner(private val props: EntitlementProperties) {
      * @param buyerUserId 支付宝用户号，只参与哈希，不写入任何返回体
      * @param productId   商品 ID
      * @param paidAt      最早付款时间（毫秒）
+     * @param deviceKeyHash 绑定的设备标识（客户端设备公钥的 SHA-256）。
+     *   **必填**：设备绑定是产品承诺（「一台设备」）的一部分，允许传空等于把它做成可选项。
+     *   调用方必须先用 [DeviceBindingService.claim] 或 `rebindAfterIdentityVerified`
+     *   拿到明确的放行结论，再把这里的值传进来。
      */
-    fun issue(buyerUserId: String, productId: String, paidAt: Long): String {
+    fun issue(buyerUserId: String, productId: String, paidAt: Long, deviceKeyHash: String): String {
+        // 没有设备标识就不签 —— 与其签一份不绑设备的凭证（那会让「一台设备」失效），
+        // 不如在这里显式失败，让调用方的错误立刻暴露。
+        require(deviceKeyHash.isNotBlank()) { "签发权益凭证必须有设备标识：设备绑定是授权模型的一部分" }
+
         val payload = buildString {
             append("{\"v\":1")
             append(",\"productId\":\"").append(productId.escapeJson()).append('"')
             append(",\"buyerHash\":\"").append(sha256Hex(buyerUserId)).append('"')
+            append(",\"deviceKeyHash\":\"").append(deviceKeyHash.escapeJson()).append('"')
             append(",\"paidAt\":").append(paidAt)
             append(",\"issuedAt\":").append(System.currentTimeMillis())
             append(",\"nonce\":\"").append(randomNonce()).append('"')

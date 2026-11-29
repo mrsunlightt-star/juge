@@ -6,7 +6,9 @@ import com.juge.lklpay.config.WebPayProperties
 import com.juge.lklpay.domain.PayOrder
 import com.juge.lklpay.service.AlipayWapPayService
 import com.juge.lklpay.service.ClientIpResolver
+import com.juge.lklpay.service.DeviceBindingService
 import com.juge.lklpay.service.EntitlementIssuanceService
+import com.juge.lklpay.service.OrderFulfillmentService
 import com.juge.lklpay.service.PayApiThrottle
 import com.juge.lklpay.service.PayOrderService
 import com.juge.lklpay.service.RedeemCodeService
@@ -59,6 +61,10 @@ class WebPayController(
     private val redeemCodeService: RedeemCodeService,
     private val payApiThrottle: PayApiThrottle,
     private val clientIpResolver: ClientIpResolver,
+    /** 发货（兑换码签发）。付款确认时发，不再等用户打开结果页 */
+    private val orderFulfillmentService: OrderFulfillmentService,
+    /** 单一设备授权：结果页与兑换码只能「首次占位」，只有找回能换机 */
+    private val deviceBindingService: DeviceBindingService,
 ) {
 
     private val log = LoggerFactory.getLogger(WebPayController::class.java)
@@ -154,7 +160,15 @@ class WebPayController(
         }
     }
 
-    data class ResultRequest(val token: String = "")
+    /**
+     * @param token 结果页的一次性令牌
+     * @param deviceKey 本机设备标识（设备公钥的 SHA-256）。**纯网页流程不带它**，
+     *   只展示兑换码；App 内流程（fromApp=1）带上它，服务端据此签发绑定到本机的凭证。
+     */
+    data class ResultRequest(
+        val token: String = "",
+        val deviceKey: String = "",
+    )
 
     /**
      * 结果页查询：用一次性 token 换「这笔订单现在是什么状态」。
@@ -188,11 +202,17 @@ class WebPayController(
         val outTradeNo = tokenService.peekOrderNo(req.token)
 
         if (outTradeNo == null) {
+            // 410 不再是死路（2026-11-28）：兑换码在付款确认时就已经签发了，
+            // 用户只要回 App 输入它即可，不需要这枚 token。结果页的 410 卡片会
+            // 同时给出「兑换码在 App 里输入」和「用支付宝找回」两条自助路径。
+            //
+            // 这里刻意**不**透露太多：token 可能只是过期，也可能是别人在试。
+            // 「请联系客服」保留为兜底，但不再是唯一出口。
             return ResponseEntity.status(HttpStatus.GONE).body(
                 mapOf(
                     "success" to false,
                     "code" to "TOKEN_INVALID",
-                    "message" to "订单凭据已失效，请联系客服核对（附支付宝交易记录）",
+                    "message" to "订单凭据已失效。若已付款，请回 App 用「支付宝找回」恢复，或联系客服核对（附支付宝交易记录）",
                 ),
             )
         }
@@ -212,18 +232,41 @@ class WebPayController(
             }
 
             val paid = effective.status == PayOrder.STATUS_PAID
-            val credential = if (paid) issuanceService.issueForOrder(outTradeNo) else null
 
-            // 已支付时顺带签发兑换码：用户手抄这串码回 App 激活。
-            // 与 credential 同时给出，两种激活方式（复制长凭证 / 手抄短码）都能用 ——
-            // 短码的存在理由是「用户要在另一台设备上输入」，长凭证贴起来太痛苦。
-            val redeemCode = if (paid) {
-                runCatching { redeemCodeService.issueFor(outTradeNo) }
-                    .onFailure { log.error("兑换码签发失败 outTradeNo={}", safe(outTradeNo), it) }
-                    .getOrNull()
+            // ## 凭证：只有「这台设备」能拿到（2026-11-28）
+            //
+            // 结果页在浏览器里，本来没有设备标识 —— 但 App 内购买会带 fromApp=1，
+            // 由 App 通过 /api/webpay/result 携 deviceKey 来换凭证；纯网页流程
+            // 不签凭证，只展示兑换码（用户手抄回 App，在 App 里完成设备绑定）。
+            //
+            // 这样「一台设备」不会被网页这条路径绕过：浏览器拿不到凭证字符串，
+            // 也就不存在「把凭证复制到第二台设备」这条路。
+            val deviceKey = req.deviceKey.trim()
+            val credential = if (paid && deviceKey.isNotEmpty()) {
+                when (val bind = deviceBindingService.claim(outTradeNo, deviceKey)) {
+                    is DeviceBindingService.BindResult.Allowed ->
+                        issuanceService.issueForOrder(outTradeNo, bind.deviceKeyHash)
+
+                    else -> {
+                        // 不签，但要给出可执行的下一步（App 里找回=换机）
+                        log.warn(
+                            "结果页拒绝签发凭证：设备不是本单绑定设备 outTradeNo={} 结果={}",
+                            safe(outTradeNo), bind::class.simpleName,
+                        )
+                        null
+                    }
+                }
             } else {
                 null
             }
+
+            // 兑换码：付款确认时（notify / 查单 / 此处兜底）已经签发过，
+            // 这里只读不写。万一早期订单没有（政策上线前付的款），兜底发一次 ——
+            // 幂等，且这是「用户已经站在结果页上」的最后一道保险。
+            val redeemCode = if (paid) orderFulfillmentService.fulfill(outTradeNo) else null
+
+            // 设备冲突时要告诉前端「去找回」，而不是让用户以为凭证丢了
+            val deviceConflict = paid && deviceKey.isNotEmpty() && credential == null
 
             ResponseEntity.ok(
                 mapOf(
@@ -235,6 +278,7 @@ class WebPayController(
                         "amountYuan" to fenToYuan(effective.amountFen),
                         "credential" to credential,
                         "redeemCode" to redeemCode,
+                        "deviceConflict" to deviceConflict,
                     ),
                 ),
             )
@@ -245,7 +289,14 @@ class WebPayController(
         }
     }
 
-    data class RedeemRequest(val code: String = "")
+    /**
+     * @param code 用户输入的兑换码
+     * @param deviceKey 本机设备标识。兑换码是「首次绑定设备」的入口，必须带。
+     */
+    data class RedeemRequest(
+        val code: String = "",
+        val deviceKey: String = "",
+    )
 
     /**
      * App 内兑换：用户把网页付款后拿到的码提交上来，换一份权益凭证。
@@ -260,6 +311,15 @@ class WebPayController(
      *
      * 与 auth-info 同档（10 次/分钟/IP）：兑换是纯 CPU 活（一次 RSA 签名），
      * 且是「猜码」的入口，成本必须比正常用户的使用频率高一档。
+     *
+     * ## 2026-11-28 修正的三件事
+     *
+     * 1. **签发前置检查**：不再先消费码再签发。凭证私钥不可用时直接挡在最前面，
+     *    用户看到「稍后重试」，而他的码**还没有被消费**。
+     * 2. **消费后可自愈**：万一签发阶段仍失败（私钥突然读不出），用户再次提交
+     *    会走 [RedeemCodeService.orderNoIfRedeemed] 这条只读分支重新签发，
+     *    而不是永久卡在「已被使用」。
+     * 3. **设备绑定**：兑换码第一次兑换时绑定本机；换机必须走支付宝找回。
      */
     @PostMapping("/redeem")
     fun redeem(@RequestBody req: RedeemRequest, request: HttpServletRequest): ResponseEntity<*> {
@@ -270,30 +330,96 @@ class WebPayController(
                 .body(mapOf("success" to false, "code" to "RATE_LIMITED", "message" to "操作过于频繁，请稍后再试"))
         }
 
-        val outTradeNo = redeemCodeService.redeem(req.code)
-            ?: return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+        // 设备标识先挡：没有它，签出来的凭证就不绑设备（那会让「一台设备」失效），
+        // 而消费掉码之后才发现就晚了 —— 用户的码会被白白吃掉。
+        val deviceKey = req.deviceKey.trim()
+        if (deviceKey.isEmpty()) {
+            return ResponseEntity.badRequest().body(
                 mapOf(
                     "success" to false,
-                    "code" to "CODE_INVALID",
-                    // 三种情况（不存在 / 已用 / 过期）对外同一句：区分开是给枚举者的信号
-                    "message" to "凭证无效、已被使用或已过期，请核对后重试",
+                    "code" to "DEVICE_KEY_REQUIRED",
+                    "message" to "请更新到最新版本后再激活",
                 ),
             )
+        }
+
+        // 凭证签发能力必须**先**确认，再消费码。
+        // 原先是先 redeem() 再签发，签发失败时码已经置为已兑换 ——
+        // 用户付了钱、码废了、凭证没有，且重试只会得到「已被使用」。
+        // entitlementReady 与 keyReady 是两个独立状态（见 AlipayConfigStatus），
+        // 支付宝密钥正常不代表凭证私钥正常，所以这里必须单独判。
+        if (!configStatus.entitlementReady) {
+            log.error("拒绝兑换：权益凭证私钥不可用，未消费兑换码")
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                mapOf(
+                    "success" to false,
+                    "code" to "ISSUE_UNAVAILABLE",
+                    "message" to "凭证签发暂时不可用，请稍后重试（你的激活码未被消耗）",
+                ),
+            )
+        }
+
+        // 正常路径：码未使用 → CAS 消费成功
+        var outTradeNo = redeemCodeService.redeem(req.code)
+        var alreadyRedeemed = false
+
+        if (outTradeNo == null) {
+            // 消费失败有三种可能：码不存在 / 已过期 / 已被使用。
+            // 前两种无解，第三种**可能是自己上一次兑换时签发失败了** ——
+            // 这种情况下允许重新签发（签发幂等，且设备绑定仍会拦「别的设备」）。
+            outTradeNo = redeemCodeService.orderNoIfRedeemed(req.code)
+            alreadyRedeemed = outTradeNo != null
+            if (outTradeNo == null) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                    mapOf(
+                        "success" to false,
+                        "code" to "CODE_INVALID",
+                        // 三种情况（不存在 / 已用 / 过期）对外同一句：区分开是给枚举者的信号
+                        "message" to "凭证无效、已被使用或已过期，请核对后重试",
+                    ),
+                )
+            }
+            log.info(
+                "兑换码此前已被兑换，重试补发凭证 outTradeNo={}",
+                safe(outTradeNo),
+            )
+        }
 
         val order = payOrderService.find(outTradeNo)
-        val credential = issuanceService.issueForOrder(outTradeNo)
+
+        // 设备放行判定：首次兑换时占位；已被别的设备占用则拒绝，
+        // 并明确告诉用户「换机请用支付宝找回」—— 这才是「一台设备」的可执行出口。
+        val bind = deviceBindingService.claim(outTradeNo, deviceKey)
+        if (bind !is DeviceBindingService.BindResult.Allowed) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                mapOf(
+                    "success" to false,
+                    "code" to "DEVICE_MISMATCH",
+                    "message" to if (bind is DeviceBindingService.BindResult.OccupiedByOther) {
+                        "该会员已在另一台设备上激活。换机请在 App 内使用「支付宝找回」迁移授权"
+                    } else {
+                        "设备标识无效，请更新到最新版本后重试"
+                    },
+                ),
+            )
+        }
+
+        val credential = issuanceService.issueForOrder(outTradeNo, bind.deviceKeyHash)
             ?: return ResponseEntity.status(HttpStatus.CONFLICT).body(
                 mapOf(
                     "success" to false,
                     "code" to "ISSUE_FAILED",
-                    "message" to "凭证签发暂时不可用，请稍后重试或联系客服",
+                    // 这里码**已经**被消费了，所以必须明确说「重试即可」——
+                    // orderNoIfRedeemed 那条分支会让重试成功，不会永久失效。
+                    "message" to "凭证签发暂时失败，请稍后重试（激活码已被记录，重试即可）",
                 ),
             )
 
         log.info(
-            "兑换成功 outTradeNo={} buyerHash={}",
+            "兑换成功 outTradeNo={} buyerHash={} 补发={}",
             safe(outTradeNo),
             Sensitive.buyerHash(order?.buyerUserId),
+            alreadyRedeemed,
         )
 
         return ResponseEntity.ok(

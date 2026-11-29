@@ -54,11 +54,18 @@ internal object Sensitive {
      * 而明文落盘其实就是把「谁买过」直接写进了日志——日志是 0644 且保留 14 天。
      *
      * 用哈希的好处：
-     *   - 客服仍可对账：让用户提供交易号后，服务端算一次哈希比对即可；
-     *   - 与权益凭证 payload 里的 `buyerHash` **同名同算法**（服务端 EntitlementSigner
-     *     也是 SHA-256 hex），排查时可以两处直接对照，不需要额外工具；
+     *   - 客服仍可对账：让用户提供支付宝交易号后，服务端把 user_id 走一次本函数比对即可；
      *   - 不可反查：user_id 是 2088 开头的 16 位数字，空间不大，但配合哈希加盐
      *     （这里用固定域前缀）足以防止「按空间枚举」的还原。
+     *
+     * ## 与凭证 payload 里的 `buyerHash` **不是**同一个值（2026-11-28 修正）
+     *
+     * 这里加了 `juge-buyer:` 域前缀，而 `EntitlementSigner` 用的是裸 SHA-256，
+     * 两者算出来**必然不同**（`BuyerHashTest` 钉住了这个事实）。原先的注释写
+     * 「同名同算法、可以两处直接对照」，那是错的：照着做的客服会发现永远对不上。
+     *
+     * 刻意保持不同是有价值的：日志泄露（0644、留 14 天）不能直接变成
+     * 「拼出一份凭证 payload」的原料。
      *
      * 取前 16 位而非全 64 位：够避免碰撞（2^64），又不至于让日志行过长。
      */
@@ -67,6 +74,18 @@ internal object Sensitive {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(("juge-buyer:" + value).toByteArray(Charsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }.take(16)
+    }
+
+    /**
+     * 设备标识的日志脱敏：取前 8 个字符。
+     *
+     * 设备标识本身不是秘密（见 [com.juge.lklpay.domain.EntitlementBinding]），
+     * 但它和「哪个人买了什么」放在同一行时就是可关联数据。日志里只需要足以
+     * 区分「是不是同一台设备」，不需要完整值 —— 完整值出现在库里就够了。
+     */
+    fun shortHash(value: String?): String {
+        val text = value?.takeIf { it.isNotBlank() } ?: return "<none>"
+        return if (text.length <= 8) text else text.take(8) + "…"
     }
 
     fun maskLogonId(raw: String?): String? {

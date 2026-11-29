@@ -26,6 +26,13 @@ import org.springframework.stereotype.Service
  * 本类**不做任何付款判定**。调用方必须先自己确认付款（查单 / 验签通知 / 找回授权），
  * 再把订单号交进来。把「判断是否付款」和「签发权益」混在一个方法里，
  * 是这类系统最常见的一处越权：某条路径忘了先判，就直接拿到凭证。
+ *
+ * ## 与设备绑定的边界（2026-11-28 新增）
+ *
+ * 同理，本类也**不做**设备放行判定 —— 那是 [DeviceBindingService] 的事。
+ * 调用方先问绑定服务拿到结论，再把 deviceKeyHash 传进来。
+ * 这样「谁是买主」「哪台设备」「够不够格」三件事各有唯一归属，
+ * 不会出现「某条路径顺手跳过了绑定检查」。
  */
 @Service
 class EntitlementIssuanceService(
@@ -43,11 +50,19 @@ class EntitlementIssuanceService(
     /**
      * 按订单号签发凭证。
      *
-     * @return 凭证字符串；订单不存在、未支付、商品/金额不符、签发失败时返回 null
+     * @param deviceKeyHash 已通过 [DeviceBindingService] 校验的设备标识。
+     *   调用方必须保证它来自 `BindResult.Allowed` 或 `rebindAfterIdentityVerified == true`，
+     *   不能直接把用户请求里的原始值传进来 —— 那等于跳过绑定检查。
+     * @return 凭证字符串；订单不存在、未支付、商品/金额不符、未带设备标识、签发失败时返回 null
      */
-    fun issueForOrder(outTradeNo: String): String? {
+    fun issueForOrder(outTradeNo: String, deviceKeyHash: String?): String? {
         if (!ready) {
             log.warn("权益凭证私钥不可用，跳过签发 outTradeNo={}", Sensitive.safeLog(outTradeNo))
+            return null
+        }
+        val device = deviceKeyHash?.takeIf { it.isNotBlank() }
+        if (device == null) {
+            log.error("拒绝签发：未提供设备标识 outTradeNo={}", Sensitive.safeLog(outTradeNo))
             return null
         }
 
@@ -80,6 +95,7 @@ class EntitlementIssuanceService(
                 buyerUserId = buyerIdentity,
                 productId = PayOrderService.PRODUCT_ID,
                 paidAt = paidAt,
+                deviceKeyHash = device,
             )
         }.onFailure {
             log.error("凭证签发失败 outTradeNo={}", Sensitive.safeLog(outTradeNo), it)

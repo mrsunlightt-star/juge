@@ -3,6 +3,7 @@ package com.juge.app.pay
 import android.app.Activity
 import android.content.Context
 import com.alipay.sdk.app.AuthTask
+import com.juge.app.data.DeviceIdentity
 import com.juge.app.data.TrialManager
 import com.juge.app.net.ServerClient
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +77,7 @@ object AlipayRecovery {
     internal data class Dependencies(
         val fetchAuthInfo: suspend () -> Result<AuthTicket> = ::fetchAuthInfo,
         val authorize: (Activity, String) -> String? = ::authorize,
-        val confirmPurchase: suspend (String, String) -> Result<PurchaseRecord> = ::confirmPurchase,
+        val confirmPurchase: suspend (Context, String, String) -> Result<PurchaseRecord> = ::confirmPurchase,
         val activate: (Context, Long, String) -> Boolean = { context, paidAt, credential ->
             TrialManager.getInstance(context).activateWithEntitlement(
                 credential = credential,
@@ -102,7 +103,7 @@ object AlipayRecovery {
         }
 
         // target_id 必须与服务端签发的那一次配对，且只能用一次（服务端消费即删）。
-        val record = dependencies.confirmPurchase(authCode, ticket.targetId).getOrElse { e ->
+        val record = dependencies.confirmPurchase(activity, authCode, ticket.targetId).getOrElse { e ->
             Timber.e(e, "AlipayRecovery: 核验购买记录失败")
             return Outcome.Failed(
                 (e as? PayApi.ApiException)?.message?.takeIf { it.isNotBlank() }
@@ -150,12 +151,22 @@ object AlipayRecovery {
         }
     }
 
-    private suspend fun confirmPurchase(authCode: String, targetId: String): Result<PurchaseRecord> =
+    private suspend fun confirmPurchase(
+        context: Context,
+        authCode: String,
+        targetId: String,
+    ): Result<PurchaseRecord> =
         withContext(Dispatchers.IO) {
             runCatching {
+                // 找回同时承担「确认买主」与「把授权迁到本机」两件事（自 2026-11-28
+                // 起产品定位为「一台设备」）。所以必须带设备标识：服务端拿它改写
+                // 绑定记录并签出一份绑定本机的新凭证。没带会回 DEVICE_KEY_REQUIRED。
+                val deviceKey = DeviceIdentity.deviceKeyHash(context)
+                    ?: throw PayApi.ApiException("无法读取本机设备信息，请更新到最新版本后重试")
                 val body = JSONObject().apply {
                     put("authCode", authCode)
                     put("targetId", targetId)
+                    put("deviceKey", deviceKey)
                 }
                 val resp = ServerClient.post("/api/alipay/recover", body)
                 if (!resp.isOk) throw PayApi.failure(resp, "核验失败，请稍后重试")
