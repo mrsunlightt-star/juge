@@ -28,8 +28,17 @@ import jakarta.persistence.Table
 @Table(
     name = "web_pay_token",
     indexes = [
-        // 按订单号反查（create 后立刻要回填 token、对账时按单查）
-        Index(name = "idx_web_pay_token_order", columnList = "out_trade_no"),
+        // 按订单号反查（create 后立刻要回填 token、对账时按单查）。
+        //
+        // **唯一**（2026-11-28 修）：原先只是普通索引，而 issue() 用
+        // findByOutTradeNo() 返回单个实体 —— 用户并发点两次「支付」产生两行同订单
+        // token 后，这条查询会抛 IncorrectResultSizeDataAccessException，
+        // 结果页直接 500，用户付完钱看到白屏。唯一约束把「两行」从根上堵掉。
+        //
+        // 注意：历史库里可能已有重复行，升级前需先清理，否则建索引会失败：
+        //   delete from web_pay_token where token not in
+        //     (select min(token) from web_pay_token group by out_trade_no);
+        Index(name = "idx_web_pay_token_order_unique", columnList = "out_trade_no", unique = true),
     ],
 )
 class WebPayToken(

@@ -18,9 +18,10 @@ import jakarta.persistence.Table
  *
  * ## 码的形态
  *
- * `JG-XXXX-XXXX`：4 组混淆安全的字符，去掉 `0O1Il` 这类易混字符。
+ * `XXXX-XXXX-XXXX-XXXX`：4 组 × 4 位 = 16 个字符，取自去掉了 `0O1Il` 的 31 字母表。
  * 纯手输场景下这是硬要求 —— 用户抄错一位就要联系客服。
- * 32^8 ≈ 1.1e12 的空间，配合「一次性 + 限流 + 必须已支付才存在」，枚举不成立。
+ * 31^16 ≈ 6.0e23（约 79 bit）的空间，配合「一次性 + 限流 + 必须已支付才存在」，枚举不成立。
+ * （原注释写的是「`JG-XXXX-XXXX`、32^8 ≈ 1.1e12」，与实际长度和字母表都不符，2026-11-28 校正。）
  *
  * ## 与 WebPayToken 的区别
  *
@@ -37,8 +38,17 @@ import jakarta.persistence.Table
 @Table(
     name = "redeem_code",
     indexes = [
-        // 按订单查（同一笔订单重复发货时去重、客服按单核对）
-        Index(name = "idx_redeem_code_order", columnList = "out_trade_no"),
+        // 按订单查（同一笔订单重复发货时去重、客服按单核对）。
+        //
+        // **唯一**（2026-11-28 修）：`issueFor` 是「先 find 再 save」，
+        // 两个并发请求（结果页重复查询 + 客服后台补发）都会读到「没有」，
+        // 于是各插一行 —— 一笔付款产出两个可用码，等于把一份权益卖成两份。
+        // 唯一约束把并发交给数据库裁决，冲突方重查既有码。
+        //
+        // 历史库升级前同样要先清理重复行：
+        //   delete from redeem_code where code not in
+        //     (select min(code) from redeem_code group by out_trade_no);
+        Index(name = "idx_redeem_code_order_unique", columnList = "out_trade_no", unique = true),
     ],
 )
 class RedeemCode(

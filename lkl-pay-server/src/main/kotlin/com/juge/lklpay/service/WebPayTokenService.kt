@@ -32,6 +32,7 @@ import java.util.Base64
 @Service
 class WebPayTokenService(
     private val tokens: WebPayTokenRepository,
+    private val alipayProperties: com.juge.lklpay.config.AlipayProperties,
 ) {
 
     private val log = LoggerFactory.getLogger(WebPayTokenService::class.java)
@@ -43,25 +44,47 @@ class WebPayTokenService(
      *
      * 同一订单重复签发时复用未过期的旧令牌：用户点两次「支付」可能产生两个浏览器流程，
      * 但没必要为此留两行记录，旧的还能用就继续用。
+     *
+     * 有效期默认跟随订单有效期（[ttlMinutesFor]），不再写死一个比订单短的常量 ——
+     * 详见 [DEFAULT_TTL_MINUTES] 的说明。
      */
     @Transactional
-    fun issue(outTradeNo: String, ttlMinutes: Long = DEFAULT_TTL_MINUTES): String {
+    fun issue(outTradeNo: String, ttlMinutes: Long = ttlMinutesFor()): String {
         val now = System.currentTimeMillis()
         tokens.findByOutTradeNo(outTradeNo)
             ?.takeIf { it.consumedAt == null && it.expiresAt > now }
             ?.let { return it.token }
 
         val token = newToken()
-        tokens.save(
-            WebPayToken(
-                token = token,
-                outTradeNo = outTradeNo,
-                expiresAt = now + ttlMinutes * 60_000L,
-                createdAt = now,
+        // 唯一约束兜底：同一订单的并发签发会撞 idx_web_pay_token_order_unique。
+        // 撞了说明另一个请求刚插进去，重查一次用它的令牌 —— 否则结果页会拿到 500。
+        runCatching {
+            tokens.save(
+                WebPayToken(
+                    token = token,
+                    outTradeNo = outTradeNo,
+                    expiresAt = now + ttlMinutes * 60_000L,
+                    createdAt = now,
+                )
             )
-        )
+        }.onFailure {
+            tokens.findByOutTradeNo(outTradeNo)
+                ?.takeIf { it.expiresAt > now }
+                ?.let { existing -> return existing.token }
+            throw it
+        }
         return token
     }
+
+    /**
+     * 令牌有效期（分钟）= 订单有效期 + 余量。
+     *
+     * 必须 ≥ 订单有效期：订单在 120 分钟内都可能被支付成功，令牌若更早就过期，
+     * 就会出现「钱收了、页面说凭据失效」。多给一点余量覆盖「付完刚好超时边缘、
+     * 支付宝通知稍有延迟」的情形。
+     */
+    fun ttlMinutesFor(): Long =
+        maxOf(DEFAULT_TTL_MINUTES, alipayProperties.orderExpireMinutes + TTL_MARGIN_MINUTES)
 
     /**
      * 查看令牌对应的订单号。
@@ -106,9 +129,23 @@ class WebPayTokenService(
 
         val consumedAt = record.consumedAt
         if (consumedAt == null) {
-            // 首次查看：打上时间戳，之后的可用性由宽限期决定
-            tokens.consume(token, now)
-            return record.outTradeNo
+            // 首次查看：打上时间戳，之后的可用性由宽限期决定。
+            //
+            // **必须看返回值**（2026-11-28 修）。consume 是 CAS：
+            //   条件里带 consumed_at is null，只有真正把 NULL 改成时间的那个请求返回 1。
+            // 原先这里丢弃了返回值，于是两个并发请求都能读到 consumedAt == null，
+            // 都能走到「首次授权」分支并返回订单号 —— 一次性语义静默失效，
+            // 而且后写的那个会把先写的时间戳覆盖掉，宽限期从错误的时刻起算。
+            // 这与 PayOrderRepository.markPaidIfCreated、RedeemCodeRepository.redeemIfUnused
+            // 是同一类错误的同一个修法，只是这一处漏了收尾那一步。
+            val won = tokens.consume(token, now)
+            if (won == 1) return record.outTradeNo
+
+            // 输了竞态：另一个请求刚刚消费掉。按「已消费」处理 —— 重读一次拿到
+            // 真实的 consumedAt，再走宽限期判断。绝不能在这里直接 return 订单号。
+            val fresh = tokens.findById(token).orElse(null) ?: return null
+            val takenAt = fresh.consumedAt ?: return null
+            return if (now - takenAt > RETRY_GRACE_MS) null else fresh.outTradeNo
         }
 
         if (now - consumedAt > RETRY_GRACE_MS) {
@@ -140,12 +177,20 @@ class WebPayTokenService(
         private const val MAX_TOKEN_LEN = 64
 
         /**
-         * 令牌有效期。
+         * 令牌有效期的**下限**。真正的值由 [ttlMinutesFor] 按订单有效期算出来。
          *
-         * 支付宝订单本身 120 分钟过期，令牌取 45 分钟：足够覆盖「付完先放着、
-         * 想起来再刷新页面」的正常场景，又不会让一条 URL 在聊天记录里长期有效。
+         * 2026-11-28 之前这里硬编码 45 分钟，而支付宝订单 120 分钟 —— 中间有
+         * 75 分钟的缝：用户在第 46~120 分钟之间付款，支付宝照样收款、异步通知照样
+         * 把订单置 PAID，但结果页的 token 早已过期，用户付了钱却看不到任何凭证。
+         *
+         * 现在改为「不短于订单有效期」，并把兑换码签发挪到付款确认时（见
+         * WebPayController 的说明），双保险：即使 token 这条路径彻底失效，
+         * 用户仍能凭 App 内的找回/兑换拿到权益。
          */
         const val DEFAULT_TTL_MINUTES = 45L
+
+        /** 令牌比订单多活的余量：覆盖「付完刚好卡在订单过期边缘」的通知延迟 */
+        private const val TTL_MARGIN_MINUTES = 15L
 
         /**
          * 首次查看后的重试宽限期。
