@@ -45,7 +45,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = { _, _ ->
+                confirmPurchase = { _, _, _ ->
                     Result.success(
                         AlipayRecovery.PurchaseRecord(found = true, paidAt = paidAt, credential = credential)
                     )
@@ -68,7 +68,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = { _, _ ->
+                confirmPurchase = { _, _, _ ->
                     Result.success(
                         AlipayRecovery.PurchaseRecord(found = true, paidAt = 1L, credential = credential)
                     )
@@ -93,7 +93,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = { _, _ ->
+                confirmPurchase = { _, _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = true, paidAt = null, credential = credential))
                 },
                 activate = { _, at, _ -> recordedAt = at; true },
@@ -112,7 +112,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = { _, _ ->
+                confirmPurchase = { _, _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = false, paidAt = null, credential = null))
                 },
                 activate = { _, _, _ -> activated = true; true },
@@ -132,7 +132,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = { _, _ ->
+                confirmPurchase = { _, _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = true, paidAt = 1L, credential = null))
                 },
                 activate = { _, _, _ -> activated = true; true },
@@ -155,7 +155,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> null },
-                confirmPurchase = { _, _ -> queried = true; Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
+                confirmPurchase = { _, _, _ -> queried = true; Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
                 activate = { _, _, _ -> true },
             ),
         )
@@ -173,7 +173,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.failure(IllegalStateException("boom")) },
                 authorize = { _, _ -> authorized = true; "x" },
-                confirmPurchase = { _, _ -> Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
+                confirmPurchase = { _, _, _ -> Result.success(AlipayRecovery.PurchaseRecord(true, null, null)) },
                 activate = { _, _, _ -> true },
             ),
         )
@@ -191,7 +191,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket()) },
                 authorize = { _, _ -> "auth-code" },
-                confirmPurchase = { _, _ ->
+                confirmPurchase = { _, _, _ ->
                     Result.success(AlipayRecovery.PurchaseRecord(found = true, paidAt = 1L, credential = "  "))
                 },
                 activate = { _, _, received -> seen = received; true },
@@ -218,7 +218,7 @@ class AlipayRecoveryFlowTest {
             AlipayRecovery.Dependencies(
                 fetchAuthInfo = { Result.success(authTicket(authInfo = "ai", targetId = "tid-abc")) },
                 authorize = { _, _ -> "auth-code-xyz" },
-                confirmPurchase = { code, tid ->
+                confirmPurchase = { _, code, tid ->
                     sentAuthCode = code
                     sentTargetId = tid
                     Result.success(AlipayRecovery.PurchaseRecord(found = false, paidAt = null, credential = null))
@@ -245,7 +245,7 @@ class AlipayRecoveryFlowTest {
                     )
                 },
                 authorize = { _, _ -> error("不应拉起支付宝") },
-                confirmPurchase = { _, _ -> error("不应请求 /recover") },
+                confirmPurchase = { _, _, _ -> error("不应请求 /recover") },
                 activate = { _, _, _ -> true },
             ),
         )

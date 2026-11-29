@@ -5,6 +5,8 @@ import com.juge.lklpay.service.AlipayIdentityService
 import com.juge.lklpay.service.AlipayWapPayService
 import com.juge.lklpay.service.ClientIpResolver
 import com.juge.lklpay.service.EntitlementSigner
+import com.juge.lklpay.service.DeviceBindingService
+import com.juge.lklpay.service.OrderFulfillmentService
 import com.juge.lklpay.service.PayApiThrottle
 import com.juge.lklpay.service.PayOrderService
 import com.juge.lklpay.service.PayOrderService.MarkPaidOutcome
@@ -52,6 +54,8 @@ class AlipayControllerTest {
     private val signer = mock(EntitlementSigner::class.java)
     private val throttle = PayApiThrottle()
     private val metrics = RecoveryMetrics()
+    private val fulfillment = mock(OrderFulfillmentService::class.java)
+    private val bindings = mock(DeviceBindingService::class.java)
     private lateinit var mvc: MockMvc
 
     @BeforeEach
@@ -59,7 +63,7 @@ class AlipayControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(
             AlipayController(
                 wap, orders, identity, throttle, configStatus, signer,
-                ClientIpResolver(), metrics,
+                ClientIpResolver(), metrics, fulfillment, bindings,
             )
         ).build()
         // 默认按「配置就绪」跑：每个用例只关心自己要断言的缺口，
@@ -111,13 +115,13 @@ class AlipayControllerTest {
                 .param("buyer_user_id", "BUYER_TEST")
                 .param("buyer_open_id", "OPEN_TEST")
                 .param("buyer_logon_id", "199***42")
-                .param("total_amount", "3.99"),
+                .param("total_amount", "2.99"),
         ).andReturn().response.contentAsString
 
         // 必须回字面量 "success"：支付宝只认这个值，回 200 + 其它 body 会被当成失败反复重投
         assertEquals("success", body)
         verify(orders).markPaid(
-            arg(NO), arg("TRADE_TEST"), arg("BUYER_TEST"), arg("199***42"), arg("3.99"), anyArg(), arg("OPEN_TEST"),
+            arg(NO), arg("TRADE_TEST"), arg("BUYER_TEST"), arg("199***42"), arg("2.99"), anyArg(), arg("OPEN_TEST"),
         )
     }
 
@@ -238,7 +242,7 @@ class AlipayControllerTest {
         mvc.perform(
             post("/api/alipay/recover")
                 .contentType("application/json")
-                .content("""{"authCode":"CODE","targetId":"t1"}"""),
+                .content("""{"authCode":"CODE","targetId":"t1","deviceKey":"$DEVICE"}"""),
         )
             .andExpect(status().isBadGateway)
             .andExpect(jsonPath("$.code").value("AUTH_FAILED"))
@@ -257,7 +261,7 @@ class AlipayControllerTest {
         mvc.perform(
             post("/api/alipay/recover")
                 .contentType("application/json")
-                .content("""{"authCode":"CODE","targetId":"t1"}"""),
+                .content("""{"authCode":"CODE","targetId":"t1","deviceKey":"$DEVICE"}"""),
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data.found").value(true))
@@ -323,7 +327,7 @@ class AlipayControllerTest {
     private fun order(no: String) = com.juge.lklpay.domain.PayOrder(
         outTradeNo = no,
         productId = PayOrderService.PRODUCT_ID,
-        amountFen = 399,
+        amountFen = 299,
         status = com.juge.lklpay.domain.PayOrder.STATUS_PAID,
         paidAt = 1_800_000_000_000L,
     )
@@ -351,5 +355,8 @@ class AlipayControllerTest {
 
     private companion object {
         const val NO = "T_CONTROLLER"
+
+        /** 测试用设备标识（43 字符 base64url，与真实值形状一致） */
+        const val DEVICE = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     }
 }

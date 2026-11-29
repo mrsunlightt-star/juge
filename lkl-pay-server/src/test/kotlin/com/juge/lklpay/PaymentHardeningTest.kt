@@ -73,14 +73,14 @@ class PaymentHardeningTest {
     @Test
     fun `落库的 buyerLogonId 与 notifyRaw 都不含原始登录名`() {
         val no = "T_MASK_ON_WRITE"
-        service.recordCreated(no, PayOrderService.PRODUCT_ID, "句阁 PRO 会员", 399)
+        service.recordCreated(no, PayOrderService.PRODUCT_ID, "句阁 PRO 会员", 299)
 
         service.markPaid(
             outTradeNo = no,
             tradeNo = "TRADE_MASK",
             buyerUserId = "2088000000000001",
             buyerLogonId = "13900009999",
-            paidAmountYuan = "3.99",
+            paidAmountYuan = "2.99",
             notifyRaw = "out_trade_no=$no&buyer_logon_id=13900009999&total_amount=3.99",
         )
 
@@ -113,8 +113,8 @@ class PaymentHardeningTest {
 
     @Test
     fun `别的买家的订单不会出现在找回结果里`() {
-        paidOrder("T_RECOVER_MINE", "2088000000000003", PayOrderService.PRODUCT_ID, 399)
-        paidOrder("T_RECOVER_THEIRS", "2088000000000004", PayOrderService.PRODUCT_ID, 399)
+        paidOrder("T_RECOVER_MINE", "2088000000000003", PayOrderService.PRODUCT_ID, 299)
+        paidOrder("T_RECOVER_THEIRS", "2088000000000004", PayOrderService.PRODUCT_ID, 299)
 
         assertEquals(
             listOf("T_RECOVER_MINE"),
@@ -138,7 +138,7 @@ class PaymentHardeningTest {
                 outTradeNo = stale,
                 productId = PayOrderService.PRODUCT_ID,
                 subject = "句阁 PRO 会员",
-                amountFen = 399,
+                amountFen = 299,
                 createdAt = now - 49L * 60 * 60 * 1000,
             )
         )
@@ -147,11 +147,11 @@ class PaymentHardeningTest {
                 outTradeNo = fresh,
                 productId = PayOrderService.PRODUCT_ID,
                 subject = "句阁 PRO 会员",
-                amountFen = 399,
+                amountFen = 299,
                 createdAt = now - 60L * 60 * 1000,
             )
         )
-        paidOrder(paid, "2088000000000009", PayOrderService.PRODUCT_ID, 399)
+        paidOrder(paid, "2088000000000009", PayOrderService.PRODUCT_ID, 299)
 
         val removed = service.cleanupStaleCreated(retentionMillis)
 

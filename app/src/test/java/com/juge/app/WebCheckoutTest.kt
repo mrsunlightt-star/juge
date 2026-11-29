@@ -33,6 +33,16 @@ class WebCheckoutTest {
 
     private val validCredential = "v1." + "A".repeat(40) + "." + "B".repeat(40)
 
+    /**
+     * 测试用设备标识（43 字符 base64url，与真实值形状一致）。
+     *
+     * 所有 Dependencies 都显式注入它：真实实现要读 Context/SharedPreferences，
+     * 而这些用例刻意传 context = null 来保持纯逻辑。设备标识是 2026-11-28
+     * 新增的必填项（产品定位「一台设备」），不注入的话每次都会在
+     * 「无法读取本机设备信息」处提前返回，测不到真正要测的分支。
+     */
+    private val testDevice = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
     // ── 深度链接解析 ──────────────────────────────────────
 
     @Test
@@ -93,7 +103,8 @@ class WebCheckoutTest {
     fun `空 token 直接判失效不发请求`() = runBlocking {
         var called = false
         val deps = WebCheckout.Dependencies(
-            redeem = { called = true; Result.failure(Exception()) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> called = true; Result.failure(Exception()) },
             activate = { _, _ -> true },
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "", dependencies = deps)
@@ -106,7 +117,8 @@ class WebCheckoutTest {
     fun `有效 token 激活`() = runBlocking {
         var activatedWith: String? = null
         val deps = WebCheckout.Dependencies(
-            redeem = { Result.success(WebCheckout.RedeemResult(validCredential)) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> Result.success(WebCheckout.RedeemResult(validCredential)) },
             activate = { _, credential -> activatedWith = credential; true },
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
@@ -118,7 +130,8 @@ class WebCheckoutTest {
     @Test
     fun `尚未付款时给出可重试的结论`() = runBlocking {
         val deps = WebCheckout.Dependencies(
-            redeem = { Result.failure(PayApi.ApiException("尚未收到付款确认", "NOT_PAID")) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> Result.failure(PayApi.ApiException("尚未收到付款确认", "NOT_PAID")) },
             activate = { _, _ -> true },
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
@@ -130,7 +143,8 @@ class WebCheckoutTest {
     @Test
     fun `token 失效时提示换凭据`() = runBlocking {
         val deps = WebCheckout.Dependencies(
-            redeem = { Result.failure(PayApi.ApiException("订单凭据已失效", "TOKEN_INVALID")) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> Result.failure(PayApi.ApiException("订单凭据已失效", "TOKEN_INVALID")) },
             activate = { _, _ -> true },
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
@@ -141,7 +155,8 @@ class WebCheckoutTest {
     @Test
     fun `本地验签失败时引导联系客服`() = runBlocking {
         val deps = WebCheckout.Dependencies(
-            redeem = { Result.success(WebCheckout.RedeemResult(validCredential)) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> Result.success(WebCheckout.RedeemResult(validCredential)) },
             activate = { _, _ -> false },
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)

@@ -111,7 +111,7 @@ class EntitlementSignerTest {
     fun `签发的凭证能被公钥验过`() {
         assertTrue(signer.ready, "测试密钥对应能加载；检查 src/test/resources 是否存在")
 
-        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L)
+        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L, TEST_DEVICE)
 
         assertNotNull(verifyLikeClient(credential), "客户端用公钥必须能验过：$credential")
         assertTrue(credential.startsWith("v1."), "格式版本前缀必须是 v1")
@@ -121,7 +121,7 @@ class EntitlementSignerTest {
     @Test
     fun `凭证里不含支付宝用户号明文`() {
         val userId = "2088123456789012"
-        val credential = signer.issue(userId, PayOrderService.PRODUCT_ID, 1_760_000_000_000L)
+        val credential = signer.issue(userId, PayOrderService.PRODUCT_ID, 1_760_000_000_000L, TEST_DEVICE)
         val payload = String(verifyLikeClient(credential)!!, StandardCharsets.UTF_8)
 
         assertFalse(userId in payload, "买家 user_id 不能出现在凭证里：$payload")
@@ -130,8 +130,8 @@ class EntitlementSignerTest {
 
     @Test
     fun `同一份权益两次签发的凭证不同`() {
-        val a = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L)
-        val b = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L)
+        val a = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L, TEST_DEVICE)
+        val b = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L, TEST_DEVICE)
 
         assertTrue(a != b, "nonce 必须让每次签发结果不同，否则日志与客服无法区分是哪一次")
         assertNotNull(verifyLikeClient(a))
@@ -140,7 +140,7 @@ class EntitlementSignerTest {
 
     @Test
     fun `改动 payload 或签名都会验签失败`() {
-        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L)
+        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1_760_000_000_000L, TEST_DEVICE)
         val parts = credential.split('.')
 
         // 改 payload 的一个 Base64 字符
@@ -170,7 +170,7 @@ class EntitlementSignerTest {
 
         assertFalse(broken.ready, "读不到私钥必须自报不可用，这样 Controller 才会挡在签发之前")
         assertNotNull(
-            runCatching { broken.issue("2088", PayOrderService.PRODUCT_ID, 1L) }.exceptionOrNull(),
+            runCatching { broken.issue("2088", PayOrderService.PRODUCT_ID, 1L, TEST_DEVICE) }.exceptionOrNull(),
             "ready=false 之后才轮到 issue 抛，两者顺序不能反",
         )
     }
@@ -178,11 +178,41 @@ class EntitlementSignerTest {
     @Test
     fun `凭证里带上了商品与时间`() {
         val paidAt = 1_760_000_123_456L
-        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, paidAt)
+        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, paidAt, TEST_DEVICE)
         val payload = String(verifyLikeClient(credential)!!, StandardCharsets.UTF_8)
 
         assertTrue("\"productId\":\"${PayOrderService.PRODUCT_ID}\"" in payload, payload)
         assertTrue("\"paidAt\":$paidAt" in payload, payload)
         assertTrue("\"v\":1" in payload, payload)
+    }
+
+    @Test
+    fun `凭证里带上了设备标识`() {
+        // 「一台设备」策略的全部依据就在这个字段上：客户端验签后拿它和本机比对。
+        // 少了它，任何一份凭证都能在任意设备上用 —— 而 UI 上写的是「绑定本机」。
+        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1L, TEST_DEVICE)
+        val payload = String(verifyLikeClient(credential)!!, StandardCharsets.UTF_8)
+
+        assertTrue("\"deviceKeyHash\":\"$TEST_DEVICE\"" in payload, payload)
+    }
+
+    @Test
+    fun `没有设备标识时拒绝签发`() {
+        // 宁可抛，也不要签出一份不绑设备的凭证 —— 那会让「一台设备」静默失效。
+        assertNotNull(
+            runCatching { signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1L, "") }
+                .exceptionOrNull(),
+            "空设备标识必须被拒绝",
+        )
+    }
+
+    private companion object {
+        /**
+         * 测试用设备标识：形状与真实值一致（43 字符 base64url）。
+         *
+         * 用常量而不是随机值，是因为下面有断言要检查 payload 里确实写进了它；
+         * 随机值会让失败信息难以复现。
+         */
+        const val TEST_DEVICE = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     }
 }

@@ -38,6 +38,13 @@ class WebPurchaseRedeemTest {
     /** 形状合法的最小凭证：`v1.<40 位>.<40 位>` */
     private val validCredential = "v1." + "A".repeat(40) + "." + "B".repeat(40)
 
+    /**
+     * 测试用设备标识。真实实现读 Context/SharedPreferences，而这些用例走
+     * context = null 的纯逻辑路径，所以显式注入 —— 不注入会在
+     * 「无法读取本机设备信息」处提前返回，掩盖真正要断言的分支。
+     */
+    private val testDevice = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
     // ── 形状校验：不发网络请求的那一层 ──────────────────────
 
     @Test
@@ -91,7 +98,8 @@ class WebPurchaseRedeemTest {
     fun `格式错误时完全不发网络请求`() = runBlocking {
         var networkCalled = false
         val deps = WebPurchaseRedeem.Dependencies(
-            redeem = { networkCalled = true; Result.failure(Exception("不该被调用")) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> networkCalled = true; Result.failure(Exception("不该被调用")) },
             activate = { _, _, _ -> true },
         )
 
@@ -107,7 +115,8 @@ class WebPurchaseRedeemTest {
     fun `服务端返回凭证时激活`() = runBlocking {
         var activatedWith: String? = null
         val deps = WebPurchaseRedeem.Dependencies(
-            redeem = {
+            deviceKey = { testDevice },
+            redeem = { _, _ ->
                 Result.success(WebPurchaseRedeem.RedeemResult(validCredential, 1_700_000_000_000L))
             },
             activate = { _, credential, _ -> activatedWith = credential; true },
@@ -122,7 +131,8 @@ class WebPurchaseRedeemTest {
     @Test
     fun `服务端拒绝时归为 Rejected`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
-            redeem = {
+            deviceKey = { testDevice },
+            redeem = { _, _ ->
                 Result.failure(PayApi.ApiException("凭证无效、已被使用或已过期", "CODE_INVALID"))
             },
             activate = { _, _, _ -> true },
@@ -139,7 +149,8 @@ class WebPurchaseRedeemTest {
     @Test
     fun `限流归为可重试的 Failed`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
-            redeem = { Result.failure(PayApi.ApiException("操作过于频繁，请稍后再试", "RATE_LIMITED")) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> Result.failure(PayApi.ApiException("操作过于频繁，请稍后再试", "RATE_LIMITED")) },
             activate = { _, _, _ -> true },
         )
 
@@ -151,7 +162,8 @@ class WebPurchaseRedeemTest {
     @Test
     fun `本地验签失败时引导联系客服而不是重试`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
-            redeem = { Result.success(WebPurchaseRedeem.RedeemResult(validCredential, null)) },
+            deviceKey = { testDevice },
+            redeem = { _, _ -> Result.success(WebPurchaseRedeem.RedeemResult(validCredential, null)) },
             // 服务端签了，但本地公钥验不过 —— 两端密钥不一致
             activate = { _, _, _ -> false },
         )
@@ -196,7 +208,8 @@ class WebPurchaseRedeemTest {
         // 放行之后必须真的把码发出去，否则「放行」只是把错误推迟到下一步。
         var submitted: String? = null
         val deps = WebPurchaseRedeem.Dependencies(
-            redeem = { code ->
+            deviceKey = { testDevice },
+            redeem = { code, _ ->
                 submitted = code
                 Result.success(WebPurchaseRedeem.RedeemResult(validCredential, 1L))
             },

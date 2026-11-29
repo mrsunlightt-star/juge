@@ -24,7 +24,7 @@ class EntitlementPredicateTest {
     private fun order(
         status: String = PayOrder.STATUS_PAID,
         productId: String = PayOrderService.PRODUCT_ID,
-        amountFen: Long = 399,
+        amountFen: Long = 299,
     ) = PayOrder(
         outTradeNo = "T_PREDICATE",
         productId = productId,
@@ -34,25 +34,25 @@ class EntitlementPredicateTest {
 
     @Test
     fun `已支付的 PRO 订单按目录价成交才算数`() {
-        assertTrue(PayOrderService.isProEntitling(order(), expectedFen = 399))
+        assertTrue(PayOrderService.isProEntitling(order(), expectedFen = 299))
     }
 
     @Test
     fun `未支付订单不算数`() {
-        assertFalse(PayOrderService.isProEntitling(order(status = PayOrder.STATUS_CREATED), 399))
-        assertFalse(PayOrderService.isProEntitling(order(status = PayOrder.STATUS_CLOSED), 399))
+        assertFalse(PayOrderService.isProEntitling(order(status = PayOrder.STATUS_CREATED), 299))
+        assertFalse(PayOrderService.isProEntitling(order(status = PayOrder.STATUS_CLOSED), 299))
     }
 
     @Test
     fun `买了别的商品不算数`() {
-        assertFalse(PayOrderService.isProEntitling(order(productId = "cheap_1yuan"), 399))
+        assertFalse(PayOrderService.isProEntitling(order(productId = "cheap_1yuan"), 299))
     }
 
     @Test
     fun `金额与目录价不符不算数`() {
         // 历史错价单（曾按 1.99 售出）不能顺手当 PRO 凭证的依据
         assertFalse(PayOrderService.isProEntitling(order(amountFen = 199), 399))
-        assertFalse(PayOrderService.isProEntitling(order(amountFen = 1), 399))
+        assertFalse(PayOrderService.isProEntitling(order(amountFen = 1), 299))
     }
 
     @Test
@@ -64,7 +64,7 @@ class EntitlementPredicateTest {
 
     @Test
     fun `订单不存在时不算数`() {
-        assertFalse(PayOrderService.isProEntitling(null, 399))
+        assertFalse(PayOrderService.isProEntitling(null, 299))
     }
 
     @Test
@@ -72,9 +72,16 @@ class EntitlementPredicateTest {
         // 改价是运维会做的事：调价后老订单的 amountFen 与新目录价不一致，
         // 按当前判据不再放行。这条把「改价会影响找回」这个后果固定下来，
         // 避免将来有人改价时以为「只影响新下单」。
+        //
+        // ## 2026-11-28 定价 ￥3.99 → ￥2.99 时确认过这个行为，有意保留
+        //
+        // 生产库里按旧价成交的订单只有 1 笔（开发者自己的联调首单），
+        // 加「历史价豁免」分支保护的是 1 个不需要保护的对象，收益为负。
+        // 真要支持多价并存，应当引入历史价表，而不是在这里加时间窗判据。
+        // 详见 deploy/MIGRATION-2026-11-28.md 第 5 节。
         val oldOrder = order(amountFen = 199)
         assertTrue(PayOrderService.isProEntitling(oldOrder, expectedFen = 199))
-        assertFalse(PayOrderService.isProEntitling(oldOrder, expectedFen = 399))
+        assertFalse(PayOrderService.isProEntitling(oldOrder, expectedFen = 299))
         assertEquals(199, oldOrder.amountFen)
     }
 }

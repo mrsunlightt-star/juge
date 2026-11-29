@@ -46,12 +46,16 @@ class TrialManagerTest {
         context = RuntimeEnvironment.getApplication()
         installSelfSignature("signature-A")
         TestEntitlements.installTestPublicKey()
+        // 「一台设备」策略下，凭证必须属于本机才会放行。测试机标识要显式装上，
+        // 否则每个凭证用例都会在设备比对那一步失败。
+        TestEntitlements.installTestDevice()
         resetTrialSingleton()
     }
 
     @After
     fun tearDown() {
         TestEntitlements.clearTestPublicKey()
+        TestEntitlements.clearTestDevice()
     }
 
     @Test

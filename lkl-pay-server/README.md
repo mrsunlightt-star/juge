@@ -1,8 +1,11 @@
 # lkl-pay-server · 句阁 App 服务端
 
 > Kotlin + Spring Boot 4 ｜ 所属项目：句阁 App（com.juge.app）
-> 支付通道：**支付宝 App 支付**（alipay.trade.app.pay，原拉卡拉方案已放弃并彻底清理）
-> 权益模型：**不设账号**。PRO 绑定付款人的支付宝用户号，换机靠支付宝授权找回
+> 支付通道：**支付宝手机网站支付**（alipay.trade.wap.pay）。
+> App 内支付（alipay.trade.app.pay）已于 2026-11-27 整体下线——它要求「App 已上架」，
+> 而上架要求软著（审查 60 日），整条链路在国内会卡两个月。
+> 权益模型：**不设账号、一次购买绑定一台设备**（2026-11-28 定）。换机用付款的支付宝账号找回，
+> 找回会把授权迁移到新设备。
 
 ## ✅ 当前状态
 
@@ -75,29 +78,58 @@ lkl-pay-server/
 - 签名在服务端完成（`alipay.open.auth.sdk.code.get`），应用私钥永不出服务器
 - 找回必须同时满足三条：订单 `PAID`、`product_id == pro_permanent`、`amount_fen == 当前目录价`。
   只匹配 `PAID` 是为了挡「创建过但没付钱」；后两条是为了挡「买过别的商品」与「历史错价单」
+- **后果要说清楚**：调价之后，按旧价成交的订单在找回时不再满足条件。
+  2026-11-28 定价 ￥3.99 → ￥2.99 时确认过——库里按旧价成交的只有 1 笔（开发者联调单），
+  因此**不做兼容**。将来真有外部老订单时，正确做法是引入历史价表，
+  而不是加 `paidAt < 时刻` 的时间窗判据（下次调价又会失效）。详见 `deploy/MIGRATION-2026-11-28.md` 第 5 节
 - 代付场景（家人朋友付款）无法自动找回，需人工凭交易记录处理
 
 ### 支付
 
-#### 下单 `POST /api/alipay/create`
+#### 下单 `POST /api/webpay/create`
+
 ```json
-{ "productId": "pro_permanent" }
+{ "productId": "pro_permanent", "fromApp": false }
 ```
-→ `{ "success": true, "data": { "out_trade_no": "...", "order_str": "..." } }`
+→ `{ "success": true, "data": { "out_trade_no": "...", "form_html": "<form ...>" } }`
 
-**只传商品 ID、不传金额**：金额由服务端商品目录（`pay.products`）决定。若允许客户端传金额，任何人都能以 1 分钱下单并取得一笔真实「已支付」的订单。
+返回的是**一段自动提交表单**，前端用 `DOMParser` 取 `form` 节点后 `submit()`，
+而不是 `document.write`（避免把响应里的任意脚本当页面内容执行）。
 
-**也不传任何用户标识**：这笔钱算谁的，由支付宝回调里的买家 `user_id` 决定，与 App 侧状态无关。
+**只传商品 ID，不传金额**：金额由服务端商品目录（`pay.products`）决定。
+若允许客户端传金额，任何人都能以 1 分钱下单并取得一笔真实「已支付」的订单。
 
-App 端拿到 `order_str` 后交给 `PayTask.payV2(orderStr, true)` 拉起支付宝。
-**`order_str` 只在服务端加签生成，不产生网络请求**；客户端同步返回码（如 9000）不代表到账。
+`fromApp` **只影响回跳目标**，不参与金额与权限判断：为 true 时回跳 URL 带 `fromApp=1`，
+结果页自动唤起 App 激活；否则展示激活码供手抄。
 
-#### 查单 `GET /api/alipay/query?outTradeNo=xxx`
-→ `trade_status`：`TRADE_SUCCESS` 已支付 / `TRADE_CLOSED` 已关闭 / `WAIT_BUYER_PAY` 待支付；
-订单不存在返回 `code=40004`、`sub_code=ACQ.TRADE_NOT_EXIST`（属正常态，非故障）。
-客户端返回 8000（处理中）/ 6004（结果未知）时，必须以此接口结论为准。
+通道未签约时返回 `503 CHANNEL_DISABLED`，而不是把支付宝那句「未签约」透给用户。
 
-查单会顺带补齐本地订单状态——异步通知可能延迟甚至丢失。
+#### 结果页 `POST /api/webpay/result`
+
+```json
+{ "token": "…", "deviceKey": "…" }
+```
+→ `{ "status": "PAID|PENDING|CLOSED", "credential": "…", "redeemCode": "…", "deviceConflict": false }`
+
+`token` 是回跳 URL 里的一次性凭据（45 分钟起，**不短于订单有效期**）。
+`deviceKey` 只有 App 内流程会带：带了才签发绑定该设备的凭证；纯网页流程不带，
+只给兑换码——浏览器代表不了某台设备，所以网页侧拿不到可复制的凭证字符串。
+
+#### 兑换 `POST /api/webpay/redeem`
+
+```json
+{ "code": "XXXX-XXXX-XXXX-XXXX", "deviceKey": "…" }
+```
+→ `{ "success": true, "data": { "credential": "…", "paid_at": 1764... } }`
+
+`deviceKey` **必填**：兑换是「首次绑定设备」的入口。已被别的设备占用时返回
+`409 DEVICE_MISMATCH`，提示用户走支付宝找回（唯一的换机通道）。
+
+凭证私钥不可用时在**消费兑换码之前**返回 `503 ISSUE_UNAVAILABLE`——
+用户的码保持可用，不会出现「钱付了、码废了、凭证没有」。
+
+> `/api/alipay/create` 与 `/api/alipay/query` **已下线**（2026-11-27），实测返回
+> Spring 的 JSON 404。历史文档里对它们的描述已全部作废。
 
 #### 回调 `POST /api/alipay/notify`（支付宝服务端调用）
 处理顺序不可调换：**先验签 → 再处理业务（幂等）→ 返回 `success`**。
@@ -125,13 +157,32 @@ App 端拿到 `order_str` 后交给 `PayTask.payV2(orderStr, true)` 拉起支付
 v1.<base64url(payload)>.<base64url(SHA256withRSA 签名)>
 ```
 
-payload = `{v, productId, buyerHash, paidAt, issuedAt, nonce}`，其中 `buyerHash`
-是支付宝用户号的 SHA-256，不含明文。客户端用内置公钥
-（`app/.../data/EntitlementVerifier.kt` 的 `BUILTIN_PUBLIC_KEY_PEM`）验签，
-并校验 `productId == pro_permanent`；本地 prefs 只用来避免每次都验一遍。
+payload = `{v, productId, buyerHash, deviceKeyHash, paidAt, issuedAt, nonce}`，其中
+`buyerHash` 是支付宝用户号的 SHA-256（不含明文），`deviceKeyHash` 是**绑定的设备标识**。
+客户端用内置公钥（`app/.../data/EntitlementVerifier.kt` 的 `BUILTIN_PUBLIC_KEY_PEM`）验签，
+校验 `productId == pro_permanent`，**再比对 `deviceKeyHash` 与本机是否一致**；
+本地 prefs 只用来避免每次都验一遍。
 
-- 签发点只有两处：查单确认已支付、换机找回命中。`productId` 两处都传
-  `PayOrderService.PRODUCT_ID`，不能一处用订单里的值、一处用常量。
+### 单一设备授权（2026-11-28）
+
+产品定位是**一次购买绑定一台设备**。落地分三块：
+
+| 组件 | 职责 |
+| --- | --- |
+| `device/EntitlementBinding` | 一单一行，记录当前占用设备、上一台设备、换机次数 |
+| `DeviceBindingService.claim` | 首次占位；已被别的设备占用则拒绝（网页/兑换码两条路只能占位） |
+| `DeviceBindingService.rebindAfterIdentityVerified` | **唯一**的换机通道，只在 `/api/alipay/recover` 里调用 |
+
+设备标识由客户端首次启动时生成 32 字节随机值、取 SHA-256（base64url）上报；
+服务端只存哈希。它不是密钥——拿到凭证的前提仍是服务端私钥签名，
+设备标识提供的是**授权约束**而不是身份认证。
+
+换机流程：用户换手机 → App 里点「已购买过？用支付宝找回」→ 支付宝授权证明买主身份
+→ 服务端把绑定改写到新设备并签一份新凭证 → 老设备下次校验即失效。
+
+- 签发点仍只有两处（结果页 / 兑换），另加找回；三处都必须先拿到绑定放行结论，
+  `EntitlementSigner.issue` 对空设备标识**直接抛异常**，不允许签出不绑设备的凭证。
+- `productId` 各处都传 `PayOrderService.PRODUCT_ID`，不能一处用订单里的值、一处用常量。
 - 密钥对放在 `certs/entitlement_{private,public}_key.pem`（与支付宝三把钥匙独立），
   私钥不入库。更换这一对会让**已发出的凭证全部失效**，用户从 PRO 掉回免费版，
   必须先让旧版本发完新凭证再换。
@@ -176,14 +227,15 @@ sudo nginx -t && sudo systemctl reload nginx
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://puretxt.cn/api/alipay/auth-info
 # 期望 503（pid 未配）或 200；**不应是 404**。404 = 反代没生效
 
-# 查一个不存在的单：期望 404 + JSON（ORDER_MISSING），**不应是 nginx 的 HTML 404**
-curl -sS 'https://puretxt.cn/api/alipay/query?outTradeNo=__probe__' | head -c 120
+# 公开健康检查：期望 {"ok":true|false}
+curl -sS https://puretxt.cn/api/admin/health
 
-# 下单会真实写一行 CREATED（由 OrderMaintenanceTask 48 小时后清理），
-# 确认链路已通之后再跑这条，不要拿它当日常探针：
-curl -sS -X POST https://puretxt.cn/api/alipay/create \
-  -H 'Content-Type: application/json' -d '{"productId":"pro_permanent"}'
-# 期望 JSON（含 order_str）；若返回 HTML，说明命中的是 nginx 错误页而非本服务
+# 通道开关：期望 503 CHANNEL_DISABLED（未签约）或 200（已开闸）
+curl -sS -X POST https://puretxt.cn/api/webpay/create \
+  -H 'Content-Type: application/json' -d '{"productId":"pro_permanent"}' | head -c 200
+
+# 详细健康指标需要令牌（2026-11-28 起拆分，避免运营数据公网可读）
+curl -sS -H "X-Admin-Token: $ADMIN_TOKEN" https://puretxt.cn/api/admin/health/detail
 ```
 
 ### 2. 应用只监听回环

@@ -192,8 +192,8 @@ class PaymentConcurrencyTest {
     }
 
     private companion object {
-        const val AMOUNT_FEN = 399L
-        const val AMOUNT_YUAN = "3.99"
+        const val AMOUNT_FEN = 299L
+        const val AMOUNT_YUAN = "2.99"
         const val BUYER = "2088000000000001"
     }
 }

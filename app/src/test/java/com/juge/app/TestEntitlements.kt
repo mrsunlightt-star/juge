@@ -59,11 +59,19 @@ internal object TestEntitlements {
         paidAt: Long = 1_760_000_000_000L,
         issuedAt: Long = 1_760_000_100_000L,
         version: Int = PAYLOAD_VERSION,
+        /**
+         * 绑定的设备标识。默认等于 [DEVICE_KEY]，即「测试机的标识」。
+         *
+         * 2026-11-28 起凭证必须带这个字段，且客户端会与本机标识逐字比对。
+         * 想测「凭证属于别的设备」时传一个不同的值。
+         */
+        deviceKeyHash: String = DEVICE_KEY,
     ): String {
         val payload = JSONObject()
             .put("v", version)
             .put("productId", productId)
             .put("buyerHash", buyerHash)
+            .put("deviceKeyHash", deviceKeyHash)
             .put("paidAt", paidAt)
             .put("issuedAt", issuedAt)
             .put("nonce", "testnonce000")
@@ -96,6 +104,7 @@ internal object TestEntitlements {
             .put("v", PAYLOAD_VERSION)
             .put("productId", productId)
             .put("buyerHash", sha256Hex("attacker"))
+            .put("deviceKeyHash", DEVICE_KEY)
             .put("paidAt", 0L)
             .put("issuedAt", 0L)
             .put("nonce", "forged")
@@ -113,6 +122,7 @@ internal object TestEntitlements {
             .put("v", PAYLOAD_VERSION)
             .put("productId", productId)
             .put("buyerHash", sha256Hex("attacker"))
+            .put("deviceKeyHash", DEVICE_KEY)
             .put("paidAt", 1L)
             .put("issuedAt", 1L)
             .put("nonce", "foreign")
@@ -126,6 +136,27 @@ internal object TestEntitlements {
         val encoder = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
         return "${EntitlementVerifier.PREFIX}.${Base64.encodeToString(payload, encoder)}." +
             Base64.encodeToString(signature, encoder)
+    }
+
+    /**
+     * 测试机设备标识：与 [installTestDevice] 装进 DeviceIdentity 的值必须一致。
+     *
+     * 43 字符 base64url，形状与真实值相同（真实值是 SHA-256 的 base64url）。
+     */
+    const val DEVICE_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+    /**
+     * 让本进程认为「本机设备标识 = [DEVICE_KEY]」。
+     *
+     * TrialManager 现在用 verifyForThisDevice 判定，本机标识取不到或不匹配都会
+     * 判为未激活 —— 所以只要测激活状态，就必须先调这个。
+     */
+    fun installTestDevice(deviceKey: String = DEVICE_KEY) {
+        com.juge.app.data.DeviceIdentity.testDeviceKeyOverride = deviceKey
+    }
+
+    fun clearTestDevice() {
+        com.juge.app.data.DeviceIdentity.testDeviceKeyOverride = null
     }
 
     private fun sha256Hex(value: String): String =

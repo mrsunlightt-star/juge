@@ -103,7 +103,7 @@ class BuyerOpenIdBackfillTest {
                 outTradeNo = no,
                 productId = "pro_permanent",
                 subject = "Test PRO",
-                amountFen = 399,
+                amountFen = 299,
                 status = status,
                 buyerOpenId = openId,
                 createdAt = System.currentTimeMillis(),

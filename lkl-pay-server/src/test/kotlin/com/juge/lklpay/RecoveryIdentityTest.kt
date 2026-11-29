@@ -45,7 +45,7 @@ class RecoveryIdentityTest {
 
     @Autowired private lateinit var payService: PayOrderService
 
-    private val amountYuan = "3.99"
+    private val amountYuan = "2.99"
 
     @Test
     fun `只有 buyer_open_id 的异步通知也必须落库`() {
@@ -131,7 +131,7 @@ class RecoveryIdentityTest {
     }
 
     private fun createOrder(no: String): String {
-        payService.recordCreated(no, "pro_permanent", "Test PRO", 399)
+        payService.recordCreated(no, "pro_permanent", "Test PRO", 299)
         return no
     }
 
