@@ -154,6 +154,12 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.MEMORY_HARBOR,
     // 胆小者：触须、眼睛与铜色符号都贴着素材四角，圆角会切掉画面
     WidgetShape.TIMID_ONE,
+    // 复古纸张 / 便签：纸边本身就是不规则的手撕/自然纸边，裁圆角等于把纸角切平、
+    // 切到纸的毛边与右下角的笔
+    WidgetShape.RETRO_PAPER,
+    WidgetShape.STICKY_NOTE,
+    // 拟真报纸风：报纸文字环与左上角铅笔都贴着画布边缘，圆角会切掉文字与笔尖
+    WidgetShape.NEWSPAPER,
 )
 
 /**
@@ -176,6 +182,11 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.BIG_EYE_CAT,
     // 记忆港湾：素材四周透明，背景色只用于下半留言框内部
     WidgetShape.MEMORY_HARBOR,
+    // 复古纸张 / 便签：纸外的透明区透出壁纸，背景色不能铺到整卡
+    WidgetShape.RETRO_PAPER,
+    WidgetShape.STICKY_NOTE,
+    // 拟真报纸风：报纸四周透明，背景色不能铺到整卡
+    WidgetShape.NEWSPAPER,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -233,7 +244,13 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 胆小者：暗黑边框、触须、眼睛与铜色符号全在素材里，装饰由素材提供
     WidgetShape.TIMID_ONE,
     // 蓝色鲸鱼：浅灰卡面 + 蓝描边 + 右下鲸鱼全在素材里，装饰由素材提供
-    WidgetShape.BLUE_WHALE -> ShapeFamily.ROUND_RECT
+    WidgetShape.BLUE_WHALE,
+    // 复古纸张 / 便签：纸面、折痕、横线与右下角的笔全在素材里，
+    // 没有任何代码绘制的装饰，走普通圆角矩形（实际强制直角）
+    WidgetShape.RETRO_PAPER,
+    WidgetShape.STICKY_NOTE,
+    // 拟真报纸风：报纸文字环、铅笔与纸面纹理全在素材里，装饰由素材提供
+    WidgetShape.NEWSPAPER -> ShapeFamily.ROUND_RECT
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
     WidgetShape.SPRING_ARRIVAL,

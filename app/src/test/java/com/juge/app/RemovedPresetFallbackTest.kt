@@ -188,6 +188,30 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
+    fun `2026-11-29 下架的纸条读档后换成同为纸笔的复古纸张`() {
+        // 纸条的形状 NOTE_SLIP、素材 note_slip 与预设一起删除。
+        // 旧存档里形状名已非法（safeEnum 会兜成 RECTANGLE），若不整份迁移，
+        // 桌面上那条组件会变成一张透明底的空卡 + 悬浮文字。
+        val legacy = """
+            {
+              "presetId": "p_note_slip",
+              "shape": "NOTE_SLIP",
+              "cornerRadiusDp": 0.0,
+              "backgroundOpacity": 0.85,
+              "backgroundColor": 0,
+              "presetImageResName": "note_slip",
+              "fontSizeSp": 21.0
+            }
+        """.trimIndent()
+        val migrated = WidgetStyle.fromJsonString(legacy)
+        assertEquals("p_retro_paper", migrated.presetId)
+        assertEquals(WidgetShape.RETRO_PAPER, migrated.shape)
+        assertEquals("retro_paper", migrated.presetImageResName)
+        // 用户可调项保留
+        assertEquals(0.85f, migrated.backgroundOpacity)
+    }
+
+    @Test
     fun `中华田园犬的旧存档读档后补上白色底板`() {
         // 底板是 2026-11-27 加的：此前这款风格的窗口完全透壁纸，存档里 backgroundColor = 透明。
         // 读档时若不补齐，桌面上的老组件会继续让正文压在壁纸上。

@@ -165,4 +165,10 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         // 大眼猫咪：毛绒框与房间装饰贴着素材四角，裁圆角会切掉素材
         shape != WidgetShape.BIG_EYE_CAT &&
         // 记忆港湾：小院模型与米色留言框贴着方形画布，圆角会切掉素材
-        shape != WidgetShape.MEMORY_HARBOR
+        shape != WidgetShape.MEMORY_HARBOR &&
+        // 复古纸张 / 便签：纸边是素材自带的自然/手撕纸边，
+        // 裁圆角会把纸角切平、切到毛边与右下角的笔
+        shape != WidgetShape.RETRO_PAPER &&
+        shape != WidgetShape.STICKY_NOTE &&
+        // 拟真报纸风：报纸四角的排版文字与铅笔贴着画布边缘，裁圆角会切掉内容
+        shape != WidgetShape.NEWSPAPER

@@ -643,6 +643,61 @@ internal object WidgetStyleCatalog {
             presetImageResName = "timid_one",
             authorSignature = "—— 胆小者"
         ),
+        // 复古纸张 (PRO)：2048×1024 真透明牛皮纸，纸面带折痕与做旧斑点，右下角压着钢笔。
+        // 纸是素材本身（四角不规则、带自然纸边），整幅 STRETCH 铺满 4×2；不铺底色、强制直角。
+        // 正文落在左侧纸面的干净区，右侧避开钢笔。
+        WidgetStyle(
+            presetId = "p_retro_paper",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
+            shape = WidgetShape.RETRO_PAPER,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#5A4028"), // 深棕：压在牛皮色纸面上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "retro_paper",
+            authorSignature = "—— 复古纸张"
+        ),
+        // 便签 (PRO)：2048×1024 真透明三层叠纸，纸边手撕不规则，右下角压着黄铅笔。
+        WidgetStyle(
+            presetId = "p_sticky_note",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
+            shape = WidgetShape.STICKY_NOTE,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#4A4A52"), // 深灰：压在白色便签纸面上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "sticky_note",
+            authorSignature = "—— 便签"
+        ),
+        // 拟真报纸风 (PRO)：2048×1024 真透明报纸。报纸排版文字沿四周边缘围成一圈，
+        // 中央留出大块干净纸面，左上角斜放一支铅笔。
+        // 素材原生 2:1，整幅 STRETCH 铺满 4×2 零变形；不铺底色、强制直角。
+        WidgetStyle(
+            presetId = "p_newspaper",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
+            shape = WidgetShape.NEWSPAPER,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.SOURCE_HAN_SERIF,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#2E2A24"), // 近黑棕：压在泛黄报纸上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "newspaper",
+            authorSignature = "—— 拟真报纸风"
+        ),
     )
 
     /**
@@ -695,7 +750,12 @@ internal object WidgetStyleCatalog {
         // 大眼猫咪：毛绒框与粉色卡面都在素材里，框外透明处要露出壁纸
         WidgetShape.BIG_EYE_CAT,
         // 胆小者：整幅素材自带暗色卡面与边框，背景色不会改变最终观感
-        WidgetShape.TIMID_ONE
+        WidgetShape.TIMID_ONE,
+        // 复古纸张 / 便签：纸与外框、笔与橡皮都在素材里，纸外透明处要透出壁纸
+        WidgetShape.RETRO_PAPER,
+        WidgetShape.STICKY_NOTE,
+        // 拟真报纸风：报纸与铅笔都在素材里，纸外透明处要透出壁纸
+        WidgetShape.NEWSPAPER
     )
 
     /**
@@ -795,6 +855,9 @@ internal object WidgetStyleCatalog {
         "极速" to (PRESETS.firstOrNull { it.presetId == "p_speed" } ?: PRESETS[0]),
         "极速机车" to (PRESETS.firstOrNull { it.presetId == "p_speed_motorcycle" } ?: PRESETS[0]),
         "胆小者" to (PRESETS.firstOrNull { it.presetId == "p_timid_one" } ?: PRESETS[0]),
+        "复古纸张" to (PRESETS.firstOrNull { it.presetId == "p_retro_paper" } ?: PRESETS[0]),
+        "便签" to (PRESETS.firstOrNull { it.presetId == "p_sticky_note" } ?: PRESETS[0]),
+        "拟真报纸风" to (PRESETS.firstOrNull { it.presetId == "p_newspaper" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。

@@ -64,6 +64,12 @@ class PresetDisplaySizeTest {
             "p_speed_motorcycle" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：胆小者归类经典风格，素材原生 2176×1088，默认 4:2
             "p_timid_one" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：复古纸张 / 便签（纸 + 笔）归类经典风格，素材原生 2048×1024，默认 4:2
+            // 纸条（p_note_slip）2026-11-29 下架，条目随之删除
+            "p_retro_paper" to WidgetDisplaySize.WIDE_4X2,
+            "p_sticky_note" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：拟真报纸风归类经典风格，素材原生 2880×1440（2:1），默认 4:2
+            "p_newspaper" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

@@ -180,6 +180,45 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.235f, targetHeight * 0.545f)
             }
+            WidgetShape.RETRO_PAPER -> {
+                // 复古纸张（2026-11-29 替换版素材）：牛皮纸 + 左上角「NOTE」字样 + 右下角钢笔。
+                // 素材 2048×1024（裁到内容框后拉伸铺满，四周透明边已去掉）：
+                // 「NOTE」占 x 4.6%~17.2% / y 8.0%~16.8%；
+                // 钢笔实测只压右下角：x 67.3%~100%、y 72.0%~100%，且 y<84% 的那一段全在 x 88% 右侧。
+                //
+                // 2026-11-29 真机反馈「右侧一大片纸面没显示文字」——上一版右边界写死 62%，
+                // 比钢笔的实际左沿（67.3%）还保守，右侧 26% 的纸面白空。现在改成：
+                //   · 右边界放到 88%，正好落在钢笔 y<84% 区段的左沿（钢笔最左 x 67.3% 出现在 y 95%，
+                //     那里已经在正文框下沿之外），正文框里一只钢笔像素都不压；
+                //   · 下边界从 84% 收到 77%，给钢笔留出上沿净空，长文本走到这里也不会贴住笔尖；
+                //   · 顶部仍让出 NOTE（下沿 16.8%），20% 起排。
+                // 文字宽度上限仍由 StaticLayout 的换行决定：安全区变宽后一行能放更多字，
+                // 不会出现「有空间但提前换行」。
+                val paddingLeft = targetWidth * 0.07f
+                val paddingRight = targetWidth * 0.88f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.20f, targetHeight * 0.57f)
+            }
+            WidgetShape.STICKY_NOTE -> {
+                // 便签：正文落在三层叠纸最上层的手撕纸面上。素材 2048×1024（裁到内容框后拉伸铺满）：
+                // 纸边不规则、三层纸有意错位叠放；黄铅笔占 x 78.2%~99.9% / y 46.2%~96.3%，
+                // 右侧据此让开，左右留出余量不贴手撕边。
+                val paddingLeft = targetWidth * 0.10f
+                val paddingRight = targetWidth * 0.74f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.14f, targetHeight * 0.70f)
+            }
+            WidgetShape.NEWSPAPER -> {
+                // 拟真报纸风：素材 2048×1024（裁到内容框后拉伸铺满）。
+                // 报纸排版文字沿四周排成一圈：左环到 x 9.8%、右环从 x 97.1% 起、
+                // 上环到 y 8.3%、下环从 y 95.7% 起；左上角铅笔占 x 0%~24.8% / y 0.2%~38.1%。
+                // 正文落在环内那块干净纸面（x 19%~91% / y 15%~86%），
+                // 顶部让开上环与铅笔、右侧让开右环。
+                val paddingLeft = targetWidth * 0.19f
+                val paddingRight = targetWidth * 0.91f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.15f, targetHeight * 0.71f)
+            }
             WidgetShape.SPRING_ARRIVAL,
             WidgetShape.SPACE_DOG,
             WidgetShape.Q_PIRATE_CREW,
