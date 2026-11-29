@@ -27,6 +27,11 @@ PAY_BACKUP_DIR=/opt/juge/data/backups
 # 注意：它同时要写进调 backup 的脚本环境（BACKUP_TOKEN），两边必须一致。
 ADMIN_TOKEN=CHANGE_ME_openssl_rand_hex_32
 
+# 备份校验失败时的告警 webhook（企业微信 / 钉钉 / 自建均可，POST JSON {"msgtype":"text",...}）。
+# 留空 = 只写 journald（用 journalctl -p err -u 'juge-pay*' 能查到），不会静默消失。
+# 建议配一个：备份静默失败是这类小项目最常见、也最致命的运维事故。
+ALERT_WEBHOOK=
+
 # 签约支付宝账号 PID（2088 开头，开放平台 → 账号中心可见）。
 # 留空 = /api/alipay/auth-info 恒返回 503 RECOVERY_UNAVAILABLE，
 # 即「换机找回 PRO」100% 不可用，且下单/查单不受影响、不会被自测发现。

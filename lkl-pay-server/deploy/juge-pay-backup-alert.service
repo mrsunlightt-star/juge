@@ -1,0 +1,74 @@
+# 备份校验失败的告警（由 juge-pay-backup.service 的 OnFailure 触发）
+#
+# ## 为什么需要这个文件
+#
+# `juge-pay-backup.service` 里写着 `OnFailure=juge-pay-backup-alert.service`，
+# 但这个 unit **在仓库里根本不存在**（2026-11-28 审查发现）。systemd 的行为是：
+# 找不到 OnFailure 指向的 unit 时，只在 journal 里留一条
+# `Failed to enqueue OnFailure=... No such file or directory`，
+# 而那条日志和普通失败日志混在一起，**没有人会看到**。
+#
+# 也就是说：备份连续失败三个月，告警链一直是断的 —— 而备份恰恰是
+# 这个项目里最不能静默失败的东西（库里是全部买家的订单与权益）。
+#
+# ## 它做什么
+#
+# 不假装有一个企业级告警系统。就做两件确定的事：
+#   1. 以 ERROR 级别写一条**结构化**日志（journalctl -p err 能直接筛出来）
+#   2. 若配置了 ALERT_WEBHOOK，POST 一条 JSON 出去（企业微信/钉钉/自建都能接）
+#
+# 没配 ALERT_WEBHOOK 时只写日志 —— 这仍然比现在强：至少 `journalctl -p err -u juge-pay*`
+# 能查到，而「磁盘上安静地没有备份」变成了一条明确的错误记录。
+#
+# 安装：
+#   sudo install -m 644 deploy/juge-pay-backup-alert.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# 验证（不等到真出事）：
+#   sudo systemctl start juge-pay-backup-alert.service && journalctl -u juge-pay-backup-alert -n 20
+
+[Unit]
+Description=Alert when Juge pay database backup verification fails
+# 不依赖 juge-pay.service：备份失败时服务可能已经挂了，
+# 那时更要知道「服务挂了」这件事，而不是因为依赖不满足把告警也跳过。
+After=network-online.target
+Wants=network-online.target
+# 告警本身失败了不要再触发告警（防环路）
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=juge
+Group=juge
+# 需要 EnvironmentFile 才能读到 ALERT_WEBHOOK（与 setenv 同一份文件）
+EnvironmentFile=-/opt/juge/lkl-pay-server/setenv
+WorkingDirectory=/opt/juge/lkl-pay-server
+
+# 用 sh -c 而不是调一个脚本文件：
+#   - 少一个「脚本没有执行位」的失败模式（backup-db.sh 就踩过 100644 的坑）
+#   - 告警逻辑只有几行，不值得单独一个文件去维护
+#
+# 退出码恒为 0：告警发不出去不该把自己标成 failed，那会让
+# `systemctl --failed` 里混进一条「告警失败」，反而盖住真正的问题。
+ExecStart=/bin/sh -c '\
+  msg="[句阁] 数据库备份校验失败 host=$(hostname) time=$(date -Iseconds)"; \
+  echo "$msg" >&2; \
+  if [ -n "${ALERT_WEBHOOK:-}" ]; then \
+    curl -fsS -m 10 -X POST "$ALERT_WEBHOOK" \
+      -H "Content-Type: application/json" \
+      -d "{\"msgtype\":\"text\",\"text\":{\"content\":\"$msg\"}}" >/dev/null \
+      || echo "告警 webhook 发送失败（已忽略）" >&2; \
+  else \
+    echo "未配置 ALERT_WEBHOOK，仅写 journald。建议在 setenv 里配置一个 webhook 地址。" >&2; \
+  fi; \
+  exit 0'
+
+# 收紧权限：这个 unit 只读环境变量、发一个 HTTP 请求，不需要写任何东西
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

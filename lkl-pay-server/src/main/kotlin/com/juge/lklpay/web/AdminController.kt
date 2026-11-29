@@ -40,18 +40,46 @@ class AdminController(
     private val log = LoggerFactory.getLogger(AdminController::class.java)
 
     /**
-     * 健康检查。
+     * **公开**健康检查：只回「服务活着吗」。
      *
-     * 只回布尔位，**不回** appId / pid / 密钥指纹——`AlipayConfigStatus` 的自检日志里有
-     * entitlementKeyFp，那个不该出现在任何可能被外部看到的地方。
+     * 2026-11-28 拆分。原先 `/health` 无鉴权地返回 recovery 计数
+     * （attempts / hits / failures / lastHitAt）与三个 ready 布尔位，
+     * 而 nginx 的 `/api/` 是前缀匹配、直接透传——这个端点从公网就能打到。
      *
-     * 存在的理由：P0-1（生产环境整组 /api 前缀全 404）那类事故，如果有这个端点，
-     * 部署脚本跑一条 curl 就能发现「反代没配」而不是等用户投诉。
+     * 泄露的不是密码，而是**运营情报**：找回失败了几次、有没有人在用找回、
+     * 服务端密钥是否就绪。配合时间维度，足够推断「这个站有没有真实交易」。
+     * 对一个卖 ￥2.99 买断的小产品，这类信息没有公开的必要。
+     *
+     * 现在这里只回 `{"ok": true|false}` —— 够部署脚本判断「反代通不通」，
+     * 而这正是当初加它的唯一理由（P0-1：整组 /api 404，脚本跑一条 curl 就能发现）。
+     * 详细指标挪到 [detailedHealth]，需要 X-Admin-Token。
      */
     @GetMapping("/health")
-    fun health(): Map<String, Any?> {
+    fun health(): Map<String, Any?> = mapOf("ok" to configStatus.keyReady)
+
+    /**
+     * **内部**健康检查：带鉴权的详细运行指标。
+     *
+     * 与 `/backup` 用同一个共享令牌，令牌未配置时整个端点不可用（503），
+     * 而不是「没配令牌就默认放行」—— 那等于把鉴权做成可选项。
+     */
+    @GetMapping("/health/detail")
+    fun detailedHealth(
+        @RequestHeader(value = "X-Admin-Token", required = false) token: String?,
+    ): ResponseEntity<*> {
+        if (adminToken.isBlank()) {
+            log.error("拒绝详细健康检查：juge.admin.token 未配置，管理端点不可用")
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(mapOf("success" to false, "message" to "管理令牌未配置，端点不可用"))
+        }
+        if (token != adminToken) {
+            log.warn("拒绝详细健康检查：管理令牌不匹配")
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(mapOf("success" to false, "message" to "forbidden"))
+        }
+
         val recovery = recoveryMetrics.snapshot()
-        return mapOf(
+        return ResponseEntity.ok(mapOf(
             "ok" to configStatus.keyReady,
             "keyReady" to configStatus.keyReady,
             // recoveryReady 只表示「配置齐了」（pid 非空、密钥可读）。
@@ -69,7 +97,7 @@ class AdminController(
                 // 「配了但不通」时给出可执行的结论，而不是让人自己对着数字猜
                 recovery.warning?.let { put("warning", it) }
             },
-        )
+        ))
     }
 
     /**

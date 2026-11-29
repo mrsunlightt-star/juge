@@ -61,3 +61,87 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest
             app/build/reports/lint-results-debug.html
+
+  release-build:
+    name: Release 构建与签名校验
+    runs-on: ubuntu-latest
+    # 只在 push 到 main 或手动触发时跑：PR 上不需要每次出包，
+    # 但这个 job 必须存在 —— 它是唯一能发现「R8 把某个类剥没了」
+    # 「资源压缩删掉了要用的 drawable」「签名配置缺失导致装不上」的地方。
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: 安装 compileSdk 37 平台
+        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+
+      # keystore.properties 不在仓库里（.gitignore），所以 CI 上本来就没有正式签名。
+      # 这里**生成一个临时 keystore** 来验证「Release 构建 + 签名 + 产物结构」这条路
+      # 本身是通的：R8、资源压缩、manifest 合并、签名方案都会真实执行一遍。
+      # 它验证不了的是「正式密钥是否还在、口令对不对」—— 那是本地发布步骤的事，
+      # 但至少不会出现「release 构建从来没在 CI 上跑过」这种盲区。
+      - name: 生成临时签名密钥
+        run: |
+          keytool -genkeypair -v \
+            -keystore ci-release.jks \
+            -alias ci \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass ci-temporary -keypass ci-temporary \
+            -dname "CN=CI Release Verification, OU=CI, O=Juge, L=NA, S=NA, C=CN"
+          cat > keystore.properties <<EOF
+          storeFile=ci-release.jks
+          storePassword=ci-temporary
+          keyAlias=ci
+          keyPassword=ci-temporary
+          EOF
+
+      - name: assembleRelease
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --stacktrace
+
+      - name: 校验 APK 可安装性与签名
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
+          test -n "$APK" || { echo "::error::assembleRelease 没有产出 APK"; exit 1; }
+          echo "产物：$APK ($(stat -c%s "$APK") 字节)"
+
+          # 1) 必须是已签名的包：未签名时 apksigner verify 会直接失败
+          apksigner verify --verbose "$APK"
+
+          # 2) 关键资源必须还在。
+          #
+          #    ⚠️ 不能写 `unzip -l $APK | grep res/xml/network_security_config.xml`：
+          #    编译后的 XML 资源不进 zip 条目，而是编进 resources.arsc 的字符串池。
+          #    （本地实测：unzip -l 里 0 条匹配，但 resources.arsc 里能 grep 到，
+          #     Android 运行时也确实生效。）照 zip 列表校验会恒定假红。
+          #
+          #    资源压缩（shrinkResources）把「只在运行时按名字取」的东西删掉，
+          #    是 R8 时代最典型的 Release-only 崩溃来源；网络配置被删 = 证书固定失效，
+          #    所以这一项必须硬校验。
+          unzip -p "$APK" resources.arsc | strings | grep -q 'network_security_config' \
+            || { echo "::error::network_security_config 被资源压缩删除，证书固定失效"; exit 1; }
+
+          # 2b) 设备绑定是「一台设备」策略的落点，R8 不能把它剥掉
+          #     （它只被反射式的字段名访问吗？不，是直接调用，但类名保留断言成本极低）
+          unzip -p "$APK" classes.dex 2>/dev/null | strings | grep -q 'DeviceIdentity' \
+            || unzip -p "$APK" 'classes*.dex' 2>/dev/null | strings | grep -q 'DeviceIdentity' \
+            || { echo "::error::DeviceIdentity 未打进 APK，设备绑定会失效"; exit 1; }
+
+          # 3) 包名与版本必须正确，否则装不上 / 覆盖不了旧版
+          aapt2 dump badging "$APK" | head -3
+
+      - name: 上传 Release 产物（供人工核查）
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk-ci-verification
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 7

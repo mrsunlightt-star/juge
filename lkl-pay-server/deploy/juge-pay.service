@@ -31,16 +31,21 @@ EnvironmentFile=/opt/juge/lkl-pay-server/setenv
 # 以 prod profile 启动：缺 PAY_DB_PASSWORD 会拒绝启动（ProductionSafetyCheck），
 # 因此「库口令为空」不会再是一个能跑起来的线上状态。
 #
-# 关于 alipay.pid：EXEC_START 里用 ${ALIPAY_PID} 展开。留空时——
-#   prod + 空 pid 默认会**拒绝启动**（AlipayConfigStatus.requirePid）。
-# 这里的 --alipay.require-pid=false 是**显式**的「本期先不开放找回」决定：
-#   /api/alipay/auth-info 会如实返回 503 RECOVERY_UNAVAILABLE，
-#   App 里的找回入口点了会给出「找回功能暂不可用」。这是诚实的降级，
-#   好过填一个假 PID 让自检报 recoveryReady=true 但支付宝侧必然授权失败。
-# 拿到真实 PID 后：写进 setenv 的 ALIPAY_PID，并删掉下面这行 --alipay.require-pid=false。
+# 关于 alipay.pid：EXEC_START 里用 ${ALIPAY_PID} 展开。
+#
+# ## 2026-11-28：这里**不再**传 --alipay.require-pid=false
+#
+# 原先那行是「本期先不开放找回」的显式决定，理由写着「好过填一个假 PID」。
+# 但产品在 2026-11-28 改为**一台设备授权**之后，那条理由失效了：
+# 找回不再是「锦上添花的附属功能」，而是**换机的唯一通道**——
+# 没有找回，用户换个手机就永久失去刚买的会员。
+#
+# 所以现在：缺 PID = **拒绝启动**（AlipayConfigStatus.requirePid 在 prod 下默认为 true）。
+# 这不是把启动搞得更脆，而是把「一个必然导致用户投诉的缺口」提前到部署阶段暴露。
+# 若确实要临时关闭找回（例如支付宝侧故障），显式加回 --alipay.require-pid=false，
+# 让它成为一个有记录、可追溯的应急动作，而不是一个被遗忘在 unit 文件里的默认值。
 ExecStart=/usr/bin/java -jar /opt/juge/lkl-pay-server/app.jar \
     --spring.profiles.active=prod \
-    --alipay.require-pid=false \
     --alipay.pid=${ALIPAY_PID} \
     --alipay.private-key-path=/etc/juge/alipay_app_private_key.txt \
     --alipay.alipay-public-key-path=/etc/juge/alipay_public_key.txt \
