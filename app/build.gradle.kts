@@ -49,10 +49,13 @@ android {
         // （edge-to-edge）强制与前台服务类型声明，本应用都没有依赖旧行为。
         targetSdk = 37
         // versionCode 必须单调递增：商店据此判断「这是新包」，同号会被判成重复上传；
-        // 已经装了 1 的用户也必须能覆盖升级，所以不能沿用 1。
-        // 1.0.0 是首个上架版（App 内支付时期）；1.1.0 是「只走手机网站支付」这一版。
-        versionCode = 2
-        versionName = "1.1.0"
+        // 已经装了旧版的用户也必须能覆盖升级，所以不能沿用旧号。
+        // 1.0.0 是首个上架版（App 内支付时期）；
+        // 1.1.0 是「只走手机网站支付」那一版；
+        // 1.2.0（2026-11-29）是「一台设备授权」这一版 —— 老凭证会失效一次，
+        // 用户重走一次支付宝找回即可，故仍可平滑升级。
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
