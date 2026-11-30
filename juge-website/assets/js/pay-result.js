@@ -350,7 +350,22 @@
             return;
           }
 
-          setState('ok', '付款成功', '会员已开通，凭证见下方。请复制并回 App 激活。');
+          // 已经绑到别的设备上（服务端回 deviceConflict）：
+          // 这不是「凭证丢了」，而是「这台机器不是本单的绑定设备」。
+          // 唯一的正路是 App 里的支付宝找回（会迁移授权）。
+          if (data.deviceConflict) {
+            setState(
+              'err',
+              '这份会员已在另一台设备上激活',
+              '换机请打开句阁，在「PRO 会员」里点「已购买过？用支付宝找回」，用付款的支付宝账号确认即可迁移到本机。'
+            );
+            showVoucher(null, data.redeemCode);
+            return;
+          }
+
+          // 纯网页流程（非 App 内跳转）本来就不签发凭证：产品定位是「一台设备」，
+          // 而浏览器无法代表某台设备。用户拿激活码回 App 输，那一刻才完成绑定。
+          setState('ok', '付款成功', '会员授权凭证见下方。请在句阁 App 里输入激活码完成激活（绑定当前设备）。');
           showVoucher(data.credential, data.redeemCode);
           return;
         }
