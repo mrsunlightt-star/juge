@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>购买 PRO 会员 · 句阁 DeskQuotes</title>
+<meta name="description" content="句阁 PRO 会员：一次性买断 ¥2.99，永久有效。支付宝付款后即时获得会员授权凭证，回到 App 输入即可解锁 36 款风格、31 种形状、10 款字体与 Markdown 导出。">
+<meta name="theme-color" content="#FBFFFD">
+<!--
+  form-action 必须放行支付宝网关：
+  alipay.trade.wap.pay 的返回体就是一段 action 指向 openapi.alipay.com 的自动提交表单，
+  用户点「支付」后由浏览器 POST 过去。写成 form-action 'self' 会把这次提交拦下，
+  表现是「点了没反应」，控制台里只有一条 CSP 违规 —— 已在本地实测复现。
+  用 *.alipay.com 而不是单个域名：网页收银台在部分端上会跳到 mobi 子域。
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self'; form-action 'self' https://*.alipay.com">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/web/LXGWWenKai-subset.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:AppWenKai;src:url("assets/fonts/web/LXGWWenKai-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppSerif;src:url("assets/fonts/web/SourceHanSerif-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+:root{
+  --bg:#FBFFFD; --ink:#16342B; --body:#5D7D72; --muted:#8FA9A0;
+  --line:#E3F1EA; --line2:#E6F4EE;
+  --mint:#12B981; --mint-d:#0E9A6B; --mint-s:#D8F6E8; --mint-w:#F0FAF5;
+  --sky:#3BA9E8; --sky-s:#DFF1FD; --sun:#FFB020; --sun-s:#FFF2D8;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  --serif:AppSerif,"Songti SC","Noto Serif SC",serif;
+  --kai:AppWenKai,"Kaiti SC",STKaiti,cursive;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --pad:24px; --max:900px;
+  --shadow-s:0 10px 24px -8px rgba(18,110,84,.12);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+
+/* header */
+.hd{border-bottom:1px solid var(--line);background:rgba(251,255,253,.92);backdrop-filter:blur(10px);position:sticky;top:0;z-index:50}
+.hd-in{height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;overflow:hidden;display:block;flex:none}
+.logo img{width:100%;height:100%;display:block}
+.brand b{font-size:17px}
+.back{font-size:13px;color:var(--mint-d)}
+
+main{padding:44px 0 72px}
+
+/* 步骤条 */
+.steps-bar{display:flex;align-items:center;gap:8px;margin-bottom:26px;font-size:11.5px;color:var(--muted);flex-wrap:nowrap;overflow:hidden}
+.steps-bar .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.steps-bar .st b{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:9.5px;font-weight:700;background:#EDF5F1;color:var(--muted);flex:none}
+.steps-bar .st.on{color:var(--mint-d);font-weight:600}
+.steps-bar .st.on b{background:var(--mint);color:#fff}
+.steps-bar .sep{flex:1 1 12px;min-width:8px;height:1px;background:var(--line)}
+
+h1{margin:0 0 6px;font-size:28px;line-height:1.4;letter-spacing:-.01em}
+.sub{margin:0 0 24px;font-size:13.5px;color:var(--body)}
+
+/* 商品卡 */
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px 28px;margin-bottom:18px}
+.goods{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.goods .thumb{width:68px;height:68px;border-radius:16px;overflow:hidden;flex:none;border:1px solid var(--line2)}
+.goods .thumb img{width:100%;height:100%;object-fit:cover}
+.goods-main{flex:1 1 190px;min-width:0}
+.goods-main h2{margin:0;font-size:17px;font-weight:700;line-height:1.45}
+.goods-main .tagline{display:inline-block;margin-top:7px;padding:2px 9px;border-radius:999px;background:var(--sun-s);color:#B47400;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.02em;line-height:1.6}
+.goods-main p{margin:9px 0 0;font-size:12.5px;line-height:1.9;color:var(--body)}
+.goods .price-now{text-align:right;flex:none;align-self:flex-start}
+.goods .price-now .amt{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--mint-d);letter-spacing:-.02em;line-height:1.2}
+.goods .price-now .once{display:block;font-size:10px;color:var(--muted);margin-top:1px}
+
+/* 权益 */
+.benefits{list-style:none;margin:22px 0 0;padding:20px 0 0;border-top:1px dashed var(--line);display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
+.benefits li{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;line-height:1.75;color:#376256}
+.benefits li i{width:15px;height:15px;border-radius:50%;background:var(--mint);flex:none;display:grid;place-items:center;margin-top:3px}
+.benefits li i svg{width:9px;height:9px}
+
+/* 支付区 */
+.pay-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.pay-head h2{margin:0;font-size:16px;font-weight:700}
+.pay-head .safe{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.method{display:flex;align-items:center;gap:12px;border:1.5px solid var(--mint);background:var(--mint-w);border-radius:16px;padding:15px 18px}
+.method .alipay{width:30px;height:30px;border-radius:9px;background:#1677FF;display:grid;place-items:center;flex:none}
+.method .alipay svg{width:18px;height:18px}
+.method .m-txt{flex:1;min-width:0}
+.method .m-txt b{display:block;font-size:14px;font-weight:600}
+.method .m-txt span{display:block;font-size:11px;color:var(--body);margin-top:1px}
+.method .radio{width:20px;height:20px;border-radius:50%;background:var(--mint);display:grid;place-items:center;flex:none}
+.method .radio svg{width:11px;height:11px}
+
+.sum{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--body)}
+.sum b{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+
+.pay-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:18px;border-radius:999px;background:var(--mint);color:#fff;font-size:15px;font-weight:600;box-shadow:0 6px 18px -10px rgba(18,185,129,.75);transition:background .18s ease,transform .18s ease}
+.pay-btn:hover{background:#0FB174;transform:translateY(-1px)}
+.pay-btn[disabled]{background:#CFE9DD;color:#7FA99A;box-shadow:none;cursor:not-allowed;transform:none}
+
+/* 与绿色按钮的光晕拉开距离。
+ *
+ * 原先 margin-top:14px，而按钮的 box-shadow 是 0 12px 26px -12px：
+ * 阴影下沿实际延伸到按钮下方约 13px —— 正好被这 14px 的间距吞掉，
+ * 于是「点击后跳转支付宝…」第一行整个坐在绿色光晕上，
+ * 看上去像字发虚、被抹了一层。暗色模式下尤其明显（见 2026-11-27 反馈截图）。
+ *
+ * 两处一起修：光晕收紧（见 .pay-btn）+ 间距加大到 20px。
+ * 只改间距也能遮住，但那是把问题藏起来；光晕本身也确实太大了。 */
+.hint{margin:20px 0 0;font-size:11.5px;line-height:1.9;color:var(--muted);text-align:center}
+.alert{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--sun-s);color:#8A5A00;font-size:12px;line-height:1.85;display:none}
+.alert[show]{display:block}
+.alert.from-app{background:var(--mint-w);color:var(--mint-d);border:1px solid var(--mint-s);margin:0 0 20px;display:none}
+.alert.from-app[show]{display:block}
+
+/* 凭证区 */
+.voucher{display:none}
+.voucher[show]{display:block}
+.code-box{display:flex;align-items:center;gap:8px;margin-top:16px;padding:16px 18px;border-radius:16px;background:var(--mint-w);border:1px dashed var(--mint)}
+.code-box code{flex:1;min-width:0;font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.14em;color:var(--ink);word-break:break-all}
+.copy-btn{flex:none;height:34px;padding:0 16px;border-radius:999px;background:var(--mint);color:#fff;font-size:12px;font-weight:500}
+.copy-btn:hover{background:#0FB174}
+
+/* 说明块 */
+.note-block{background:#F7FCF9;border:1px solid var(--line2);border-radius:20px;padding:22px 24px;margin-top:18px}
+.note-block h3{margin:0 0 10px;font-size:13.5px;font-weight:700}
+.note-block ol,.note-block ul{margin:0;padding-left:18px;font-size:12.5px;line-height:2;color:var(--body)}
+.note-block li{margin-bottom:4px}
+.note-block a{color:var(--mint-d);text-decoration:underline;text-underline-offset:2px}
+
+/* 经营者信息（审核会看） */
+.biz{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);font-size:11.5px;line-height:2;color:var(--muted)}
+.biz b{display:block;margin-bottom:6px;font-size:11.5px;color:var(--body);font-weight:700}
+.biz dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:2px 10px}
+.biz dt{color:var(--muted)}
+.biz dd{margin:0;color:var(--body)}
+
+/* footer */
+.ft{border-top:1px solid var(--line);padding:26px 0 40px;font-size:11px;color:var(--muted)}
+.ft-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ft a:hover{color:var(--mint-d)}
+.beian{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+.beian a{display:inline-flex;align-items:center;gap:4px}
+.beian img{width:14px;height:14px;object-fit:contain;opacity:.85}
+
+@media (max-width:680px){
+  main{padding:28px 0 56px}
+  h1{font-size:23px}
+  .card{padding:20px;border-radius:20px}
+  .goods{gap:12px}
+  .goods .thumb{width:52px;height:52px;border-radius:13px}
+  .goods-main{flex:1 1 150px}
+  .goods-main h2{font-size:15.5px}
+  .goods .price-now .amt{font-size:22px}
+  .goods-main p{display:none}
+  .steps-bar{font-size:10.5px;gap:6px}
+  .steps-bar .st b{width:17px;height:17px;font-size:9px}
+  .benefits{grid-template-columns:1fr;gap:8px}
+  .biz dl{grid-template-columns:1fr;gap:0 0}
+  .biz dt{margin-top:6px}
+}
+</style>
+</head>
+<body>
+
+<header class="hd"><div class="wrap hd-in">
+  <a class="brand" href="index.html"><span class="logo"><img src="logo-96.png" alt="" width="34" height="34"></span><b>句阁 DeskQuotes</b></a>
+  <a class="back" href="index.html">← 返回首页</a>
+</div></header>
+
+<main class="wrap">
+
+  <div class="steps-bar">
+    <span class="st on"><b>1</b>确认订单</span>
+    <span class="sep"></span>
+    <span class="st"><b>2</b>支付宝付款</span>
+    <span class="sep"></span>
+    <span class="st"><b>3</b>获得授权凭证</span>
+  </div>
+
+  <h1>购买 PRO 会员</h1>
+  <p class="sub" id="subLine">一次性买断，永久有效。付款后即时发放会员授权凭证，无需注册账号。</p>
+
+  <!-- 从 App 内跳过来时（?from=app），这里换成「付款后自动回到句阁」，
+       因为那种情况下不需要让用户操心激活码 —— 结果页会直接唤起 App。 -->
+  <div class="alert from-app" id="fromAppTip">
+    正在为「句阁」App 付款。付完会自动回到 App 并完成激活，无需手动输入任何码。
+  </div>
+
+  <!-- 商品 -->
+  <section class="card">
+    <div class="goods">
+      <span class="thumb"><img src="logo-96.png" alt="句阁" width="72" height="72"></span>
+      <div class="goods-main">
+        <h2>句阁 PRO 会员</h2>
+        <span class="tagline">永久买断 · ANDROID 7.0+</span>
+        <p>解锁 36 款卡片风格、31 种形状、10 款字体，支持自定义本地背景图与多组件独立配置，并可将全部金句按分类导出为 Markdown 文件。后续新增风格，已购用户免费获得。</p>
+      </div>
+      <div class="price-now">
+        <span class="amt">¥2.99</span>
+        <span class="once">一次付清</span>
+      </div>
+    </div>
+
+    <ul class="benefits">
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>36 款风格、31 种形状、10 款字体全部解锁</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>自定义背景图（本地照片）不限数量</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>导出全部金句为 Markdown 文件</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>后续新增风格免费获得，无订阅费用</li>
+    </ul>
+  </section>
+
+  <!-- 支付 -->
+  <section class="card" id="payCard">
+    <div class="pay-head">
+      <h2>选择支付方式</h2>
+      <span class="safe">HTTPS 加密传输</span>
+    </div>
+
+    <div class="method">
+      <span class="alipay"><svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14M12 3v3M8 9.5h8M9 9.5c0 4 2 7 6 8.5M15 9.5c0 4-2 7-6 8.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      <span class="m-txt">
+        <b>支付宝</b>
+        <span>支持余额、花呗、银行卡与刷脸支付</span>
+      </span>
+      <span class="radio"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </div>
+
+    <div class="sum">
+      <span>应付金额</span>
+      <b>¥2.99</b>
+    </div>
+
+    <button class="pay-btn" id="payBtn" type="button">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="3" y="6" width="18" height="12" rx="2.5" stroke="#fff" stroke-width="1.7"/><path d="M3 10h18" stroke="#fff" stroke-width="1.7"/></svg>
+      支付宝支付 ¥2.99
+    </button>
+
+    <div class="alert" id="payAlert"></div>
+
+    <p class="hint">点击后跳转支付宝完成付款，付款成功后进入结果页查看会员授权凭证。<br>若在微信内打开，请点右上角「⋯」→「在浏览器打开」。</p>
+
+    <!-- 支付宝 wap.pay 返回的自动提交表单挂载点（由 buy.js 填充，不写 innerHTML） -->
+    <div id="payFormHolder" hidden></div>
+  </section>
+
+  <!-- 说明 -->
+  <section class="note-block">
+    <h3>购买说明</h3>
+    <ul>
+      <li>本页面销售的是本工作室自研 Android 应用「句阁」的会员授权，属数字内容服务，不涉及实物发货。</li>
+      <li>一次购买绑定一台设备。换机后可在 App 内点「已购买过？用支付宝找回」，把授权迁移到新设备，无需账号密码。</li>
+      <li>付款后凭证即时发放；若页面未自动显示，请凭支付宝交易记录联系客服补发。</li>
+      <li>退款规则见 <a href="terms.html#refund">用户协议第 3 条</a>。</li>
+    </ul>
+  </section>
+
+  <!-- 经营者信息 -->
+  <section class="biz">
+    <b>经营者信息</b>
+    <dl>
+      <dt>经营者</dt><dd>于都县虞都之南科技工作室（个体工商户）</dd>
+      <dt>经营项目</dt><dd>自研软件「句阁 DeskQuotes」会员授权销售</dd>
+      <dt>客服邮箱</dt><dd><a href="mailto:787415091@qq.com">787415091@qq.com</a></dd>
+      <dt>服务时间</dt><dd>工作日 9:00–21:00，邮件 24 小时内回复</dd>
+      <dt>网站备案</dt><dd>赣ICP备2026021624号-1</dd>
+    </dl>
+  </section>
+
+</main>
+
+<footer class="ft"><div class="wrap ft-in">
+  <span>© 2026 句阁 DeskQuotes · 于都县虞都之南科技工作室</span>
+  <span class="beian">
+    <a href="terms.html">用户协议</a>
+    <a href="privacy.html">隐私政策</a>
+    <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">赣ICP备2026021624号-1</a>
+  </span>
+</div></footer>
+
+<script src="assets/js/buy.98ca449a.js" defer></script>
+</body>
+</html>

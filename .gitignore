@@ -42,8 +42,8 @@ keystore.properties
 # 密钥与商户信息总览（含 APPID、渠道商号、个人信息，仅保留在本地，不同步到远程）
 docs/密钥总览.md
 
-# 独立网站工程（含大体积素材，暂不纳入）
-juge-website/
+# 官网工程自 2026-11-30 起并入主仓库（历史经 filter-branch 重写到 juge-website/ 前缀，远程仍保留）
+# 站点的 APK 与部署脚本由 juge-website/.gitignore 自行排除，这里不再整目录忽略
 juge-website-puretxt.zip
 
 # 厂商开发参考文档（非 APP 源码，避免把数万份 docs 塞进版本控制）
