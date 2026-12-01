@@ -1465,7 +1465,7 @@ git push server main</code></pre>
       <tr><td class="key">AppSectionCard</td><td>白色 16dp 圆角卡片，内边距 16dp，行距 12dp；不画 1dp 描边；高度变化默认自动动画</td></tr>
       <tr><td class="key">AppSectionHeader</td><td>14sp SemiBold + accentBlue，区块标题；图标已按产品要求去掉</td></tr>
       <tr><td class="key">AppPrimaryButton</td><td>最小高度 48dp、12dp 圆角、14sp SemiBold、按压缩放 0.97</td></tr>
-      <tr><td class="key">AppFilterChip / CheckChip</td><td>全胶囊；选中用 selectBlue 填充；CheckChip 带 5dp 勾选框</td></tr>
+      <tr><td class="key">AppFilterChip / CheckChip</td><td>全胶囊；AppFilterChip 未选中用 cardBg 亮白、选中用 selectBlue 填充；CheckChip 未选中为 surfaceSubtle 控件面，带 5dp 勾选框</td></tr>
       <tr><td class="key">AppDialogSurface</td><td>20dp 圆角、cardBg、弥散阴影、最大宽 420dp、API 31+ 毛玻璃背景</td></tr>
       <tr><td class="key">AppDialogHeader</td><td>标题 18/24 + 右侧 X；动作统一收在右下角</td></tr>
       <tr><td class="key">AppTextField</td><td>全 App 唯一输入框；不画描边，用 fieldBg → fieldBgFocused 明度台阶表达焦点；输入时逐字 blur 晕开 320ms</td></tr>
@@ -1473,7 +1473,7 @@ git push server main</code></pre>
       <tr><td class="key">AppMenuCard</td><td>surfaceRaised + 14dp 圆角 + 弥散阴影；行高 44dp、20dp 图标、16dp 行内边距；无波纹</td></tr>
       <tr><td class="key">GradientTrackSlider</td><td>5dp 渐变胶囊轨道 + 18dp 白钮，白钮必须带 2dp accentBlue 描边，否则融进白卡</td></tr>
       <tr><td class="key">底部抽屉</td><td>Haze 毛玻璃：白 45% tint、24dp 模糊、noise 0；输入缩放 0.5×；不画描边 / 高光 / elevation</td></tr>
-      <tr><td class="key">分段页签</td><td>指示器跟手位移，文字颜色随 pager 实时插值；轨道用 panelTrack 凹槽 + cardBg 滑块</td></tr>
+      <tr><td class="key">分段页签</td><td>指示器跟手位移，文字颜色随 pager 实时插值；轨道与筛选胶囊未选中态同为 cardBg 亮白（2026-12 定档，不再用 panelTrack 浅灰凹槽）+ selectBlue 蓝滑块</td></tr>
     </tbody>
   </table>
   </div>

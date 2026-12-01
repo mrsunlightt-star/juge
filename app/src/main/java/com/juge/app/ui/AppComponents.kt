@@ -314,8 +314,13 @@ fun AppTextButton(
 
 /**
  * 筛选胶囊：文字库分类、字体选择、图片填充模式共用。
- * **不画描边**：未选中用「控件面」填充（比卡片深/浅一档）表达可点，选中用浅蓝底白字，
+ * **不画描边**：未选中用「亮白卡面」填充（与金句卡片同色，用户 2026-12 定档：
+ * 分类胶囊不要浅灰底，要和文本栏一致的亮白），选中用浅蓝底白字，
  * 层次全部由明度与色相表达（2026-10 改版，用户要求去掉 1dp 边框）。
+ *
+ * 白底在近白抽屉上仍有可读性：抽屉是毛玻璃（日间 `drawerGlassBg` #F3F6F9），
+ * 胶囊纯白仍亮一档，未选中文字用 `textGray`（白底 6.1:1）读得清；
+ * 因此不再额外补描边或落影，否则又会回到「画线分层」的旧语言。
  */
 @Composable
 fun AppFilterChip(
@@ -324,7 +329,7 @@ fun AppFilterChip(
     label: String,
     modifier: Modifier = Modifier,
     textStyle: TextStyle = AppType.chip,
-    containerColor: Color = surfaceSubtle,
+    containerColor: Color = cardBg,
 ) {
     val haptics = rememberAppHaptics()
     FilterChip(

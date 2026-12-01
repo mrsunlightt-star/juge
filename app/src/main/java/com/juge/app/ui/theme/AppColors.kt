@@ -23,7 +23,11 @@ import androidx.compose.ui.graphics.Color
 internal data class AppPalette(
     /** 页面/抽屉面板底色 */
     val darkBg: Color,
-    /** 面板上的凹槽底（分段控制器轨道）：比面板深一档才有"嵌进去"的层次 */
+    /**
+     * 面板上的凹槽底：比面板深一档才有"嵌进去"的层次。
+     * 分段控制器页签自 2026-12 起改用 [cardBg] 亮白（用户要求页签与文本栏同色），
+     * 本令牌保留给其它需要"凹槽"语义的控件，不再被 [com.juge.app.ui.main.SubTabSwitcher] 使用。
+     */
     val panelTrack: Color,
     /** 卡片底 */
     val cardBg: Color,

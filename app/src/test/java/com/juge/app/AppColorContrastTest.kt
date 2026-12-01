@@ -37,6 +37,10 @@ class AppColorContrastTest {
         return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
     }
 
+
+    /** 英雄图顶部天空的实测采样色（meadow_preview_background 顶栏区域）：顶栏图标的新底色 */
+    private val HeroSkySample = Color(0xFF3888C5)
+
     private fun assertContrast(name: String, fg: Color, bg: Color, min: Double) {
         val actual = contrast(fg, bg)
         assertTrue(
@@ -72,7 +76,9 @@ class AppColorContrastTest {
         palettes.forEach { (label, p) ->
             assertContrast("$label accentBlue 状态描边 on cardBg", p.accentBlue, p.cardBg, 3.0)
             assertContrast("$label accentFillStrong 填充 on cardBg", p.accentFillStrong, p.cardBg, 3.0)
-            assertContrast("$label accentFillStrong 顶栏图标 on panelTrack", p.accentFillStrong, p.panelTrack, 3.0)
+            // 顶栏刷新/日夜按钮已去掉 38dp 底圆，图标直接压在英雄图上（见 MainTopBar.HeroGlyph）：
+            // 底不再是 panelTrack，而是插画天空的采样色，白色图标 + 35% 黑描边的组合对它满足 3:1。
+            assertContrast("$label 顶栏白图标 on 英雄图天空采样", Color.White, HeroSkySample, 3.0)
             assertContrast("$label premiumGoldDeep 图标 on cardBg", p.premiumGoldDeep, p.cardBg, 3.0)
             assertContrast("$label dangerRed 图标 on cardBg", p.dangerRed, p.cardBg, 3.0)
             assertContrast("$label textTertiary 图标 on cardBg", p.textTertiary, p.cardBg, 3.0)

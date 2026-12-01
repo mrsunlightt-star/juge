@@ -38,8 +38,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -51,12 +53,9 @@ import com.juge.app.data.TrialManager
 import com.juge.app.data.WidgetConfig
 import com.juge.app.pay.ProProduct
 import com.juge.app.ui.theme.AppMotion
-import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
-import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
-import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.premiumGold
 import com.juge.app.ui.theme.premiumGoldEnd
 import com.juge.app.ui.theme.premiumGoldInk
@@ -66,6 +65,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** 顶栏图标的深色描边色：比品牌字阴影略淡，避免在浅色草地上显脏 */
+private val HeroGlyphHalo = Color.Black.copy(alpha = 0.35f)
+
 /** 顶部英雄图上的白字阴影：亮色天空与深色夜空都能保持可读 */
 private val HeroTextShadow = Shadow(
     color = Color.Black.copy(alpha = 0.45f),
@@ -74,16 +76,62 @@ private val HeroTextShadow = Shadow(
 )
 
 /**
+ * 顶栏图标的「形状描边」。
+ *
+ * 去掉 38dp 底圆之后，白色图标直接压在插画上：亮蓝天空处对比度够（约 3.8:1），
+ * 但背景扫到树冠、白云、沙滩这些浅色区域时，白描边图标会整个糊进去。
+ *
+ * 这里不是给图标套圆底，而是**按图标自身的形状**描一圈深色：
+ * 同一个 `ImageVector` 先画一份放大 8%、下移 0.5dp、35% 黑的副本，再把白色图标压上去。
+ * 观感与「句阁 / DeskQuotes」品牌字那层文字阴影同源，且在任何背景上都保得住轮廓。
+ *
+ * 为什么不用 `setShadowLayer`：阴影层只对直接用带阴影的 Paint 绘制的图元生效，
+ * `Icon` 的矢量绘制路径不经过它，实测在 Robolectric/真机上都画不出东西。
+ */
+@Composable
+private fun HeroGlyph(
+    imageVector: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = imageVector,
+            contentDescription = null,
+            tint = HeroGlyphHalo,
+            modifier = Modifier
+                .size(22.dp)
+                .graphicsLayer {
+                    // 只放大 8%：让描边贴着图标轮廓约 0.6dp，再胖就成了一圈黑饼
+                    scaleX = 1.08f
+                    scaleY = 1.08f
+                    translationY = 0.5.dp.toPx()
+                },
+        )
+        Icon(
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/**
  * 顶部导航栏：品牌标题 + 刷新按钮 + 夜色开关 + 会员入口 + 开发开关。
  *
  * 会员入口按激活状态分流（产品要求，2026-10）：
  * - **未激活**：保持金色的「激活PRO ￥2.99」胶囊，视觉高度与同排圆钮一致；
  * - **已激活**：收成 38×38dp 金色圆钮，与刷新/日夜的尺寸和触控节奏一致。
  *
- * 刷新与日夜两颗圆钮的底色与图标色跟随 App 主题：
- * - 日间：`panelTrack` 冷灰圆 + `accentFillStrong` 图标——降低英雄区顶部的视觉抢占；
- * - 夜间：`surfaceRaised` 暗色浮起面 + 夜间 `selectBlue`——英雄区整体压暗 52%~64%，
- *   再摆亮色圆就成了全屏最亮的东西，与「真正的暗黑背景」主题冲突。
+ * 刷新与日夜两颗按钮**只有图标、没有底色圆**（2026-11 用户反馈：白色 38dp 圆钮压在
+ * 天空插画上很突兀，希望「和背景融为一体」）：
+ * - 图标白色 + 按自身形状的深色描边（[HeroGlyph]），与品牌字那层文字阴影同源；
+ * - 48dp 触控热区不变，圆面与阴影一并去掉，点按反馈只靠触感与图标状态（刷新转圈）；
+ * - 不再按主题插值底色/图标色：日夜切换换的只是图标本身（月亮 ↔ 太阳）。
  *
  * 从 MainAppScreen 原样搬出（第 3/3 步拆 MainActivity），只把内联闭包改成入参：
  * 刷新结果、激活状态变化、打开支付弹窗/账户中心四个动作交回调用方。
@@ -107,18 +155,13 @@ fun MainTopBar(
     // 48dp 热区保留，但不再画默认圆形 Ripple；按钮反馈由触感和图标状态承担。
     val refreshInteraction = remember { MutableInteractionSource() }
     val themeInteraction = remember { MutableInteractionSource() }
-    // 顶栏圆钮的底色/图标色随主题动画插值；亮色模式压低表面亮度，夜间仍用暗色浮起面。
-    val themeProgress = LocalAppDarkThemeProgress.current
-    val circleSurface = lerp(
-        AppPalette.Light.panelTrack,
-        AppPalette.Dark.surfaceRaised,
-        themeProgress,
-    )
-    val circleTint = lerp(
-        AppPalette.Light.accentFillStrong,
-        AppPalette.Dark.selectBlue,
-        themeProgress,
-    )
+    // 刷新 / 日夜两颗按钮**不画底色圆**（用户反馈：白圆压在天空上很突兀），
+    // 只留图标直接浮在英雄图上，与背景融为一体。
+    //
+    // 图标必须是白色 + 一圈按自身形状的深色描边（[HeroGlyph]）：英雄图顶部从亮蓝天空
+    // 一路扫到深绿树冠与浅色沙滩，纯白图标只有天空那一段够（约 3.8:1），
+    // 扫到浅色区域就糊掉了；换成主题蓝更差，会掉到 1.5:1 左右。
+    // 这里也不再读 LocalAppDarkThemeProgress —— 底色去掉后，日夜换的只是图标本身。
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -140,9 +183,11 @@ fun MainTopBar(
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)
+            // 图标没有底圆后，48dp 热区自身就会撑出约 26dp 的图标间距；
+            // 再叠 12dp 行距会显得两颗按钮彼此远离，这里把额外间距收掉。
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            // 视觉仍是 38dp 圆钮，热区借外层 48dp Box 补齐
+            // 视觉只剩 22dp 图标，热区仍由外层 48dp Box 保证
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -177,34 +222,19 @@ fun MainTopBar(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .shadow(
-                            elevation = AppShadows.control,
-                            shape = CircleShape,
-                            clip = false,
-                            ambientColor = AppShadows.ambientShadow,
-                            spotColor = AppShadows.spotShadow,
-                        )
-                        // 不画 1dp 描边：冷灰圆面靠柔和阴影从英雄区中轻轻浮起。
-                        .background(circleSurface, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isRefreshing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = circleTint,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = "刷新数据",
-                            tint = circleTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                // 不套 38dp 底圆：图标直接画在英雄图上。尺寸从 20dp 提到 22dp，
+                // 少了圆面托底时 20dp 描边图标在亮蓝天空上偏碎。
+                if (isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    HeroGlyph(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "刷新数据",
+                    )
                 }
             }
 
@@ -224,32 +254,15 @@ fun MainTopBar(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .shadow(
-                            elevation = AppShadows.control,
-                            shape = CircleShape,
-                            clip = false,
-                            ambientColor = AppShadows.ambientShadow,
-                            spotColor = AppShadows.spotShadow,
-                        )
-                        // 同刷新圆：去掉 1dp 描边，只留冷灰填充 + 阴影。
-                        .background(circleSurface, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Crossfade(
-                        targetState = isDarkTheme,
-                        animationSpec = tween(AppMotion.ThemeMs),
-                        label = "themeIconCrossfade",
-                    ) { dark ->
-                        Icon(
-                            imageVector = if (dark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                            contentDescription = if (dark) "切换为日间模式" else "切换为夜间模式",
-                            tint = circleTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                Crossfade(
+                    targetState = isDarkTheme,
+                    animationSpec = tween(AppMotion.ThemeMs),
+                    label = "themeIconCrossfade",
+                ) { dark ->
+                    HeroGlyph(
+                        imageVector = if (dark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                        contentDescription = if (dark) "切换为日间模式" else "切换为夜间模式",
+                    )
                 }
             }
 
