@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>购买 PRO 会员 · 句阁 DeskQuotes</title>
-<meta name="description" content="句阁 PRO 会员：一次性买断 ¥2.99，永久有效。支付宝付款后即时获得会员授权凭证，回到 App 输入即可解锁 36 款风格、31 种形状、10 款字体与 Markdown 导出。">
-<meta name="theme-color" content="#FBFFFD">
+<meta name="description" content="句阁 PRO 会员：一次性买断 ¥2.99，永久有效。支付宝付款后即时获得会员授权凭证，回到 App 输入即可解锁 36 款风格、31 种形状、11 款字体与 Markdown 导出。">
+<meta name="theme-color" content="#FFFBF3">
 <!--
   form-action 必须放行支付宝网关：
   alipay.trade.wap.pay 的返回体就是一段 action 指向 openapi.alipay.com 的自动提交表单，
@@ -22,153 +22,162 @@
 <style>
 @font-face{font-family:AppWenKai;src:url("assets/fonts/web/LXGWWenKai-subset.woff2") format("woff2");font-display:swap;font-weight:400}
 @font-face{font-family:AppSerif;src:url("assets/fonts/web/SourceHanSerif-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppCaveat;src:url("assets/fonts/web/Caveat-subset.woff2") format("woff2");font-display:swap;font-weight:400}
 :root{
-  --bg:#FBFFFD; --ink:#16342B; --body:#5D7D72; --muted:#8FA9A0;
-  --line:#E3F1EA; --line2:#E6F4EE;
-  --mint:#12B981; --mint-d:#0E9A6B; --mint-s:#D8F6E8; --mint-w:#F0FAF5;
-  --sky:#3BA9E8; --sky-s:#DFF1FD; --sun:#FFB020; --sun-s:#FFF2D8;
-  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  --bg:#FFFBF3; --bg-2:#FDF5E7; --card:#FFFFFF;
+  --ink:#4A3B2E; --body:#6E5C49; --muted:#A0927E; --line:#EEE2CE; --line-d:#DFCFB4;
+  --brand:#42B8EC; --brand-d:#1E97CE; --brand-ink:#0E729B; --blue-w:#EAF6FC;
+  --pink:#FFD8DE; --pink-ink:#B84A62;
+  --yellow:#FFE7A3; --yellow-ink:#9A6E12;
+  --sky:#CDE9F8; --sky-ink:#1B7BA6;
+  --green:#D7EFDA; --green-ink:#378253;
+  --danger:#D64545; --danger-w:#FDECEC;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;
   --serif:AppSerif,"Songti SC","Noto Serif SC",serif;
   --kai:AppWenKai,"Kaiti SC",STKaiti,cursive;
+  --hand:AppCaveat,"Bradley Hand",cursive;
   --mono:"JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  --pad:24px; --max:900px;
-  --shadow-s:0 10px 24px -8px rgba(18,110,84,.12);
+  --r:22px; --r-lg:30px;
+  --sh:0 10px 30px rgba(125,98,62,.09); --sh-lift:0 18px 44px rgba(125,98,62,.16);
+  --pad:clamp(20px,5.2vw,84px);
 }
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.85;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(180,150,110,.13) 1.1px,transparent 1.1px);
+  background-size:22px 22px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-.wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+.wrap{width:100%;max-width:960px;margin:0 auto;padding:0 var(--pad)}
+::selection{background:var(--yellow);color:var(--ink)}
+.eyebrow,.kicker{font-family:var(--hand);font-size:18px;color:var(--brand-ink)}
 
-/* header */
-.hd{border-bottom:1px solid var(--line);background:rgba(251,255,253,.92);backdrop-filter:blur(10px);position:sticky;top:0;z-index:50}
-.hd-in{height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+/* 胶囊报头 */
+.hd{position:sticky;top:0;z-index:50;padding:14px var(--pad) 0;pointer-events:none}
+.hd-in{max-width:960px;margin:0 auto;height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:40px;padding:0 12px 0 16px;box-shadow:0 8px 26px rgba(125,98,62,.1);pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px}
-.logo{width:34px;height:34px;border-radius:10px;overflow:hidden;display:block;flex:none}
+.logo{width:32px;height:32px;display:block;flex:none}
 .logo img{width:100%;height:100%;display:block}
-.brand b{font-size:17px}
-.back{font-size:13px;color:var(--mint-d)}
+.brand b{font-family:var(--kai);font-size:18px;font-weight:700;letter-spacing:.04em}
+.back{font-family:var(--hand);font-size:17px;color:var(--brand-ink);padding:7px 15px;border-radius:20px;transition:background .18s}
+.back:hover{background:var(--sky)}
 
-main{padding:44px 0 72px}
+main{padding:clamp(34px,6vw,58px) 0 76px}
 
-/* 步骤条 */
-.steps-bar{display:flex;align-items:center;gap:8px;margin-bottom:26px;font-size:11.5px;color:var(--muted);flex-wrap:nowrap;overflow:hidden}
-.steps-bar .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.steps-bar .st b{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:9.5px;font-weight:700;background:#EDF5F1;color:var(--muted);flex:none}
-.steps-bar .st.on{color:var(--mint-d);font-weight:600}
-.steps-bar .st.on b{background:var(--mint);color:#fff}
-.steps-bar .sep{flex:1 1 12px;min-width:8px;height:1px;background:var(--line)}
-
-h1{margin:0 0 6px;font-size:28px;line-height:1.4;letter-spacing:-.01em}
-.sub{margin:0 0 24px;font-size:13.5px;color:var(--body)}
-
-/* 商品卡 */
-.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px 28px;margin-bottom:18px}
-.goods{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
-.goods .thumb{width:68px;height:68px;border-radius:16px;overflow:hidden;flex:none;border:1px solid var(--line2)}
-.goods .thumb img{width:100%;height:100%;object-fit:cover}
-.goods-main{flex:1 1 190px;min-width:0}
-.goods-main h2{margin:0;font-size:17px;font-weight:700;line-height:1.45}
-.goods-main .tagline{display:inline-block;margin-top:7px;padding:2px 9px;border-radius:999px;background:var(--sun-s);color:#B47400;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.02em;line-height:1.6}
-.goods-main p{margin:9px 0 0;font-size:12.5px;line-height:1.9;color:var(--body)}
-.goods .price-now{text-align:right;flex:none;align-self:flex-start}
-.goods .price-now .amt{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--mint-d);letter-spacing:-.02em;line-height:1.2}
-.goods .price-now .once{display:block;font-size:10px;color:var(--muted);margin-top:1px}
-
-/* 权益 */
-.benefits{list-style:none;margin:22px 0 0;padding:20px 0 0;border-top:1px dashed var(--line);display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
-.benefits li{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;line-height:1.75;color:#376256}
-.benefits li i{width:15px;height:15px;border-radius:50%;background:var(--mint);flex:none;display:grid;place-items:center;margin-top:3px}
-.benefits li i svg{width:9px;height:9px}
-
-/* 支付区 */
-.pay-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.pay-head h2{margin:0;font-size:16px;font-weight:700}
-.pay-head .safe{font-family:var(--mono);font-size:10px;color:var(--muted)}
-.method{display:flex;align-items:center;gap:12px;border:1.5px solid var(--mint);background:var(--mint-w);border-radius:16px;padding:15px 18px}
-.method .alipay{width:30px;height:30px;border-radius:9px;background:#1677FF;display:grid;place-items:center;flex:none}
-.method .alipay svg{width:18px;height:18px}
-.method .m-txt{flex:1;min-width:0}
-.method .m-txt b{display:block;font-size:14px;font-weight:600}
-.method .m-txt span{display:block;font-size:11px;color:var(--body);margin-top:1px}
-.method .radio{width:20px;height:20px;border-radius:50%;background:var(--mint);display:grid;place-items:center;flex:none}
-.method .radio svg{width:11px;height:11px}
-
-.sum{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--body)}
-.sum b{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
-
-.pay-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:18px;border-radius:999px;background:var(--mint);color:#fff;font-size:15px;font-weight:600;box-shadow:0 6px 18px -10px rgba(18,185,129,.75);transition:background .18s ease,transform .18s ease}
-.pay-btn:hover{background:#0FB174;transform:translateY(-1px)}
-.pay-btn[disabled]{background:#CFE9DD;color:#7FA99A;box-shadow:none;cursor:not-allowed;transform:none}
-
-/* 与绿色按钮的光晕拉开距离。
- *
- * 原先 margin-top:14px，而按钮的 box-shadow 是 0 12px 26px -12px：
- * 阴影下沿实际延伸到按钮下方约 13px —— 正好被这 14px 的间距吞掉，
- * 于是「点击后跳转支付宝…」第一行整个坐在绿色光晕上，
- * 看上去像字发虚、被抹了一层。暗色模式下尤其明显（见 2026-11-27 反馈截图）。
- *
- * 两处一起修：光晕收紧（见 .pay-btn）+ 间距加大到 20px。
- * 只改间距也能遮住，但那是把问题藏起来；光晕本身也确实太大了。 */
-.hint{margin:20px 0 0;font-size:11.5px;line-height:1.9;color:var(--muted);text-align:center}
-.alert{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--sun-s);color:#8A5A00;font-size:12px;line-height:1.85;display:none}
-.alert[show]{display:block}
-.alert.from-app{background:var(--mint-w);color:var(--mint-d);border:1px solid var(--mint-s);margin:0 0 20px;display:none}
-.alert.from-app[show]{display:block}
-
-/* 凭证区 */
-.voucher{display:none}
-.voucher[show]{display:block}
-.code-box{display:flex;align-items:center;gap:8px;margin-top:16px;padding:16px 18px;border-radius:16px;background:var(--mint-w);border:1px dashed var(--mint)}
-.code-box code{flex:1;min-width:0;font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.14em;color:var(--ink);word-break:break-all}
-.copy-btn{flex:none;height:34px;padding:0 16px;border-radius:999px;background:var(--mint);color:#fff;font-size:12px;font-weight:500}
-.copy-btn:hover{background:#0FB174}
-
-/* 说明块 */
-.note-block{background:#F7FCF9;border:1px solid var(--line2);border-radius:20px;padding:22px 24px;margin-top:18px}
-.note-block h3{margin:0 0 10px;font-size:13.5px;font-weight:700}
-.note-block ol,.note-block ul{margin:0;padding-left:18px;font-size:12.5px;line-height:2;color:var(--body)}
-.note-block li{margin-bottom:4px}
-.note-block a{color:var(--mint-d);text-decoration:underline;text-underline-offset:2px}
-
-/* 经营者信息（审核会看） */
-.biz{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);font-size:11.5px;line-height:2;color:var(--muted)}
-.biz b{display:block;margin-bottom:6px;font-size:11.5px;color:var(--body);font-weight:700}
-.biz dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:2px 10px}
-.biz dt{color:var(--muted)}
-.biz dd{margin:0;color:var(--body)}
-
-/* footer */
-.ft{border-top:1px solid var(--line);padding:26px 0 40px;font-size:11px;color:var(--muted)}
-.ft-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.ft a:hover{color:var(--mint-d)}
+/* 页脚 */
+.ft{padding:26px 0 40px;font-size:11px;color:var(--muted);max-width:960px}
+.ft-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:22px;border-top:1.5px dashed var(--line)}
+.ft a:hover{color:var(--brand-ink)}
 .beian{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
 .beian a{display:inline-flex;align-items:center;gap:4px}
-.beian img{width:14px;height:14px;object-fit:contain;opacity:.85}
+.beian img{width:14px;height:14px;object-fit:contain;opacity:.8}
 
-@media (max-width:680px){
-  main{padding:28px 0 56px}
-  h1{font-size:23px}
-  .card{padding:20px;border-radius:20px}
-  .goods{gap:12px}
-  .goods .thumb{width:52px;height:52px;border-radius:13px}
+/* 步骤条 —— 圆点胶囊 */
+.steps-bar{display:flex;align-items:center;gap:8px;margin-bottom:clamp(26px,4vw,38px);font-family:var(--kai);font-size:13px;color:var(--muted);flex-wrap:nowrap;overflow:hidden}
+.steps-bar .st{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.steps-bar .st b{width:22px;height:22px;border:1.5px solid var(--line-d);border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none;background:#fff}
+.steps-bar .st.on{color:var(--ink);font-weight:700}
+.steps-bar .st.on b{background:var(--yellow);border-color:var(--yellow);color:var(--yellow-ink)}
+.steps-bar .sep{flex:1 1 12px;min-width:8px;height:1.5px;background:repeating-linear-gradient(90deg,var(--line-d) 0 5px,transparent 5px 10px)}
+
+h1{margin:0;font-family:var(--kai);font-size:clamp(30px,4.6vw,44px);line-height:1.35;font-weight:700}
+.sub{margin:10px 0 0;font-size:13.5px;color:var(--body)}
+
+/* 大圆角白卡 + 胶带 */
+.card{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:clamp(24px,3.4vw,34px);margin-bottom:20px;box-shadow:var(--sh)}
+.card::before{content:"";position:absolute;height:20px;width:76px;top:-10px;left:34px;background:rgba(255,231,163,.85);transform:rotate(-3deg);border-radius:2px;box-shadow:0 1px 3px rgba(120,95,60,.1)}
+.card:nth-of-type(even)::before{background:rgba(255,216,222,.9)}
+.goods{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.goods .thumb{width:74px;height:74px;flex:none;border-radius:16px;border:1.5px solid var(--line);box-shadow:var(--sh);padding:5px;background:#fff}
+.goods .thumb img{width:100%;height:100%;object-fit:cover;border-radius:11px}
+.goods-main{flex:1 1 220px;min-width:0}
+.goods-main h2{margin:0;font-family:var(--kai);font-size:21px;font-weight:700;line-height:1.45}
+.goods-main .tagline{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:var(--sky);color:var(--sky-ink);font-family:var(--hand);font-size:15px;line-height:1.5}
+.goods-main p{margin:12px 0 0;font-size:12.5px;line-height:1.95;color:var(--body)}
+.goods .price-now{text-align:right;flex:none;align-self:flex-start}
+.goods .price-now .amt{font-family:var(--kai);font-size:38px;font-weight:700;color:var(--ink);line-height:1.2}
+.goods .price-now .once{display:block;font-family:var(--hand);font-size:15px;color:var(--muted);margin-top:2px}
+
+.benefits{list-style:none;margin:24px 0 0;padding:20px 0 0;border-top:1.5px dashed var(--line);display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
+.benefits li{display:flex;align-items:flex-start;gap:10px;font-size:12.5px;line-height:1.75;color:var(--body)}
+.benefits li i{width:19px;height:19px;border-radius:50%;background:var(--green);color:var(--green-ink);flex:none;display:grid;place-items:center;margin-top:2px}
+.benefits li i svg{width:10px;height:10px}
+
+.pay-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.pay-head h2{margin:0;font-family:var(--kai);font-size:19px;font-weight:700}
+.pay-head .safe{font-family:var(--hand);font-size:15px;color:var(--green-ink)}
+.method{display:flex;align-items:center;gap:14px;border:2px solid var(--brand);background:var(--blue-w);padding:16px 18px;border-radius:var(--r)}
+.method .alipay{width:36px;height:36px;background:#1677FF;display:grid;place-items:center;flex:none;border-radius:10px}
+.method .alipay svg{width:20px;height:20px}
+.method .m-txt{flex:1;min-width:0}
+.method .m-txt b{display:block;font-size:14px;font-weight:700}
+.method .m-txt span{display:block;font-size:11px;color:var(--body);margin-top:1px}
+.method .radio{width:21px;height:21px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex:none}
+.method .radio svg{width:12px;height:12px}
+
+.sum{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding-top:18px;border-top:1.5px dashed var(--line);font-size:13px;color:var(--body)}
+.sum b{font-family:var(--kai);font-size:32px;font-weight:700;color:var(--ink)}
+
+.pay-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:20px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;border-radius:999px;box-shadow:0 8px 20px rgba(74,59,46,.24);transition:transform .18s,background .18s}
+.pay-btn:hover{background:#5c4a39;transform:translateY(-2px)}
+.pay-btn[disabled]{background:var(--line-d);color:#fff;cursor:not-allowed;transform:none;box-shadow:none}
+
+.hint{margin:18px 0 0;font-size:11.5px;line-height:1.95;color:var(--muted);text-align:center}
+.alert{margin:16px 0 0;padding:13px 16px;border-left:4px solid var(--yellow);background:#FFF8EC;color:var(--yellow-ink);font-size:12px;line-height:1.85;border-radius:10px;display:none}
+.alert[show]{display:block}
+.alert.from-app{border-left-color:var(--brand);background:var(--blue-w);color:var(--brand-ink);margin:0 0 20px;display:none}
+.alert.from-app[show]{display:block}
+
+.code-box{display:flex;align-items:center;gap:8px;margin-top:16px;padding:16px 18px;background:var(--bg-2);border:1.5px dashed var(--brand)}
+.code-box code{flex:1;min-width:0;font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.1em;color:var(--ink);word-break:break-all}
+.copy-btn{flex:none;height:34px;padding:0 16px;background:var(--brand-ink);color:#fff;font-size:12px;font-weight:600;border-radius:999px;transition:background .18s}
+.copy-btn:hover{background:var(--brand-d)}
+
+.note-block{border:1.5px solid var(--line);border-top:5px solid var(--yellow);border-radius:var(--r);padding:24px 26px;margin-top:20px;background:var(--card);box-shadow:var(--sh)}
+.note-block h3{margin:0 0 12px;font-family:var(--kai);font-size:17px;font-weight:700}
+.note-block ol,.note-block ul{margin:0;padding-left:18px;font-size:12.5px;line-height:2;color:var(--body)}
+.note-block li{margin-bottom:4px}
+.note-block a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
+
+.biz{margin-top:30px;padding:22px 26px;border:1.5px solid var(--line);border-radius:var(--r);background:rgba(253,245,231,.6);font-size:11.5px;line-height:2;color:var(--muted)}
+.biz b{display:block;margin-bottom:8px;font-family:var(--hand);font-size:17px;color:var(--brand-ink)}
+.biz dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:3px 12px}
+.biz dt{color:var(--muted)}
+.biz dd{margin:0;color:var(--body)}
+.biz dd a{color:var(--brand-ink)}
+
+@media(max-width:680px){
+  main{padding:26px 0 52px}
+  h1{font-size:27px}
+  .goods{gap:14px}
+  .goods .thumb{width:60px;height:60px}
   .goods-main{flex:1 1 150px}
-  .goods-main h2{font-size:15.5px}
-  .goods .price-now .amt{font-size:22px}
+  .goods-main h2{font-size:17px}
+  .goods .price-now .amt{font-size:31px}
   .goods-main p{display:none}
-  .steps-bar{font-size:10.5px;gap:6px}
-  .steps-bar .st b{width:17px;height:17px;font-size:9px}
-  .benefits{grid-template-columns:1fr;gap:8px}
+  .steps-bar{font-size:11px;gap:6px}
+  .steps-bar .st b{width:19px;height:19px;font-size:10px}
+  .benefits{grid-template-columns:1fr;gap:9px}
   .biz dl{grid-template-columns:1fr;gap:0 0}
   .biz dt{margin-top:6px}
+}
+
+/* 窄屏胶囊报头：防止品牌名与返回按钮换行 */
+@media(max-width:680px){
+  .hd-in{padding:0 8px 0 12px;gap:8px}
+  .brand b{font-size:16px;white-space:nowrap}
+  .back{white-space:nowrap;font-size:15px;padding:6px 10px}
 }
 </style>
 </head>
 <body>
 
 <header class="hd"><div class="wrap hd-in">
-  <a class="brand" href="index.html"><span class="logo"><img src="logo-96.png" alt="" width="34" height="34"></span><b>句阁 DeskQuotes</b></a>
+  <a class="brand" href="index.html"><span class="logo"><img src="logo-96.png" alt="" width="32" height="32"></span><b>句阁 DeskQuotes</b></a>
   <a class="back" href="index.html">← 返回首页</a>
 </div></header>
 
@@ -198,7 +207,7 @@ h1{margin:0 0 6px;font-size:28px;line-height:1.4;letter-spacing:-.01em}
       <div class="goods-main">
         <h2>句阁 PRO 会员</h2>
         <span class="tagline">永久买断 · ANDROID 7.0+</span>
-        <p>解锁 36 款卡片风格、31 种形状、10 款字体，支持自定义本地背景图与多组件独立配置，并可将全部金句按分类导出为 Markdown 文件。后续新增风格，已购用户免费获得。</p>
+        <p>解锁 36 款卡片风格、31 种形状、11 款字体，支持自定义本地背景图与多组件独立配置，并可将全部金句按分类导出为 Markdown 文件。后续新增风格，已购用户免费获得。</p>
       </div>
       <div class="price-now">
         <span class="amt">¥2.99</span>
@@ -207,10 +216,10 @@ h1{margin:0 0 6px;font-size:28px;line-height:1.4;letter-spacing:-.01em}
     </div>
 
     <ul class="benefits">
-      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>36 款风格、31 种形状、10 款字体全部解锁</li>
-      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>自定义背景图（本地照片）不限数量</li>
-      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>导出全部金句为 Markdown 文件</li>
-      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4.5 8.5L7 11L11.5 5.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>后续新增风格免费获得，无订阅费用</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>36 款风格、31 种形状、11 款字体全部解锁</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>自定义背景图（本地照片）不限数量</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>导出全部金句为 Markdown 文件</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>后续新增风格免费获得，无订阅费用</li>
     </ul>
   </section>
 
@@ -236,7 +245,7 @@ h1{margin:0 0 6px;font-size:28px;line-height:1.4;letter-spacing:-.01em}
     </div>
 
     <button class="pay-btn" id="payBtn" type="button">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="3" y="6" width="18" height="12" rx="2.5" stroke="#fff" stroke-width="1.7"/><path d="M3 10h18" stroke="#fff" stroke-width="1.7"/></svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="3" y="6" width="18" height="12" stroke="#fff" stroke-width="1.7"/><path d="M3 10h18" stroke="#fff" stroke-width="1.7"/></svg>
       支付宝支付 ¥2.99
     </button>
 

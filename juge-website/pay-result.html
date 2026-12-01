@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>付款结果 · 句阁 DeskQuotes</title>
 <meta name="description" content="句阁 PRO 会员付款结果页：展示本次购买的会员授权凭证与激活指引。">
-<meta name="theme-color" content="#FBFFFD">
+<meta name="theme-color" content="#FFFBF3">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
@@ -13,113 +13,134 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
+@font-face{font-family:AppWenKai;src:url("assets/fonts/web/LXGWWenKai-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppSerif;src:url("assets/fonts/web/SourceHanSerif-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppCaveat;src:url("assets/fonts/web/Caveat-subset.woff2") format("woff2");font-display:swap;font-weight:400}
 :root{
-  --bg:#FBFFFD; --ink:#16342B; --body:#5D7D72; --muted:#8FA9A0;
-  --line:#E3F1EA; --line2:#E6F4EE;
-  --mint:#12B981; --mint-d:#0E9A6B; --mint-s:#D8F6E8; --mint-w:#F0FAF5;
-  --sun:#FFB020; --sun-s:#FFF2D8;
-  --danger:#D9534F; --danger-s:#FDECEA;
-  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  --bg:#FFFBF3; --bg-2:#FDF5E7; --card:#FFFFFF;
+  --ink:#4A3B2E; --body:#6E5C49; --muted:#A0927E; --line:#EEE2CE; --line-d:#DFCFB4;
+  --brand:#42B8EC; --brand-d:#1E97CE; --brand-ink:#0E729B; --blue-w:#EAF6FC;
+  --pink:#FFD8DE; --pink-ink:#B84A62;
+  --yellow:#FFE7A3; --yellow-ink:#9A6E12;
+  --sky:#CDE9F8; --sky-ink:#1B7BA6;
+  --green:#D7EFDA; --green-ink:#378253;
+  --danger:#D64545; --danger-w:#FDECEC;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --serif:AppSerif,"Songti SC","Noto Serif SC",serif;
+  --kai:AppWenKai,"Kaiti SC",STKaiti,cursive;
+  --hand:AppCaveat,"Bradley Hand",cursive;
   --mono:"JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  --pad:24px; --max:720px;
-  --shadow-s:0 10px 24px -8px rgba(18,110,84,.12);
+  --r:22px; --r-lg:30px;
+  --sh:0 10px 30px rgba(125,98,62,.09); --sh-lift:0 18px 44px rgba(125,98,62,.16);
+  --pad:clamp(20px,5.2vw,84px);
 }
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.85;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(180,150,110,.13) 1.1px,transparent 1.1px);
+  background-size:22px 22px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-.wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+.wrap{width:100%;max-width:960px;margin:0 auto;padding:0 var(--pad)}
+::selection{background:var(--yellow);color:var(--ink)}
+.eyebrow,.kicker{font-family:var(--hand);font-size:18px;color:var(--brand-ink)}
 
-.hd{border-bottom:1px solid var(--line);background:rgba(251,255,253,.92);backdrop-filter:blur(10px);position:sticky;top:0}
-.hd-in{height:68px;display:flex;align-items:center;justify-content:space-between}
+/* 胶囊报头 */
+.hd{position:sticky;top:0;z-index:50;padding:14px var(--pad) 0;pointer-events:none}
+.hd-in{max-width:960px;margin:0 auto;height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:40px;padding:0 12px 0 16px;box-shadow:0 8px 26px rgba(125,98,62,.1);pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px}
-.logo{width:34px;height:34px;border-radius:10px;overflow:hidden;display:block;flex:none}
+.logo{width:32px;height:32px;display:block;flex:none}
 .logo img{width:100%;height:100%;display:block}
-.brand b{font-size:17px}
-.back{font-size:13px;color:var(--mint-d)}
+.brand b{font-family:var(--kai);font-size:18px;font-weight:700;letter-spacing:.04em}
+.back{font-family:var(--hand);font-size:17px;color:var(--brand-ink);padding:7px 15px;border-radius:20px;transition:background .18s}
+.back:hover{background:var(--sky)}
 
-main{padding:52px 0 76px}
+main{padding:clamp(34px,6vw,58px) 0 76px}
 
-.state{text-align:center;margin-bottom:30px}
-.state .icon{width:64px;height:64px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;background:var(--mint-s)}
-.state .icon svg{width:30px;height:30px;display:block}
-/* 图标显隐用 class 切换，不用 hidden：
-   SVGElement 上没有 hidden 这个反射属性（那是 HTMLElement 的 IDL 属性），
-   JS 里写 svg.hidden = false 只是挂了个普通 JS 字段，DOM 上那行 hidden 特性永不消失。
-   症状是三枚图标同时可见 —— 已经在真机尺寸下踩过一次。 */
+/* 页脚 */
+.ft{padding:26px 0 40px;font-size:11px;color:var(--muted);max-width:960px}
+.ft-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:22px;border-top:1.5px dashed var(--line)}
+.ft a:hover{color:var(--brand-ink)}
+.beian{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+.beian a{display:inline-flex;align-items:center;gap:4px}
+.beian img{width:14px;height:14px;object-fit:contain;opacity:.8}
+
+/* 状态区 */
+.state{text-align:center;margin-bottom:32px;padding:0 0 32px;border-bottom:1.5px dashed var(--line)}
+.state .icon{width:72px;height:72px;border:2px solid var(--line);border-radius:50%;margin:0 auto 20px;display:grid;place-items:center;background:#fff;box-shadow:var(--sh)}
+.state .icon svg{width:36px;height:36px;display:block}
+/* 图标显隐用 class 切换，不用 hidden（SVGElement 无 hidden 反射属性，踩过坑） */
 .state .icon svg.off{display:none}
-.state .icon.err{background:var(--danger-s)}
-.state .icon.wait{background:var(--sun-s)}
-.state h1{margin:0;font-size:24px;line-height:1.4}
-.state p{margin:10px 0 0;font-size:13px;color:var(--body)}
+.state .icon.err{border-color:var(--danger);background:var(--danger-w)}
+.state .icon.wait{border-color:var(--yellow);background:#FFF8EC}
+.state h1{margin:0;font-family:var(--kai);font-size:clamp(25px,4vw,34px);line-height:1.4;font-weight:700}
+.state p{margin:12px 0 0;font-size:13px;color:var(--body)}
 
-.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px 26px;margin-bottom:16px}
-.card h2{margin:0 0 14px;font-size:14px;font-weight:700}
+.card{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:24px 26px;margin-bottom:18px;box-shadow:var(--sh)}
+.card::before{content:"";position:absolute;height:20px;width:76px;top:-10px;left:34px;background:rgba(255,231,163,.85);transform:rotate(-3deg);border-radius:2px}
+.card h2{margin:0 0 16px;font-family:var(--hand);font-size:19px;font-weight:400;color:var(--brand-ink)}
 
-.code-box{display:flex;align-items:center;gap:8px;padding:16px 18px;border-radius:14px;background:var(--mint-w);border:1px dashed var(--mint)}
-/* 短码：单独占一行 + 字距拉开，用户要照着屏幕手抄。
-   横排（码在左、复制在右）在 390px 宽下必然把 19 字符的码挤成两行，
-   所以改成竖排：码在上、按钮在下。 */
+.code-box{display:flex;align-items:center;gap:8px;padding:16px 18px;background:var(--bg-2);border:1.5px dashed var(--brand);border-radius:14px}
+/* 短码竖排：码在上、按钮在下，避免 390px 下 19 字符挤成两行 */
 .code-box.short{flex-direction:column;align-items:stretch;gap:12px;padding:20px 14px}
-/* 19 个字符 × 22px × (1 + .12 字距) 在 390px 视口下仍会溢出。
-   这里用 clamp 让字号随视口收缩，并且**不**用 nowrap ——
-   溢出裁切比折行更糟：用户会看不到最后一位，抄出来永远兑换失败。
-   字距收到 .06em，配合左右各 14px 内边距，常见手机宽度下都是单行。 */
 .code-box.short code{font-size:clamp(16px,4.6vw,22px);letter-spacing:.06em;text-align:center;word-break:break-all}
 .code-box.short .copy-btn{height:40px;width:100%}
-.alt{margin-top:16px;padding:0;background:transparent;border-radius:0}
-.alt summary{font-size:12.5px;color:var(--body);padding:0}
-.alt summary .ic::before,.alt summary .ic::after{background:var(--body)}
+.alt{margin-top:18px;padding:0;background:transparent}
+.alt summary{font-size:12.5px;color:var(--brand-ink);padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.alt summary::marker{color:var(--brand)}
 .alt .code-box{margin-top:12px}
 .alt .fine{margin-top:8px;text-align:left}
-.code-box code{flex:1;min-width:0;font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.14em;color:var(--ink);word-break:break-all}
-.copy-btn{flex:none;height:34px;padding:0 16px;border-radius:999px;background:var(--mint);color:#fff;font-size:12px;font-weight:500}
-.copy-btn:hover{background:#0FB174}
+.code-box code{flex:1;min-width:0;font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.1em;color:var(--ink);word-break:break-all}
+.copy-btn{flex:none;height:34px;padding:0 16px;background:var(--brand-ink);color:#fff;font-size:12px;font-weight:600;border-radius:999px;transition:background .18s}
+.copy-btn:hover{background:var(--brand-d)}
 
-.rows{display:flex;flex-direction:column;gap:0;font-size:12.5px}
-.rows .row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.rows{display:flex;flex-direction:column;font-size:12.5px}
+.rows .row{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1.5px dashed var(--line)}
 .rows .row:last-child{border-bottom:0}
 .rows .k{color:var(--muted);flex:none}
-.rows .v{color:var(--body);text-align:right;word-break:break-all}
+.rows .v{color:var(--body);text-align:right;word-break:break-all;font-family:var(--mono);font-size:12px}
 
 ol.steps{margin:0;padding-left:20px;font-size:12.5px;line-height:2.05;color:var(--body)}
 ol.steps li{margin-bottom:5px}
 
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:999px;font-size:14px;font-weight:600}
-/* .btn 的 display:flex 会覆盖 UA 的 [hidden]{display:none} —— 属性选择器优先级低于类选择器。
-   隐藏按钮必须用一个类，而不是 hidden 特性。这里踩过一次（结果页里「下载 APK」没藏掉）。 */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;font-size:14px;font-weight:700;border-radius:999px;transition:transform .18s,background .18s,border-color .18s}
+.btn:hover{transform:translateY(-2px)}
+/* .btn 的 display:flex 会盖掉 UA 的 [hidden]{display:none}，隐藏按钮必须用类 */
 .btn.gone{display:none!important}
-/* 光晕收紧：与 buy.html 的 .pay-btn 同一个原因 —— 0 12px 26px -12px 的下沿
- * 会延伸到按钮下方约 13px，把紧接着的 .fine 说明文字压在绿色上，看起来发虚。
- * 这两处必须一起改，否则两个页面同一种按钮会长得不一样。 */
-.btn-primary{background:var(--mint);color:#fff;box-shadow:0 6px 18px -10px rgba(18,185,129,.75)}
-.btn-primary:hover{background:#0FB174}
-.btn-ghost{background:#fff;border:1px solid #CFE9DD;color:var(--ink)}
-.btn-ghost:hover{border-color:var(--mint)}
+.btn-primary{background:var(--ink);color:#fff;box-shadow:0 8px 20px rgba(74,59,46,.22)}
+.btn-primary:hover{background:#5c4a39}
+.btn-ghost{background:#fff;border:1.5px solid var(--line-d);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--brand)}
 
-.act{display:flex;flex-direction:column;gap:10px;margin-top:22px}
-.size-hint{font-size:11px;font-weight:400;opacity:.75;margin-left:6px}
+.act{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+.size-hint{font-size:11px;font-weight:400;opacity:.7;margin-left:6px}
 
 .fine{margin:26px 0 0;font-size:11.5px;line-height:1.95;color:var(--muted);text-align:center}
-.fine a{color:var(--mint-d);text-decoration:underline;text-underline-offset:2px}
+.fine a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
 
-.ft{border-top:1px solid var(--line);padding:24px 0 40px;font-size:11px;color:var(--muted)}
-.ft-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.ft a:hover{color:var(--mint-d)}
-
-@media (max-width:680px){
-  main{padding:34px 0 56px}
-  .state h1{font-size:20px}
-  .card{padding:20px;border-radius:18px}
+@media(max-width:680px){
+  main{padding:32px 0 52px}
+  .state h1{font-size:22px}
+  .card{padding:20px}
   .code-box code{font-size:13px;letter-spacing:.04em;line-height:1.7}
+}
+
+/* 窄屏胶囊报头：防止品牌名与返回按钮换行 */
+@media(max-width:680px){
+  .hd-in{padding:0 8px 0 12px;gap:8px}
+  .brand b{font-size:16px;white-space:nowrap}
+  .back{white-space:nowrap;font-size:15px;padding:6px 10px}
 }
 </style>
 </head>
 <body>
 
 <header class="hd"><div class="wrap hd-in">
-  <a class="brand" href="index.html"><span class="logo"><img src="logo-96.png" alt="" width="34" height="34"></span><b>句阁 DeskQuotes</b></a>
+  <a class="brand" href="index.html"><span class="logo"><img src="logo-96.png" alt="" width="32" height="32"></span><b>句阁 DeskQuotes</b></a>
   <a class="back" href="index.html">返回首页</a>
 </div></header>
 
@@ -128,9 +149,9 @@ ol.steps li{margin-bottom:5px}
   <!-- 状态区：三枚图标预先写在 DOM 里，pay-result.js 只切换显隐（不写 innerHTML） -->
   <div class="state" id="state">
     <span class="icon wait" id="stateIcon">
-      <svg id="iconWait" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#D98A00" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="#D98A00" stroke-width="2" stroke-linecap="round"/></svg>
-      <svg id="iconOk" class="off" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0E9A6B" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#0E9A6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <svg id="iconErr" class="off" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#D9534F" stroke-width="2"/><path d="M12 7.5v6M12 16.5v.01" stroke="#D9534F" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg id="iconWait" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#F5A623" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="#F5A623" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg id="iconOk" class="off" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#0B6E9A" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#0B6E9A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg id="iconErr" class="off" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#D64545" stroke-width="2"/><path d="M12 7.5v6M12 16.5v.01" stroke="#D64545" stroke-width="2" stroke-linecap="round"/></svg>
     </span>
     <h1 id="stateTitle">正在确认付款结果…</h1>
     <p id="stateDesc">请稍候，正在向支付宝核对这笔订单的状态。</p>

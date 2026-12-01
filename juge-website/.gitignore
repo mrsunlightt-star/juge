@@ -16,3 +16,8 @@ publish.sh
 # 代价：clone 仓库后没有 APK，要发版得先 ./gradlew :app:assembleRelease。
 # 这是对的 —— 二进制产物应该由源码构建出来，而不是从仓库里拷。
 download/*.apk
+
+# 一次性布局探针（.probe.html / .probe-img.html / .probe-m.html）：
+# 用浏览器量某段版式的实际尺寸/越界情况，量完即弃。不忽略的话 publish.sh 的
+# `git add -A` 会把它们当站点页面发到线上。
+.probe*.html
