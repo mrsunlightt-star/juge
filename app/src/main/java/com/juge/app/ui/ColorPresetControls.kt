@@ -44,7 +44,6 @@ import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textGray
-import com.juge.app.ui.theme.rememberAppHaptics
 import kotlin.math.roundToInt
 
 /**
@@ -62,13 +61,11 @@ fun AddColorPresetButton(
     corner: Dp = 10.dp,
     contentColor: Color = textGray
 ) {
-    val haptics = rememberAppHaptics()
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable {
-                haptics.tap()
                 onClick()
             }
     ) {

@@ -1,6 +1,7 @@
 package com.juge.app.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +58,19 @@ private const val STEP_REPEAT_DELAY_MS = 420L
 private const val STEP_REPEAT_INTERVAL_MS = 70L
 
 /**
+ * 连发期间**触感**的最小间隔：约 7 下/秒。
+ *
+ * 14 步/秒若逐格都震，即便强度已经压到最低，手指也会把一串轻震读成连续的「嗡」——
+ * 那是音效，不是刻度。人类的触觉分辨上限大约在 5–10 下/秒，取 7 下/秒：
+ * 数值照旧每 70ms 前进一步（画面跟手），触感只按这个间隔补一下，
+ * 读起来仍是「一格一格」，但不会糊成一片。
+ */
+private const val STEP_REPEAT_HAPTIC_INTERVAL_MS = 140L
+
+/** 按下时视觉圆钮的缩放：比全局按钮的 0.97 更明显一点——它只有 34dp，动作小了看不出来 */
+private const val STEP_BUTTON_PRESSED_SCALE = 0.9f
+
+/**
  * 行内文字统一样式：关闭字体自带的顶部填充。
  *
  * 各角色样式的 lineHeight 都大于 fontSize，Compose 默认把额外行高全部垫在
@@ -72,6 +87,11 @@ private fun tightVertical(role: TextRole): TextStyle = role.style.copy(
  * 「个性定制」页不再使用横向滑条：滑条在越过 touch slop 后会吃掉横向位移，
  * 和页面级「右滑返回跃然纸上」天然冲突。这里改成纯点击控件——点一下走一步，
  * 长按 `−/+` 连续调整，页面里任何位置右滑都不再需要给滑条让路。
+ *
+ * **指尖回执**：这是全 App 唯一有触感的地方（别处一律不震，见 `AppHaptics`）。
+ * 分两层给，两者同时到，缺一样都会读成「点了没反应」：
+ * - 每走一格：一下最轻的 `haptics.tick()`——值跨档了才震，按下去没改值就不震；
+ * - 按下 / 调整中：内侧 34dp 圆钮缩到 0.9、底色加深一档，右侧数值转强调蓝。
  *
  * @param format 当前值的展示文案（含单位，如 `30 sp`、`85%`）
  * @param snap 把浮点运算结果吸附到合法格点，避免 1.2000001 这类值
@@ -95,6 +115,9 @@ fun AppNumberStepperRow(
     // 端点用半格判定：当前值是 0.05 之类的不在格点上时，减到下限仍可用一次
     val canDecrement = enabled && value > valueRange.start + step / 2f
     val canIncrement = enabled && value < valueRange.endInclusive - step / 2f
+
+    // 本行是否正有一根手指按在 −/+ 上：数值文字据此换强调色
+    var adjusting by remember { mutableStateOf(false) }
 
     Row(
         modifier = modifier
@@ -122,15 +145,22 @@ fun AppNumberStepperRow(
                 enabled = canDecrement,
                 contentDescription = decrementDescription,
                 icon = Icons.Filled.Remove,
+                onPressChange = { adjusting = it },
                 onStep = {
                     onValueChange(snap((value - step).coerceIn(valueRange.start, valueRange.endInclusive)))
                 },
             )
             val valueRole = AppTextRole.bodyStrong
+            // 调整中数值换成强调蓝：长按连发时视线在这里，颜色是「正在生效」的即时回执
+            val valueColor by animateColorAsState(
+                targetValue = if (adjusting) accentBlue else valueRole.color,
+                animationSpec = AppMotion.color,
+                label = "stepperValueColor",
+            )
             Text(
                 text = format(value),
                 style = tightVertical(valueRole),
-                color = valueRole.color,
+                color = valueColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 modifier = Modifier
@@ -141,6 +171,7 @@ fun AppNumberStepperRow(
                 enabled = canIncrement,
                 contentDescription = incrementDescription,
                 icon = Icons.Filled.Add,
+                onPressChange = { adjusting = it },
                 onStep = {
                     onValueChange(snap((value + step).coerceIn(valueRange.start, valueRange.endInclusive)))
                 },
@@ -155,44 +186,67 @@ fun AppNumberStepperRow(
  * 用 [clickable] 的按下状态做长按计时，而不是另写 pointerInput：
  * 这样拖动取消、无障碍点击、水波纹语义都由标准按钮行为兜住——手指横向拖动时
  * clickable 会取消点击，不会误改数值，页面 pager 仍能拿到这次右滑。
+ *
+ * 触感只挂「走了一格」这一个时机：值没变就不震。按下去有没有被接住，由
+ * 圆钮缩放 + 底色变化 + 数值转色三道视觉回执表达——这三样在手指落下的那一帧就到，
+ * 比等 onClick 还快。
  */
 @Composable
 private fun StepButton(
     enabled: Boolean,
     contentDescription: String,
     icon: ImageVector,
+    onPressChange: (Boolean) -> Unit,
     onStep: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val latestOnStep by rememberUpdatedState(onStep)
+    val latestOnPressChange by rememberUpdatedState(onPressChange)
     val haptics = rememberAppHaptics()
     var repeating by remember { mutableStateOf(false) }
+
+    // 交互事件统一在这一处处理：按下回报本行（数值文字换强调色）、并立刻给一下触感；
+    // 抬起/取消回报本行复位。
+    //
+    // 为什么挂在交互事件上而不是 pressed 的派生态上：取消路径上 pressed 未必来得及回调，
+    // 数值文字会卡在强调色里。
+    //
+    // **Release 只复位本行状态，绝不动 [repeating]。** [repeating] 由 onClick 清；
+    // 在这里提前清掉，长按连发后正常松手会被 onClick 当成「没连发过」多补一步
+    // （实测 31→32，见 .scratch/adjust-tap-latency/spec.md）。只有真正被取消的
+    // 手势才复位它——那条路径没有 onClick 来清，旗标会泄漏到下一次点击。
+    LaunchedEffect(interaction) {
+        interaction.interactions.collect { event ->
+            when (event) {
+                // 按下当场就换文字色：靠 pressed 的派生态会晚一帧，快速点击看不到
+                is PressInteraction.Press -> latestOnPressChange(true)
+                is PressInteraction.Release -> latestOnPressChange(false)
+                is PressInteraction.Cancel -> {
+                    latestOnPressChange(false)
+                    repeating = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(pressed, enabled) {
         if (!pressed || !enabled) return@LaunchedEffect
         repeating = false
         delay(STEP_REPEAT_DELAY_MS)
         repeating = true
+        // 初值给满间隔：连发第一格立刻震一下（手指按住 420ms 才等到这一格，
+        // 这一下是「开始连发了」的回执），之后按 [STEP_REPEAT_HAPTIC_INTERVAL_MS] 限流。
+        // 初值给 0 会让前两格静音，读起来像「按住了没反应」。
+        var sinceLastTick = STEP_REPEAT_HAPTIC_INTERVAL_MS
         while (true) {
             latestOnStep()
-            haptics.tap()
+            if (sinceLastTick >= STEP_REPEAT_HAPTIC_INTERVAL_MS) {
+                haptics.tick()
+                sinceLastTick = 0L
+            }
             delay(STEP_REPEAT_INTERVAL_MS)
-        }
-    }
-
-    // 手势被取消时（按住后拖出按钮、被父容器抢走手势）必须复位 [repeating]。
-    //
-    // [repeating] 是「本手势已经连发过、松手不要再补一步」的跨手势旗标，
-    // 只有 onClick 会清它。而取消路径不触发 onClick：旗标停在 true，下一记点击就会
-    // 被误判成「长按已连发过」而整次丢弃——观感是「这一下点了没反应，得再点一次」。
-    //
-    // 复位挂在 PressInteraction.Cancel 上而不是压在连发协程的 finally 里：协程的取消
-    // 与 onClick 谁先跑取决于帧对齐，放在 finally 会让正常松手偶尔被多补一步。
-    // 交互事件与手势一一对应，时序没有歧义。
-    LaunchedEffect(interaction) {
-        interaction.interactions.collect { event ->
-            if (event is PressInteraction.Cancel) repeating = false
+            sinceLastTick += STEP_REPEAT_INTERVAL_MS
         }
     }
 
@@ -201,11 +255,17 @@ private fun StepButton(
     val background by animateColorAsState(
         targetValue = when {
             !enabled -> surfaceSubtle.copy(alpha = 0.45f)
-            pressed -> selectBlue.copy(alpha = 0.16f)
+            pressed -> selectBlue.copy(alpha = 0.22f)
             else -> surfaceSubtle
         },
         animationSpec = AppMotion.color,
         label = "stepButtonBackground",
+    )
+    // 按下时圆钮微缩：0.9 比全局按钮的 0.97 狠一档，34dp 的小圆钮动作小了看不见
+    val buttonScale by animateFloatAsState(
+        targetValue = if (pressed && enabled) STEP_BUTTON_PRESSED_SCALE else 1f,
+        animationSpec = AppMotion.press,
+        label = "stepButtonScale",
     )
     val tint = if (enabled) accentBlue else disabledGray
 
@@ -221,7 +281,7 @@ private fun StepButton(
                 // 长按已经连发过，松手不再补一步
                 if (!repeating) {
                     latestOnStep()
-                    haptics.tap()
+                    haptics.tick()
                 }
                 repeating = false
             }
@@ -235,6 +295,7 @@ private fun StepButton(
         Box(
             modifier = Modifier
                 .size(34.dp)
+                .scale(buttonScale)
                 .clip(CircleShape)
                 .background(background),
             contentAlignment = Alignment.Center,

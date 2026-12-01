@@ -1,63 +1,149 @@
 package com.juge.app.ui.theme
 
+import android.content.Context
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 
 /**
- * 全 App 的触感反馈。
+ * 数值步进器的触感——**全 App 唯一保留触感的地方**。
  *
- * 质感的一半在指尖：iOS app 的每个选中、切换、确认都有系统触感在回应手指，
- * 没有触感的界面再漂亮也像隔着一层玻璃在操作。这里把框架的 HapticFeedbackConstants
- * 收口成四个语义动作，界面里不要直接摸 View：
+ * ## 为什么只剩这一处
  *
- * - [tap]：轻点一下。选中预设、点页签、点分类等「改变选中状态」的轻交互；
- * - [click]：普通按钮。次要按钮、链接类操作；
- * - [confirm]：主操作确认。保存、支付、应用到桌面——需要比 tap 更「实」的一下；
- * - [reject]：操作被拦下（付费墙、校验失败），用重而短的双击感表达「不行」。
+ * 2026-12 用户反馈：「似乎所有的按钮都采用了震感反馈，这个是不对的。」
  *
- * 全部走 View.performHapticFeedback：不申请振动权限、跟随系统的触感强度设置，
- * 关闭触感的用户不会被打扰。CONFIRM/REJECT 需要 API 30+，低版本退回等价常量。
+ * 触感的价值在于**稀有**：它是「这个值的刻度变了」的物理回执，一旦每个按钮、
+ * 每个链接、每次翻页都震一下，它就从信号退化成噪音——手指被持续打扰，
+ * 真正需要被感知的「值动了」反而淹在里面。所以这里做了减法：
+ *
+ * - 按钮、链接、菜单项、页签、胶囊选项、图标按钮：**一律不震**。可点性由按压缩放、
+ *   底色变化、水波纹表达，这些视觉回执已经足够；
+ * - 只有「个性定制」页的五条数值调节（字号、行距、字间距、外框圆角、背景不透明度）
+ *   在**每走一格**时给一下——它不是「点了按钮」，而是「数值跨了一档」，这才是
+ *   指头该知道的事。
+ *
+ * ## 强度：最低档
+ *
+ * 用户要求这五处的强度取最低。系统常量（`CLOCK_TICK` / `SEGMENT_TICK`）的强弱由
+ * 厂商映射决定——一加 ColorOS 会把 `SEGMENT_TICK` 映射成 TICK(STRONG)，pop 感明显，
+ * 所以这里不走常量，改用 [Vibrator] 自绘一段极轻的振动：
+ * `VibrationEffect.createOneShot(8ms, amplitude = 1)`，amplitude 1/255 是硬件允许的
+ * 最小非零振幅，读起来是「哒」而不是「咚」。
+ *
+ * 三个必须自己兜的边界：
+ *
+ * 1. **没有振幅控制的设备**（老转子马达、部分低端机）：退回 `performHapticFeedback(CLOCK_TICK)`，
+ *    这是系统里最轻的一档；
+ * 2. **用户关了触感**：`performHapticFeedback` 会被系统自动拦掉，但直连 [Vibrator]
+ *    不会——所以这里自己读设置项 `haptic_feedback_enabled`，为 0 就整条静默。
+ *    不这么写，关掉触感的用户会被这个控件独一份地打扰；
+ * 3. **振动权限**：直连 [Vibrator] 需要 `android.permission.VIBRATE`（普通权限，安装即授予），
+ *    已在 manifest 声明。
  */
-class AppHaptics(private val view: View) {
+interface AppHaptics {
 
-    /** 轻点：选中/切换/翻页 */
-    fun tap() {
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-    }
+    /**
+     * 走一格：步进器刚把一个值推进下一档。
+     *
+     * 只在值**真的变了**之后调用（端点的禁用按钮走不到这里），否则「震了但没动」
+     * 比不震更糟。
+     */
+    fun tick()
+}
 
-    /** 普通按钮按下 */
-    fun click() {
-        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    }
+/**
+ * 系统触感总开关的设置键。
+ *
+ * 用字面量而不是 `Settings.System.HAPTIC_FEEDBACK_ENABLED`：那个常量在 API 37 上已被
+ * 标记 deprecated（平台没有给出替代的公开查询口——`Vibrator` 上没有「触感是否开启」
+ * 的 API），但**设置键本身没变**，仍是系统里唯一的触感开关。写常量会吃一条废弃警告，
+ * 而这个键自 API 3 起就没改过，字面量比那个常量更稳定。
+ */
+private const val HAPTIC_FEEDBACK_ENABLED_KEY = "haptic_feedback_enabled"
 
-    /** 主操作确认：保存/支付/应用 */
-    fun confirm() {
-        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            HapticFeedbackConstants.CONFIRM
+/**
+ * 一次刻度的振动时长：8ms。再短马达来不及起振（等于没震），再长就从「哒」变成「嗡」。
+ */
+private const val TICK_DURATION_MS = 8L
+
+/**
+ * 振幅：1/255，硬件允许的**最小非零档**。
+ *
+ * 用户要求这五处取最低强度。不能填 0——0 等于不震；1 是「震感存在但最轻」的下限。
+ */
+internal const val TICK_AMPLITUDE = 1
+
+/**
+ * 刻度振动效果：把「最轻的一记」定义在一个地方，测试直接断言它的时长与振幅，
+ * 不必去反解 `Vibrator` 收到的对象。
+ */
+internal fun minTickEffect(): VibrationEffect =
+    VibrationEffect.createOneShot(TICK_DURATION_MS, TICK_AMPLITUDE)
+
+/** 生产实现：最轻的一记「哒」 */
+internal class SystemAppHaptics(
+    private val view: View,
+    private val vibrator: Vibrator?,
+) : AppHaptics {
+
+    private fun hapticFeedbackEnabled(): Boolean =
+        Settings.System.getInt(
+            view.context.contentResolver,
+            HAPTIC_FEEDBACK_ENABLED_KEY,
+            // 读不到时按「开着」处理：宁可震一下，也不要因为 ROM 缺这个键就整条失效
+            1,
+        ) != 0
+
+    override fun tick() {
+        if (!hapticFeedbackEnabled()) return
+
+        val canAmplitude = vibrator != null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            vibrator.hasAmplitudeControl()
+
+        if (canAmplitude) {
+            // API 26+：完全可控的最轻档，不吃厂商对系统常量的强度映射
+            vibrator.vibrate(minTickEffect())
         } else {
-            HapticFeedbackConstants.VIRTUAL_KEY
+            // 退回系统最轻的一档：跟随系统触感强度设置
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
-        view.performHapticFeedback(constant)
-    }
-
-    /** 被拦下/失败：重而短，表达「不行」 */
-    fun reject() {
-        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            HapticFeedbackConstants.REJECT
-        } else {
-            HapticFeedbackConstants.LONG_PRESS
-        }
-        view.performHapticFeedback(constant)
     }
 }
 
-/** 在组合里取 [AppHaptics]：clickable 的 onClick 里直接 `haptics.tap()` 一行接入 */
+/**
+ * 测试/预览用的触感接管点：默认 null = 走 [SystemAppHaptics]。
+ *
+ * 只在测试里 provide，生产代码不设默认实现——默认实现会让「忘了接触感」悄悄通过。
+ */
+val LocalAppHaptics = staticCompositionLocalOf<AppHaptics?> { null }
+
+/** 在组合里取 [AppHaptics]：步进器每走一格 `haptics.tick()` 一行接入 */
 @Composable
 fun rememberAppHaptics(): AppHaptics {
+    val override = LocalAppHaptics.current
+    if (override != null) return override
     val view = LocalView.current
-    return remember(view) { AppHaptics(view) }
+    val context = LocalContext.current
+    return remember(view, context) {
+        SystemAppHaptics(view, resolveVibrator(context))
+    }
 }
+
+private fun resolveVibrator(context: Context): Vibrator? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
+            ?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }

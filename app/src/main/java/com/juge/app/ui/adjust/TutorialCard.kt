@@ -45,7 +45,6 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textWhite
-import com.juge.app.ui.theme.rememberAppHaptics
 
 /**
  * 桌面组件添加教程卡片。
@@ -60,7 +59,6 @@ internal fun TutorialCard(
     onToggleExpand: () -> Unit
 ) {
     val context = LocalContext.current
-    val haptics = rememberAppHaptics()
     val chevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
         animationSpec = AppMotion.standard(),
@@ -81,7 +79,6 @@ internal fun TutorialCard(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) {
-                        haptics.tap()
                         onToggleExpand()
                     }
                     .padding(vertical = 16.dp)

@@ -41,7 +41,6 @@ import com.juge.app.ui.theme.chipTextInk
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
-import com.juge.app.ui.theme.rememberAppHaptics
 
 private val controlBlue: Color @Composable get() = selectBlue // 与主界面 selectBlue 同源
 
@@ -151,7 +150,6 @@ fun CheckChip(
         animationSpec = AppMotion.color,
         label = "chipBorder"
     )
-    val haptics = rememberAppHaptics()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -162,7 +160,6 @@ fun CheckChip(
                 interactionSource = interaction,
                 indication = androidx.compose.foundation.LocalIndication.current,
                 onClick = {
-                    haptics.tap()
                     onClick()
                 }
             )

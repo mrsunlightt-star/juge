@@ -43,7 +43,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.dangerRed
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.selectBlue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -86,7 +85,6 @@ fun LibraryTabContent(
     onOpenDoc: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val haptics = rememberAppHaptics()
     val scope = rememberCoroutineScope()
     var categoryOrigin by remember { mutableStateOf(CategoryDialogOrigin.Manager) }
     var categorySaving by remember { mutableStateOf(false) }
@@ -225,7 +223,6 @@ fun LibraryTabContent(
                 .clip(AppShape.pill)
                 .background(selectBlue)
                 .clickable(role = Role.Button) {
-                    haptics.click()
                     if (categories.isEmpty()) {
                         Toast.makeText(context, "请先创建一个分类目录", Toast.LENGTH_SHORT).show()
                     } else {

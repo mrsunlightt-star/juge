@@ -52,7 +52,6 @@ import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textSecondary
-import com.juge.app.ui.theme.rememberAppHaptics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -175,7 +174,6 @@ private fun RenderedPresetItem(
     onApply: (WidgetStyle) -> Unit
 ) {
     val context = LocalContext.current
-    val haptics = rememberAppHaptics()
     // 缩略图按这款风格自己的最佳显示尺寸取比例（4×2 矮宽、4×4 正方形）
     val thumbSize = presetThumbnailSize(preset)
     val bitmap by produceState<Bitmap?>(
@@ -225,7 +223,6 @@ private fun RenderedPresetItem(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) {
-                haptics.tap()
                 val newPresetStyle = preset.copy(
                     backgroundOpacity = selectedStyle.backgroundOpacity,
                     cornerRadiusDp = selectedStyle.cornerRadiusDp
@@ -297,7 +294,6 @@ private fun IllustrationPresetItems(
     onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome
 ) {
     val context = LocalContext.current
-    val haptics = rememberAppHaptics()
     WidgetStyle.ILLUSTRATION_PRESETS.forEachIndexed { _, (resName, desc) ->
          val matchingPreset = WidgetStyle.PRESETS.find { it.presetImageResName == resName }
          val targetShape = matchingPreset?.shape ?: WidgetShape.SPLIT_CARD
@@ -322,7 +318,6 @@ private fun IllustrationPresetItems(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) {
-                    haptics.tap()
                     // 形状与配色都取自素材预设（不继承上一个风格的底色，见 illustrationStyle 注释），
                     // 圆角与不透明度沿用用户当前设置，与经典/萌宠/明信片行的预设行为一致
                     val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).copy(

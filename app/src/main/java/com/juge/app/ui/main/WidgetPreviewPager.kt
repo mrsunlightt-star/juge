@@ -37,7 +37,6 @@ import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.PreviewMetrics
 import com.juge.app.ui.theme.AppMotion
-import com.juge.app.ui.theme.rememberAppHaptics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -116,7 +115,6 @@ fun WidgetPreviewPager(
             // 实际显示 dp 尺寸。否则宽版 250dp 位图会被预览页放大到约 288dp，
             // Canvas 中同样字号的文字也会跟着放大，最终比桌面组件大约 15%。
             val displaySize = pageStyle.bestDisplaySize
-            val haptics = rememberAppHaptics()
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -125,7 +123,6 @@ fun WidgetPreviewPager(
                         onClickLabel = "编辑样式",
                         role = Role.Button,
                     ) {
-                        haptics.tap()
                         onEditClick()
                     },
                 contentAlignment = Alignment.TopCenter

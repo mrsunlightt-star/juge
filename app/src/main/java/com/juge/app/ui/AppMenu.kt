@@ -55,7 +55,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.TextRole
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.surfaceRaised
 
 /**
@@ -151,7 +150,6 @@ internal fun AppMenuItemRow(
     item: AppMenuItem,
     onSelected: (() -> Unit)? = null,
 ) {
-    val haptics = rememberAppHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     // 按压高亮要相对菜单卡片「压下一层」：日夜两端用不同令牌，中间随主题动画连续插值。
@@ -169,7 +167,6 @@ internal fun AppMenuItemRow(
                 interactionSource = interaction,
                 indication = null,
             ) {
-                haptics.click()
                 item.onClick()
                 onSelected?.invoke()
             }

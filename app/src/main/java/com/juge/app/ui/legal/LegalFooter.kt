@@ -15,7 +15,6 @@ import com.juge.app.ui.AppText
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.textSecondary
 
 /**
@@ -26,7 +25,6 @@ import com.juge.app.ui.theme.textSecondary
 @Composable
 fun LegalFooter(onOpenDoc: (String) -> Unit) {
     val context = LocalContext.current
-    val haptics = rememberAppHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -39,7 +37,6 @@ fun LegalFooter(onOpenDoc: (String) -> Unit) {
                 role = AppTextRole.link,
                 modifier = Modifier
                     .clickable {
-                        haptics.click()
                         onOpenDoc("user")
                     }
                     .padding(vertical = 16.dp)
@@ -49,7 +46,6 @@ fun LegalFooter(onOpenDoc: (String) -> Unit) {
                 role = AppTextRole.link,
                 modifier = Modifier
                     .clickable {
-                        haptics.click()
                         onOpenDoc("privacy")
                     }
                     .padding(vertical = 16.dp)
@@ -59,7 +55,6 @@ fun LegalFooter(onOpenDoc: (String) -> Unit) {
                 role = AppTextRole.link,
                 modifier = Modifier
                     .clickable {
-                        haptics.click()
                         onOpenDoc("license")
                     }
                     .padding(vertical = 16.dp)
@@ -70,7 +65,6 @@ fun LegalFooter(onOpenDoc: (String) -> Unit) {
             role = AppTextRole.captionSecondary,
             modifier = Modifier
                 .clickable {
-                    haptics.click()
                     runCatching {
                         context.startActivity(
                             Intent(Intent.ACTION_VIEW, Uri.parse(LegalDocs.ICP_QUERY_URL))

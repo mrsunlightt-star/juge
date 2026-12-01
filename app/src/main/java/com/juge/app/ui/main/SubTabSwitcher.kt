@@ -35,7 +35,6 @@ import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
 import com.juge.app.ui.theme.cardBg
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textGray
 
@@ -50,7 +49,6 @@ fun SubTabSwitcher(
     pagerState: PagerState,
     onSelectTab: (Int) -> Unit
 ) {
-    val haptics = rememberAppHaptics()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -118,12 +116,12 @@ fun SubTabSwitcher(
                         .fillMaxHeight()
                         .selectable(
                             selected = pagerState.currentPage == index,
-                            // 不画 Material 波纹：全宽 selectable 的矩形波纹与胶囊滑块割裂，
-                            // 触感反馈（haptics.tap）+ 滑块弹簧位移就是按下反馈（iOS 分段控制同款）。
+                            // 不画 Material 波纹：全宽 selectable 的矩形波纹与胶囊滑块割裂。
+                            // 按下反馈由滑块弹簧位移承担——全 App 只有数值步进器震，
+                            // 页签翻页不震（见 AppHaptics 的取舍说明）。
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             onClick = {
-                                if (pagerState.currentPage != index) haptics.tap()
                                 onSelectTab(index)
                             },
                             role = Role.Tab,

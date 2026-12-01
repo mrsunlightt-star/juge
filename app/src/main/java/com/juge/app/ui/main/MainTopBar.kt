@@ -68,7 +68,6 @@ import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.premiumGold
 import com.juge.app.ui.theme.premiumGoldEnd
 import com.juge.app.ui.theme.premiumGoldInk
-import com.juge.app.ui.theme.rememberAppHaptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -307,7 +306,6 @@ fun MainTopBar(
     onToggleDarkTheme: () -> Unit
 ) {
     val context = LocalContext.current
-    val haptics = rememberAppHaptics()
     var isRefreshing by remember { mutableStateOf(false) }
     // 48dp 热区保留，但不再画默认圆形 Ripple；按钮反馈由触感和图标状态承担。
     val refreshInteraction = remember { MutableInteractionSource() }
@@ -355,7 +353,6 @@ fun MainTopBar(
                 enabled = !isRefreshing,
                 ink = glyphInk,
                 onClick = {
-                    haptics.click()
                     isRefreshing = true
                     scope.launch {
                         try {
@@ -401,7 +398,6 @@ fun MainTopBar(
                 onClickLabel = if (isDarkTheme) "切换为日间模式" else "切换为夜间模式",
                 ink = glyphInk,
                 onClick = {
-                    haptics.tap()
                     onToggleDarkTheme()
                 },
             ) {
@@ -428,7 +424,6 @@ fun MainTopBar(
                             onClickLabel = "查看会员状态",
                             role = Role.Button,
                         ) {
-                            haptics.click()
                             onOpenStatus()
                         },
                     contentAlignment = Alignment.Center
@@ -473,7 +468,6 @@ fun MainTopBar(
                             onClickLabel = "打开 PRO 激活",
                             role = Role.Button,
                         ) {
-                            haptics.click()
                             onOpenPro()
                         },
                     contentAlignment = Alignment.Center

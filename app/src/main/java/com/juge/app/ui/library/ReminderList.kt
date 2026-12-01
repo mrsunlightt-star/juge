@@ -45,7 +45,6 @@ import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textTertiary
 
@@ -72,7 +71,6 @@ internal fun ReminderList(
     onDragStart: () -> Unit,
     onOpenDoc: (String) -> Unit
 ) {
-    val haptics = rememberAppHaptics()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val dragState = remember { ReorderDragState<Reminder> { it.id } }
@@ -174,17 +172,14 @@ internal fun ReminderList(
                         .longPressMenuDragGestures(
                             key = reminder.id,
                             onTap = {
-                                haptics.tap()
                                 onReminderClick(reminder)
                             },
                             onLongPress = { local ->
                                 pressOffset = local
-                                haptics.tap()
                                 onMenuRequest(reminder, cardRootPos + local)
                             },
                             onDragStart = {
                                 onDragStart()
-                                haptics.tap()
                                 dragState.start(
                                     items = displayList,
                                     key = reminder.id,
@@ -201,7 +196,6 @@ internal fun ReminderList(
                             onDragEnd = {
                                 dragState.settle(scope) { newOrder ->
                                     if (newOrder != null) {
-                                        haptics.confirm()
                                         pendingOrder = newOrder
                                         onReorder(newOrder)
                                     }

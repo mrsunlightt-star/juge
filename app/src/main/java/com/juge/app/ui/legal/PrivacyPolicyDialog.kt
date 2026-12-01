@@ -40,7 +40,6 @@ import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textTertiary
-import com.juge.app.ui.theme.rememberAppHaptics
 
 /** 弹窗里可点开的三份文件；[key] 与 [LegalDocs] 的取文对应 */
 private data class LegalEntry(val key: String, val label: String, val icon: ImageVector)
@@ -82,7 +81,6 @@ private val SUMMARY_ITEMS = listOf(
 fun PrivacyPolicyDialog(show: Boolean, onAgree: () -> Unit, onReject: () -> Unit) {
     // 当前展开的协议全文：null / "user" / "privacy"
     var openDoc by remember { mutableStateOf<String?>(null) }
-    val haptics = rememberAppHaptics()
 
     // 弹窗整体瘦身：标题与按钮固定，中间内容（简介 + 协议入口 + 摘要 + 备案信息）
     // 合并成一个限高滚动区，滚动上限约为屏幕 45%——全文可完整读（合规要求），

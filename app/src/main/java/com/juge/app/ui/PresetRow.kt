@@ -47,7 +47,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.appFontWeight
 import com.juge.app.ui.theme.borderBlue
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textGray
@@ -126,7 +125,6 @@ fun PresetRow(
     }
 ) {
     val context = LocalContext.current
-    val haptics = rememberAppHaptics()
     val scrollState = rememberScrollState()
     Column(modifier = modifier) {
         if (title != null) {
@@ -187,7 +185,6 @@ fun PresetRow(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                         ) {
-                            haptics.tap()
                             onPresetClick(presetName, preset)
                         },
                     horizontalAlignment = Alignment.CenterHorizontally

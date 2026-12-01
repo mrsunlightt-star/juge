@@ -94,7 +94,6 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.TextRole
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.dangerRed
@@ -189,10 +188,8 @@ fun AppPrimaryButton(
         animationSpec = AppMotion.press,
         label = "primaryButtonScale",
     )
-    val haptics = rememberAppHaptics()
     Button(
         onClick = {
-            haptics.confirm()
             onClick()
         },
         modifier = modifier
@@ -241,10 +238,8 @@ fun AppSecondaryButton(
         animationSpec = AppMotion.press,
         label = "secondaryButtonScale",
     )
-    val haptics = rememberAppHaptics()
     Button(
         onClick = {
-            haptics.click()
             onClick()
         },
         modifier = modifier
@@ -299,10 +294,8 @@ fun AppTextButton(
     enabled: Boolean = true,
     textStyle: TextStyle = AppType.link,
 ) {
-    val haptics = rememberAppHaptics()
     TextButton(
         onClick = {
-            haptics.click()
             onClick()
         },
         modifier = modifier,
@@ -331,11 +324,9 @@ fun AppFilterChip(
     textStyle: TextStyle = AppType.chip,
     containerColor: Color = cardBg,
 ) {
-    val haptics = rememberAppHaptics()
     FilterChip(
         selected = selected,
         onClick = {
-            haptics.tap()
             onClick()
         },
         label = { Text(text = label, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -651,7 +642,6 @@ fun AppFormRow(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val haptics = rememberAppHaptics()
     val pressed by interaction.collectIsPressedAsState()
     // 选中 = 浅蓝底（selectBlue 低透明度，与筛选胶囊选中态同色系）+ 右侧勾号；
     // 按压仍是全 app 统一的浅灰高亮，二者同帧叠加时选中色优先
@@ -675,7 +665,6 @@ fun AppFormRow(
                             interactionSource = interaction,
                             indication = null,
                         ) {
-                            haptics.tap()
                             onClick()
                         }
                     } else {

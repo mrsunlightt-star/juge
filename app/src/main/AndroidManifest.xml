@@ -5,6 +5,11 @@
     <!-- 支付下单/查单：访问支付后端接口 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 数值步进器的最小档刻度触感（全 App 唯一的触感出口）。
+         直连 Vibrator 才能把振幅压到 1/255；走 HapticFeedbackConstants 时强度由厂商
+         映射决定（一加会把 SEGMENT_TICK 映射成 STRONG），压不到最低。普通权限，安装即授予。 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- targetSdk 30+ 的包可见性声明：缺少此声明时支付宝 SDK 会退化为 H5 收银台，无法拉起支付宝 App -->
     <queries>
         <package android:name="com.eg.android.AlipayGphone" />

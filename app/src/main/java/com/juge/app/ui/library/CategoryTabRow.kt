@@ -32,7 +32,6 @@ import com.juge.app.data.Category
 import com.juge.app.ui.AppFilterChip
 import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppSpacing
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.selectBlue
 
 /**
@@ -55,7 +54,6 @@ internal fun CategoryTabRow(
     onDragStart: () -> Unit,
     onOpenManager: () -> Unit
 ) {
-    val haptics = rememberAppHaptics()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val dragState = remember { ReorderDragState<Category> { it.id } }
@@ -131,12 +129,10 @@ internal fun CategoryTabRow(
                             onTap = {},
                             onLongPress = { local ->
                                 pressOffset = local
-                                haptics.tap()
                                 onMenuRequest(cat, chipRootPos + local)
                             },
                             onDragStart = {
                                 onDragStart()
-                                haptics.tap()
                                 dragState.start(
                                     items = displayList,
                                     key = cat.id,
@@ -152,7 +148,6 @@ internal fun CategoryTabRow(
                             onDragEnd = {
                                 dragState.settle(scope) { newOrder ->
                                     if (newOrder != null) {
-                                        haptics.confirm()
                                         pendingOrder = newOrder
                                         onReorder(newOrder)
                                     }

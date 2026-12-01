@@ -52,7 +52,6 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.appFontWeight
 import com.juge.app.ui.theme.dangerRed
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textPrimary
 
@@ -94,7 +93,6 @@ internal fun CategoryManagerDialog(
             val scope = rememberCoroutineScope()
             val listState = rememberLazyListState()
             val dragState = remember { ReorderDragState<Category> { it.id } }
-            val haptics = rememberAppHaptics()
             // 提交后的顺序先在本地顶住，等落库回读的新列表（顺序一致）到达后再放行，
             // 否则松手到状态回传之间列表会按旧顺序闪跳一下
             var pendingOrder by remember { mutableStateOf<List<Category>?>(null) }
@@ -135,10 +133,8 @@ internal fun CategoryManagerDialog(
                                         onTap = null,
                                         onLongPress = { local ->
                                             pressOffset = local
-                                            haptics.tap()
                                         },
                                         onDragStart = {
-                                            haptics.tap()
                                             dragState.start(
                                                 items = displayList,
                                                 key = cat.id,
@@ -154,7 +150,6 @@ internal fun CategoryManagerDialog(
                                         onDragEnd = {
                                             dragState.settle(scope) { newOrder ->
                                                 if (newOrder != null) {
-                                                    haptics.confirm()
                                                     pendingOrder = newOrder
                                                     onReorderCategories(newOrder.map { it.id })
                                                 }

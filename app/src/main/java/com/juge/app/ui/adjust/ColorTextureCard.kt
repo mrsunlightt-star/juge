@@ -32,7 +32,6 @@ import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.accentBlue
-import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.surfaceSubtle
 
 /**
@@ -201,18 +200,15 @@ private fun ColorSwatch(
         label = "swatchBorderColor"
     )
     // 视觉仍是 34dp 色块，外层 48dp 补足触控热区；相邻色块的热区不重叠
-    val haptics = rememberAppHaptics()
     Box(
         modifier = Modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(AppShape.swatch)
             .combinedClickable(
                 onClick = {
-                    haptics.tap()
                     onClick()
                 },
                 onLongClick = {
-                    haptics.tap()
                     onLongClick()
                 },
             ),

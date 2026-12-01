@@ -38,7 +38,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.dangerRed
-import com.juge.app.ui.theme.rememberAppHaptics
 
 internal fun categoryNameError(name: String): String? =
     if (name.length > 100) "分类名称最多100个字符" else null
@@ -127,7 +126,6 @@ internal fun AddReminderDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         AppDialogSurface(scrollable = true) {
-            val haptics = rememberAppHaptics()
             AppDialogTitle("新增记录到句阁")
 
             // 多行输入框：不再固定 height(130dp) / maxLines=6，改成 minLines=4、
@@ -162,7 +160,6 @@ internal fun AddReminderDialog(
                             indication = null,
                             enabled = !isSaving,
                         ) {
-                            haptics.click()
                             onRequestNewCategory()
                         },
                     contentAlignment = Alignment.Center
@@ -222,7 +219,6 @@ internal fun EditReminderDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         AppDialogSurface(scrollable = true) {
-            val haptics = rememberAppHaptics()
             AppDialogTitle("编辑金句内容")
 
             // 多行输入框：与新增金句一致，高度随内容增长（minLines=4，maxLines 不限）
@@ -255,7 +251,6 @@ internal fun EditReminderDialog(
                             indication = null,
                             enabled = !isSaving,
                         ) {
-                            haptics.click()
                             onRequestNewCategory()
                         },
                     contentAlignment = Alignment.Center
