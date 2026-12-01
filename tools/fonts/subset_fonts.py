@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """字体子集化：把 assets/fonts 下的字体裁剪到常用字集，显著减小 APK 体积。
 
-背景：9 款字体原始合计约 72MB，占 release APK 的绝大部分。体积几乎全在字形轮廓上，
+背景：内置字体原始合计约 76MB，占 release APK 的绝大部分。体积几乎全在字形轮廓上，
 去 hinting 对毛笔类字体几乎无效，唯一有效的手段是按字符集裁剪。
 
 字符覆盖 = 《通用规范汉字表》8105 字（charset_common.txt）

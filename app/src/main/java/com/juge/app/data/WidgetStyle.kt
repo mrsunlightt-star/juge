@@ -30,7 +30,10 @@ enum class WidgetFont(
     // 中文金句仍回退系统字体，所以显示名统一带「英文」前缀。
     // 新增枚举一律追加在末尾——枚举顺序即字体选项顺序，插到中间会改变老用户看到的排布。
     EB_GARAMOND("fonts/EBGaramond-Regular.ttf", "英文衬线 Garamond", latinOnly = true),
-    CAVEAT("fonts/Caveat-Regular.ttf", "英文手写 Caveat", latinOnly = true);
+    CAVEAT("fonts/Caveat-Regular.ttf", "英文手写 Caveat", latinOnly = true),
+    // 行草书体：比「毛笔楷书」更放纵、更有飞白。字库与毛笔楷书同源（都只到 GB2312），
+    // 所以目标集覆盖几乎一致——它不是「覆盖更好的毛笔字」，是「另一种笔锋」。
+    ZHI_MANG_XING("fonts/ZhiMangXing-Regular.ttf", "志莽行书");
 
     fun getTypeface(context: Context): Typeface {
         if (fontPath != null) {
@@ -121,6 +124,10 @@ enum class WidgetShape(val displayName: String) {
     // 拟真报纸风：2048×1024 真透明报纸，四周边缘排着报纸排版文字（围成环），
     // 中央是一大块干净纸面，左上角斜放一支铅笔；正文落在中央净空区。
     NEWSPAPER("拟真报纸风"),
+    // 画中世界：方形卡面里嵌一块图片容器（含 1px #C9C9C9 描边、圆角 3），图片下方是
+    // 文本容器。卡面与文本容器是同一块底色（`backgroundColor` 铺满整卡），
+    // 图片容器只承载图片，图片可被用户替换。归类明信片风格、默认 4×4。
+    PICTURE_WORLD("画中世界"),
 }
 
 /**

@@ -222,13 +222,18 @@ object LegalDocs {
 授权：SIL Open Font License 1.1 — https://scripts.sil.org/OFL
 说明：纯英文字体，仅包含拉丁字母与常用符号，不包含汉字；选中它时中文金句由系统字体渲染。
 
+8. 志莽行书 Zhi Mang Xing
+版权：Copyright 2018 The ZhiMangXing Project Authors (https://github.com/googlefonts/zhimangxing)
+授权：SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+说明：字体内另有商标字段 ZhongQiFont 与厂商网址 http://www.zhongqifont.com/，该商标不属于本应用，仅随字体原样保留。本字体未声明保留字体名，子集化后仍沿用原字体名。
+
 （二）IPA Font License 1.0 授权
 
-8. 霞鹜新致宋 LXGW Neo ZhiSong
+9. 霞鹜新致宋 LXGW Neo ZhiSong
 版权：Copyright(c) 2023-2026 LXGW；Information-technology Promotion Agency, Japan (IPA), 2003-2019
 授权：IPA Font License 1.0 — https://opensource.org/licenses/IPA/
 
-9. 霞鹜新晰黑 Screen LXGW Neo XiHei Screen
+10. 霞鹜新晰黑 Screen LXGW Neo XiHei Screen
 版权：Copyright(c) 2021-2026 LXGW；Information-technology Promotion Agency, Japan (IPA), 2003-2019
 授权：IPA Font License 1.0 — https://opensource.org/licenses/IPA/
 

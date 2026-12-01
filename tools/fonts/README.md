@@ -48,6 +48,7 @@ python3 tools/fonts/subset_fonts.py --dir <目录>  # 处理指定目录（默�
 | 霞鹜新晰黑 Screen | `LXGWNeoXiHeiScreen.ttf` | [lxgw/LxgwNeoXiZhi-Screen](https://github.com/lxgw/LxgwNeoXiZhi-Screen) 26.08.21 |
 | 霞鹜文楷 | `LXGWWenKai-Regular.ttf` | [lxgw/LxgwWenKaiGB](https://github.com/lxgw/LxgwWenkaiGB)（GB 大陆字形，PostScript 名 `LXGWWenKaiGB-Regular`） |
 | 毛笔楷书 | `MaShanZheng-Regular.ttf` | [googlefonts/mashanzheng](https://github.com/googlefonts/mashanzheng) |
+| 志莽行书 Zhi Mang Xing | `ZhiMangXing-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/zhimangxing) v2.001（上游 [m4rc1e/zhimangxing](https://github.com/m4rc1e/zhimangxing)）；字体内嵌 OFL 1.1 正文（nameID 13） |
 | jf open 粉圆 JF Open Huninn | `JFOpenHuninn-Regular.ttf` | [justfont/open-huninn-font](https://github.com/justfont/open-huninn-font) v2.1 |
 | 英文衬线 EB Garamond | `EBGaramond-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/ebgaramond) `EBGaramond[wght].ttf` v1.003，用 `fontTools.varLib.instancer` 取 wght=400 实例 |
 | 英文手写 Caveat | `Caveat-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/caveat) `Caveat[wght].ttf` v2.000，用 `fontTools.varLib.instancer` 取 wght=400 实例 |
@@ -62,29 +63,38 @@ python3 tools/fonts/subset_fonts.py --dir <目录>  # 处理指定目录（默�
 | LXGWNeoXiHeiScreen.ttf | 7.3M | 2.1M | 8696/9224 |
 | LXGWWenKai-Regular.ttf | 24.6M | 4.2M | 8765/9224 |
 | MaShanZheng-Regular.ttf | 5.4M | 5.4M | 6863/9224 |
+| ZhiMangXing-Regular.ttf | 3.9M | 3.7M | 6878/9224（字库上限，见下） |
 | JFOpenHuninn-Regular.ttf | 4.7M | 2.0M | 5528/9224 |
 | EBGaramond-Regular.ttf | 0.5M | 0.1M | 514/9224（纯拉丁，见下） |
 | Caveat-Regular.ttf | 0.3M | 0.1M | 353/9224（纯拉丁，见下） |
-| **合计** | **71.9M** | **21.1M** | |
+| **合计** | **75.8M** | **24.9M** | |
 
 ## 授权与注意事项
 
 - **子集化属于「修改字体」**，脚本用 `--name-IDs=* --name-languages=* --name-legacy`
   完整保留 name 表（版权、授权、商标记录，含非英文与 Macintosh 平台），避免丢失授权声明。
 - 授权分两档：
-  - **OFL 1.1**：思源黑体、思源宋体、霞鹜文楷、毛笔楷书、jf open 粉圆、
+  - **OFL 1.1**：思源黑体、思源宋体、霞鹜文楷、毛笔楷书、志莽行书、jf open 粉圆、
     EB Garamond、Caveat。
     OFL 要求：再分发时保留版权与授权声明（本脚本已保留）；不得使用保留字体名
     （Source Han Sans / Source Han Serif 保留名 `Source`）另行命名衍生字体。
   - **IPA Font License 1.0**：霞鹜新致宋、霞鹜新晰黑 Screen（字体内 nameID 13/14 指向
     `https://opensource.org/licenses/IPA/`）。IPA 条款允许嵌入 App 与制作衍生字体，
     但衍生字体须继续以 IPA 条款分发，且不得使用原字体名命名衍生字体。当前仅做子集化、未改名。
+- **志莽行书的商标字段**：字体内 nameID 7 为 `ZhongQiFont`、nameID 11/12 指向
+  `http://www.zhongqifont.com/`，是中旗字库的商标记录，与该字体本身的中文名「志莽行书」不是同一主体。
+  本应用不主张、不使用该商标；脚本的 `--name-IDs=*` 会把它原样保留，属正确行为。
+  该字体版权行（nameID 0）未声明 Reserved Font Name，因此子集化后沿用原字体名不违反 OFL 第 3 条。
 - **合规落地**：App 内「开源许可」页面（`LegalDocs.OPEN_SOURCE_LICENSES`，入口在页面底部页脚）
   逐款列出上表字体的版权与授权，并附 **OFL 1.1 与 IPA 1.0 的许可证全文**，
   满足 OFL「随分发附版权声明与许可证」与 IPA「附协议副本」的要求。
 - **覆盖数**：思源黑体、思源宋体、霞鹜新致宋、霞鹜新晰黑、霞鹜文楷均为完整字库，
-  裁剪后仍覆盖目标集 8700+ 字，常用字不会缺字；毛笔楷书自身字库上限 6863 字，
-  目标集之外的字符会显示为方块——这是字体本身的限制，与裁剪无关。
+  裁剪后仍覆盖目标集 8700+ 字，常用字不会缺字；毛笔楷书与志莽行书自身字库上限较低
+  （6878 与 6863，均只到 GB2312），目标集之外的字符会由**系统字体逐字回退渲染**
+  ——这是字体本身的限制，与裁剪无关。
+  实测：毛笔楷书一级字 3498/3500（缺「啰」「瞭」）、二级字 2812/3000、三级字 328/1605；
+  志莽行书的一、二级字覆盖与之完全相同，只是多出 125 个 GB2312 独有汉字（部首与生僻字，
+  不在《通用规范汉字表》内）。**两者不是「谁覆盖更好」的关系，只是两种笔锋。**
   jf open 粉圆为台湾繁体圆体，字库以繁体为主，对简体目标集仅覆盖 5528/8968
   （缺 2793 个常用简体字，如「阁、跃、纸、记、录、灵」），缺失字形由系统字体回退渲染，
   这是字体本身的覆盖范围限制，与裁剪无关。
