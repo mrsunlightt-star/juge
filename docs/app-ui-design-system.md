@@ -152,7 +152,7 @@ Material 组件也会落在同一套阶梯上。
     实测 22% / 16% 会断在树冠的浅色斑上，30% 是还能读出「一个圈」的最低一档；
   - 弧线用带 `StrokeCap.Round` 的 `drawArc`（359° + 圆头收口）画，两端圆头吃掉接缝，
     不会像 `drawCircle` 那样在接缝堆出小凸包；
-  - 静息不透明度 30%，按下升到 100% 叠加图标 `AppMotion.PressedScale` 微缩，配合触感给出按下回应。
+  - 静息不透明度 30%，按下升到 100% 叠加图标 `AppMotion.PressedScale` 微缩，给出按下回应。
     **可点性主要由按下反馈承担**，静息态保持安静；
   - 2026-12 用户反馈其三：**图标是纯白、比弧线亮太多**，而且希望图标亮度也跟着日夜模式变。
     现在**图标与弧线共用一套墨色**（`HeroGlyphInkDay` #D4DDE3 / `HeroGlyphInkNight` #909699），
@@ -210,7 +210,7 @@ Material 组件也会落在同一套阶梯上。
 | `EntranceMs` | 360ms | 列表进场 |
 | `easing` | FastOutSlowIn | 大多数状态切换 |
 | `decelerate` | LinearOutSlowIn | 进场 |
-| `PressedScale` | 0.97 | 按压反馈 |
+| `PressedScale` | 0.97 | 按压反馈（步进器圆钮用 0.90，见 `AppNumberStepperRow`） |
 
 已统一的交互：
 
@@ -221,6 +221,9 @@ Material 组件也会落在同一套阶梯上。
 - **筛选胶囊 / 勾选胶囊**：底色、文字色、描边色平滑过渡；`AppFilterChip` 未选中态同样改为
   `cardBg` 亮白（与金句卡片同色），选中态仍是 `selectBlue` 蓝底白字；
 - **预设缩略图 / 色板**：选中描边宽度与颜色平滑过渡；
+- **数值步进器（`AppNumberStepperRow`）**：圆钮按下缩到 0.90、底色加深一档、当前值文字转强调蓝，
+  每走一格给一记**最轻档**触感（长按连发时限流到约 7 下/秒）。这是全 App 唯一保留触感的地方，
+  取舍与强度见 §6 组件条目；
 - **风格预设行**：缩略图统一 180×96dp 卡片盒（`PresetThumbnailBox`，旧版 150×80 的 1.2 倍），内容按
   `WidgetStyle.bestDisplaySize` 等比渲染（4×2 → 180×79、4×4 → 96×96），方形风格不再被压扁。
   行内可双向滚动；右滑返回「跃然纸上」不再由行自己判断（旧版 `pageBackAtRowStart` 已删除），
@@ -293,7 +296,8 @@ Material 组件也会落在同一套阶梯上。
 - `AppSectionHeader`：强调色区块标题（图标已按产品要求去掉）；
 - `AppSectionLabel`：`label` 色 `textSecondary`；
 - `AppPrimaryButton` / `AppSecondaryButton` / `AppDangerButton` / `AppTextButton`：
-  统一 48dp 最小高度、12dp 圆角、14sp 按钮字、按压反馈；
+  统一 48dp 最小高度、12dp 圆角、14sp 按钮字、按压缩放（`AppMotion.PressedScale`）。
+  **不震**——全 App 只有数值步进器给触感；
 - `AppFilterChip`：统一筛选胶囊；未选中底为 `cardBg` 亮白（与金句卡片同色，2026-12 用户定档），
   选中为 `selectBlue` 蓝底白字，不画描边；
 - `CheckChip`：带勾选框的胶囊选项（加粗/倾斜/文字阴影/对齐方式）。金句字体选择复用
@@ -308,7 +312,25 @@ Material 组件也会落在同一套阶梯上。
   内容长高、不在框内滚动藏文本（个性定制的金句框就是这种用法）；
 - `AppNumberStepperRow`：数值行 + `−/+` 步进器（48dp 触控热区、长按连发、端点禁用、
   不可调整时用 `disabledHint` 替代按钮）。字号 1sp、行距 0.1x、字间距 0.05em、
-  圆角 1dp、不透明度 5% 一档；
+  圆角 1dp、不透明度 5% 一档。
+  **这是全 App 唯一保留触感（振动）的控件**（2026-12 用户定档）。此前触感铺满了按钮、
+  链接、菜单项、页签与胶囊，用户反馈「所有按钮都震，这个是不对的」——触感一旦处处都有，
+  就从「值动了」的信号退化成背景噪音。现在只留这五条数值调节，其余可点性全部由
+  按压缩放、底色变化、水波纹表达。
+  - 视觉回执三道，都在手指落下那一帧到（不等抬指）：
+    内侧 34dp 圆钮缩到 **0.90**（比全局 `PressedScale` 0.97 狠一档——34dp 的小圆钮
+    动作小了根本看不见）、底色由 `surfaceSubtle` 换成 `selectBlue.copy(alpha = 0.22f)`、
+    右侧当前值文字转 `accentBlue`；
+  - 触感只挂「走了一格」这一个时机：`haptics.tick()` 一记**最轻档**，
+    `VibrationEffect.createOneShot(8ms, amplitude = 1)`——振幅 1/255 是硬件允许的最小非零档。
+    不走系统常量，因为厂商映射压不到最低（一加把 `SEGMENT_TICK` 映射成 TICK(STRONG)）；
+    无振幅控制的设备退回 `CLOCK_TICK`（系统最轻的一档）。用户关掉系统触感时整条静默；
+  - 长按连发：数值照旧每 70ms 进一步（画面跟手），**触感限流到约 7 下/秒**——
+    14 步/秒逐格震，即使最轻也会被读成连续的「嗡」，人的触觉分辨上限大约 5–10 下/秒；
+  - 端点禁用的按钮不发触感（`clickable(enabled = false)` 不收交互事件）：
+    「按了有震动但值不动」比没震动更糟；按下去但值没变（连发被 420ms 阈值吃掉）同样不震。
+  真机实测（PJF110 / 一加 Android 16，`dumpsys vibrator_manager`）：
+  短按一次 = 1 记；按住 2s = 10 记，间隔约 143ms，全部为最轻档波形（`mWaveformId=1`、35ms）。
 - `GradientTrackSlider`：取色弹窗专用，5dp 渐变胶囊轨道 + 18dp 白色圆钮。
   **圆钮必须带 2dp `accentBlue` 描边**——卡片底本身就是白色，只靠白底 + 阴影时圆钮会整个融进面板
   （用户反馈「拖动按钮和背景色融为一体，看不到按钮在哪」）。圆钮落在蓝色已填充段上时靠白芯区分，
@@ -316,8 +338,8 @@ Material 组件也会落在同一套阶梯上。
 - `AppMenuCard` / `AppMenuItemRow` / `AppDropdownMenu`（`ui/AppMenu.kt`）：浮动菜单的唯一出处。
   卡片 = `surfaceRaised`（日间即 `cardBg` 纯白，夜间比 `cardBg` 亮一档，浮在弹窗上才看得出是另一层）
   + `AppShape.menu` 14dp + `AppShadows.dialog` 弥散阴影 + 上下 4dp 内边距，不画描边；
-  行 = 44dp 高、20dp 图标、16dp 行内边距、无波纹按压高亮（日间 `surfaceSubtle`，夜间压到 `cardBg`）、
-  点击带触感。长按菜单用它做同窗口浮层（`ContextMenuOverlay`），⋮ 菜单用它做贴按钮的 `Popup`
+  行 = 44dp 高、20dp 图标、16dp 行内边距、无波纹按压高亮（日间 `surfaceSubtle`，夜间压到 `cardBg`）。
+  长按菜单用它做同窗口浮层（`ContextMenuOverlay`），⋮ 菜单用它做贴按钮的 `Popup`
   （`AppDropdownMenu`，卡片四周留 20dp 阴影空间，否则 Popup 窗口会裁掉弥散阴影）。
   菜单项字号可由调用方给 `labelRole`：普通页 `AppTextRole.body`，16sp 弹窗传 `AppTextRole.dialogBody`；
 - ~~`AppDivider`~~：已随「不画 1dp 分割线」改版下线，区块内分组改用 `Arrangement.spacedBy`
