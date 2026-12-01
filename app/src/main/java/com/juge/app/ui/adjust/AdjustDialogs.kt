@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
+import com.juge.app.data.WidgetShape
+import com.juge.app.render.PictureWorldRenderer
 import com.juge.app.ui.ColorPickerDialog
 
 /**
@@ -47,13 +49,21 @@ internal fun AddColorPresetDialog(
 internal fun BackgroundCropDialog(
     cropUri: Uri?,
     selectedWidgetId: Int,
+    /** 当前风格形状：图片只铺在卡面某块容器里时（画中世界），裁剪按容器宽高比出图 */
+    imageAspectShape: WidgetShape,
     onDismiss: () -> Unit,
     onCropped: (String) -> Unit
 ) {
     run {
         val context = LocalContext.current
         val (widgetWidthDp, widgetHeightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
-        val cropTarget = CropImageHelper.cropTargetForWidget(widgetWidthDp, widgetHeightDp)
+        val cropTarget = CropImageHelper.cropTargetForWidget(
+            widgetWidthDp,
+            widgetHeightDp,
+            // 图片只铺在卡面某块容器里的形状（画中世界）：按容器宽高比裁，
+            // 否则裁切框里看到的是整卡比例的图，铺进容器时被拉伸
+            aspectOverride = PictureWorldRenderer.imageAspectRatio(imageAspectShape)
+        )
         CropImageHelper.ImageCropDialog(
             show = cropUri != null,
             uri = cropUri,

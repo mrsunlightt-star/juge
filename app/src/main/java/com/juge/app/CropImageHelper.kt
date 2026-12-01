@@ -67,13 +67,21 @@ object CropImageHelper {
     /**
      * 根据组件实际尺寸（dp）计算裁剪输出分辨率。
      * 输出宽高比与组件真实宽高比一致，保证「裁剪框里看到什么，桌面上就显示什么」；
+     * 图片只铺在卡面某块容器里的形状传 [aspectOverride]（容器宽高比），按容器出图。
      * 像素密度约 3.36 px/dp，避免组件放大后发虚。
      */
-    fun cropTargetForWidget(widthDp: Int, heightDp: Int): Pair<Int, Int> {
+    fun cropTargetForWidget(widthDp: Int, heightDp: Int, aspectOverride: Float? = null): Pair<Int, Int> {
         val wDp = if (widthDp > 0) widthDp else 250
         val hDp = if (heightDp > 0) heightDp else 110
-        val w = (wDp * PX_PER_DP).toInt().coerceIn(1, MAX_CROP_OUTPUT_DIMENSION)
-        val h = (hDp * PX_PER_DP).toInt().coerceIn(1, MAX_CROP_OUTPUT_DIMENSION)
+        var w = (wDp * PX_PER_DP).toInt().coerceIn(1, MAX_CROP_OUTPUT_DIMENSION)
+        var h = (hDp * PX_PER_DP).toInt().coerceIn(1, MAX_CROP_OUTPUT_DIMENSION)
+        // 图片不是铺满整卡的形状（画中世界只铺卡面里的图片容器）：
+        // 产物必须按**容器**的宽高比出图，否则裁切框里看到的是 4×4 的方图，
+        // 铺进 1.34:1 的容器时会被横向拉伸。按容器宽度定宽、按比例算高即可。
+        if (aspectOverride != null && aspectOverride.isFinite() && aspectOverride > 0f) {
+            w = (wDp * PX_PER_DP).toInt().coerceIn(1, MAX_CROP_OUTPUT_DIMENSION)
+            h = (w / aspectOverride).toInt().coerceIn(1, MAX_CROP_OUTPUT_DIMENSION)
+        }
         return w to h
     }
 

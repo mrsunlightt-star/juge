@@ -698,6 +698,29 @@ internal object WidgetStyleCatalog {
             presetImageResName = "newspaper",
             authorSignature = "—— 拟真报纸风"
         ),
+        // 画中世界 (PRO)：设计稿 250×250（`句阁设计素材/画中世界.svg`）。
+        // 卡面是白色圆角卡片，卡面里嵌一块图片容器（1px #C9C9C9 描边、圆角 3），
+        // 图片容器下方整幅是文本容器——两者与卡面同一块底色，`backgroundColor` 换色时
+        // 一起变（图片容器内部只放图片，不会被底色盖掉）。
+        // 内置素材 `picture_world` 是插图窗口内容（1536×1144，比例与图片容器一致），
+        // 由 PictureWorldRenderer 铺进容器；用户换自定义图时按容器比例裁切。
+        WidgetStyle(
+            presetId = "p_picture_world",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.PICTURE_WORLD,
+            cornerRadiusDp = 10f, // 设计稿卡面圆角 10 / 250
+            backgroundColor = Color.WHITE, // 卡面 + 文本容器同一块底色，默认白
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材比例已对齐图片容器，直接铺满
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#3F4A56"), // 冷灰蓝：压在白色文本容器上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "picture_world",
+            authorSignature = "—— 画中世界"
+        ),
     )
 
     /**
@@ -888,7 +911,8 @@ internal object WidgetStyleCatalog {
         "夏天的海" to (PRESETS.firstOrNull { it.presetId == "p_summer_sea" } ?: PRESETS[0]),
         "夏日荷花" to (PRESETS.firstOrNull { it.presetId == "p_summer_lotus" } ?: PRESETS[0]),
         "跨栏小子" to (PRESETS.firstOrNull { it.presetId == "p_hurdle_boy" } ?: PRESETS[0]),
-        "记忆港湾" to (PRESETS.firstOrNull { it.presetId == "p_memory_harbor" } ?: PRESETS[0])
+        "记忆港湾" to (PRESETS.firstOrNull { it.presetId == "p_memory_harbor" } ?: PRESETS[0]),
+        "画中世界" to (PRESETS.firstOrNull { it.presetId == "p_picture_world" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画

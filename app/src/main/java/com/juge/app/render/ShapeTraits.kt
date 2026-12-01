@@ -43,6 +43,9 @@ internal enum class ShapeFamily {
 
     /** 画框卡片：卡纸 + 相框 + 角落点缀（比例见 `FramedCardRenderer` 的 spec 表） */
     FRAMED_CARD,
+
+    /** 画中世界：卡面里嵌一块图片容器，图片下方是文本容器（几何见 `PictureWorldRenderer`） */
+    PICTURE_WORLD,
 }
 
 /**
@@ -192,6 +195,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
 private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.WEATHER_BOX,
+    // 画中世界：图片只铺进卡面里的图片容器，整卡铺图会把正文区一起盖掉
+    WidgetShape.PICTURE_WORLD,
     WidgetShape.WINTER_PALACE,
     WidgetShape.DEEP_SEA,
     WidgetShape.SUMMER_SEA,
@@ -251,6 +256,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.STICKY_NOTE,
     // 拟真报纸风：报纸文字环、铅笔与纸面纹理全在素材里，装饰由素材提供
     WidgetShape.NEWSPAPER -> ShapeFamily.ROUND_RECT
+
+    // 画中世界：图片容器与文本容器由代码按比例摆，图片是容器里的内容（可替换）
+    WidgetShape.PICTURE_WORLD -> ShapeFamily.PICTURE_WORLD
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
     WidgetShape.SPRING_ARRIVAL,

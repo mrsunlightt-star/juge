@@ -219,6 +219,13 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.15f, targetHeight * 0.71f)
             }
+            WidgetShape.PICTURE_WORLD -> {
+                // 画中世界：正文落在图片容器下方的文本容器里（与图片容器共用
+                // PictureWorldRenderer 的几何，绘制与排版不会各写一遍）。
+                // 文本容器与卡面同色，左右各留 8.8%、下沿留到 94% 以避开卡片圆角。
+                val rect = PictureWorldRenderer.textRect(outerRect)
+                TextBox(rect.left, rect.width(), rect.top, rect.height())
+            }
             WidgetShape.SPRING_ARRIVAL,
             WidgetShape.SPACE_DOG,
             WidgetShape.Q_PIRATE_CREW,

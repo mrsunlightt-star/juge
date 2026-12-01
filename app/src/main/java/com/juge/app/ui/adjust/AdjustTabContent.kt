@@ -262,6 +262,8 @@ fun AdjustTabContent(
     BackgroundCropDialog(
         cropUri = pendingCropUri,
         selectedWidgetId = selectedWidgetId,
+        // 画中世界的图片只铺进卡面里的图片容器，裁切按容器宽高比出图
+        imageAspectShape = selectedStyle.shape,
         onDismiss = {
             pendingCropUri = null
         },

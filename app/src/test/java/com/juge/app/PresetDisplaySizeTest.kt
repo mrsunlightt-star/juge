@@ -70,6 +70,8 @@ class PresetDisplaySizeTest {
             "p_sticky_note" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：拟真报纸风归类经典风格，素材原生 2880×1440（2:1），默认 4:2
             "p_newspaper" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：画中世界归类明信片风格，设计稿 250×250、默认 4:4
+            "p_picture_world" to WidgetDisplaySize.SQUARE_4X4,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

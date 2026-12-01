@@ -263,10 +263,13 @@ internal object WidgetRenderPipeline {
         // 自定义背景图只有「被家族消费」才值得解码：
         // - drawsOwnBackground=false 的形状由本阶段的整卡铺图消费；
         // - WEATHER_BOX 由家族绘制把图铺进腔体并负责回收；
+        // - PICTURE_WORLD 由家族绘制把图铺进图片容器并负责回收；
         // - FRAMED_CARD（雪落宫墙等）的家族绘制不消费 scene.bgBitmap，
         //   曾经在这里照样全尺寸解码出几 MB 位图、既不画也不回收，白耗内存
         val customBgConsumed =
-            !traits.drawsOwnBackground || traits.family == ShapeFamily.WEATHER_BOX
+            !traits.drawsOwnBackground ||
+                traits.family == ShapeFamily.WEATHER_BOX ||
+                traits.family == ShapeFamily.PICTURE_WORLD
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
                 val file = File(style.backgroundImagePath)
@@ -352,6 +355,7 @@ internal object WidgetRenderPipeline {
             )
             ShapeFamily.WEATHER_BOX -> drawWeatherBoxChrome(scene)
             ShapeFamily.FRAMED_CARD -> drawFramedCardChrome(scene)
+            ShapeFamily.PICTURE_WORLD -> PictureWorldRenderer.drawImageWindow(scene)
 
             ShapeFamily.ROUND_RECT,
             ShapeFamily.TORN_PAPER,
