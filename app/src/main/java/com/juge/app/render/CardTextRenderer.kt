@@ -26,8 +26,28 @@ internal object CardTextRenderer {
 
     const val FONT_SIZE_SCALE = 1.2f
 
-    /** 正文安全排版区：左上角与可用宽高（宽已按风格收过 100px 下限） */
-    class TextBox(val left: Float, val width: Float, val top: Float, val height: Float)
+    /**
+     * 行数预算的默认底部余量（dp）：算「安全区能排几行」时先从可用高度里扣掉这一点，
+     * 免得最后一行贴着安全区下沿、看起来像被切。
+     *
+     * 这是**默认值**，不是定值：各风格的正文区下沿之外还压着多少装饰并不一样，
+     * 需要更紧（下沿外什么都没有，如画中世界的纯色文本板）或更松的形状，
+     * 在 [textBoxFor] 里给 [TextBox] 传自己的值。
+     */
+    const val LINE_BUDGET_BOTTOM_PADDING_DP = 8f
+
+    /**
+     * 正文安全排版区：左上角与可用宽高（宽已按风格收过 100px 下限）。
+     *
+     * [bottomPaddingDp] 只影响「能排几行」的行数预算，不改变安全区本身的几何。
+     */
+    class TextBox(
+        val left: Float,
+        val width: Float,
+        val top: Float,
+        val height: Float,
+        val bottomPaddingDp: Float = LINE_BUDGET_BOTTOM_PADDING_DP,
+    )
 
     /**
      * 各风格的正文安全边界，防止文字遮挡人物/装饰。
@@ -222,9 +242,17 @@ internal object CardTextRenderer {
             WidgetShape.PICTURE_WORLD -> {
                 // 画中世界：正文落在图片容器下方的文本容器里（与图片容器共用
                 // PictureWorldRenderer 的几何，绘制与排版不会各写一遍）。
-                // 文本容器与卡面同色，左右各留 8.8%、下沿留到 94% 以避开卡片圆角。
+                // 文本容器与卡面同色、屏幕上不可见，正文直接排到设计稿文本板的边缘
+                // （x 4%~96.4% / y 74%~97.2%）；下沿之外没有任何装饰，行数预算的
+                // 底部余量也从默认 8dp 放宽到 2dp，否则 4×4 的 3 行预算会被白扣掉。
                 val rect = PictureWorldRenderer.textRect(outerRect)
-                TextBox(rect.left, rect.width(), rect.top, rect.height())
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    PictureWorldRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
             }
             WidgetShape.SPRING_ARRIVAL,
             WidgetShape.SPACE_DOG,
@@ -350,7 +378,7 @@ internal object CardTextRenderer {
         // 而不是被画布底部硬裁切；空间足够时始终完整显示全部文本。
         val lineHeight = textPaint.fontSpacing * style.lineSpacingMultiplier
         val maxLines = if (lineHeight > 0f) {
-            ((cardHeight - 8f * densityScale) / lineHeight).toInt().coerceAtLeast(1)
+            ((cardHeight - box.bottomPaddingDp * densityScale) / lineHeight).toInt().coerceAtLeast(1)
         } else {
             1
         }

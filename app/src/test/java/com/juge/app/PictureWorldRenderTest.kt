@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.RectF
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
+import com.juge.app.render.CardTextRenderer
 import com.juge.app.render.PictureWorldRenderer
 import com.juge.app.render.traits
 import org.junit.Assert.assertEquals
@@ -38,11 +39,18 @@ class PictureWorldRenderTest {
         val image = PictureWorldRenderer.imageRect(outer)
         val text = PictureWorldRenderer.textRect(outer)
 
-        // 设计稿：x 10~240 / y 8~179（250 画布）→ 4% ~ 96% / 3.2% ~ 71.6%
+        // 设计稿：图片容器 x 10~240 / y 8~179、文本板 x 14.5~245.5 / y 187.5~245.5（250 画布）
         assertEquals(0.040f, image.left / 1000f, 0.002f)
         assertEquals(0.964f, image.right / 1000f, 0.002f)
         assertEquals(0.032f, image.top / 1000f, 0.002f)
         assertEquals(0.720f, image.bottom / 1000f, 0.002f)
+
+        // 正文安全区 = 设计稿文本板实测矩形，四边都不再自己往内收
+        // （2026-12-01 修正：旧值 76%~94% / 8.8%~91.2% 白扣了一圈，4×4 少排一行）
+        assertEquals(0.040f, text.left / 1000f, 0.002f)
+        assertEquals(0.964f, text.right / 1000f, 0.002f)
+        assertEquals(0.740f, text.top / 1000f, 0.002f)
+        assertEquals(0.972f, text.bottom / 1000f, 0.002f)
 
         // 正文整块落在图片容器下沿之下，且保留足够可用面积
         assertTrue("正文区不得越进图片容器", text.top >= image.bottom)
@@ -137,6 +145,62 @@ class PictureWorldRenderTest {
         } finally {
             bitmap.recycle()
         }
+    }
+
+    @Test
+    fun `行数预算的底部余量按文本板放宽`() {
+        // 通用默认 8dp 是给「下沿外还有装饰」的风格留的缓冲；画中世界的正文区是纯色文本板，
+        // 下沿之外什么都没有，8dp 白扣会让 4×4 的三行预算只剩 1.8px 余量（字号/行距一动就掉回两行）
+        assertEquals(2f, PictureWorldRenderer.TEXT_BOTTOM_PADDING_DP, 0.0001f)
+        assertTrue(
+            "放宽后的余量必须小于通用默认值，否则这个常量没有意义",
+            PictureWorldRenderer.TEXT_BOTTOM_PADDING_DP < CardTextRenderer.LINE_BUDGET_BOTTOM_PADDING_DP,
+        )
+    }
+
+    @Test
+    fun `长文本在 4×4 上排满文本板的三行`() {
+        // 修正前的几何（76%~94%）只能排两行，第三行会被省略号收掉。
+        // 这里直接数渲染结果里的正文行带数，几何一旦被改回去就会失败。
+        val bitmap = WidgetCanvasRenderer.render(
+            context = RuntimeEnvironment.getApplication(),
+            widthDp = 250,
+            heightDp = 250,
+            content = RenderCases.LONG_TEXT,
+            style = style,
+        )
+        try {
+            assertEquals("4×4 应排满三行", 3, countTextLineBands(bitmap))
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    /** 数图片容器下方的正文行带数：逐行取「深色像素个数」，行与行之间的空白断开成带 */
+    private fun countTextLineBands(bitmap: android.graphics.Bitmap): Int {
+        val imageBottom = (bitmap.height * 0.72f).toInt()
+        val bands = ArrayList<IntRange>()
+        var start = -1
+        var last = -1
+        for (y in imageBottom until bitmap.height) {
+            var ink = 0
+            for (x in 0 until bitmap.width) {
+                val c = bitmap.getPixel(x, y)
+                // 正文色 #3F4A56，亮度远低于白色卡面；阈值取中间值，避开抗锯齿边缘。
+                // 必须先排掉透明像素：卡面圆角外是 alpha=0，其 RGB 也是 0（亮度 0），
+                // 不排掉的话卡片下沿两角会被数成一整条「行带」。
+                if (Color.alpha(c) > 200 && Color.luminance(c) < 0.35f) ink++
+            }
+            if (ink > 3) {
+                if (start < 0) start = y
+                last = y
+            } else if (start >= 0 && y - last > 6) {
+                bands += start..last
+                start = -1
+            }
+        }
+        if (start >= 0) bands += start..last
+        return bands.size
     }
 
     @Test

@@ -29,11 +29,30 @@ internal object PictureWorldRenderer {
     private const val IMAGE_RIGHT = 0.964f
     private const val IMAGE_BOTTOM = 0.720f
 
-    // 正文安全区：图片下沿 72% 之后起排，左右各留 8.8%，底部留到 94% 避开卡片圆角
-    private const val TEXT_LEFT = 0.088f
-    private const val TEXT_TOP = 0.760f
-    private const val TEXT_RIGHT = 0.912f
-    private const val TEXT_BOTTOM = 0.940f
+    // 正文安全区 = 设计稿文本板的实测矩形（x 14.5~245.5 / y 187.5~245.5，250 画布）
+    // → x 4.0%~96.4% / y 74.0%~97.2%。
+    //
+    // 2026-12-01 修正：上一版写的是 76%~94% / 8.8%~91.2%，比设计稿四边各内收了一圈
+    // （左 8.8%↔4.0%、右 91.2%↔96.4%、顶 76%↔74.0%、底 94%↔97.2%），注释给的理由是
+    // 「避开卡片圆角」——但卡面圆角只有 10/250 = 4%，正文起点 8.8% 离它还有一倍余量，
+    // 这条理由站不住。4×4 实测代价：每行 15 字→16 字，行数 2→3，容量 30 字→48 字。
+    //
+    // 「文本容器」本身与卡面同底色（设计稿该区域唯一色数 = 1，纯 #FFFFFF），屏幕上不可见，
+    // 所以正文可以一直排到文本板的边缘，不必再自己缩一圈。
+    private const val TEXT_LEFT = 0.040f
+    private const val TEXT_TOP = 0.740f
+    private const val TEXT_RIGHT = 0.964f
+    private const val TEXT_BOTTOM = 0.972f
+
+    /**
+     * 正文区底部余量（dp）。
+     *
+     * 通用排版会从可用高度里再扣 [CardTextRenderer.LINE_BUDGET_BOTTOM_PADDING_DP]（8dp）
+     * 给行数预算留缓冲，其余风格的这个值是按各自的装饰余量拍的。画中世界的正文区是
+     * 纯色文本板、下沿之外什么都没有，8dp 白扣的结果是 4×4 的 3 行预算只剩 1.8px 余量
+     * （设为 2dp 后余量约 27px），因此这里单独放宽到 2dp。
+     */
+    const val TEXT_BOTTOM_PADDING_DP = 2f
 
     // 图片容器圆角与描边（设计稿 3px / 1px）
     private const val WINDOW_RADIUS_DP = 3f
