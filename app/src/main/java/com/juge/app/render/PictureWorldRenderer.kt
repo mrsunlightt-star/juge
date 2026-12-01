@@ -1,9 +1,6 @@
 package com.juge.app.render
 
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import com.juge.app.data.WidgetShape
 
@@ -76,52 +73,30 @@ internal object PictureWorldRenderer {
     fun imageAspectRatio(): Float =
         (IMAGE_RIGHT - IMAGE_LEFT) / (IMAGE_BOTTOM - IMAGE_TOP)
 
-    /** 形状 → 图片容器宽高比；没有图片容器的形状返回 null（裁图按组件整体比例走） */
+    /**
+     * 形状 → 图片容器宽高比。
+     *
+     * 入口留在 [CardWindowRenderer.imageAspectRatio]（卡片分享同走一条路，裁图规则只有一处）；
+     * 这里保留同名转发，是为了让「画中世界自己的容器比例」有一个明确的读处。
+     */
     fun imageAspectRatio(shape: WidgetShape): Float? =
-        if (shape == WidgetShape.PICTURE_WORLD) imageAspectRatio() else null
+        CardWindowRenderer.imageAspectRatio(shape)
 
     /**
      * 画图片容器：先按「背景不透明度」铺一层底色（图片缺省或比例多出的部分不至于透出壁纸），
      * 再把图片按 [com.juge.app.data.ImageScaleMode] 铺进容器并裁圆角，最后补 1px 描边。
+     *
+     * 绘制本身与卡片分享共用 [CardWindowRenderer.drawImageWindow]，这里只提供几何。
      */
     fun drawImageWindow(scene: RenderScene) {
-        val canvas = scene.canvas
-        val rect = imageRect(scene.outerRect)
-        val radius = WINDOW_RADIUS_DP * scene.densityScale
-        val windowPath = Path().apply {
-            addRoundRect(rect, radius, radius, Path.Direction.CW)
-        }
-
-        canvas.save()
-        canvas.clipPath(windowPath)
-        // 容器底色：跟卡片同色，只画在容器内部（图片缺失时也不会露出壁纸）
-        val backing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = scene.style.backgroundColor
-            alpha = scene.alpha
-        }
-        canvas.drawRect(rect, backing)
-        scene.bgBitmap?.let { bitmap ->
-            BgImageRenderer.drawBgImage(canvas, bitmap, rect, scene.style)
-        }
-        canvas.restore()
-
-        // 描边画在容器**内部**：STROKE 是居中描边，不裁的话外侧一半会压到卡片留白上
-        // （与卡片描边 `drawBorderInsideCard` 同一口径，线宽给两倍才得到 1px 可见宽度）
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = WINDOW_BORDER_DP * 2f * scene.densityScale
-            color = WINDOW_BORDER_COLOR
-        }
-        canvas.save()
-        canvas.clipPath(windowPath)
-        canvas.drawPath(windowPath, borderPaint)
-        canvas.restore()
-
-        // 自定义图片随本次渲染回收；内置素材由缓存统一管理
-        val bitmap = scene.bgBitmap
-        if (bitmap != null && !scene.bgFromCache && !bitmap.isRecycled) {
-            bitmap.recycle()
-        }
+        CardWindowRenderer.drawImageWindow(
+            scene = scene,
+            rect = imageRect(scene.outerRect),
+            radiusDp = WINDOW_RADIUS_DP,
+            borderDp = WINDOW_BORDER_DP,
+            borderColor = WINDOW_BORDER_COLOR,
+            fallbackAsset = "picture_world",
+        )
     }
 
     private fun proportionalRect(

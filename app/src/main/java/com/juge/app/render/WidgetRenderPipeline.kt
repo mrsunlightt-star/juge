@@ -77,7 +77,12 @@ internal class RenderScene(
      * （以及在 launcher 重新挂载组件、垫上自己的白色占位底时透出那片白）别无用处。
      */
     val cardInset: Float =
-        if (traits.insetCapable && style.showCardShadow) CARD_INSET_DP * densityScale else 0f
+        if (!traits.insetCapable || !style.showCardShadow) {
+            0f
+        } else {
+            // 设计稿量过投影的风格按「偏移 + 3σ」留边，通用柔影仍用默认的 4dp
+            (traits.cardShadow?.let { maxOf(CARD_INSET_DP, it.insetDp) } ?: CARD_INSET_DP) * densityScale
+        }
 
     /** 用户设置的圆角；整幅插画被强制直角，避免套用预设后继承上一个风格的圆角值把画面切掉 */
     val effectiveCornerRadiusDp: Float =
@@ -195,21 +200,33 @@ internal object WidgetRenderPipeline {
         // 整幅透明底的形状没有卡片外框，阴影只该跟着各自的文本框走，因此在家族绘制里单独处理。
         // 透明顶部的形状（跨栏小子）要跳过整卡投影，否则会在抠图周围画出一圈圆角矩形。
         if (style.showCardShadow && !traits.transparentCard && !traits.transparentTop) {
+            val designShadow = traits.cardShadow
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = scene.effectiveBgColor
                 if (Color.alpha(scene.effectiveBgColor) < 255) {
                     color = scene.effectiveBgColor or 0xFF000000.toInt()
                 }
-                // 环境光式的柔影：模糊大、下移小、色浅。
-                // 原先 6dp / 下移 3dp / 25% 黑把黑度全挤在卡下沿 1~2dp 里，而内缩只有 4dp，
-                // 阴影在组件边界还留着约 10% 黑度就被硬切——浅色壁纸上一圈硬边，看着"重"。
-                // 改成大模糊 + 浅色后，到边界只剩 2~3%，切痕看不出来（幅度参照效果图量得的约 8%）
-                setShadowLayer(
-                    10f * densityScale,
-                    0f,
-                    1.5f * densityScale,
-                    Color.parseColor("#24000000")
-                )
+                if (designShadow != null) {
+                    // 设计稿量出来的投影：偏移、σ 与颜色都照稿子给（见 CardShadow）。
+                    // 这类风格的卡面就是设计稿那张卡片，通用柔影会让它明显比稿子虚。
+                    setShadowLayer(
+                        designShadow.blurRadiusDp() * densityScale,
+                        designShadow.dxDp * densityScale,
+                        designShadow.dyDp * densityScale,
+                        designShadow.color,
+                    )
+                } else {
+                    // 环境光式的柔影：模糊大、下移小、色浅。
+                    // 原先 6dp / 下移 3dp / 25% 黑把黑度全挤在卡下沿 1~2dp 里，而内缩只有 4dp，
+                    // 阴影在组件边界还留着约 10% 黑度就被硬切——浅色壁纸上一圈硬边，看着"重"。
+                    // 改成大模糊 + 浅色后，到边界只剩 2~3%，切痕看不出来（幅度参照效果图量得的约 8%）
+                    setShadowLayer(
+                        10f * densityScale,
+                        0f,
+                        1.5f * densityScale,
+                        Color.parseColor("#24000000")
+                    )
+                }
             }
             canvas.drawPath(if (traits.fillsAlongTornPath) scene.path else scene.outerPath, shadowPaint)
         }
@@ -269,7 +286,8 @@ internal object WidgetRenderPipeline {
         val customBgConsumed =
             !traits.drawsOwnBackground ||
                 traits.family == ShapeFamily.WEATHER_BOX ||
-                traits.family == ShapeFamily.PICTURE_WORLD
+                traits.family == ShapeFamily.CARD_WINDOW ||
+                traits.family == ShapeFamily.GREEN_NOTE
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
                 val file = File(style.backgroundImagePath)
@@ -355,7 +373,12 @@ internal object WidgetRenderPipeline {
             )
             ShapeFamily.WEATHER_BOX -> drawWeatherBoxChrome(scene)
             ShapeFamily.FRAMED_CARD -> drawFramedCardChrome(scene)
-            ShapeFamily.PICTURE_WORLD -> PictureWorldRenderer.drawImageWindow(scene)
+            ShapeFamily.CARD_WINDOW -> CardWindowRenderer.drawCardWindowChrome(scene)
+            // 绿色便签：正文区填充图（只铺标题条上方，不盖绿条）→ 分割线 → 绿色标题条
+            ShapeFamily.GREEN_NOTE -> {
+                GreenNoteRenderer.drawBodyFill(scene)
+                GreenNoteRenderer.drawChrome(scene)
+            }
 
             ShapeFamily.ROUND_RECT,
             ShapeFamily.TORN_PAPER,

@@ -254,6 +254,31 @@ internal object CardTextRenderer {
                     PictureWorldRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.SHARE_CARD -> {
+                // 卡片分享：正文落在图片容器与底部数据栏之间（与图片容器共用
+                // ShareCardRenderer 的几何）。正文区是一整块白卡、屏上不可见，
+                // 所以正文直接排到安全区边缘，行数预算的底部余量也从默认 8dp 放宽到 2dp。
+                val rect = ShareCardRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    ShareCardRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.GREEN_NOTE -> {
+                // 绿色便签：正文落在绿色标题条上方（与标题条共用 GreenNoteRenderer 的几何）。
+                // 正文区可以铺填充图，四边留白在渲染器里统一给，排版与铺图因此不会错位。
+                val rect = GreenNoteRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    GreenNoteRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.SPRING_ARRIVAL,
             WidgetShape.SPACE_DOG,
             WidgetShape.Q_PIRATE_CREW,

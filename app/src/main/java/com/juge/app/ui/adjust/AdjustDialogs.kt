@@ -7,7 +7,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.WidgetShape
-import com.juge.app.render.PictureWorldRenderer
+import com.juge.app.render.CardWindowRenderer
+import com.juge.app.render.GreenNoteRenderer
 import com.juge.app.ui.ColorPickerDialog
 
 /**
@@ -41,6 +42,10 @@ internal fun AddColorPresetDialog(
     )
 }
 
+/** 图片只铺在卡面某块区域里的形状 → 那块区域的宽高比；整卡铺图的形状返回 null */
+internal fun widgetImageAspectRatio(shape: WidgetShape): Float? =
+    CardWindowRenderer.imageAspectRatio(shape) ?: GreenNoteRenderer.bodyAspectRatio(shape)
+
 /**
  * 背景图裁剪弹窗：把「按组件真实尺寸取裁剪比例」的规则收在这里，
  * 裁剪成功后由调用方决定怎么写样式。
@@ -49,7 +54,10 @@ internal fun AddColorPresetDialog(
 internal fun BackgroundCropDialog(
     cropUri: Uri?,
     selectedWidgetId: Int,
-    /** 当前风格形状：图片只铺在卡面某块容器里时（画中世界），裁剪按容器宽高比出图 */
+    /**
+     * 当前风格形状：图片只铺在卡面某块容器/正文区里时（画中世界、卡片分享、绿色便签），
+     * 裁剪按那块区域的宽高比出图。
+     */
     imageAspectShape: WidgetShape,
     onDismiss: () -> Unit,
     onCropped: (String) -> Unit
@@ -60,9 +68,10 @@ internal fun BackgroundCropDialog(
         val cropTarget = CropImageHelper.cropTargetForWidget(
             widgetWidthDp,
             widgetHeightDp,
-            // 图片只铺在卡面某块容器里的形状（画中世界）：按容器宽高比裁，
-            // 否则裁切框里看到的是整卡比例的图，铺进容器时被拉伸
-            aspectOverride = PictureWorldRenderer.imageAspectRatio(imageAspectShape)
+            // 图片只铺在卡面某块容器里的形状：按容器宽高比裁，
+            // 否则裁切框里看到的是整卡比例的图，铺进容器时被拉伸。
+            // 三个入口都由同一处解析（卡片分享的图片容器、绿色便签的正文区同在这条路上）
+            aspectOverride = widgetImageAspectRatio(imageAspectShape)
         )
         CropImageHelper.ImageCropDialog(
             show = cropUri != null,

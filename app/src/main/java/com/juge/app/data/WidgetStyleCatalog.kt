@@ -721,6 +721,53 @@ internal object WidgetStyleCatalog {
             presetImageResName = "picture_world",
             authorSignature = "—— 画中世界"
         ),
+        // 卡片分享 (PRO)：设计稿 258×258 画布、卡片本体 250×250（`句阁设计素材/卡片分享.svg`）。
+        // 卡面是白色圆角卡片（圆角 3 / 250），上方嵌一块图片容器（1px #C9C9C9 描边、圆角 3，
+        // x 4~245 / y 3.2~143），中间留白正文区，底部压一条矢量「互动数据栏」
+        // （爱心 20k / 评论 34 / 转发 567 / 分享 567）。
+        // 卡面底色整卡可换（用户换色时正文区与卡面一起变），图片容器里的图可被用户替换；
+        // 设计稿的 25% 黑投影按 dy=2 / blur=2 保留（见 ShapeTraits.cardShadow）。
+        WidgetStyle(
+            presetId = "p_share_card",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.SHARE_CARD,
+            cornerRadiusDp = 3f, // 设计稿卡面圆角 3 / 250
+            backgroundColor = Color.WHITE, // 卡面 + 正文区同一块底色，默认白
+            backgroundOpacity = 1f,
+            // 素材比例已对齐图片容器（25:14），直接铺满即不裁不拉伸
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#383838"), // 冷深灰：与设计稿数据栏同色
+            textAlign = "CENTER",
+            showCardShadow = true,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "share_card_image",
+            authorSignature = "—— 卡片分享"
+        ),
+        // 绿色便签 (PRO)：设计稿 258×258 画布、卡片本体 250×250（`句阁设计素材/绿色便签.svg`）。
+        // 白卡 + 底部绿色标题条（#3BD177，高 24 / 250，内嵌白色矢量字「便签」），
+        // 标题条上方一条 #E5E5E5 分割线。卡面直角（设计稿没有圆角）、整卡底色可换；
+        // 正文区可以铺图当背景（用户从相册选，默认不铺——设计稿正文就是整片白卡），
+        // 图片只铺正文区、不盖绿条，未铺图时整片正文区跟随「背景颜色」。
+        // 设计稿的 25% 黑投影按 dy=2 / blur=2 保留。
+        WidgetStyle(
+            presetId = "p_green_note",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.GREEN_NOTE,
+            cornerRadiusDp = 0f, // 设计稿是直角白卡
+            backgroundColor = Color.WHITE,
+            backgroundOpacity = 1f,
+            // 正文填充图按正文区裁切后直接铺满（裁切比例见 GreenNoteRenderer.bodyAspectRatio）
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#2E2A24"), // 近黑棕：压在浅色纸纹上
+            textAlign = "CENTER",
+            showCardShadow = true,
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 绿色便签"
+        ),
     )
 
     /**
@@ -793,6 +840,9 @@ internal object WidgetStyleCatalog {
         WidgetShape.MEMORY_HARBOR,
         // 中华田园犬：中央窗口原始透明
         WidgetShape.CHINESE_RURAL_DOG,
+        // 绿色便签：底色铺整卡（卡面即正文区），但标题条永远是绿色，
+        // 所以文案要让用户知道「换的是正文区那一片」而不是整张卡
+        WidgetShape.GREEN_NOTE,
     )
 
     /** 该形状是否支持设置背景色 */
@@ -912,7 +962,9 @@ internal object WidgetStyleCatalog {
         "夏日荷花" to (PRESETS.firstOrNull { it.presetId == "p_summer_lotus" } ?: PRESETS[0]),
         "跨栏小子" to (PRESETS.firstOrNull { it.presetId == "p_hurdle_boy" } ?: PRESETS[0]),
         "记忆港湾" to (PRESETS.firstOrNull { it.presetId == "p_memory_harbor" } ?: PRESETS[0]),
-        "画中世界" to (PRESETS.firstOrNull { it.presetId == "p_picture_world" } ?: PRESETS[0])
+        "画中世界" to (PRESETS.firstOrNull { it.presetId == "p_picture_world" } ?: PRESETS[0]),
+        "卡片分享" to (PRESETS.firstOrNull { it.presetId == "p_share_card" } ?: PRESETS[0]),
+        "绿色便签" to (PRESETS.firstOrNull { it.presetId == "p_green_note" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画

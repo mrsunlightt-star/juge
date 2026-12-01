@@ -1,5 +1,6 @@
 package com.juge.app.render
 
+import androidx.compose.runtime.Immutable
 import com.juge.app.data.WidgetShape
 
 /**
@@ -34,6 +35,9 @@ internal enum class ShapeFamily {
     /** 蓝色便签：顶部 NOTE 区 + 底部米白签条 */
     BLUE_NOTE,
 
+    /** 绿色便签：白卡 + 底部绿色标题条（内嵌矢量字）+ 标题条上方的分割线 */
+    GREEN_NOTE,
+
     /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
@@ -44,8 +48,12 @@ internal enum class ShapeFamily {
     /** 画框卡片：卡纸 + 相框 + 角落点缀（比例见 `FramedCardRenderer` 的 spec 表） */
     FRAMED_CARD,
 
-    /** 画中世界：卡面里嵌一块图片容器，图片下方是文本容器（几何见 `PictureWorldRenderer`） */
-    PICTURE_WORLD,
+    /**
+     * 卡面里嵌一块图片容器：画中世界（图片容器 + 图片下方文本板）与卡片分享
+     * （图片容器 + 正文 + 底部数据栏）。几何各自在 `PictureWorldRenderer` /
+     * `ShareCardRenderer` 里声明，绘制共用 `CardWindowRenderer`。
+     */
+    CARD_WINDOW,
 }
 
 /**
@@ -56,6 +64,46 @@ internal enum class ShapeFamily {
  * 「素材由家族自己摆放」写了四五处）。漏改一处就是「A 风格正常、B 风格错位」的隐性 bug。
  * 集中到一处后名单只有一份，新增形状必须显式回答这里每一个问题。
  */
+/**
+ * 一款风格在**设计稿里**声明过的卡片投影。
+ *
+ * 为什么要按款声明：管线原先只有一套「环境光式柔影」（10dp 模糊 / 下移 1.5dp / 14% 黑），
+ * 那是给代码绘制的卡面拍的。整幅贴图 / 按设计稿复刻的风格，设计稿自带一套量出来的投影
+ * （如卡片分享与绿色便签都是 `feOffset dy=2` + `feGaussianBlur stdDeviation=2` + 25% 黑），
+ * 用通用柔影会明显比设计稿虚、也没有那圈 2dp 的偏移硬边。
+ *
+ * @param dxDp  水平偏移（设计稿 px → dp，画布按 250 卡面换算）
+ * @param dyDp  垂直偏移
+ * @param sigmaDp 高斯模糊的标准差（SVG 的 `stdDeviation`）
+ * @param color  投影颜色（含 alpha）
+ *
+ * 内缩由 [insetDp] 从这四个值推出来：投影画在位图内部，卡片满幅时尾部会被硬切一刀。
+ */
+@Immutable
+internal data class CardShadow(
+    val dxDp: Float,
+    val dyDp: Float,
+    val sigmaDp: Float,
+    val color: Int,
+) {
+    /**
+     * 卡片四周要留出的透明边距：取「偏移 + 3σ」里较大的那个方向。
+     *
+     * 3σ 是高斯的实际可见边界（99.7%），再往外只剩看不出的尾巴；
+     * 只留 2σ 会在卡片下沿看到一道淡淡的水平切边。
+     */
+    val insetDp: Float
+        get() = maxOf(kotlin.math.abs(dxDp) + 3f * sigmaDp, dyDp + 3f * sigmaDp)
+
+    /**
+     * 换算成 Android 的 [android.graphics.Paint.setShadowLayer] 半径。
+     *
+     * Skia 的 BlurMaskFilter 内部做 `sigma = 0.57735 * radius`（SkBlurMask::ConvertRadiusToSigma），
+     * 所以想让 Gauss 的标准差等于设计稿的 stdDeviation，半径得给 σ / 0.57735 ≈ 1.732σ。
+     */
+    fun blurRadiusDp(): Float = sigmaDp / 0.57735f
+}
+
 internal class ShapeTraits(
     val family: ShapeFamily,
     /**
@@ -79,6 +127,12 @@ internal class ShapeTraits(
      * （跨栏小子的上半是少年 + 栏杆的不规则抠图）。
      */
     val transparentTop: Boolean,
+    /**
+     * 设计稿里量出来的卡片投影；null 表示跟随管线的通用柔影。
+     *
+     * 只在 `style.showCardShadow` 打开时才画（用户/预设仍可关掉投影）。
+     */
+    val cardShadow: CardShadow? = null,
 ) {
     /**
      * 外框圆角是否跟随用户的圆角设置。
@@ -112,6 +166,10 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.SPLIT_CARD_HORIZONTAL,
     // 天气盒子：盒体与腔体都按 outerRect 布局，内缩安全
     WidgetShape.WEATHER_BOX,
+    // 绿色便签 / 卡片分享：白卡与底部标题条、图片容器与正文区都按 outerRect 布局，
+    // 内缩后投影才有地方画（设计稿画布 258 / 卡片 250、偏移 (4,2)，那圈留白正是给投影的）
+    WidgetShape.GREEN_NOTE,
+    WidgetShape.SHARE_CARD,
 )
 
 /**
@@ -195,8 +253,11 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
 private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.WEATHER_BOX,
-    // 画中世界：图片只铺进卡面里的图片容器，整卡铺图会把正文区一起盖掉
+    // 画中世界 / 卡片分享：图片只铺进卡面里的图片容器，整卡铺图会把正文区一起盖掉
     WidgetShape.PICTURE_WORLD,
+    WidgetShape.SHARE_CARD,
+    // 绿色便签：填充图只铺正文区，整卡铺图会把底部绿色标题条一起盖掉
+    WidgetShape.GREEN_NOTE,
     WidgetShape.WINTER_PALACE,
     WidgetShape.DEEP_SEA,
     WidgetShape.SUMMER_SEA,
@@ -210,6 +271,25 @@ private val TRANSPARENT_TOP_SHAPES = setOf(
     WidgetShape.HURDLE_BOY,
 )
 
+/**
+ * 设计稿自带投影的形状 → 投影参数。
+ *
+ * 卡片分享与绿色便签的 SVG 用的是同一个滤镜：
+ * `<feOffset dy="2"/><feGaussianBlur stdDeviation="2"/>` + 25% 黑（alpha 0.25）。
+ * 画布 258 / 卡片 250，比例 1:1，所以 px 直接当 dp 用。
+ *
+ * 量出来的对照：设计稿效果图上卡片下沿的投影在 y 下移约 2px 处最浓、到 6px 处基本消失，
+ * 与 dy=2 / σ=2 一致；通用柔影（σ≈5.8dp、下移 1.5dp）会把这条边糊成一团浅灰。
+ */
+private val DESIGN_CARD_SHADOWS: Map<WidgetShape, CardShadow> = mapOf(
+    WidgetShape.SHARE_CARD to CardShadow(
+        dxDp = 0f, dyDp = 2f, sigmaDp = 2f, color = 0x40000000,
+    ),
+    WidgetShape.GREEN_NOTE to CardShadow(
+        dxDp = 0f, dyDp = 2f, sigmaDp = 2f, color = 0x40000000,
+    ),
+)
+
 private val TRAITS: Map<WidgetShape, ShapeTraits> = WidgetShape.entries.associateWith { shape ->
     ShapeTraits(
         family = shape.family(),
@@ -218,6 +298,7 @@ private val TRAITS: Map<WidgetShape, ShapeTraits> = WidgetShape.entries.associat
         transparentCard = shape in TRANSPARENT_CARD_SHAPES,
         drawsOwnBackground = shape in OWN_BACKGROUND_SHAPES,
         transparentTop = shape in TRANSPARENT_TOP_SHAPES,
+        cardShadow = DESIGN_CARD_SHADOWS[shape],
     )
 }
 
@@ -257,8 +338,16 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 拟真报纸风：报纸文字环、铅笔与纸面纹理全在素材里，装饰由素材提供
     WidgetShape.NEWSPAPER -> ShapeFamily.ROUND_RECT
 
-    // 画中世界：图片容器与文本容器由代码按比例摆，图片是容器里的内容（可替换）
-    WidgetShape.PICTURE_WORLD -> ShapeFamily.PICTURE_WORLD
+    // 绿色便签：白卡、底部绿色标题条与分割线全由代码绘制（矢量字来自设计稿），
+    // 没有整幅贴图素材；单独一个家族，免得把它塞进 ROUND_RECT 后再由管线按形状分叉。
+    // ⚠️ 它必须**自带箭头**收尾：写成上一组的最后一个逗号项，整个 ROUND_RECT 组
+    // （含蓝色鲸鱼、复古纸张等）会被一起映射到本家族——表现为「蓝色鲸鱼底下多出一条绿条」，
+    // 而单测只有在渲染基线比对时才会发现
+    WidgetShape.GREEN_NOTE -> ShapeFamily.GREEN_NOTE
+
+    // 画中世界 / 卡片分享：图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
+    WidgetShape.PICTURE_WORLD,
+    WidgetShape.SHARE_CARD -> ShapeFamily.CARD_WINDOW
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
     WidgetShape.SPRING_ARRIVAL,
