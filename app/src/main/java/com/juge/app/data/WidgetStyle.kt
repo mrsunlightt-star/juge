@@ -33,7 +33,16 @@ enum class WidgetFont(
     CAVEAT("fonts/Caveat-Regular.ttf", "英文手写 Caveat", latinOnly = true),
     // 行草书体：比「毛笔楷书」更放纵、更有飞白。字库与毛笔楷书同源（都只到 GB2312），
     // 所以目标集覆盖几乎一致——它不是「覆盖更好的毛笔字」，是「另一种笔锋」。
-    ZHI_MANG_XING("fonts/ZhiMangXing-Regular.ttf", "志莽行书");
+    ZHI_MANG_XING("fonts/ZhiMangXing-Regular.ttf", "志莽行书"),
+    // 钟齐流江毛笔草体（Liu Jian Mao Cao）：毛笔草书，飞白与连笔比志莽行书更极端，
+    // 长句辨识度低，只适合短句。字库仅 GB2312 6763 字，没有繁体，缺「啰」「瞭」。
+    // 显示名取「流江草书」而不是全名「钟齐流江毛笔草体」：字体选项是一行横向 chips，
+    // 10 字的名字会把整行挤爆。
+    LIU_JIAN_MAO_CAO("fonts/LiuJianMaoCao-Regular.ttf", "流江草书"),
+    // WDXL 滑油字 SC：站酷庆科黄油体的补字扩充版（补繁体 + 标点 + OpenType 特性）。
+    // 与其余中文款最大的差异是字宽只有 0.765em（别家都是 1.0em）：同字号下每行多排约 4 字，
+    // 但单字偏窄长，选它时字号需要视觉上放大一档。3500 常用字全覆盖，8105 覆盖 7031。
+    WDXL_LUBRIFONT_SC("fonts/WDXLLubrifontSC-Regular.ttf", "WDXL 滑油字");
 
     fun getTypeface(context: Context): Typeface {
         if (fontPath != null) {

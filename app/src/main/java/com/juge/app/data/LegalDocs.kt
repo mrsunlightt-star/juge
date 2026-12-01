@@ -227,13 +227,23 @@ object LegalDocs {
 授权：SIL Open Font License 1.1 — https://scripts.sil.org/OFL
 说明：字体内另有商标字段 ZhongQiFont 与厂商网址 http://www.zhongqifont.com/，该商标不属于本应用，仅随字体原样保留。本字体未声明保留字体名，子集化后仍沿用原字体名。
 
+9. 流江草书 Liu Jian Mao Cao（钟齐流江毛笔草体）
+版权：Copyright 2018 The Liu Jian Mao Cao Project Authors (https://github.com/googlefonts/liujianmaocao)；汉字书写：刘正江；拉丁部分：Kimberly Geswein；中旗字库（ZhongQi）
+授权：SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+说明：字体内另有商标字段 ZhongQi Font Software 与厂商网址 http://www.zhongqifont.com/，该商标不属于本应用，仅随字体原样保留。本字体未声明保留字体名，子集化后仍沿用原字体名。字库仅覆盖 GB2312（6763 字），不含繁体字形。
+
+10. WDXL 滑油字 SC WDXL Lubrifont SC
+版权：Copyright 2025 The WDXL Lubrifont Project Authors (https://github.com/NightFurySL2001/WD-XL-font)；Copyright 2018-2020 The ZCOOL QingKe HuangYou Project Authors (https://github.com/googlefonts/zcool-qingke-huangyou)
+授权：SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+说明：基于站酷庆科黄油体（ZCOOL QingKe HuangYou）扩充简体、繁体常用字与中英标点，并在 OFL 1.1 下发布。本字体未声明保留字体名，子集化后仍沿用原字体名。
+
 （二）IPA Font License 1.0 授权
 
-9. 霞鹜新致宋 LXGW Neo ZhiSong
+11. 霞鹜新致宋 LXGW Neo ZhiSong
 版权：Copyright(c) 2023-2026 LXGW；Information-technology Promotion Agency, Japan (IPA), 2003-2019
 授权：IPA Font License 1.0 — https://opensource.org/licenses/IPA/
 
-10. 霞鹜新晰黑 Screen LXGW Neo XiHei Screen
+12. 霞鹜新晰黑 Screen LXGW Neo XiHei Screen
 版权：Copyright(c) 2021-2026 LXGW；Information-technology Promotion Agency, Japan (IPA), 2003-2019
 授权：IPA Font License 1.0 — https://opensource.org/licenses/IPA/
 

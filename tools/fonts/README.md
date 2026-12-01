@@ -49,6 +49,8 @@ python3 tools/fonts/subset_fonts.py --dir <目录>  # 处理指定目录（默�
 | 霞鹜文楷 | `LXGWWenKai-Regular.ttf` | [lxgw/LxgwWenKaiGB](https://github.com/lxgw/LxgwWenkaiGB)（GB 大陆字形，PostScript 名 `LXGWWenKaiGB-Regular`） |
 | 毛笔楷书 | `MaShanZheng-Regular.ttf` | [googlefonts/mashanzheng](https://github.com/googlefonts/mashanzheng) |
 | 志莽行书 Zhi Mang Xing | `ZhiMangXing-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/zhimangxing) v2.001（上游 [m4rc1e/zhimangxing](https://github.com/m4rc1e/zhimangxing)）；字体内嵌 OFL 1.1 正文（nameID 13） |
+| 流江草书 Liu Jian Mao Cao | `LiuJianMaoCao-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/liujianmaocao) `LiuJianMaoCao-Regular.ttf` v1.003（上游 [googlefonts/liujianmaocao](https://github.com/googlefonts/liujianmaocao)）；汉字刘正江书写，拉丁 Kimberly Geswein |
+| WDXL 滑油字 SC | `WDXLLubrifontSC-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/wdxllubrifontsc) v2.001（上游 [NightFurySL2001/WD-XL-font](https://github.com/NightFurySL2001/WD-XL-font)）；站酷庆科黄油体的补字扩充版 |
 | jf open 粉圆 JF Open Huninn | `JFOpenHuninn-Regular.ttf` | [justfont/open-huninn-font](https://github.com/justfont/open-huninn-font) v2.1 |
 | 英文衬线 EB Garamond | `EBGaramond-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/ebgaramond) `EBGaramond[wght].ttf` v1.003，用 `fontTools.varLib.instancer` 取 wght=400 实例 |
 | 英文手写 Caveat | `Caveat-Regular.ttf` | [google/fonts](https://github.com/google/fonts/tree/main/ofl/caveat) `Caveat[wght].ttf` v2.000，用 `fontTools.varLib.instancer` 取 wght=400 实例 |
@@ -64,10 +66,12 @@ python3 tools/fonts/subset_fonts.py --dir <目录>  # 处理指定目录（默�
 | LXGWWenKai-Regular.ttf | 24.6M | 4.2M | 8765/9224 |
 | MaShanZheng-Regular.ttf | 5.4M | 5.4M | 6863/9224 |
 | ZhiMangXing-Regular.ttf | 3.9M | 3.7M | 6878/9224（字库上限，见下） |
+| LiuJianMaoCao-Regular.ttf | 4.7M | 4.6M | 6878/9224（字库上限，见下） |
+| WDXLLubrifontSC-Regular.ttf | 9.9M | 4.8M | 7560/9224 |
 | JFOpenHuninn-Regular.ttf | 4.7M | 2.0M | 5528/9224 |
 | EBGaramond-Regular.ttf | 0.5M | 0.1M | 514/9224（纯拉丁，见下） |
 | Caveat-Regular.ttf | 0.3M | 0.1M | 353/9224（纯拉丁，见下） |
-| **合计** | **75.8M** | **24.9M** | |
+| **合计** | **90.4M** | **34.3M** | |
 
 ## 授权与注意事项
 
