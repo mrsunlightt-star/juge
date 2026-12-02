@@ -17,4 +17,9 @@ internal fun requiresProForDesktop(
     widgetId: Int,
 ): Boolean =
     !isActivated && widgetId != -1 &&
-        (WidgetStyle.isProPreset(style) || !style.backgroundImagePath.isNullOrEmpty())
+        (
+            WidgetStyle.isProPreset(style) ||
+                !style.backgroundImagePath.isNullOrEmpty() ||
+                // 第二张图同样是「上传自定义图片」，漏掉它等于给非会员开了个后门
+                !style.secondaryImagePath.isNullOrEmpty()
+            )

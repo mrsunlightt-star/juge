@@ -75,7 +75,7 @@ internal fun ColorTextureCard(
 
         // 4.2. 卡片背景颜色设置
         // 主体四周透明且没有代码承托区的形状不支持背景色：控件常驻置灰，点击弹窗说明原因
-        // 记忆港湾的透明留言框、中华田园犬的中央窗口例外——背景色只作用于文本显示区，
+        // 中华田园犬的中央窗口例外——背景色只作用于文本显示区，
         // 文案随之改称「文本显示区背景颜色」。
         // （与"外框圆角（此形状无需调整）"保持同一套处理方式）
         val canSetBackgroundColor = WidgetStyle.supportsBackgroundColor(selectedStyle.shape)

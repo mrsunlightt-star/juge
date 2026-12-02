@@ -188,6 +188,9 @@ fun WidgetPreviewPager(
                     pageStyle.presetId,
                     pageStyle.shape,
                     pageStyle.backgroundImagePath,
+                    // 第二张图（双栏杂志右窗）也要进 key：漏掉它时换右窗的图不会触发
+                    // 渐隐重绘，用户看到的仍是上一张
+                    pageStyle.secondaryImagePath,
                     pageStyle.bgImageScaleMode,
                 ).joinToString("|")
 

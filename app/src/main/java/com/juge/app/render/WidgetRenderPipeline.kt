@@ -122,6 +122,13 @@ internal class RenderScene(
     /** 背景图是否来自预设缓存：来自缓存的图不能回收，由缓存统一管理 */
     var bgFromCache = false
 
+    /**
+     * 第二张自定义图片（只给「卡面里有两块图片容器」的风格用，目前是双栏杂志的右窗）。
+     *
+     * 与 [bgBitmap] 一样由加载它的阶段（管线第 3 步）负责回收；为空时家族绘制回退到内置素材。
+     */
+    var secondaryBitmap: Bitmap? = null
+
     init {
         val inset = cardInset
         rectF = RectF(inset, inset, targetWidth - inset, targetHeight - inset)
@@ -296,6 +303,23 @@ internal object WidgetRenderPipeline {
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load background image from path")
+            }
+        }
+
+        // 第二张自定义图：只有双栏杂志的第二块窗口会消费它。
+        // 解码尺寸按组件位图的量级给，与 bgBitmap 同一套路（窗口区域小，采样后内存可忽略）。
+        if (style.shape == WidgetShape.MAGAZINE_SPLIT) {
+            val secondPath = style.secondaryImagePath
+            if (!secondPath.isNullOrEmpty()) {
+                try {
+                    val file = File(secondPath)
+                    if (file.exists()) {
+                        scene.secondaryBitmap =
+                            decodeFileSampled(file.absolutePath, scene.targetWidth, scene.targetHeight)
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to load secondary image from path")
+                }
             }
         }
 

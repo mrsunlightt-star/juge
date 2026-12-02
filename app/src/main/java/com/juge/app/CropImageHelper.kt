@@ -135,9 +135,14 @@ object CropImageHelper {
         }
         try {
             val dbHelper = com.juge.app.data.DbHelper.getInstance(context)
+            // 一个样式可能有两条图片路径（双栏杂志左右两窗），两个字段都要查：
+            // 只查 backgroundImagePath 会把右窗还在用的图当成孤儿删掉
+            fun com.juge.app.data.WidgetStyle.references(target: String): Boolean =
+                backgroundImagePath == target || secondaryImagePath == target
+
             val referencedByConfig = dbHelper.getAllWidgetConfigs().any { config ->
                 config.id != excludingConfigId &&
-                    com.juge.app.data.WidgetStyle.fromJsonString(config.styleJson).backgroundImagePath == path
+                    com.juge.app.data.WidgetStyle.fromJsonString(config.styleJson).references(path)
             }
             if (referencedByConfig) return true
             val prefs = context.getSharedPreferences(
@@ -145,8 +150,9 @@ object CropImageHelper {
                 Context.MODE_PRIVATE
             )
             return prefs.all.any { (key, value) ->
-                key.startsWith("widget_style_") && value is String &&
-                    org.json.JSONObject(value).optString("backgroundImagePath") == path
+                if (!key.startsWith("widget_style_") || value !is String) return@any false
+                val json = org.json.JSONObject(value)
+                json.optString("backgroundImagePath") == path || json.optString("secondaryImagePath") == path
             }
         } catch (e: Exception) {
             // 检查失败按「仍被引用」处理：宁可留下一个无主图片文件，也不回头删用户的内容

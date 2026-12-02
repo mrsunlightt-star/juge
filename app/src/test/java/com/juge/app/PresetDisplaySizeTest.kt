@@ -33,8 +33,6 @@ class PresetDisplaySizeTest {
             // 小霸王游戏机 2026-11-27 下架，尺寸条目随之删除
             // 产品点名：跨栏小子归类为明信片风格，默认 4×4（素材原生 1536×1536）
             "p_hurdle_boy" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：记忆港湾归类为明信片风格，默认 4×4（素材原生 1536×1536）
-            "p_memory_harbor" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：蓝色鲸鱼归类为萌宠风格，默认 4:2（设计稿 250×110）
             "p_blue_whale" to WidgetDisplaySize.WIDE_4X2,
             // 明信片行按 4×4 设计：天气盒子 + 画框卡片族
@@ -72,6 +70,14 @@ class PresetDisplaySizeTest {
             "p_newspaper" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：画中世界归类明信片风格，设计稿 250×250、默认 4:4
             "p_picture_world" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：现代都市 / 情意绵绵归类明信片风格，素材原生 2048×2048、默认 4:4
+            "p_modern_city" to WidgetDisplaySize.SQUARE_4X4,
+            "p_romantic" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：对话归类经典风格，入库后素材 2048×1024、默认 4:2
+            "p_dialogue" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：双栏杂志 / 波浪归类明信片风格，设计稿都是 250×250、默认 4:4
+            "p_magazine_split" to WidgetDisplaySize.SQUARE_4X4,
+            "p_wave_photo" to WidgetDisplaySize.SQUARE_4X4,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

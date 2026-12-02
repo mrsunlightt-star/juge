@@ -1,6 +1,8 @@
 package com.juge.app.render
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -10,12 +12,15 @@ import com.juge.app.render.WidgetRenderKernel.getPresetImage
 /**
  * 「卡面里嵌一块图片容器」这条路线（`ShapeFamily.CARD_WINDOW`）的共用绘制。
  *
- * 两款风格走同一条路：**画中世界**（图 + 图下文本板）与**卡片分享**（图 + 正文 + 底部数据栏）。
- * 它们的差别只有几何与有没有数据栏；窗口本身的画法完全一致——底色打底、图片铺满、
- * 容器内描边、自定义图随本次渲染回收。抽在这里，两款的容器画法只有一份，
+ * 五款风格走同一条路：**画中世界**（图 + 图下文本板）、**卡片分享**（图 + 正文 + 底部数据栏）、
+ * **图嵌分栏**（左侧红框图 + 右侧白字栏）、**双栏杂志**（两扇并排窗口 + 下方正文区）
+ * 与**波浪**（一条波浪形图片区 + 下方卡面）。
+ * 它们的差别只有几何与有没有额外的装饰条；窗口本身的画法完全一致——底色打底、图片铺满、
+ * 容器内描边、自定义图随本次渲染回收。抽在这里，各款的容器画法只有一份，
  * 不会出现「改了一款、另一款细节不一致」。
  *
- * 几何仍由各自的渲染器声明（[PictureWorldRenderer] / [ShareCardRenderer]），
+ * 几何仍由各自的渲染器声明（[PictureWorldRenderer] / [ShareCardRenderer] /
+ * [SplitImageRenderer] / [MagazineSplitRenderer] / [WaveCardRenderer]），
  * 绘制与排版共用同一份矩形，这一点是当年 `picture_world` 正文区与容器对不上的根因。
  */
 internal object CardWindowRenderer {
@@ -24,6 +29,9 @@ internal object CardWindowRenderer {
     fun imageAspectRatio(shape: WidgetShape): Float? = when (shape) {
         WidgetShape.PICTURE_WORLD -> PictureWorldRenderer.imageAspectRatio()
         WidgetShape.SHARE_CARD -> ShareCardRenderer.imageAspectRatio()
+        WidgetShape.SPLIT_IMAGE -> SplitImageRenderer.imageAspectRatio()
+        WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
+        WidgetShape.WAVE_PHOTO -> WaveCardRenderer.imageAspectRatio()
         else -> null
     }
 
@@ -42,6 +50,9 @@ internal object CardWindowRenderer {
                 // 长文本万一越过安全区也不会盖住图标
                 ShareCardRenderer.drawStatsBar(scene)
             }
+            WidgetShape.SPLIT_IMAGE -> SplitImageRenderer.drawImageWindow(scene)
+            WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.drawChrome(scene)
+            WidgetShape.WAVE_PHOTO -> WaveCardRenderer.drawChrome(scene)
             else -> Unit
         }
     }
@@ -55,6 +66,14 @@ internal object CardWindowRenderer {
      * @param borderDp      容器描边的**可见宽度**（dp）；0 表示不画
      * @param borderColor   描边颜色
      * @param fallbackAsset 没有自定义图、管线的整卡铺图也没加载到素材时的兜底素材名
+     * @param clipPath      自定义裁剪路径（设计稿是异形窗口时用，如波浪的下沿）；
+     *                      null 表示按 [rect] + [radiusDp] 的圆角矩形裁剪
+     * @param outlineDp     窗口外沿的描边宽度（dp）；0 表示不画。
+     *                      与 [borderDp] 的区别：border 是**容器内圈**（如卡片分享的 1px 灰框），
+     *                      outline 是**设计稿画在路径上的那根线**（如波浪的黑色波浪线）
+     * @param outlineColor  outline 的颜色
+     * @param clipToCard    先把窗口裁到卡面路径内（窗口出血到卡片边的款用：
+     *                      用户把外框圆角调大时，方角窗口不会从圆角外沿探出来）
      */
     fun drawImageWindow(
         scene: RenderScene,
@@ -63,10 +82,14 @@ internal object CardWindowRenderer {
         borderDp: Float,
         borderColor: Int,
         fallbackAsset: String,
+        clipPath: Path? = null,
+        outlineDp: Float = 0f,
+        outlineColor: Int = Color.TRANSPARENT,
+        clipToCard: Boolean = false,
     ) {
         val canvas = scene.canvas
         val radius = radiusDp * scene.densityScale
-        val windowPath = Path().apply {
+        val windowPath = clipPath ?: Path().apply {
             addRoundRect(rect, radius, radius, Path.Direction.CW)
         }
 
@@ -77,6 +100,11 @@ internal object CardWindowRenderer {
                 ?.also { scene.bgFromCache = true }
 
         canvas.save()
+        // 窗口出血到卡片边的两款（图嵌分栏 / 波浪）先把窗口裁到卡面路径内：预设是 0 圆角，
+        // 但圆角步进器对它们开着，用户调大圆角时方角窗口会从圆角外沿探出来。
+        // 只对它们加这一层——给窗口本来就在卡面内部的款（画中世界 / 卡片分享）也叠一层
+        // 圆角裁剪，会在窗口边界多出一圈抗锯齿，逐像素基线会整体偏移。
+        if (clipToCard) canvas.clipPath(scene.outerPath)
         canvas.clipPath(windowPath)
         // 容器底色：跟卡片同色，只画在容器内部；图片比例多出的部分透出的是卡面而不是壁纸
         val backing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -102,9 +130,73 @@ internal object CardWindowRenderer {
             canvas.restore()
         }
 
+        if (outlineDp > 0f) {
+            // 外沿线整条都画：它本来就在图片区的边界上（波浪的黑线），
+            // 不裁掉外侧一半，否则线会变成"半个像素"的灰线
+            val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = outlineDp * scene.densityScale
+                color = outlineColor
+                alpha = scene.alpha
+            }
+            canvas.save()
+            canvas.clipPath(scene.outerPath)
+            canvas.drawPath(windowPath, outlinePaint)
+            canvas.restore()
+        }
+
         // 自定义图片随本次渲染回收；内置素材由缓存统一管理
         if (bitmap != null && !scene.bgFromCache && !bitmap.isRecycled) {
             bitmap.recycle()
+        }
+    }
+
+    /**
+     * 画一块**指定图片**的图片容器。
+     *
+     * 双栏杂志的右窗用它：用户给这张窗选了自己的照片就用那张（`bitmap`），
+     * 没选时回退到设计稿那条线稿素材（`assetName`）。
+     * 两条来源的归属不同——自定义图由调用方传进来、绘制后随本次渲染回收；
+     * 内置素材来自 [WidgetRenderKernel.presetImageCache]，不能回收。
+     */
+    fun drawImageWindowWithAsset(
+        scene: RenderScene,
+        rect: RectF,
+        radiusDp: Float,
+        borderDp: Float,
+        borderColor: Int,
+        assetName: String,
+        bitmap: Bitmap? = null,
+    ) {
+        val canvas = scene.canvas
+        val radius = radiusDp * scene.densityScale
+        val windowPath = Path().apply {
+            addRoundRect(rect, radius, radius, Path.Direction.CW)
+        }
+        val painted = bitmap
+            ?: getPresetImage(scene.context, assetName, scene.targetWidth, scene.targetHeight)
+
+        canvas.save()
+        canvas.clipPath(windowPath)
+        val backing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = scene.style.backgroundColor
+            alpha = scene.alpha
+        }
+        canvas.drawRect(rect, backing)
+        painted?.let { BgImageRenderer.drawBgImage(canvas, it, rect, scene.style) }
+        canvas.restore()
+
+        if (borderDp > 0f) {
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = borderDp * 2f * scene.densityScale
+                color = borderColor
+                alpha = scene.alpha
+            }
+            canvas.save()
+            canvas.clipPath(windowPath)
+            canvas.drawPath(windowPath, borderPaint)
+            canvas.restore()
         }
     }
 }

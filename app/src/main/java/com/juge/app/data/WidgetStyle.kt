@@ -117,10 +117,6 @@ enum class WidgetShape(val displayName: String) {
     // 大眼猫咪：2176×1088 真透明毛绒花框，粉色卡面左侧留白、右侧是大眼猫咪，
     // 顶部爱心气球与左下角沙发/台灯都在素材里；正文落在猫咪左侧，默认 4×2。
     BIG_EYE_CAT("大眼猫咪"),
-    // 记忆港湾：1536×1536 真透明方形明信片——上半是乡村小院模型，
-    // 下半是素材自带的米色留言框，框内原始为透明；代码在框内铺可换色承托层后再压素材。
-    // 产品要求归类明信片风格、默认 4×4。
-    MEMORY_HARBOR("记忆港湾"),
     // 胆小者：2176×1088 整幅暗黑奇幻边框，触须、眼睛与铜色符号都在素材里。
     // 素材本身铺满 4×2 卡面，不依赖透明底；正文落在中央深色净空区。
     TIMID_ONE("胆小者"),
@@ -146,6 +142,29 @@ enum class WidgetShape(val displayName: String) {
     // 标题条上方有一条 #E5E5E5 分割线。正文区可以铺图作为背景（用户自选或内置纸纹），
     // 卡面底色整卡可换（默认白），投影按设计稿 dy=2/blur=2/25% 黑。归类明信片风格、默认 4×4。
     GREEN_NOTE("绿色便签"),
+    // 现代都市：2048×2048 真透明手绘城市卡，上半是城市线稿，下半是带细边的空白正文框。
+    // 素材自带卡面、边框与投影，不铺背景色；归类明信片风格、默认 4×4。
+    MODERN_CITY("现代都市"),
+    // 对话：2048×1024 真透明手绘对话气泡（入库已裁掉四周透明画布并补足标准横版画布），
+    // 正文落在气泡内胆，左下角尾巴不参与排版。
+    // 归类经典风格、默认 4×2。
+    DIALOGUE("对话"),
+    // 情意绵绵：2048×2048 真透明纸雕明信片，上半是夜景人物，下半是米色纸面。
+    // 素材自带卡框与纸面，不铺背景色；归类明信片风格、默认 4×4。
+    ROMANTIC("情意绵绵"),
+    // 图嵌分栏：左右分栏——左侧是 #FC4C4C 描边的图片容器（可换图），右侧是一整块白色文字栏。
+    // 卡面、描边与分栏都**由代码绘制**（设计稿是白卡 + 2px 描边的图块，没有需要烘焙的插画），
+    // 所以走「卡面里嵌图片容器」这条路（CARD_WINDOW），内置素材只铺进左侧容器。
+    // 归类萌宠风格、默认 4:2（设计稿 250×120）。
+    SPLIT_IMAGE("图嵌分栏"),
+    // 双栏杂志：直角白卡上并排两块图片窗口（左窗可换图、右窗固定线稿），窗口下方整幅留白排正文。
+    // 设计稿 250×250（`双栏杂志.svg`），窗口 x 6~121 / 130~245、y 7~137，无描边无圆角。
+    // 走 CARD_WINDOW 家族，窗口画法与图嵌分栏共用；归类明信片风格、默认 4×4。
+    MAGAZINE_SPLIT("双栏杂志"),
+    // 波浪：照片占上半、下沿是一条四段贝塞尔画出来的波浪（叠一道 1px 黑线），
+    // 波浪以下整块 #EAE5E5 卡面承载正文。设计稿 250×250（`波浪.svg`），
+    // 卡面/波浪/黑线都由代码绘制，只有照片是一条素材（可换图）。归类明信片风格、默认 4×4。
+    WAVE_PHOTO("波浪"),
 }
 
 /**
@@ -228,6 +247,16 @@ data class WidgetStyle(
     val backgroundColor: Int = Color.parseColor("#F5F5F5"), // RGB背景颜色
     val backgroundOpacity: Float = 1.0f, // 0.0 - 1.0
     val backgroundImagePath: String? = null, // 自定义背景图路径
+    /**
+     * **第二张**自定义图片的路径：只有「卡面里有两块图片容器」的风格会用到。
+     *
+     * 目前是双栏杂志（`MAGAZINE_SPLIT`）：左窗吃 [backgroundImagePath]、右窗吃本字段，
+     * 因此用户可以把两扇窗换成两张各自挑的照片。为空时右窗铺内置线稿
+     * （`MagazineSplitRenderer.ARTWORK_ASSET`），外观与只有一张图时完全一致。
+     *
+     * 其余风格忽略本字段（渲染侧不问、界面也不出第二个入口），所以老存档读档后取值恒为 null。
+     */
+    val secondaryImagePath: String? = null,
     val bgImageScaleMode: ImageScaleMode = ImageScaleMode.CENTER_CROP,
     val font: WidgetFont = WidgetFont.DEFAULT,
     val fontSizeSp: Float = 19f, // 12-48sp
@@ -298,6 +327,7 @@ data class WidgetStyle(
         append(shape.name).append('|').append(presetId ?: "").append('|')
         append(cornerRadiusDp).append('|').append(backgroundColor).append('|')
         append(backgroundOpacity).append('|').append(backgroundImagePath ?: "").append('|')
+        append(secondaryImagePath ?: "").append('|')
         append(bgImageScaleMode.name).append('|').append(font.name).append('|')
         append(fontSizeSp).append('|').append(fontBold).append('|').append(fontItalic).append('|')
         append(fontColor).append('|').append(textAlign).append('|').append(verticalAlign).append('|')
@@ -320,6 +350,7 @@ data class WidgetStyle(
             put("backgroundColor", backgroundColor)
             put("backgroundOpacity", backgroundOpacity.toDouble())
             put("backgroundImagePath", backgroundImagePath ?: "")
+            put("secondaryImagePath", secondaryImagePath ?: "")
             put("bgImageScaleMode", bgImageScaleMode.name)
             put("font", font.name)
             put("fontSizeSp", fontSizeSp.toDouble())
@@ -374,6 +405,7 @@ data class WidgetStyle(
                     backgroundColor = json.optInt("backgroundColor", Color.parseColor("#F5F5F5")),
                     backgroundOpacity = json.optDouble("backgroundOpacity", 1.0).toFloat(),
                     backgroundImagePath = json.optString("backgroundImagePath", "").takeIf { it.isNotEmpty() },
+                    secondaryImagePath = json.optString("secondaryImagePath", "").takeIf { it.isNotEmpty() },
                     bgImageScaleMode = safeEnum(json.optString("bgImageScaleMode", ImageScaleMode.CENTER_CROP.name), ImageScaleMode.CENTER_CROP),
                     font = try {
                         val fontStr = json.optString("font", WidgetFont.DEFAULT.name)
@@ -532,6 +564,10 @@ data class WidgetStyle(
             "p_crayon_frame" to "p_pure_round",
             "p_subor_console" to "p_weather_box",
             "p_cute_doro" to "p_pet_park",
+            // 2026-12-02 下架：记忆港湾整款删除（形状 MEMORY_HARBOR 与素材 memory_harbor
+            // 一并删除），旧组件整份迁到同为明信片行、同样是「上半画面 + 下半纸面承载正文」
+            // 体例、同默认 4×4 的情意绵绵，正文落点几乎不变。
+            "p_memory_harbor" to "p_romantic",
             // 2026-11-29 下架：纸条整款删除（形状 NOTE_SLIP 与素材 note_slip 一并删除），
             // 旧组件整份迁到同为经典行「纸 + 笔」、同画布 2048×1024、同默认 4×2 的复古纸张，
             // 桌面上只差一张纸的观感，正文落点也几乎不变。
@@ -591,7 +627,7 @@ data class WidgetStyle(
             // 中华田园犬的底板是 2026-11-27 才加的：此前它的中央窗口完全透壁纸，
             // 预设与存档里的 backgroundColor 都是全透明。底板加进来后，旧存档读档时若底色
             // 仍是全透明，就补成当前预设的白色底板——否则底板上了线、老组件还是正文压壁纸。
-            // 只在 alpha == 0 时兜底，用户自己选过实色的存档不动（记忆港湾从上线起就有底板，不在其列）。
+            // 只在 alpha == 0 时兜底，用户自己选过实色的存档不动。
             if (current.shape == WidgetShape.CHINESE_RURAL_DOG && Color.alpha(out.backgroundColor) == 0) {
                 out = out.copy(backgroundColor = current.backgroundColor)
             }
@@ -611,7 +647,22 @@ data class WidgetStyle(
         fun hasTextAreaBackground(shape: WidgetShape): Boolean =
             WidgetStyleCatalog.hasTextAreaBackground(shape)
 
+        fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
+            WidgetStyleCatalog.hasSecondaryImageSlot(shape)
+
         fun isProPreset(style: WidgetStyle): Boolean = WidgetStyleCatalog.isProPreset(style)
+
+        /**
+         * 风格名（「天气盒子」「萌宠乐园」…），供需要指名道姓提到某一款风格的地方使用。
+         *
+         * 不要用 `style.shape.displayName` 代替：形状是渲染家族，多款风格共用
+         * （`SPLIT_CARD` 一 shape 就对应五款明信片），尺寸提示弹窗曾因此对所有明信片
+         * 说同一句「图文明信片」。
+         */
+        fun presetDisplayName(style: WidgetStyle): String =
+            WidgetStyleCatalog.presetDisplayName(style)
+
+        fun presetDisplayNames(): Map<String, String> = WidgetStyleCatalog.presetDisplayNames()
 
         val ILLUSTRATION_PRESETS: List<Pair<String, String>> get() = WidgetStyleCatalog.ILLUSTRATION_PRESETS
 

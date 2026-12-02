@@ -404,21 +404,6 @@ class WidgetStyleJsonTest {
     }
 
     @Test
-    fun `记忆港湾归入明信片风格并支持文本区背景色`() {
-        val (name, style) = WidgetStyle.POSTCARD_RENDERED_PRESETS.single { it.first == "记忆港湾" }
-        assertEquals("记忆港湾", name)
-        assertEquals("p_memory_harbor", style.presetId)
-        assertEquals(WidgetShape.MEMORY_HARBOR, style.shape)
-        assertEquals("memory_harbor", style.presetImageResName)
-        assertEquals(WidgetDisplaySize.SQUARE_4X4, style.bestDisplaySize)
-        assertEquals(android.graphics.Color.WHITE, style.backgroundColor)
-        assertTrue(
-            "文本显示区需要支持换色，不能和透明素材外围一起锁成不可设置",
-            WidgetStyle.supportsBackgroundColor(style.shape),
-        )
-    }
-
-    @Test
     fun `极速归入经典风格并使用透明赛车仪表素材`() {
         val (name, style) = WidgetStyle.CLASSIC_PRESETS.single { it.first == "极速" }
         assertEquals("p_speed", style.presetId)

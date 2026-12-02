@@ -27,6 +27,15 @@ internal object CardTextRenderer {
     const val FONT_SIZE_SCALE = 1.2f
 
     /**
+     * 宽卡判据：组件宽高比超过它就算 4×2 那类横卡（4×2 约 2.27:1、4×4 为 1:1）。
+     *
+     * 与 [RenderScene] 判方版素材的阈值同源：整幅贴图类风格按 STRETCH 铺满后，
+     * 横卡上纵向被压到 24%，按 4×4 设计的安全区往往连一行正文都放不下，
+     * 需要在横卡上单独上探（见 MODERN_CITY / ROMANTIC 分支）。
+     */
+    const val WIDE_CARD_ASPECT = 1.4f
+
+    /**
      * 行数预算的默认底部余量（dp）：算「安全区能排几行」时先从可用高度里扣掉这一点，
      * 免得最后一行贴着安全区下沿、看起来像被切。
      *
@@ -239,6 +248,51 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.15f, targetHeight * 0.71f)
             }
+            WidgetShape.MODERN_CITY -> {
+                // 现代都市：素材 2048×2048（入库已裁掉四周透明画布并等比补方）。
+                // 下半空白框实测 x 8.9%~89.8% / y 68.0%~93.1%，框线在 y 65.6% 与 93.1% 两条。
+                // 正文从框线下方起、四周各收一圈避开细边框与四角排线。
+                // 素材按 STRETCH 铺满，比例与组件尺寸无关。
+                //
+                // 宽卡（4×2）上整幅素材被纵向压到 24%，空白框只剩 122px，比一行 18sp 正文还矮，
+                // 单行会被顶到框外压住下边框。本款是按 4×4 出的稿，宽卡属于非原生尺寸：
+                // 此时把安全区上探到框线上方，保证整行仍然落在框内。
+                val isWideCard = targetWidth / targetHeight >= WIDE_CARD_ASPECT
+                val paddingLeft = targetWidth * 0.105f
+                val paddingRight = targetWidth * 0.885f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                if (isWideCard) {
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.55f, targetHeight * 0.375f, 0f)
+                } else {
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.685f, targetHeight * 0.235f)
+                }
+            }
+            WidgetShape.DIALOGUE -> {
+                // 对话：素材 2048×1024（入库已裁掉四周透明画布，并按 2048×1024 标准横版画布补足）。
+                // 气泡内胆实测 x 6.9%~92.8% / y 14.2%~73.9%；正文从内胆里再收一圈，
+                // 左下角的尾巴与手绘阴影不参与排版。
+                val paddingLeft = targetWidth * 0.095f
+                val paddingRight = targetWidth * 0.905f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.155f, targetHeight * 0.57f)
+            }
+            WidgetShape.ROMANTIC -> {
+                // 情意绵绵：素材 2048×2048（入库已裁掉四周透明画布并等比补方）。
+                // 下半米色纸面实测 x 8.1%~89.9% / y 70.9%~92.5%。
+                // 正文向内收，避开撕纸边、金色卡框与底部暗角；纸面下沿没有额外装饰，
+                // 底部余量从默认 8dp 收到 2dp，保证常见 22 字金句能排成两行而不是一行就省略。
+                //
+                // 宽卡（4×2）同理：纸面被压到 95px，比一行正文还矮，安全区上探到纸面上沿。
+                val isWideCard = targetWidth / targetHeight >= WIDE_CARD_ASPECT
+                val paddingLeft = targetWidth * 0.10f
+                val paddingRight = targetWidth * 0.885f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                if (isWideCard) {
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.60f, targetHeight * 0.34f, 2f)
+                } else {
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.725f, targetHeight * 0.19f, 2f)
+                }
+            }
             WidgetShape.PICTURE_WORLD -> {
                 // 画中世界：正文落在图片容器下方的文本容器里（与图片容器共用
                 // PictureWorldRenderer 的几何，绘制与排版不会各写一遍）。
@@ -267,6 +321,45 @@ internal object CardTextRenderer {
                     ShareCardRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.SPLIT_IMAGE -> {
+                // 图嵌分栏：正文落在红色图片容器右侧的白色文字栏（与容器共用
+                // SplitImageRenderer 的几何）。文字栏下沿之外就是白卡本身、没有别的装饰，
+                // 所以行数预算的底部余量比默认的 8dp 放宽到 4dp。
+                val rect = SplitImageRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    SplitImageRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.MAGAZINE_SPLIT -> {
+                // 双栏杂志：正文落在两扇图片窗口下方的整块白卡（与窗口共用
+                // MagazineSplitRenderer 的几何）。设计稿这块只有白底、没有任何装饰，
+                // 所以正文直接排到安全区边缘，底部余量比默认 8dp 放宽到 4dp。
+                val rect = MagazineSplitRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    MagazineSplitRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.WAVE_PHOTO -> {
+                // 波浪：正文落在波浪下方的浅灰卡面（与波浪路径共用 WaveCardRenderer 的几何）。
+                // 上界从波浪最低点再让一段，保证整行都在波浪下方、不贴那道黑线；下沿之外是卡面本身，
+                // 底部余量从默认 8dp 放宽到 2dp（与画中世界 / 卡片分享同一处结论）。
+                val rect = WaveCardRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    WaveCardRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.GREEN_NOTE -> {
                 // 绿色便签：正文落在绿色标题条上方（与标题条共用 GreenNoteRenderer 的几何）。
                 // 正文区可以铺填充图，四边留白在渲染器里统一给，排版与铺图因此不会错位。
@@ -284,8 +377,7 @@ internal object CardTextRenderer {
             WidgetShape.Q_PIRATE_CREW,
             WidgetShape.CHINESE_RURAL_DOG,
             WidgetShape.PANDA_BABY,
-            WidgetShape.BIG_EYE_CAT,
-            WidgetShape.MEMORY_HARBOR -> {
+            WidgetShape.BIG_EYE_CAT -> {
                 // 透明花框共用 PetFrameRenderer 的窗口几何；素材按 STRETCH 铺满，
                 // 因此 4×2、4×4 与桌面上的其他比例都能保持正文与外框的相对位置一致。
                 val rect = PetFrameRenderer.textRect(style.shape, outerRect)

@@ -21,9 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -36,18 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
@@ -74,34 +66,33 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 顶栏图标的「白墨」：图标本体与弧线环**共用这一套**，随日夜动画进度插值。
+ * 顶栏图标的墨色，随日夜动画进度连续插值。
  *
- * 为什么不再用纯白 `Color.White`（2026-12 用户反馈：图标比弧线亮太多、太突出）：
- * - 图标原本是 100% 纯白，弧线只有 30% 不透明度，两者视觉重量差了三倍多；
- * - 而且英雄图在夜间被压暗到 `dimInk #1A1A1A`（顶部 64%），背景亮度从 0.225 掉到 0.049，
- *   同一个纯白图标的对比度从 3.82:1 涨到 **10.5:1**——这就是「夜里更刺眼」的根源，
- *   不是错觉。所以跟随主题的正确方向是**夜间把墨色压暗**，而不是提亮。
+ * 2026-12 用户第六次反馈（当前取值，也是方向最彻底的一次）：用户给了两张参考图，
+ * 要的是那套 icon 语言本身——**线性描边、圆头、中性灰、图形周围什么都没有**。
+ * 所以这一版不只是改色值，形状与「图标外层那圈东西」一起换掉了：
  *
- * 取值不是让两边 alpha 相等：**实心形状和 0.75dp 细线的可读阈值完全不同**。
- * 弧线在 1.56:1 时仍是一道清晰的圈，而 22dp 实心图形压到同一对比度就只剩一团灰影。
- * 这里按「观感等重」取，两端实测：
- * - 日间 [HeroGlyphInkDay] #D4DDE3 → 天空上 2.77:1，仍是清楚的浅灰白字形；
- * - 夜间 [HeroGlyphInkNight] #8E9BA4 → 压暗后的插画上约 3.4:1，与日间的观感对齐，
- *   不再是夜里那团发光的白。
+ * - 图形换成 [TopBarGlyphs]（手写的线性矢量），不再用 Material 的实心图标；
+ * - **去掉弧线环**：参考图两张里，图标周围都是干净背景，一个圈都没有。
+ *   环是为了回答「这能不能点」而加的，代价是两颗按钮始终挂着一道框；
+ *   现在可点性由 48dp 热区 + 按下反馈承担（见 [HeroIconButton]）；
+ * - **去掉描边晕**：那是给纯白实心图标兜底的补丁。线性图标笔画只有 2.2/24，
+ *   四周留白本身就把它从插画里分出来了，再描一圈只会让细线糊掉。
  *
- * 半透明白**绝对不能**用来降白度：插画会从字形里透出来，图标立刻发脏（已实测否掉）。
- * 只有不透明浅灰才有干净的轮廓——所以这里动的是色值，不是 alpha。
+ * 色值取「与参考图同档的中性色」，而不是插画配色的深墨：
+ * - 日间 [HeroGlyphInkDay] #2A3136：参考图亮色底的墨是 #656566（中性、不带蓝调），
+ *   但那是压在白纸上的；这里压在饱和度很高的天空/树冠上，直接取 #656566 只有 1.0:1
+ *   （实测），等于消失。所以保持中性（三通道几乎相等），只把明度压到天空段约 4:1；
+ * - 夜间 [HeroGlyphInkNight] #F2F4F5：参考图深色底的墨 #A7A8AA 压在 #17191A 上约 6:1，
+ *   而这个 App 的夜色英雄图被压暗到 0.05~0.17 的亮度带、且头顶还有一层黑渐变，
+ *   取 #A7A8AA 只剩 2.6:1 上下。折中到接近白但留一丝灰（不是纯白），
+ *   与参考图「浅灰而非纯白」的取舍一致。
+ *
+ * 半透明**绝对不能**用来降存在感：插画会从笔画里透出来，图标立刻发脏（已实测否掉）。
+ * 只有不透明色才有干净轮廓——所以这里动的是色值，不是 alpha。
  */
-private val HeroGlyphInkDay = Color(0xFFD4DDE3)
-private val HeroGlyphInkNight = Color(0xFF909699)
-
-/**
- * 图标背后那层「形状描边」的强度（日夜同值）。
- *
- * 墨色降到浅灰后，描边不需要原来 35% 那么重——那是给纯白图标兜底的。
- * 现在 18% 足够在任何插画区域保住轮廓，又不会让字形镶一圈黑边。
- */
-private const val HeroGlyphHaloAlpha = 0.18f
+private val HeroGlyphInkDay = Color(0xFF2A3136)
+private val HeroGlyphInkNight = Color(0xFFF2F4F5)
 
 /** 顶部英雄图上的白字阴影：亮色天空与深色夜空都能保持可读 */
 private val HeroTextShadow = Shadow(
@@ -111,21 +102,15 @@ private val HeroTextShadow = Shadow(
 )
 
 /**
- * 顶栏图标的「形状描边」。
+ * 顶栏图标本身。
  *
- * 图标直接压在插画上：墨色浅灰时，在亮蓝天空段够清楚，
- * 但背景扫到树冠、白云、沙滩这些浅色区域时会整个糊进去。
+ * 2026-12 用户第六次反馈后，这里**只剩一次 `Icon`**：不再画放大 8% 的描边副本。
+ * 那层晕是给纯白实心图标兜底的（实心色块一旦落进浅色树冠就糊成一片），
+ * 而现在的矢量是 2.2/24 的线性描边、四周留白，本身就与插画分得开；
+ * 再叠一圈只会把细线压成一团灰（参考图里也没有任何描边）。
  *
- * 这里不是给图标套圆底，而是**按图标自身的形状**描一圈深色：
- * 同一个 `ImageVector` 先画一份放大 8%、下移 0.5dp 的深色副本（[HeroGlyphHaloAlpha] 18% 黑），
- * 再把浅灰图标压上去。观感与「句阁 / DeskQuotes」品牌字那层文字阴影同源，
- * 且在任何背景上都保得住轮廓。
- *
- * 为什么不用 `setShadowLayer`：阴影层只对直接用带阴影的 Paint 绘制的图元生效，
- * `Icon` 的矢量绘制路径不经过它，实测在 Robolectric/真机上都画不出东西。
- *
- * @param ink 图标本体的墨色，由 [MainTopBar] 按日夜进度算好后传入——
- *   描边这一层始终是黑的，不随主题走：它承担的是「轮廓」，不是「亮度」。
+ * 尺寸 22dp 保持不变：24 的 viewport 缩到 22dp，笔画约 2.0dp，
+ * 与参考图 38dp 图标上 4px 的笔画（≈ 2.1dp @ 22dp）同档。
  */
 @Composable
 private fun HeroGlyph(
@@ -134,70 +119,28 @@ private fun HeroGlyph(
     ink: Color,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = imageVector,
-            contentDescription = null,
-            tint = Color.Black.copy(alpha = HeroGlyphHaloAlpha),
-            modifier = Modifier
-                .size(22.dp)
-                .graphicsLayer {
-                    // 只放大 8%：让描边贴着图标轮廓约 0.6dp，再胖就成了一圈黑饼
-                    scaleX = 1.08f
-                    scaleY = 1.08f
-                    translationY = 0.5.dp.toPx()
-                },
-        )
-        Icon(
-            imageVector = imageVector,
-            contentDescription = contentDescription,
-            tint = ink,
-            modifier = Modifier.size(22.dp),
-        )
-    }
+    Icon(
+        imageVector = imageVector,
+        contentDescription = contentDescription,
+        tint = ink,
+        modifier = modifier.size(22.dp),
+    )
 }
 
-/** 顶栏圆形图标的弧线环直径：与已激活态的金色 PRO 圆钮同尺寸，同排三颗控件共用一套节奏 */
-private val HeroRingSize = 38.dp
-
 /**
- * 弧线环的线宽：**发丝级**。
+ * 顶栏图标按钮：**只有图标 + 48dp 热区，没有底圆、没有弧线环**。
  *
- * 1.5dp 的版本在真机上是「一圈实心边框」，亮色插画和夜色压暗图上都很扎眼（2026-12 用户实测反馈）。
- * 收到 0.75dp 后它只作为轮廓提示存在——看得见是一颗按钮，但不参与画面构图。
- */
-private val HeroRingStroke = 0.75.dp
-
-/**
- * 静息时的弧线不透明度。
+ * 2026-12 用户第六次反馈（参考图两张）：图标周围是干净背景，不挂任何框。
+ * 之前那圈 0.75dp / 30% 的弧线是回答「这能不能点」的补丁，代价是两颗按钮
+ * 始终挂着一道框，且在不同插画区域上粗细观感不一致。现在把可点性交回按下反馈：
+ * - 按下时图标按 [AppMotion.PressedScale] 微缩并压深/提亮（[ink] 由调用方按进度算），
+ *   配合触感——这是 iOS 工具栏图标的常规做法，静息态完全干净；
+ * - 48dp 热区不变，仍满足 Material 的最小触控尺寸；
+ * - 不再画默认圆形 Ripple（`indication = null`），按下反馈只由缩放承担，
+ *   避免在插画上闪出一圈灰色涟漪。
  *
- * 白弧在英雄图上的对比度天然很高（白天约 4:1，夜里插画被压暗后更高），
- * 满不透明时整圈会抢走图标本身的视觉重心。30% 是实测能读出「一个圈」的最低一档，
- * 再低（22% / 16%）在树冠的浅色斑上就断了。
- */
-private const val HeroRingAlphaIdle = 0.30f
-
-/** 按下时弧线升到 100%：短促的一次「亮起来」，是按下反馈的主体 */
-private const val HeroRingAlphaPressed = 1f
-
-/**
- * 顶栏圆形图标按钮：**透明底 + 一圈发丝级弧线**。
- *
- * 2026-12 用户反馈：去掉实心底圆后图标只剩一个白图形，看不出是可点的按钮。
- * 这里不把底圆加回来（那正是前一版被否掉的做法），只沿圆钮轮廓画一圈细弧：
- * - 环径 [_HeroRingSize]（38dp），与已激活态的金色 PRO 圆钮同尺寸，三颗控件圆心与节奏一致；
- * - 线宽 [_HeroRingStroke]（0.75dp）、静息不透明度 [_HeroRingAlphaIdle]（30%）：
- *   第一版做成 1.5dp / 90% 还垫了深色晕，真机上等于又加回一圈实心边框，
- *   日夜两种模式下都太抢眼（用户实测反馈）。现在它是轮廓提示，不是描边装饰——
- *   看得出一颗按钮，但不参与画面构图；
- * - 整圆用带 [StrokeCap.Round] 的 `drawArc` 画，两端圆头互相吃掉接缝，
- *   读起来是一条连贯的弧，不会像 `drawCircle` 那样出现封口接头；
- * - 底仍然是空的：环内不填任何颜色，[onClick] 只由外层 48dp 热区承担；
- * - 按下时弧线升到不透明、图标按 [AppMotion.PressedScale] 微缩，
- *   配合触感给出按下的回应——「可点」这件事主要靠按下反馈表达，静息态保持安静。
+ * ⚠️ 不要为了「看得出是按钮」再把环加回来：参考图与用户这次的诉求都是「干净」。
+ * 可点性的兜底放在**按下反馈**与**语义标签**（[onClickLabel]）上。
  */
 @Composable
 private fun HeroIconButton(
@@ -210,11 +153,6 @@ private fun HeroIconButton(
     content: @Composable () -> Unit,
 ) {
     val pressed by interactionSource.collectIsPressedAsState()
-    val ringAlpha by animateFloatAsState(
-        targetValue = if (pressed && enabled) HeroRingAlphaPressed else HeroRingAlphaIdle,
-        animationSpec = AppMotion.fast(),
-        label = "heroRingAlpha",
-    )
     val glyphScale by animateFloatAsState(
         targetValue = if (pressed && enabled) AppMotion.PressedScale else 1f,
         animationSpec = AppMotion.press,
@@ -236,27 +174,7 @@ private fun HeroIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .size(HeroRingSize)
-                .scale(glyphScale)
-                .drawBehind {
-                    // 线宽收在 38dp 盒子内侧，环不会顶出热区
-                    val width = HeroRingStroke.toPx()
-                    val inset = width / 2f
-                    drawArc(
-                        // 弧线与图标同一套墨色：只靠 alpha 拉开「轮廓 vs 主体」的层级，
-                        // 不再是一个纯白、一个浅灰——那样两边永远对不上（用户反馈）。
-                        color = ink.copy(alpha = ringAlpha),
-                        startAngle = 0f,
-                        // 359° + 圆头收口：两端圆头各伸出半个线宽，把 1° 的缝吃掉，
-                        // 整圈看起来没有接头；用 360° 反而会在接缝处堆出一个小凸包。
-                        sweepAngle = 359f,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - width, size.height - width),
-                        style = Stroke(width = width, cap = StrokeCap.Round),
-                    )
-                },
+            modifier = Modifier.scale(glyphScale),
             contentAlignment = Alignment.Center,
             content = { content() },
         )
@@ -313,9 +231,7 @@ fun MainTopBar(
     // 刷新 / 日夜两颗按钮**不画底色圆**（用户反馈：白圆压在天空上很突兀），
     // 只留图标直接浮在英雄图上，与背景融为一体。
     //
-    // 图标 + 弧线共用一套「白墨」（[HeroGlyphInkDay] / [HeroGlyphInkNight]），
-    // 按日夜动画进度连续插值——**这是 2026-12 用户反馈的直接结果**：
-    // 「图标比弧线亮，太突出，而且希望跟着明暗模式一起变」。
+    // 图标墨色（[HeroGlyphInkDay] / [HeroGlyphInkNight]）按日夜动画进度**连续插值**。
     // 必须读 LocalAppDarkThemeProgress 而不是 isDarkTheme 布尔：
     // 布尔在点击瞬间翻转，图标会先跳到终态而英雄图还在 420ms 的压暗渐变里，
     // 观感就是画面闪一下（同 MainScreenBackground 与 AppMenu 的既有约定）。
@@ -346,7 +262,7 @@ fun MainTopBar(
             // 再叠 12dp 行距会显得两颗按钮彼此远离，这里把额外间距收掉。
             horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            // 视觉只剩 22dp 图标，热区仍由外层 48dp 保证；可点性由一圈 38dp 弧线表达
+            // 视觉只剩 22dp 线性图标，热区仍由外层 48dp 保证；可点性靠按下反馈表达
             HeroIconButton(
                 interactionSource = refreshInteraction,
                 onClickLabel = "刷新数据",
@@ -374,8 +290,7 @@ fun MainTopBar(
                     }
                 },
             ) {
-                // 图标直接画在英雄图上（环内不填色）。尺寸从 20dp 提到 22dp，
-                // 少了圆面托底时 20dp 描边图标在亮蓝天空上偏碎。
+                // 图标直接浮在英雄图上。尺寸保持 22dp（= 参考图 38dp 图标里 4px 笔画的等效值）。
                 if (isRefreshing) {
                     // 转圈与图标同一墨色：刷新中不该突然亮一圈纯白
                     CircularProgressIndicator(
@@ -385,14 +300,14 @@ fun MainTopBar(
                     )
                 } else {
                     HeroGlyph(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = TopBarGlyphs.Refresh,
                         contentDescription = "刷新数据",
                         ink = glyphInk,
                     )
                 }
             }
 
-            // 夜色开关：与刷新按钮同款弧线环 + 48dp 热区
+            // 夜色开关：与刷新按钮同款线性图标 + 48dp 热区
             HeroIconButton(
                 interactionSource = themeInteraction,
                 onClickLabel = if (isDarkTheme) "切换为日间模式" else "切换为夜间模式",
@@ -407,7 +322,9 @@ fun MainTopBar(
                     label = "themeIconCrossfade",
                 ) { dark ->
                     HeroGlyph(
-                        imageVector = if (dark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                        // 用户给的 routine 图标本身就是「半明半暗 + 光芒」，
+                        // 一枚就表达了双向切换，不再按模式换形状。
+                        imageVector = TopBarGlyphs.Theme,
                         contentDescription = if (dark) "切换为日间模式" else "切换为夜间模式",
                         ink = glyphInk,
                     )

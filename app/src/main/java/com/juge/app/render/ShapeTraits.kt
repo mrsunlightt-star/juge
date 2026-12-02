@@ -211,8 +211,6 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.SPEED,
     // 大眼猫咪：毛绒框、爱心气球、沙发与猫咪都贴着素材边缘，圆角会切掉装饰
     WidgetShape.BIG_EYE_CAT,
-    // 记忆港湾：小院与留言框都贴着方形画布边缘，圆角会切掉模型和框角
-    WidgetShape.MEMORY_HARBOR,
     // 胆小者：触须、眼睛与铜色符号都贴着素材四角，圆角会切掉画面
     WidgetShape.TIMID_ONE,
     // 复古纸张 / 便签：纸边本身就是不规则的手撕/自然纸边，裁圆角等于把纸角切平、
@@ -221,6 +219,10 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.STICKY_NOTE,
     // 拟真报纸风：报纸文字环与左上角铅笔都贴着画布边缘，圆角会切掉文字与笔尖
     WidgetShape.NEWSPAPER,
+    // 三款新手绘素材的卡角、气泡边与纸雕外框都在素材里，再裁圆角会切掉画面
+    WidgetShape.MODERN_CITY,
+    WidgetShape.DIALOGUE,
+    WidgetShape.ROMANTIC,
 )
 
 /**
@@ -241,13 +243,15 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.SPEED,
     // 大眼猫咪：毛绒框外透明，背景色不能铺到整卡
     WidgetShape.BIG_EYE_CAT,
-    // 记忆港湾：素材四周透明，背景色只用于下半留言框内部
-    WidgetShape.MEMORY_HARBOR,
     // 复古纸张 / 便签：纸外的透明区透出壁纸，背景色不能铺到整卡
     WidgetShape.RETRO_PAPER,
     WidgetShape.STICKY_NOTE,
     // 拟真报纸风：报纸四周透明，背景色不能铺到整卡
     WidgetShape.NEWSPAPER,
+    // 三款新手绘素材主体四周透明，底色不能铺到整卡
+    WidgetShape.MODERN_CITY,
+    WidgetShape.DIALOGUE,
+    WidgetShape.ROMANTIC,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -256,6 +260,12 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     // 画中世界 / 卡片分享：图片只铺进卡面里的图片容器，整卡铺图会把正文区一起盖掉
     WidgetShape.PICTURE_WORLD,
     WidgetShape.SHARE_CARD,
+    // 图嵌分栏：图片只铺进左侧容器，整卡铺图会把右侧文字栏一起盖掉
+    WidgetShape.SPLIT_IMAGE,
+    // 双栏杂志：两张图各铺进自己的窗口，右窗还是固定线稿，整卡铺图会把两窗与正文区一起盖掉
+    WidgetShape.MAGAZINE_SPLIT,
+    // 波浪：照片只铺进波浪以上的区域，整卡铺图会把波浪以下的卡面与黑线一起盖掉
+    WidgetShape.WAVE_PHOTO,
     // 绿色便签：填充图只铺正文区，整卡铺图会把底部绿色标题条一起盖掉
     WidgetShape.GREEN_NOTE,
     WidgetShape.WINTER_PALACE,
@@ -336,7 +346,11 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.RETRO_PAPER,
     WidgetShape.STICKY_NOTE,
     // 拟真报纸风：报纸文字环、铅笔与纸面纹理全在素材里，装饰由素材提供
-    WidgetShape.NEWSPAPER -> ShapeFamily.ROUND_RECT
+    WidgetShape.NEWSPAPER,
+    // 现代都市 / 对话 / 情意绵绵：卡面、边框、气泡与纸雕装饰全在素材里
+    WidgetShape.MODERN_CITY,
+    WidgetShape.DIALOGUE,
+    WidgetShape.ROMANTIC -> ShapeFamily.ROUND_RECT
 
     // 绿色便签：白卡、底部绿色标题条与分割线全由代码绘制（矢量字来自设计稿），
     // 没有整幅贴图素材；单独一个家族，免得把它塞进 ROUND_RECT 后再由管线按形状分叉。
@@ -345,9 +359,13 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 而单测只有在渲染基线比对时才会发现
     WidgetShape.GREEN_NOTE -> ShapeFamily.GREEN_NOTE
 
-    // 画中世界 / 卡片分享：图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
+    // 画中世界 / 卡片分享 / 图嵌分栏 / 双栏杂志 / 波浪：图片容器与文本区由代码按比例摆，
+    // 图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
-    WidgetShape.SHARE_CARD -> ShapeFamily.CARD_WINDOW
+    WidgetShape.SHARE_CARD,
+    WidgetShape.SPLIT_IMAGE,
+    WidgetShape.MAGAZINE_SPLIT,
+    WidgetShape.WAVE_PHOTO -> ShapeFamily.CARD_WINDOW
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
     WidgetShape.SPRING_ARRIVAL,
@@ -356,9 +374,7 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.CHINESE_RURAL_DOG,
     WidgetShape.PANDA_BABY,
     // 大眼猫咪：毛绒框、猫咪与房间装饰都由素材提供，正文几何走萌宠花框
-    WidgetShape.BIG_EYE_CAT,
-    // 记忆港湾：乡村模型、米色留言框与透明窗都由素材提供，正文几何走同一个透明框家族
-    WidgetShape.MEMORY_HARBOR -> ShapeFamily.PET_FRAME
+    WidgetShape.BIG_EYE_CAT -> ShapeFamily.PET_FRAME
 
     WidgetShape.TORN_PAPER -> ShapeFamily.TORN_PAPER
     WidgetShape.FEATHER_LETTER -> ShapeFamily.FEATHER_LETTER

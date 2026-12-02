@@ -93,10 +93,23 @@ fun AdjustTabContent(
     val widgetCount = appWidgetIds.size
 
     var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
+    // 第二张图（只有双栏杂志用得上）：它走同一条裁剪链路，但结果写进 secondaryImagePath，
+    // 所以「这次裁剪是给哪一窗选的」必须和 uri 一起记住——两个 launcher 共用一个弹窗状态时，
+    // 只留一个 pendingCropUri 会把右侧选的图写进左侧。
+    var pendingCropSlot by remember { mutableStateOf(ImageSlot.PRIMARY) }
     val selectImageLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
+            pendingCropSlot = ImageSlot.PRIMARY
+            pendingCropUri = uri
+        }
+    }
+    val selectSecondaryImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            pendingCropSlot = ImageSlot.SECONDARY
             pendingCropUri = uri
         }
     }
@@ -226,6 +239,7 @@ fun AdjustTabContent(
                 onStyleStateChange = onStyleStateChange,
                 onStyleChange = onStyleChange,
                 onPickImage = { selectImageLauncher.launch("image/*") },
+                onPickSecondaryImage = { selectSecondaryImageLauncher.launch("image/*") },
             )
         }
 
@@ -258,7 +272,9 @@ fun AdjustTabContent(
         }
     }
 
-    // 背景图裁剪 + 颜色预设弹窗（状态留在本页，弹窗实现见 AdjustDialogs.kt）
+    // 背景图裁剪 + 颜色预设弹窗（状态留在本页，弹窗实现见 AdjustDialogs.kt）。
+    // 两个图片槽位共用一个弹窗：双栏杂志左右两窗等大、裁切比例都是 0.885，
+    // 因此不需要按槽位换 aspectOverride，只需记住「这次裁的是哪一窗」。
     BackgroundCropDialog(
         cropUri = pendingCropUri,
         selectedWidgetId = selectedWidgetId,
@@ -269,7 +285,11 @@ fun AdjustTabContent(
         },
         onCropped = { path ->
             // 旧背景图不在这里删：延后到新图真正落库时再删，避免用户中途取消后原图已丢
-            val newStyle = selectedStyle.withCroppedBackgroundImage(path)
+            val newStyle = when (pendingCropSlot) {
+                ImageSlot.PRIMARY -> selectedStyle.withCroppedBackgroundImage(path)
+                // 右窗的图与左窗同一条链路（裁切比例也相同），只是写进另一个字段
+                ImageSlot.SECONDARY -> selectedStyle.withCroppedSecondaryImage(path)
+            }
             onStyleStateChange(newStyle)
             onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
             pendingCropUri = null

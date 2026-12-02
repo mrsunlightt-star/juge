@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -69,7 +68,7 @@ class WidgetSizeHintTimingTest {
             selectedStyle = WidgetStyle.PRESETS.first { it.presetId == "p_weather_box" }
         }
         compose.waitForIdle()
-        compose.onAllNodesWithText("建议调整桌面组件尺寸").assertCountEquals(0)
+        compose.onAllNodes(hasText("建议把组件调整到", substring = true)).assertCountEquals(0)
 
         // 最终点击保存并应用后才提示；测试里的 920 没有桌面 options，按 4×2 兜底。
         compose.onNodeWithTag("adjust_list")
@@ -77,6 +76,9 @@ class WidgetSizeHintTimingTest {
         compose.onNodeWithText("保存并应用到桌面小组件").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("建议调整桌面组件尺寸").assertIsDisplayed()
+        // 标题带上目标尺寸：天气盒子是 4×4 款，4×2 的组件要被提示拉高到 4 行
+        compose.onNodeWithText("建议把组件调整到 4×4").assertIsDisplayed()
+        // 正文指名道姓：风格名取自 presetId，不再退化成形状名「矩形」
+        compose.onNode(hasText("天气盒子", substring = true)).assertIsDisplayed()
     }
 }

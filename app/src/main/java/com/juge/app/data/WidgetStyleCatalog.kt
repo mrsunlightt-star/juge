@@ -3,7 +3,7 @@ package com.juge.app.data
 import android.graphics.Color
 
 /**
- * 内置风格目录：36 款预设，以及围绕它们的分类视图与付费判定。
+ * 内置风格目录：全部预设，以及围绕它们的分类视图与付费判定。
  *
  * 原先是 [WidgetStyle] 的 companion 成员，模型、序列化、商品目录、付费判定挤在同一个
  * 1500 行文件里：改一款预设的配色要滚过序列化代码，改序列化又要滚过 900 行素材定义。
@@ -602,28 +602,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "big_eye_cat",
             authorSignature = "—— 大眼猫咪"
         ),
-        // 记忆港湾 (PRO)：1536×1536 真透明方形明信片——上半是乡村小院模型，
-        // 下半是素材自带的米色留言框，框内原始为透明。
-        // 正文承托层先由代码在框内铺白，再压素材；底色跟随「文本显示区背景颜色」，
-        // 因此用户换色时只改留言框内部，不会给透明素材外围铺上一整张方形底。
-        WidgetStyle(
-            presetId = "p_memory_harbor",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4×4
-            shape = WidgetShape.MEMORY_HARBOR,
-            cornerRadiusDp = 0f,
-            backgroundColor = Color.WHITE,
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#4F453B"), // 暖棕灰：压白色留言区
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "memory_harbor",
-            authorSignature = "—— 记忆港湾"
-        ),
         // 胆小者 (PRO)：2176×1088 整幅暗黑奇幻边框，触须、眼睛与铜色符号都在素材里。
         // 素材是完整不透明卡面，正好是 2:1，整幅 STRETCH 铺满 4×2；不铺底色、强制直角。
         WidgetStyle(
@@ -768,6 +746,141 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             authorSignature = "—— 绿色便签"
         ),
+        // 现代都市 (PRO)：2048×2048 真透明手绘城市卡。上半是城市线稿，
+        // 下半是素材自带的空白正文框；整幅 STRETCH 铺满 4×4，不铺底色、不叠加代码投影。
+        WidgetStyle(
+            presetId = "p_modern_city",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.MODERN_CITY,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.SOURCE_HAN_SANS,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#303236"),
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "modern_city",
+            authorSignature = "—— 现代都市"
+        ),
+        // 对话 (PRO)：2048×1024 真透明手绘对话气泡（入库已裁掉四周透明画布并补足标准横版画布）。
+        // 气泡内胆留白承载正文，
+        // 左下角尾巴与手绘阴影都在素材里；整幅 STRETCH 铺满 4×2。
+        WidgetStyle(
+            presetId = "p_dialogue",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
+            shape = WidgetShape.DIALOGUE,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#332F29"),
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "dialogue",
+            authorSignature = "—— 对话"
+        ),
+        // 情意绵绵 (PRO)：2048×2048 真透明纸雕明信片。夜景人物与米色纸面都在素材里，
+        // 正文落在下半纸面；不铺底色、不叠加代码投影。
+        WidgetStyle(
+            presetId = "p_romantic",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.ROMANTIC,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.SOURCE_HAN_SERIF,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#4F3B2D"),
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "romantic",
+            authorSignature = "—— 情意绵绵"
+        ),
+        // 图嵌分栏 (PRO)：设计稿 250×120（`图嵌分栏.svg`，与 4×2 卡面同比例）。
+        // 直角满幅白卡 + 左侧一块 #FC4C4C 描边的图片容器（x 0~32.4%，描边 3px、出血到卡片边）
+        // + 右侧一整块白色文字栏。卡面、红框与分栏全部由代码绘制，内置素材
+        // `split_image_rabbit`（631×973）只铺进左侧容器，用户可换图（按容器比例裁切）。
+        // 卡面底色整卡可换。设计稿里**没有阴影**（整份 SVG 只有白底、图片矩形和 3px 红描边，
+        // 没有 feGaussianBlur 之类的滤镜），所以不声明 showCardShadow、也不留内缩边——
+        // 白卡直接铺满组件，与稿子逐边对齐。
+        WidgetStyle(
+            presetId = "p_split_image",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
+            shape = WidgetShape.SPLIT_IMAGE,
+            cornerRadiusDp = 0f, // 设计稿是直角满幅白卡
+            backgroundColor = Color.WHITE,
+            backgroundOpacity = 1f,
+            // 素材比例已对齐左侧容器，直接铺满即不裁不拉伸
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#383838"), // 深灰：压在白色文字栏上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "split_image_rabbit",
+            authorSignature = "—— 图嵌分栏"
+        ),
+        // 双栏杂志 (PRO)：设计稿 250×250（`双栏杂志.svg`，与 4×4 卡面同比例）。
+        // 直角白卡上并排两扇图片窗口：左窗 x 6~121 / y 7~137 铺照片（用户可换图，
+        // 按窗口比例 0.885 裁切），右窗 x 130~245 固定铺设计稿那条老鹰线稿（`magazine_art`）；
+        // 两窗之间留 9px 白隙，无描边、无圆角。窗口下方 y 137~250 的整块白卡排正文。
+        // 卡面、窗口与分栏全部由代码绘制，走 CARD_WINDOW 家族；设计稿没有阴影滤镜，
+        // 不声明投影、不内缩。归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_magazine_split",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.MAGAZINE_SPLIT,
+            cornerRadiusDp = 0f, // 设计稿是直角满幅白卡
+            backgroundColor = Color.WHITE,
+            backgroundOpacity = 1f,
+            // 素材比例已对齐左窗（973×1100 ≈ 0.885），直接铺满即不裁不拉伸
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#2F2F2F"), // 深灰：压在白色正文区上
+            textAlign = "CENTER",
+            // 版式是「图在上、字紧贴图排」：默认居中会让两行字悬浮在卡片正中，
+            // 窗口下沿与正文之间空出近 19% 的白（4×4 上约 210px），看起来像断层。
+            // 顶部对齐后正文从安全区顶端起排，短句贴住窗口下方，长句仍向下折行。
+            verticalAlign = "TOP",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "magazine_photo",
+            authorSignature = "—— 双栏杂志"
+        ),
+        // 波浪 (PRO)：设计稿 250×250（`波浪.svg`，与 4×4 卡面同比例）。
+        // 照片出血到上 / 左 / 右三边，下沿是四段三次贝塞尔画出来的波浪（波谷 y≈163、
+        // 波峰 y≈140）并叠一道 1px 黑线；波浪以下整块 #EAE5E5 卡面排正文。
+        // 卡面、波浪路径与黑线都由代码绘制，只有照片是一条素材（可按窗口比例 1.534 替换）。
+        // 走 CARD_WINDOW 家族；设计稿没有阴影滤镜，不声明投影、不内缩。
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_wave_photo",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.WAVE_PHOTO,
+            cornerRadiusDp = 0f, // 设计稿是直角卡面
+            backgroundColor = Color.parseColor("#EAE5E5"), // 设计稿卡面底色
+            backgroundOpacity = 1f,
+            // 素材比例已对齐图片区（1100×717 ≈ 1.534），直接铺满即不裁不拉伸
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#2F2A26"), // 近黑棕：压在浅灰卡面上
+            textAlign = "CENTER",
+            // 同上：正文区是波浪以下的整块卡面，居中会让正文离波浪 13.5% 空白，
+            // 顶部对齐后紧贴波浪下方起排。
+            verticalAlign = "TOP",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "wave_photo",
+            authorSignature = "—— 波浪"
+        ),
     )
 
     /**
@@ -825,7 +938,11 @@ internal object WidgetStyleCatalog {
         WidgetShape.RETRO_PAPER,
         WidgetShape.STICKY_NOTE,
         // 拟真报纸风：报纸与铅笔都在素材里，纸外透明处要透出壁纸
-        WidgetShape.NEWSPAPER
+        WidgetShape.NEWSPAPER,
+        // 三款新手绘素材的卡面、边框、气泡与纸面都在图里，铺底色会填掉透明外围
+        WidgetShape.MODERN_CITY,
+        WidgetShape.DIALOGUE,
+        WidgetShape.ROMANTIC
     )
 
     /**
@@ -836,14 +953,22 @@ internal object WidgetStyleCatalog {
      * 但底色不会铺到整卡，所以界面文案要写明是「文本显示区背景颜色」。
      */
     private val TEXT_AREA_BACKGROUND_SHAPES = setOf(
-        // 记忆港湾：下半米色留言框内原始透明
-        WidgetShape.MEMORY_HARBOR,
         // 中华田园犬：中央窗口原始透明
         WidgetShape.CHINESE_RURAL_DOG,
         // 绿色便签：底色铺整卡（卡面即正文区），但标题条永远是绿色，
         // 所以文案要让用户知道「换的是正文区那一片」而不是整张卡
         WidgetShape.GREEN_NOTE,
     )
+
+    /**
+     * 该形状是否**有两块图片容器**（因此要出第二个图片入口）。
+     *
+     * 目前只有双栏杂志：左窗吃 `backgroundImagePath`、右窗吃 `secondaryImagePath`，
+     * 用户要能分别替换两张图。其余「卡面 + 图片容器」款都只有一块容器，
+     * 第二张图的入口既无意义（画不出来），也会让用户以为能换而实际没反应。
+     */
+    fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
+        shape == WidgetShape.MAGAZINE_SPLIT
 
     /** 该形状是否支持设置背景色 */
     fun supportsBackgroundColor(shape: WidgetShape): Boolean =
@@ -931,6 +1056,7 @@ internal object WidgetStyleCatalog {
         "复古纸张" to (PRESETS.firstOrNull { it.presetId == "p_retro_paper" } ?: PRESETS[0]),
         "便签" to (PRESETS.firstOrNull { it.presetId == "p_sticky_note" } ?: PRESETS[0]),
         "拟真报纸风" to (PRESETS.firstOrNull { it.presetId == "p_newspaper" } ?: PRESETS[0]),
+        "对话" to (PRESETS.firstOrNull { it.presetId == "p_dialogue" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -961,10 +1087,15 @@ internal object WidgetStyleCatalog {
         "夏天的海" to (PRESETS.firstOrNull { it.presetId == "p_summer_sea" } ?: PRESETS[0]),
         "夏日荷花" to (PRESETS.firstOrNull { it.presetId == "p_summer_lotus" } ?: PRESETS[0]),
         "跨栏小子" to (PRESETS.firstOrNull { it.presetId == "p_hurdle_boy" } ?: PRESETS[0]),
-        "记忆港湾" to (PRESETS.firstOrNull { it.presetId == "p_memory_harbor" } ?: PRESETS[0]),
         "画中世界" to (PRESETS.firstOrNull { it.presetId == "p_picture_world" } ?: PRESETS[0]),
         "卡片分享" to (PRESETS.firstOrNull { it.presetId == "p_share_card" } ?: PRESETS[0]),
-        "绿色便签" to (PRESETS.firstOrNull { it.presetId == "p_green_note" } ?: PRESETS[0])
+        "绿色便签" to (PRESETS.firstOrNull { it.presetId == "p_green_note" } ?: PRESETS[0]),
+        "现代都市" to (PRESETS.firstOrNull { it.presetId == "p_modern_city" } ?: PRESETS[0]),
+        "情意绵绵" to (PRESETS.firstOrNull { it.presetId == "p_romantic" } ?: PRESETS[0]),
+        // 双栏杂志 / 波浪：2026-12-02 新增的两款「图片窗口 + 卡面正文区」明信片，
+        // 卡面、窗口与波浪都由代码绘制，只有窗口里的照片是素材，所以按真实渲染出缩略图
+        "双栏杂志" to (PRESETS.firstOrNull { it.presetId == "p_magazine_split" } ?: PRESETS[0]),
+        "波浪" to (PRESETS.firstOrNull { it.presetId == "p_wave_photo" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画
@@ -981,10 +1112,89 @@ internal object WidgetStyleCatalog {
         "中华田园犬" to (PRESETS.firstOrNull { it.presetId == "p_chinese_rural_dog" } ?: PRESETS[0]),
         "熊猫宝宝" to (PRESETS.firstOrNull { it.presetId == "p_panda_baby" } ?: PRESETS[0]),
         "春天与小狗" to (PRESETS.firstOrNull { it.presetId == "p_spring_dog" } ?: PRESETS[0]),
-        "大眼猫咪" to (PRESETS.firstOrNull { it.presetId == "p_big_eye_cat" } ?: PRESETS[0])
+        "大眼猫咪" to (PRESETS.firstOrNull { it.presetId == "p_big_eye_cat" } ?: PRESETS[0]),
+        "图嵌分栏" to (PRESETS.firstOrNull { it.presetId == "p_split_image" } ?: PRESETS[0])
     ).sortedByDisplaySize()
 
     /** 产品排序：经典与萌宠行都先展示 4×2，再展示 4×4；同一尺寸内保持原列表顺序。 */
     private fun List<Pair<String, WidgetStyle>>.sortedByDisplaySize(): List<Pair<String, WidgetStyle>> =
         sortedBy { if (it.second.bestDisplaySize == WidgetDisplaySize.WIDE_4X2) 0 else 1 }
+
+    /**
+     * 预设的**风格名**（「天气盒子」「萌宠乐园」…），逐条手写，不与其他字段推导。
+     *
+     * 为什么不复用 [WidgetShape.displayName]：形状是**渲染家族**，一款形状被多款风格共用
+     * （`RECTANGLE` = 纯色圆角，`SPLIT_CARD` = 晨曦日出 / 治愈落日 / 星空森林 / 搏击俱乐部 /
+     * 绝命毒师…）。拿形状名当风格名，界面上就会把这些风格说成同一种东西——
+     * 尺寸提示弹窗曾经因此对五款明信片风格说同一句「图文明信片」，看起来像是文案写死了。
+     *
+     * 与各风格行的展示名（[CLASSIC_PRESETS] / [PET_PRESETS] / [POSTCARD_*]）保持一致；
+     * 行里没有出过面的是插图素材款（`bg_illustration_*` 等）与未上架行位的老款，
+     * 用设计师给的中文名补上。新增预设必须在这里加一行，[presetDisplayNames] 有回归测试兜底。
+     */
+    private val PRESET_DISPLAY_NAMES: Map<String, String> = mapOf(
+        "p_pure_round" to "纯色圆角",
+        "p_torn_paper" to "拟物撕纸",
+        "p_handbook_tape" to "复古手账",
+        "p_dawn_sunrise" to "晨曦日出",
+        "p_healing_sunset" to "治愈落日",
+        "p_starry_forest" to "星空森林",
+        "p_fight_club" to "搏击俱乐部",
+        "p_breaking_bad" to "绝命毒师",
+        "p_fluffy_dog" to "毛绒小狗",
+        "p_feather_letter" to "羽毛信纸",
+        "p_cute_four_kids" to "可爱四小只",
+        "p_blue_note" to "蓝色便签",
+        "p_niupi_shouzhang" to "撕边牛皮手账",
+        "p_deyi_doro" to "得意doro",
+        "p_classroom_blackboard" to "教室黑板",
+        "p_bookshelf" to "书香书架",
+        "p_plush_forest" to "毛绒森林",
+        "p_weather_box" to "天气盒子",
+        "p_winter_palace" to "雪落宫墙",
+        "p_deep_sea" to "深海鲸歌",
+        "p_summer_sea" to "夏天的海",
+        "p_summer_lotus" to "夏日荷花",
+        "p_spring_dog" to "春天与小狗",
+        "p_pet_park" to "萌宠乐园",
+        "p_blue_whale" to "蓝色鲸鱼",
+        "p_hurdle_boy" to "跨栏小子",
+        "p_spring_arrival" to "春天到了",
+        "p_space_dog" to "太空小狗",
+        "p_q_pirate_crew" to "Q萌海盗团",
+        "p_chinese_rural_dog" to "中华田园犬",
+        "p_panda_baby" to "熊猫宝宝",
+        "p_speed" to "极速",
+        "p_speed_motorcycle" to "极速机车",
+        "p_big_eye_cat" to "大眼猫咪",
+        "p_timid_one" to "胆小者",
+        "p_retro_paper" to "复古纸张",
+        "p_sticky_note" to "便签",
+        "p_newspaper" to "拟真报纸风",
+        "p_picture_world" to "画中世界",
+        "p_share_card" to "卡片分享",
+        "p_green_note" to "绿色便签",
+        "p_modern_city" to "现代都市",
+        "p_dialogue" to "对话",
+        "p_romantic" to "情意绵绵",
+        "p_split_image" to "图嵌分栏",
+        "p_magazine_split" to "双栏杂志",
+        "p_wave_photo" to "波浪",
+    )
+
+    /**
+     * 一个样式的**风格名**：优先按 [WidgetStyle.presetId] 查预设名，
+     * 自定义样式（无 presetId / 预设已下架）退回形状名。
+     *
+     * 供「尺寸提示」这类需要指名道姓说清楚是哪一款风格的地方使用——
+     * 界面上的风格行标题已经各自带名字，这里只解决「事后要回指某一款」的场景。
+     */
+    fun presetDisplayName(style: WidgetStyle): String {
+        val id = style.presetId
+        if (id != null) PRESET_DISPLAY_NAMES[id]?.let { return it }
+        return style.shape.displayName
+    }
+
+    /** 全部预设的 presetId → 风格名映射（回归测试用：确认没有漏写的预设） */
+    fun presetDisplayNames(): Map<String, String> = PRESET_DISPLAY_NAMES
 }

@@ -1,13 +1,17 @@
 # 组件风格总览与实现方案
 
 > 这份文档回答两件事：
-> 1. **现有 42 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
+> 1. **现有 47 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
 > 2. **新增一个风格要动哪些地方** —— 一份可照着做的改动清单。
 >
 > 配套文档：`docs/component-style-guide.md`（图片处理脚本 `tools/process_component_image.py` 的用法与踩坑）。
 >
-> **与代码对齐核对：2026-12-01** —— `PRESETS` 42 条、`WidgetShape` 37 个取值、
+> **与代码对齐核对：2026-12-02** —— `PRESETS` 47 条、`WidgetShape` 42 个取值、
 > `ShapeFamily` 13 个家族、免费预设 2 款（纯色圆角 / 天气盒子）。
+> 2026-12-02 下架「记忆港湾」（形状 `MEMORY_HARBOR`、素材 `memory_harbor` 一并删除，
+> 旧组件整份迁到同为明信片行、同「上半画面 + 下半纸面承载正文」体例、同默认 4×4 的「情意绵绵」），
+> 同日新增「图嵌分栏」（萌宠风格、250×120 设计稿、默认 4×2）：直角白卡 + 左侧红框图片容器 +
+> 右侧白色文字栏，走 `CARD_WINDOW` 家族。预设总数保持 45 条、形状 40 个。
 > 2026-11-27 删除四款风格（复古像素 / 蜡笔彩虹框 / 小霸王游戏机 / 可爱Doro）；
 > 2026-11-29 新增三款「纸 + 笔」经典风格（复古纸张 / 纸条 / 便签），均 2048×1024、默认 4×2；
 > 同日再下架其中一款「纸条」（与复古纸张同一套画布与构图，判定为冗余）；
@@ -18,6 +22,16 @@
 > 卡片分享是图片容器 + 正文 + 底部矢量数据栏，绿色便签是白卡 + 绿色标题条 + 可铺图的正文区；
 > 新增 `SHARE_CARD` / `GREEN_NOTE` 两个形状与 `GREEN_NOTE` 家族，两款都按设计稿的
 > `dy=2 / σ=2 / 25% 黑` 投影绘制（见 §3、§7.4）。
+> 2026-12-02 新增三款手绘素材：现代都市、情意绵绵归入明信片风格并默认 4×4；
+> 对话归入经典风格并默认 4×2。三款都是整幅真透明贴图，不铺背景色、不叠加代码投影，
+> 新增 `MODERN_CITY` / `DIALOGUE` / `ROMANTIC` 三个形状。
+> 同日修掉「同尺寸下显得小一圈」的问题：三张原稿的透明画布留白过大（卡面只占 86.5%/83.2%/90.4%），
+> 整幅 `STRETCH` 后透明边一起吃掉了可视面积。按 §8 的既定做法裁掉透明画布、`dialogue` 补到标准
+> 2048×1024 横版画布，正文比例同步重算（`CardTextRenderer` 三处 + `HandDrawnDesignStylesTest`）。
+> 2026-12-02 再新增两款明信片（设计稿均 250×250、默认 4×4）：**双栏杂志**（白卡上并排两扇图片窗口，
+> 左窗可换图、右窗固定线稿）与**波浪**（照片 + 四段贝塞尔波浪 + 1px 黑线 + #EAE5E5 卡面）。
+> 两款都走 `CARD_WINDOW` 家族、卡面与窗口全由代码绘制，设计稿没有阴影滤镜所以不声明投影、不内缩；
+> 新增 `MAGAZINE_SPLIT` / `WAVE_PHOTO` 两个形状与 `MagazineSplitRenderer` / `WaveCardRenderer`。
 > §4 / §5 的清单是**用脚本从 `WidgetStyle.kt` / `ShapeTraits.kt` 反查核对**的，不要手抄；
 > 改动预设或形状后请跑 `python3 tools/check_style_docs.py`（CI 的 `style-docs` job 也会跑），
 > 并更新这一行的日期。
@@ -31,7 +45,7 @@
 | 要素 | 说明 | 取值 |
 | --- | --- | --- |
 | **① 路线** | 这个风格靠什么画出来 | A 纯代码卡片 / B 整卡贴图 / C 图文明信片（见 §3） |
-| **② 形状** | 组件的外轮廓 | `WidgetShape` 的 37 个取值之一（见 §5） |
+| **② 形状** | 组件的外轮廓 | `WidgetShape` 的 42 个取值之一（见 §5） |
 | **③ 素材** | 有没有图、图的透明处理方式 | 无素材 / 整幅抠图 / 实景照片不抠 |
 | **④ 文字落点** | 正文压在哪个区域 | 留白区、避开装饰（见 §6） |
 
@@ -114,7 +128,7 @@
 | 萌宠乐园 | `PET_PARK` | `pet_park` | 粉色花边毛毡框 + 框顶六只毛毡小动物（猫狗兔鼠狐熊猫），框内奶油面板承载正文。素材原稿是**纯白底**（同样被压成无 alpha 的 RGB），按「低饱和 + 高亮 + 与边界连通」抠掉；白猫的绒毛与白底之间原图就没有硬边，门槛提到 240 才保住耳朵 |
 | 春天与小狗 **（4×2）** | `SPRING_DOG` | `spring_dog` | 萌宠横框：2176×1088 真透明素材，浅色毛绒边框 + 顶部探头小狗 + 左侧毛绒树花丛 + 右下角小人；白色面板承载正文，不铺底色、强制直角，正文避开左右装饰。归类萌宠、默认 **4×2** |
 | 大眼猫咪 **（4×2）** | `BIG_EYE_CAT` | `big_eye_cat` | 萌宠横框：2176×1088 真透明素材，粉色卡面 + 米色毛绒边框 + 右侧大眼猫咪 + 左下沙发/台灯 + 右上爱心气球；正文落在猫咪左侧净空区，不铺底色、强制直角。归类萌宠、默认 **4×2** |
-| 记忆港湾 **（4×4）** | `MEMORY_HARBOR` | `memory_harbor` | 明信片：1536×1536 真透明素材，上半是乡村小院模型，下半是米色波浪留言框。框内原始透明，`PetFrameRenderer` 先铺 `backgroundColor`（默认纯白）再压素材，因此颜色只改文本显示区；归类明信片、默认 **4×4**，4×2 横向拉伸是已知代价 |
+| 图嵌分栏 **（4×2）** | `SPLIT_IMAGE` | `split_image_rabbit` | 萌宠左右分栏：设计稿 250×120 与 4×2 卡面同比例。直角满幅白卡，左侧是 **3px #FC4C4C 描边**的图片容器（描边居中，可见范围 x 0~81 / y 0~120，出血到卡片左边与上下边），右侧是一整块白色文字栏。卡面、红框、分栏**全由代码绘制**，素材只铺进左侧容器（631×973，按容器比例裁好），用户可换图（按 `SplitImageRenderer.imageAspectRatio()` 裁切）。整卡底色可换，设计稿没有阴影所以不声明投影。归类萌宠、默认 **4×2**（`ShapeFamily.CARD_WINDOW`，绘制共用 `CardWindowRenderer`） |
 | 跨栏小子 **（4×4 专属）** | `HURDLE_BOY` | `hurdle_boy` | 明信片：素材原生 **1536×1536**——上半是跨栏少年 + 栏杆的**真透明抠图**（alpha=0 约 55.6%，人物/栏杆以外透出壁纸，沿人物边缘呈不规则形状），下半是素材自带的白色记分牌正文框（牌面 x 186~1356 / y 670~1405，牌角自带圆角）。卡面/牌面都烘在素材里，不铺背景色（加入 `SHAPES_WITHOUT_BACKGROUND_COLOR`）；牌角本身是圆角，**不强制直角**、圆角步进器可用。上半透明所以 `transparentTop=true`、跳过整卡投影。产品要求归类为明信片风格、默认 **4×4**，**不出 4×2 版**；4×2 上横向拉约 97% 是已知且接受的。**不要**给它补横版素材 |
 | 蓝色鲸鱼 **（4×2 专属）** | `BLUE_WHALE` | `blue_whale` | 萌宠卡：浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼。设计稿 250×110（2.27:1），按 4×2 画布渲染成 2048×1024（横向压缩约 12%，圆角和鲸鱼几乎看不出）。卡面、描边、鲸鱼都烘在素材里，不铺背景色（加入 `SHAPES_WITHOUT_BACKGROUND_COLOR`）；浅灰卡与描边自带 9.5 圆角，渲染时**强制 0 圆角**（加入 `SQUARE_CORNER_SHAPES`）避免管线再切一刀。正文落在鲸鱼上方的留白区。产品要求归类为萌宠风格、默认 **4×2** |
 | 春天到了 **（4×4）** | `SPRING_ARRIVAL` | `spring_arrival` | 萌宠方框：2048×2048 真透明素材，松鼠、花枝、蝴蝶与藤蔓围绕浅色卡面；素材自带正文卡面，不铺背景色。入库已裁透明外圈并按原比例居中补方，正文安全区同步映射到新画布，归类萌宠、默认 **4×4** |
@@ -138,9 +152,9 @@
 > `backgroundColor` 对它们来说是**盒面 / 卡纸底色**：调低不透明度时整卡褪成同色，
 > 而不是露出上一个风格的底色。
 >
-> **记忆港湾**与**中华田园犬**是透明素材上的文本区底色例外：素材四周（田园犬是中央窗口之外）仍透壁纸，
-> 但留言框 / 中央窗口内部由代码承托，`backgroundColor` 只画在那块底板上。两者的颜色控件文案都显示为
-> 「文本显示区背景颜色」，不会给整张透明素材铺方形底色。承托层都在 `PetFrameRenderer.drawTextBacking`
+> **中华田园犬**是透明素材上的文本区底色例外：素材四周（中央窗口之外）仍透壁纸，
+> 但中央窗口内部由代码承托，`backgroundColor` 只画在那块底板上。它的颜色控件文案显示为
+> 「文本显示区背景颜色」，不会给整张透明素材铺方形底色。承托层在 `PetFrameRenderer.drawTextBacking`
 > 里、在铺素材**之前**画，素材随后压在最上层，因此底板可以略微探进画框内沿而不盖住边框装饰。
 
 ### 路线 C：图文明信片（图占一半，代码画另一半）
@@ -174,6 +188,9 @@
 | --- | --- | --- | --- |
 | `PICTURE_WORLD` | x 4%~96.4% / y 3.2%~72%，1px #C9C9C9 描边、圆角 3（设计稿 250×250 实测） | 图片容器下方整幅（x 4%~96.4% / y 74%~97.2%，设计稿文本板实测） | 画中世界（1 条） |
 | `SHARE_CARD` | **x 全宽** / y 0~56%，1px #C9C9C9 描边、圆角 3（照片出血到卡片左右边） | 图片容器与底部数据栏之间（x 4%~96.4% / y 59%~88.4%） | 卡片分享（1 条） |
+| `SPLIT_IMAGE` | 左侧 x 0~32.4% / y 全高，3px #FC4C4C 描边、直角，出血到左边与上下边（设计稿 250×120） | 红框右侧整块白卡（x 35.4%~96% / y 7%~93%） | 图嵌分栏（1 条） |
+| `MAGAZINE_SPLIT` | 两扇并排窗口：左 x 6~121、右 x 130~245 / y 7~137，均直角无描边（设计稿 250×250） | 两窗下方整幅白卡（x 2.4%~97.6% / y 57.6%~97.6%） | 双栏杂志（1 条） |
+| `WAVE_PHOTO` | 照片出血到上/左/右三边，下沿按 `wavePath()` 的四段贝塞尔收边（波谷 y≈163 / 250），叠一道 1px 黑线 | 波浪以下卡面（x 6.4%~93.6% / y 70%~98.4%） | 波浪（1 条） |
 
 **卡片分享的数据栏**：设计稿把「爱心 20k / 评论 34 / 转发 567 / 分享 567」导出成了**矢量字形**，
 不是字体也不是位图。`tools/svg_to_vectordrawable.py` 把这些 path 原样转成
@@ -186,8 +203,22 @@
 - **图片可替换**：用户选自定义图时，裁剪按**图片容器的宽高比**出图
   （`CropImageHelper.cropTargetForWidget` 的 `aspectOverride` ← `PictureWorldRenderer.imageAspectRatio(shape)`），
   避免把整卡比例的图铺进 1.34:1 的容器时被拉伸。
+  各款容器比例：画中世界 1.343、卡片分享 1.786、图嵌分栏 0.675、双栏杂志 0.885、波浪 1.534。
 - **几何只有一份**：`PictureWorldRenderer.imageRect` / `textRect`，绘制与
   `CardTextRenderer.textBoxFor` 共用，不会两处各写一遍比例。
+- **双栏杂志有两扇窗、两个图片入口**（2026-12-02，同日补第二入口）：左窗吃
+  `backgroundImagePath`（界面「自定义背景图 · 左侧」，兜底 `magazine_photo`），右窗吃
+  `secondaryImagePath`（界面「自定义背景图 · 右侧」，兜底线稿 `magazine_art`）。
+  两张图可分别替换，渲染侧由 `WidgetStyle.hasSecondaryImageSlot(shape)` 决定要不要出第二个入口
+  （目前只有 `MAGAZINE_SPLIT` 为真），右窗走 `CardWindowRenderer.drawImageWindowWithAsset`
+  （自定义图优先、drawn 后随本次渲染回收；没选时取内置素材、不回收）。
+  **第二张图的四处配套不能漏**：落库时 `commitBackground` 要提交两条路径、替换时两条旧路径
+  各自做引用检查再删、付费判定 `requiresProForDesktop` 要把它算作自定义图、预览过渡 key
+  带上它（否则换右窗的图不触发重绘，用户看到的还是上一张）。
+- **波浪的窗口不是矩形**（2026-12-02）：裁剪形状是 `WaveCardRenderer.wavePath()` 的四段三次贝塞尔
+  （坐标逐点取自设计稿 SVG 的 `C` 指令），`CardWindowRenderer.drawImageWindow` 的 `clipPath` 参数
+  接的就是它；1px 黑线用该函数新增的 `outlineDp/outlineColor`（画在图片区边界上、整条可见），
+  与容器内圈描边（`borderDp`）是两件事。
 - **正文排到文本板边缘**（2026-12-01）：设计稿的文本板是纯 `#FFFFFF`、与卡面同色、屏上不可见
   （实测该区域唯一色数 = 1），所以正文按设计稿实测矩形 `x 4%~96.4% / y 74%~97.2%` 排版，
   不再自己内收一圈。旧值 `x 8.8%~91.2% / y 76%~94%` 的注释理由是「避开卡片圆角」，
@@ -197,7 +228,7 @@
   画中世界传 `PictureWorldRenderer.TEXT_BOTTOM_PADDING_DP = 2f`——文本板下沿之外没有装饰，
   8dp 白扣会让 4×4 的三行预算只剩 1.8px 余量，用户一动字号就掉回两行。
 
-## 4. 全部 42 个风格清单
+## 4. 全部 47 个风格清单
 
 `PRESETS` 的顺序**就是**下表下标（新增只能追加到末尾）。名称取自 §4.1 的六份分类清单，
 完整清单由脚本从 `WidgetStyle.kt` 反查生成，不要手抄。
@@ -238,14 +269,20 @@
 | 31 |极速 | `p_speed` | SPEED | B | `speed` | PRO |
 | 32 |极速机车 | `p_speed_motorcycle` | SPEED | B | `speed_motorcycle` | PRO |
 | 33 |大眼猫咪 | `p_big_eye_cat` | BIG_EYE_CAT | B | `big_eye_cat` | PRO |
-| 34 |记忆港湾 | `p_memory_harbor` | MEMORY_HARBOR | B | `memory_harbor` | PRO |
-| 35 |胆小者 | `p_timid_one` | TIMID_ONE | B | `timid_one` | PRO |
-| 36 |复古纸张 | `p_retro_paper` | RETRO_PAPER | B | `retro_paper` | PRO |
-| 37 |便签 | `p_sticky_note` | STICKY_NOTE | B | `sticky_note` | PRO |
-| 38 |拟真报纸风 | `p_newspaper` | NEWSPAPER | B | `newspaper` | PRO |
-| 39 |画中世界 | `p_picture_world` | PICTURE_WORLD | 路线 D（卡面 + 图片容器 + 文本容器） | `picture_world` | PRO |
-| 40 |卡片分享 | `p_share_card` | SHARE_CARD | 路线 D（卡面 + 图片容器 + 数据栏） | `share_card_image` | PRO |
-| 41 |绿色便签 | `p_green_note` | GREEN_NOTE | 路线 A（代码绘制白卡 + 绿色标题条） | — | PRO |
+| 34 |胆小者 | `p_timid_one` | TIMID_ONE | B | `timid_one` | PRO |
+| 35 |复古纸张 | `p_retro_paper` | RETRO_PAPER | B | `retro_paper` | PRO |
+| 36 |便签 | `p_sticky_note` | STICKY_NOTE | B | `sticky_note` | PRO |
+| 37 |拟真报纸风 | `p_newspaper` | NEWSPAPER | B | `newspaper` | PRO |
+| 38 |画中世界 | `p_picture_world` | PICTURE_WORLD | 路线 D（卡面 + 图片容器 + 文本容器） | `picture_world` | PRO |
+| 39 |卡片分享 | `p_share_card` | SHARE_CARD | 路线 D（卡面 + 图片容器 + 数据栏） | `share_card_image` | PRO |
+| 40 |绿色便签 | `p_green_note` | GREEN_NOTE | 路线 A（代码绘制白卡 + 绿色标题条） | — | PRO |
+| 41 |现代都市 | `p_modern_city` | MODERN_CITY | B | `modern_city` | PRO |
+| 42 |对话 | `p_dialogue` | DIALOGUE | B | `dialogue` | PRO |
+| 43 |情意绵绵 | `p_romantic` | ROMANTIC | B | `romantic` | PRO |
+| 44 |图嵌分栏 | `p_split_image` | SPLIT_IMAGE | 路线 D（白卡 + 左侧红框图片容器 + 右侧文字栏） | `split_image_rabbit` | PRO |
+| 45 |双栏杂志 | `p_magazine_split` | MAGAZINE_SPLIT | 路线 D（白卡 + 两扇并排图片窗口 + 下方正文区） | `magazine_photo` + `magazine_art` | PRO |
+| 46 |波浪 | `p_wave_photo` | WAVE_PHOTO | 路线 D（波浪形图片区 + 下方卡面正文区） | `wave_photo` | PRO |
+
 
 ### 4.1 界面上怎么分组展示
 
@@ -253,14 +290,14 @@
 
 | 列表 | 界面标题 | 内容（当前） |
 | --- | --- | --- |
-| `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、羽毛信纸、蓝色便签、撕边牛皮手账、教室黑板、极速、极速机车、胆小者、复古纸张、便签、拟真报纸风（13 条） |
-| `PET_PRESETS` | 萌宠风格 · 会员专属 | 得意doro、毛绒小狗、可爱四小只、蓝色鲸鱼、中华田园犬、熊猫宝宝、春天与小狗、大眼猫咪、毛绒森林、萌宠乐园、春天到了、太空小狗、Q萌海盗团（13 条） |
+| `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、羽毛信纸、蓝色便签、撕边牛皮手账、教室黑板、极速、极速机车、胆小者、复古纸张、便签、拟真报纸风、对话（14 条） |
+| `PET_PRESETS` | 萌宠风格 · 会员专属 | 得意doro、毛绒小狗、可爱四小只、蓝色鲸鱼、中华田园犬、熊猫宝宝、春天与小狗、大眼猫咪、图嵌分栏、毛绒森林、萌宠乐园、春天到了、太空小狗、Q萌海盗团（14 条） |
 | `POSTCARD_LEADING_PRESETS` | 明信片风格（**行首**的整幅贴图，唯一的免费款） | 天气盒子（1 条） |
 | `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书香书架（1 条） |
-| `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、夏天的海、夏日荷花、跨栏小子、记忆港湾、画中世界、卡片分享、绿色便签（9 条） |
+| `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、夏天的海、夏日荷花、跨栏小子、画中世界、卡片分享、绿色便签、现代都市、情意绵绵、双栏杂志、波浪（12 条） |
 | `ILLUSTRATION_PRESETS` | 明信片风格（插图素材） | 5 张插图的 `资源名 → 展示名` 映射 |
 
-> 六份清单合计覆盖**全部 42 条**预设。
+> 六份清单合计覆盖**全部 47 条**预设。
 
 > 经典与萌宠两行都按组件最佳尺寸稳定排序：**4×2 在前、4×4 在后**；同一尺寸内保持原有顺序。
 
@@ -280,7 +317,7 @@
 
 ## 5. 形状清单（`WidgetShape`）
 
-37 个取值（其中 36 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
+42 个取值（其中 41 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
 「可内缩」列直接对应 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`；其他开关
 （强制直角 / 整幅透明底 / 素材自己摆放）见 §7 与 `ShapeTraits.kt` 的对应名单。
 
@@ -316,13 +353,18 @@
 | `BIG_EYE_CAT` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，右侧猫咪与房间装饰都在素材里；正文几何复用 `PetFrameRenderer` |
 | `SPEED` | 圆角矩形（**强制 0 圆角**） | ❌ | 真透明赛车 / 摩托车仪表框，中央浅色面板承载正文；不铺背景色 |
 | `TIMID_ONE` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 不透明暗黑奇幻边框，触须、眼睛与铜色符号都在素材里；中央深色面板承载正文 |
-| `MEMORY_HARBOR` | 圆角矩形（**强制 0 圆角**） | ❌ | 1536×1536 真透明明信片：上半小院模型 + 下半留言框；框内代码承托层支持换色 |
 | `RETRO_PAPER` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明牛皮纸 + 右下角钢笔；折痕、做旧斑点与笔都在素材里；纸边不规则，不铺背景色 |
 | `STICKY_NOTE` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明三层叠纸便签 + 右下角黄铅笔；手撕纸边与下层露边都在素材里，不铺背景色 |
 | `NEWSPAPER` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明报纸；四周排版文字围成环、左上角斜放铅笔，中央干净纸面承载正文；不铺背景色 |
 | `PICTURE_WORLD` | 圆角矩形（圆角跟随用户，预设 10） | ❌ | 250×250 设计稿：卡面里嵌一块图片容器（1px #C9C9C9 描边、圆角 3），下方是整幅文本容器；两者与卡面**同一块底色**，图片只铺进容器、可被用户替换 |
 | `SHARE_CARD` | 圆角矩形（圆角跟随用户，预设 3） | ✅ | 250×250 设计稿：图片容器**出血到左右边**（1px #C9C9C9 描边、圆角 3）、y 0~56%；下方正文区；底部 `share_card_stats` 矢量数据栏。卡面底色整卡可换，图可被替换，投影按稿子 dy=2 / σ=2 / 25% 黑 |
+| `SPLIT_IMAGE` | 直角满幅白卡（预设 0，圆角步进器可用） | ❌ | 250×120 设计稿：直角白卡 + 左侧 3px #FC4C4C 描边图片容器（出血到卡片左边与上下边，可见 x 0~81 / y 0~120）+ 右侧白色文字栏。卡面/红框/分栏全由代码绘制，素材只铺进容器（631×973，可换图）。设计稿无阴影滤镜，不声明投影、不内缩 |
 | `GREEN_NOTE` | 直角白卡（忽略圆角，设计稿没有圆角） | ✅ | 250×250 设计稿：白卡 + 底部绿色标题条 #3BD177（高 24/250，内嵌 `green_note_label` 矢量字）+ 标题条上方 #E5E5E5 分割线；正文区可铺图（不盖绿条），底色整卡可换；投影按稿子 dy=2 / σ=2 / 25% 黑 |
+| `MODERN_CITY` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×2048 真透明手绘城市卡；上半城市线稿、下半细边空白正文框都在素材里，不铺背景色。入库已裁掉四周透明画布并等比补方（原稿卡面只占 86.5%×87.3%） |
+| `DIALOGUE` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明手绘对话气泡；内胆、左下角尾巴与手绘阴影都在素材里，不铺背景色。入库裁透明画布到 2470×1211 后补到标准横版画布 |
+| `ROMANTIC` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×2048 真透明纸雕明信片；夜景人物、金色卡框与下半米色纸面都在素材里，不铺背景色。入库已裁掉四周约 4.8% 的透明画布并等比补方 |
+| `MAGAZINE_SPLIT` | 直角满幅白卡（预设 0，圆角步进器可用） | ❌ | 250×250 设计稿：白卡上并排两扇图片窗口（左 x 6~121、右 x 130~245 / y 7~137，无描边无圆角），窗口下方整幅白卡排正文。卡面/窗口/分栏全由代码绘制，左窗可换图（973×1100，按窗口比例 0.885 裁切）、右窗固定线稿 `magazine_art`。设计稿无阴影滤镜，不声明投影、不内缩 |
+| `WAVE_PHOTO` | 直角卡面（预设 0，圆角步进器可用） | ❌ | 250×250 设计稿：照片出血到上/左/右三边，下沿是四段三次贝塞尔的波浪并叠一道 1px 黑线，波浪以下 #EAE5E5 卡面排正文。卡面/波浪/黑线由代码绘制（`wavePath`），照片可换图（1100×717，按窗口比例 1.534 裁切）。设计稿无阴影滤镜，不声明投影、不内缩 |
 
 **「可内缩」（`CARD_INSET_DP = 4dp`）**：名单在 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`——`RECTANGLE` / `HANDBOOK_TAPE` / `SPLIT_CARD` / `SPLIT_CARD_HORIZONTAL` / `WEATHER_BOX` / `GREEN_NOTE` / `SHARE_CARD`。
 
@@ -366,18 +408,30 @@
 | Q_PIRATE_CREW | 29.2% | 高 56.8% | 15.6% | 77.6% | 海盗角色与船饰之间的透明窗口；正文区与承托层对齐画框中心，代码补承托层 |
 | CHINESE_RURAL_DOG | 30% | 高 56% | 9% | 91% | 黄色骨头/爪印框中央窗口；底板取 x 7.5%~92.5% / y 27.8%~88.3%（整块落在透明窗口内），正文再向内收 |
 | PANDA_BABY | 30% | 高 56% | 10% | 90% | 竹框内米色纸面；正文避开顶部熊猫与四周竹节 |
-| MEMORY_HARBOR | 71% | 高 19% | 16% | 84% | 下半米色波浪留言框内；承托层略大于正文区并压到边框下方，素材后绘遮住外缘 |
 | SPEED | 30% | 高 48% | 16% | 83% | 赛车 / 摩托车仪表框中央浅色面板；右侧避开边框装饰 |
 | TIMID_ONE | 23.5% | 高 54.5% | 11% | 89% | 中央深色净空区；避开触须、上下铜色符号与右上眼睛 |
 | RETRO_PAPER | 20% | 高 57% | 7% | 88% | 牛皮纸正文整幅；左上「NOTE」到 y 16.8%，右侧钢笔实测只占 x 67.3%~100% / y 72% 以下，正文吃到 88% 也不压笔 |
 | STICKY_NOTE | 13% | 高 72% | 10% | 73% | 最上层纸面；左侧让开下层露出的窄纸边，右侧避开黄铅笔（x 78.2% 起） |
 | PICTURE_WORLD | 74% | 高 23.2% | 4% | 96.4% | 图片容器（下沿 72%）下方的文本容器，直接排到设计稿文本板边缘（该区域纯 #FFFFFF、屏上不可见）。几何见 `PictureWorldRenderer.textRect`，与绘制共用一份 |
 | SHARE_CARD | 59% | 高 29.4% | 4% | 96.4% | 图片容器（下沿 56%）与底部数据栏（上沿 91.6%）之间的整幅白卡。几何见 `ShareCardRenderer.textRect`，与绘制共用一份 |
+| SPLIT_IMAGE | 7% | 高 86% | 35.4% | 96% | 红框图片容器（右沿 32.4%）右侧的白卡文字栏；左边再让 3% 避开那根 3px 红线，下沿外就是白卡本身，行数余量放宽到 4dp。几何见 `SplitImageRenderer.textRect`，与容器绘制共用一份 |
 | GREEN_NOTE | 正文区上沿 + 6% | 正文区高 − 11% | 6% | 94% | 绿色标题条（上沿 90.4%）上方的正文区，四边留白在 `GreenNoteRenderer.textRect` 里统一给，与填充图铺的区域同源 |
+| MAGAZINE_SPLIT | 57.6% | 高 40% | 2.4% | 97.6% | 两扇图片窗口（下沿 54.8%）下方的整块白卡，顶部只让 7px；设计稿这块只有白底，正文直接排到安全区边缘，行数余量放宽到 4dp。预设走 `verticalAlign = "TOP"`（见下方说明）。几何见 `MagazineSplitRenderer.textRect`，与窗口绘制共用一份 |
+| WAVE_PHOTO | 68% | 高 30.4% | 6.4% | 93.6% | 波浪最低点（y 163/250）下方再让 7px，保证整行都在波浪之下、不贴那道 1px 黑线；下沿外是卡面本身，行数余量放宽到 2dp。预设走 `verticalAlign = "TOP"`（见下方说明）。几何见 `WaveCardRenderer.textRect` |
+| MODERN_CITY | 68.5% | 高 23.5% | 10.5% | 88.5% | 下半细边空白框内（框线 y 65.6%/93.1%），左右与上下都留出余量避开细边框和四角排线 |
+| DIALOGUE | 15.5% | 高 57% | 9.5% | 90.5% | 气泡内胆（实测 x 6.9%~92.8% / y 14.2%~73.9%）里再收一圈，避开手绘边框与左下角尾巴 |
+| ROMANTIC | 72.5% | 高 19% | 10% | 88.5% | 下半米色纸面内（实测 x 8.1%~89.9% / y 70.9%~92.5%），避开撕纸边、金色卡框与底部暗角；底部预留收到 2dp 以承载两行 |
 | WEATHER_BOX | 腔体下沿 + 8dp | 盒底 − 8dp | 16dp | 16dp | 腔体下方的白留白区，组件变高只加文字不加腔体 |
 | WINTER_PALACE / DEEP_SEA / SUMMER_SEA / SUMMER_LOTUS | 相框下沿 + 3dp | 底 − max(5dp, 高×2.5%) | max(14dp, 宽×5%) | max(12dp, 宽×3.5%) | 相框下方整幅留白带（与 `FramedCardRenderer` 同一份布局） |
 
 ---
+
+> **「图在上、字紧贴图」的版式要显式声明顶部对齐**（2026-12-02）：`verticalAlign` 默认是
+> `CENTER`（历史行为，短句在安全区内垂直居中）。双栏杂志与波浪的正文安全区占了卡片下半部的
+> 三成以上，居中会让两行字悬浮在正中，图片下沿到正文之间空出 13%~19% 的白（4×4 预览约 210px），
+> 看起来像断层。两款预设因此显式声明 `verticalAlign = "TOP"`，并把安全区上界收到距图片区 7px，
+> 实测落差降到 5.9%（与既有明信片款同档：画中世界 8.1%、卡片分享 10.7%、绿色便签 6.4%）。
+> 用户仍可在「个性定制 → 文本内容与字形定制 → 垂直位置」切回垂直居中。
 
 ## 7. 可调项开关（哪些形状禁用哪些控件）
 
@@ -387,10 +441,10 @@
 
 主体四周透明、插画不铺满整幅位图 —— 设了背景色会在主体外围露出一圈圆角卡片。
 
-`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`HURDLE_BOY`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`STICKY_NOTE`
+`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`HURDLE_BOY`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`STICKY_NOTE`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`
 
 > **`CHINESE_RURAL_DOG` 不在这份名单里**：它的中央窗口有代码底板（`PetFrameRenderer.textBackingRect`），
-> 背景色只画在窗口内部，不会在骨头/爪印边框外露出方角色块。与 `MEMORY_HARBOR` 同理，
+> 背景色只画在窗口内部，不会在骨头/爪印边框外露出方角色块，
 > 界面上文案是「文本显示区背景颜色」（判定入口 `WidgetStyle.hasTextAreaBackground(shape)`）。
 
 > **`GREEN_NOTE` 也不在这份名单里**：它是整卡白底 + 底部绿色标题条，底色铺满卡面即为设计稿的观感；
@@ -403,7 +457,7 @@
 
 在 `ui/adjust/ShapeBackgroundCard.kt` 一处维护（桌面快捷面板已移除，不再有需要同步的第二处）：
 
-`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`、`RETRO_PAPER`、`STICKY_NOTE`
+`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`STICKY_NOTE`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`
 
 步进器**永远渲染**（只是置灰，右侧显示「此形状无需调整」），避免切换形状时控件消失导致列表高度突变、页面自动上滑。
 
@@ -415,7 +469,7 @@
 
 ### 7.3 渲染层强制外框圆角为 0 的形状
 
-`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`MEMORY_HARBOR`、`RETRO_PAPER`、`STICKY_NOTE`、`NEWSPAPER`
+`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`SPACE_DOG`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`STICKY_NOTE`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`
 
 原因：整幅贴图类的角上压着的就是**素材自己画的东西**，裁圆角等于"作品被切角"；
 而套用预设时圆角是**继承**上一个风格的（`StylePresetCard` 里 `preset.copy(cornerRadiusDp = …)`），
@@ -588,7 +642,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 | 删掉的风格在旧组件上崩掉 | 存档里 shape 名已不存在 | `fromJsonString` 的 `safeEnum` 降级为 `RECTANGLE`（字段全保留），老组件变普通圆角卡 |
 | 预设改版后，桌面上的老组件还是旧造型（形状 / 铺图方式 / 素材都停在上一版） | 存档里是套用当时那份样式副本：字段**合法、只是过时**，`safeEnum` 只兜「值已非法」，兜不住这一类 | 读档时按 `presetId` 迁移（`WidgetStyle.caughtUpWithPreset`）：形状用户不可调、是旧值就换成当前预设的；铺图方式用户可调，仅当存档值仍等于上一版预设值才迁移；方版素材字段缺失时补齐。某款预设改到「形状 / 铺图方式」这一层时，往 `PRESET_LEGACY_LOOKS` 追加一条旧值 |
 | 背景色在主体外围露一圈 | 透明抠图形状被设了背景色 | 加进 `SHAPES_WITHOUT_BACKGROUND_COLOR` |
-| 窗口类风格正文压在壁纸上读不清（或想给窗口换个底色） | 透明窗口内没有代码承托层，正文直接透出桌面 | 在 `PetFrameRenderer.textBackingRect` 里给出承托矩形、`drawTextBacking` 里按「文本显示区背景色」铺（参考 `MEMORY_HARBOR` / `CHINESE_RURAL_DOG`），并把形状从 `SHAPES_WITHOUT_BACKGROUND_COLOR` 移出、登记进 `TEXT_AREA_BACKGROUND_SHAPES` |
+| 窗口类风格正文压在壁纸上读不清（或想给窗口换个底色） | 透明窗口内没有代码承托层，正文直接透出桌面 | 在 `PetFrameRenderer.textBackingRect` 里给出承托矩形、`drawTextBacking` 里按「文本显示区背景色」铺（参考 `CHINESE_RURAL_DOG`），并把形状从 `SHAPES_WITHOUT_BACKGROUND_COLOR` 移出、登记进 `TEXT_AREA_BACKGROUND_SHAPES` |
 | 宽横幅两侧露白边 | 素材自带近白相框 | `CENTER_CROP` 会自动 `detectLightBorder()` 裁掉（阈值 228，相框 >30% 时回退原图） |
 | 明信片底色叠两遍、不透明度失真 | 图区和文字区各铺了一次底色 | 图区只铺图，文字区单独画（共用 `splitImageRect()`） |
 | 新增/删除预设后免费风格错乱 | 按下标取用 `PRESETS` | 一律追加到末尾 + 按 `presetId`/`shape`/资源名定位 |

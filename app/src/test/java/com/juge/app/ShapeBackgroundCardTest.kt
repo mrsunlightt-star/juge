@@ -48,4 +48,81 @@ class ShapeBackgroundCardTest {
             compose.onNodeWithText(mode).assertDoesNotExist()
         }
     }
+
+    @Test
+    fun `双栏杂志出左右两个图片入口`() {
+        val magazine = WidgetStyle.PRESETS.single { it.presetId == "p_magazine_split" }
+        compose.setContent {
+            MyApplicationTheme {
+                ShapeBackgroundCard(
+                    isActivated = true,
+                    selectedStyle = magazine,
+                    selectedContent = "",
+                    selectedWidgetId = 1,
+                    selectedReminderId = 1,
+                    onStyleStateChange = {},
+                    onStyleChange = { _, _, _, _ -> SaveOutcome.SAVED },
+                    onPickImage = {},
+                    onPickSecondaryImage = {},
+                )
+            }
+        }
+
+        // 两个入口都要在，且文案能区分左右——两个都写「选择本地图片」时用户分不清
+        compose.onNodeWithText("自定义背景图 · 左侧").assertIsDisplayed()
+        compose.onNodeWithText("+ 选择左侧图片").assertIsDisplayed()
+        compose.onNodeWithText("自定义背景图 · 右侧").assertIsDisplayed()
+        compose.onNodeWithText("+ 选择右侧图片").assertIsDisplayed()
+        // 单槽位的旧文案不应再出现
+        compose.onNodeWithText("+ 选择本地图片").assertDoesNotExist()
+    }
+
+    @Test
+    fun `单图片容器的风格仍只有一个入口`() {
+        val wave = WidgetStyle.PRESETS.single { it.presetId == "p_wave_photo" }
+        compose.setContent {
+            MyApplicationTheme {
+                ShapeBackgroundCard(
+                    isActivated = true,
+                    selectedStyle = wave,
+                    selectedContent = "",
+                    selectedWidgetId = 1,
+                    selectedReminderId = 1,
+                    onStyleStateChange = {},
+                    onStyleChange = { _, _, _, _ -> SaveOutcome.SAVED },
+                    onPickImage = {},
+                    onPickSecondaryImage = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("自定义背景图").assertIsDisplayed()
+        compose.onNodeWithText("+ 选择本地图片").assertIsDisplayed()
+        compose.onNodeWithText("+ 选择右侧图片").assertDoesNotExist()
+    }
+
+    @Test
+    fun `右侧已选图时显示更换与清除`() {
+        val magazine = WidgetStyle.PRESETS.single { it.presetId == "p_magazine_split" }
+        compose.setContent {
+            MyApplicationTheme {
+                ShapeBackgroundCard(
+                    isActivated = true,
+                    selectedStyle = magazine.copy(secondaryImagePath = "/tmp/right.png"),
+                    selectedContent = "",
+                    selectedWidgetId = 1,
+                    selectedReminderId = 1,
+                    onStyleStateChange = {},
+                    onStyleChange = { _, _, _, _ -> SaveOutcome.SAVED },
+                    onPickImage = {},
+                    onPickSecondaryImage = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("更换右侧图片").assertIsDisplayed()
+        compose.onNodeWithText("清除右侧图片").assertIsDisplayed()
+        // 左窗仍是未选状态，入口不能被右窗的状态带偏
+        compose.onNodeWithText("+ 选择左侧图片").assertIsDisplayed()
+    }
 }
