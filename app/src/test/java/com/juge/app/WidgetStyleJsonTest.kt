@@ -98,7 +98,7 @@ class WidgetStyleJsonTest {
             cardBorderColor = 0xFF123456.toInt(),
             textureType = "PAPER",
             authorSignature = "—— 测试",
-            presetImageResName = "bg_illustration_1",
+            presetImageResName = "boji_julebu",
             lineSpacingMultiplier = 1.5f,
             letterSpacing = 2f
         )

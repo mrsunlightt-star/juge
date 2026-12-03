@@ -321,17 +321,28 @@ internal object CardTextRenderer {
                     ShareCardRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
-            WidgetShape.SPLIT_IMAGE -> {
-                // 图嵌分栏：正文落在红色图片容器右侧的白色文字栏（与容器共用
-                // SplitImageRenderer 的几何）。文字栏下沿之外就是白卡本身、没有别的装饰，
-                // 所以行数预算的底部余量比默认的 8dp 放宽到 4dp。
-                val rect = SplitImageRenderer.textRect(outerRect)
+            WidgetShape.CARD_NO3 -> {
+                // 3 号卡片：正文落在图片容器以下的整片卡面（与容器共用 CardNo3Renderer 的几何）。
+                // 这块区域之外没有任何装饰，底部余量同理放宽到 4dp。
+                val rect = CardNo3Renderer.textRect(outerRect)
                 TextBox(
                     rect.left,
                     rect.width(),
                     rect.top,
                     rect.height(),
-                    SplitImageRenderer.TEXT_BOTTOM_PADDING_DP,
+                    CardNo3Renderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.CARD_NO2 -> {
+                // 2 号卡片：正文落在左侧图片容器右侧、右下角星标上方（与容器共用 CardNo2Renderer 的几何）。
+                // 这块区域之外没有装饰要避，底部余量同理放宽到 4dp。
+                val rect = CardNo2Renderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    CardNo2Renderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
             WidgetShape.MAGAZINE_SPLIT -> {
@@ -360,20 +371,7 @@ internal object CardTextRenderer {
                     WaveCardRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
-            WidgetShape.GREEN_NOTE -> {
-                // 绿色便签：正文落在绿色标题条上方（与标题条共用 GreenNoteRenderer 的几何）。
-                // 正文区可以铺填充图，四边留白在渲染器里统一给，排版与铺图因此不会错位。
-                val rect = GreenNoteRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    GreenNoteRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
             WidgetShape.SPRING_ARRIVAL,
-            WidgetShape.SPACE_DOG,
             WidgetShape.Q_PIRATE_CREW,
             WidgetShape.CHINESE_RURAL_DOG,
             WidgetShape.PANDA_BABY,

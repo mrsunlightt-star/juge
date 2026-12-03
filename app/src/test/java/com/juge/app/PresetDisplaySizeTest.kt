@@ -47,7 +47,6 @@ class PresetDisplaySizeTest {
             "p_pet_park" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：三款新增萌宠花框均使用 2048×2048 透明素材，默认 4:4
             "p_spring_arrival" to WidgetDisplaySize.SQUARE_4X4,
-            "p_space_dog" to WidgetDisplaySize.SQUARE_4X4,
             "p_q_pirate_crew" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：中华田园犬 / 熊猫宝宝归类萌宠风格，素材原生 2176×1088，默认 4:2
             "p_chinese_rural_dog" to WidgetDisplaySize.WIDE_4X2,
@@ -78,6 +77,10 @@ class PresetDisplaySizeTest {
             // 产品点名：双栏杂志 / 波浪归类明信片风格，设计稿都是 250×250、默认 4:4
             "p_magazine_split" to WidgetDisplaySize.SQUARE_4X4,
             "p_wave_photo" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：3 号卡片归类明信片风格，设计稿 250×250（`3 号卡片.svg`）、默认 4:4
+            "p_card_no3" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：2 号卡片归类经典风格，设计稿 250×120（`2 号卡片.svg`）、默认 4:2
+            "p_card_no2" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

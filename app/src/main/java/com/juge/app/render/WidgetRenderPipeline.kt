@@ -293,8 +293,7 @@ internal object WidgetRenderPipeline {
         val customBgConsumed =
             !traits.drawsOwnBackground ||
                 traits.family == ShapeFamily.WEATHER_BOX ||
-                traits.family == ShapeFamily.CARD_WINDOW ||
-                traits.family == ShapeFamily.GREEN_NOTE
+                traits.family == ShapeFamily.CARD_WINDOW
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
                 val file = File(style.backgroundImagePath)
@@ -328,7 +327,7 @@ internal object WidgetRenderPipeline {
         if (scene.bgBitmap == null) {
             val resName = if (traits.isSplitCard) {
                 // 图文明信片：没有指定素材时退回默认插画
-                style.presetImageResName ?: "bg_illustration_1"
+                style.presetImageResName ?: "boji_julebu"
             } else if (scene.useSquareAsset) {
                 // 整幅贴图类：带了方版素材就用方版，避免一张 1.75:1 的图在 4×4 上被纵向拉 76%
                 style.presetImageResNameSquare
@@ -348,7 +347,7 @@ internal object WidgetRenderPipeline {
         }
 
         // 萌宠花框的透明窗口先铺正文承托，再把素材压在最上层：
-        // 这样太空小狗的脚、海盗的旗杆与手臂等伸进窗口边缘的装饰不会被浅色面板盖住。
+        // 这样海盗的旗杆与手臂等伸进窗口边缘的装饰不会被浅色面板盖住。
         if (traits.family == ShapeFamily.PET_FRAME) {
             PetFrameRenderer.drawTextBacking(scene)
         }
@@ -398,12 +397,6 @@ internal object WidgetRenderPipeline {
             ShapeFamily.WEATHER_BOX -> drawWeatherBoxChrome(scene)
             ShapeFamily.FRAMED_CARD -> drawFramedCardChrome(scene)
             ShapeFamily.CARD_WINDOW -> CardWindowRenderer.drawCardWindowChrome(scene)
-            // 绿色便签：正文区填充图（只铺标题条上方，不盖绿条）→ 分割线 → 绿色标题条
-            ShapeFamily.GREEN_NOTE -> {
-                GreenNoteRenderer.drawBodyFill(scene)
-                GreenNoteRenderer.drawChrome(scene)
-            }
-
             ShapeFamily.ROUND_RECT,
             ShapeFamily.TORN_PAPER,
             ShapeFamily.FEATHER_LETTER,

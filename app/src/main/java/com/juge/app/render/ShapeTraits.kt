@@ -35,9 +35,6 @@ internal enum class ShapeFamily {
     /** 蓝色便签：顶部 NOTE 区 + 底部米白签条 */
     BLUE_NOTE,
 
-    /** 绿色便签：白卡 + 底部绿色标题条（内嵌矢量字）+ 标题条上方的分割线 */
-    GREEN_NOTE,
-
     /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
@@ -69,7 +66,7 @@ internal enum class ShapeFamily {
  *
  * 为什么要按款声明：管线原先只有一套「环境光式柔影」（10dp 模糊 / 下移 1.5dp / 14% 黑），
  * 那是给代码绘制的卡面拍的。整幅贴图 / 按设计稿复刻的风格，设计稿自带一套量出来的投影
- * （如卡片分享与绿色便签都是 `feOffset dy=2` + `feGaussianBlur stdDeviation=2` + 25% 黑），
+ * （如卡片分享使用 `feOffset dy=2` + `feGaussianBlur stdDeviation=2` + 25% 黑），
  * 用通用柔影会明显比设计稿虚、也没有那圈 2dp 的偏移硬边。
  *
  * @param dxDp  水平偏移（设计稿 px → dp，画布按 250 卡面换算）
@@ -166,10 +163,14 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.SPLIT_CARD_HORIZONTAL,
     // 天气盒子：盒体与腔体都按 outerRect 布局，内缩安全
     WidgetShape.WEATHER_BOX,
-    // 绿色便签 / 卡片分享：白卡与底部标题条、图片容器与正文区都按 outerRect 布局，
-    // 内缩后投影才有地方画（设计稿画布 258 / 卡片 250、偏移 (4,2)，那圈留白正是给投影的）
-    WidgetShape.GREEN_NOTE,
     WidgetShape.SHARE_CARD,
+    // 3 号卡片：卡面、图片容器与正文区全部按 outerRect 的比例算，内缩不会溢出。
+    // 设计稿的投影挂在**图片容器**上（CardNo3Renderer.WINDOW_SHADOW），不由整卡投影腾边，
+    // 因此预设不开 showCardShadow、实际内缩为 0；这里登记的是「能不能」。
+    WidgetShape.CARD_NO3,
+    // 2 号卡片：卡面、左侧图片容器、正文区与星标全部按 outerRect 的比例算，内缩不会溢出。
+    // 同样把投影挂在图片容器上（CardNo2Renderer.WINDOW_SHADOW），整卡投影关闭。
+    WidgetShape.CARD_NO2,
 )
 
 /**
@@ -202,7 +203,6 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.BLUE_WHALE,
     // 方版萌宠花框：外框四角都有角色、花枝或船饰，裁圆角会直接切掉素材
     WidgetShape.SPRING_ARRIVAL,
-    WidgetShape.SPACE_DOG,
     WidgetShape.Q_PIRATE_CREW,
     // 中华田园犬 / 熊猫宝宝：边框和角色都贴到素材边缘，圆角会切掉骨头、爪印与竹节
     WidgetShape.CHINESE_RURAL_DOG,
@@ -234,7 +234,6 @@ private val SQUARE_CORNER_SHAPES = setOf(
 private val TRANSPARENT_CARD_SHAPES = setOf(
     // 方版萌宠花框都是真透明素材，外框之外没有整卡底色，投影不应包住整个组件
     WidgetShape.SPRING_ARRIVAL,
-    WidgetShape.SPACE_DOG,
     WidgetShape.Q_PIRATE_CREW,
     // 中华田园犬中央透明、熊猫宝宝框外透明，背景色都不能铺到整卡
     WidgetShape.CHINESE_RURAL_DOG,
@@ -257,17 +256,16 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
 private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.WEATHER_BOX,
-    // 画中世界 / 卡片分享：图片只铺进卡面里的图片容器，整卡铺图会把正文区一起盖掉
+    // 画中世界 / 卡片分享 / 3 号卡片：图片只铺进卡面里的图片容器，整卡铺图会把正文区一起盖掉
     WidgetShape.PICTURE_WORLD,
     WidgetShape.SHARE_CARD,
-    // 图嵌分栏：图片只铺进左侧容器，整卡铺图会把右侧文字栏一起盖掉
-    WidgetShape.SPLIT_IMAGE,
+    WidgetShape.CARD_NO3,
+    // 2 号卡片：图片只铺进左侧容器，整卡铺图会把右侧正文区的米色卡面一起盖掉
+    WidgetShape.CARD_NO2,
     // 双栏杂志：两张图各铺进自己的窗口，右窗还是固定线稿，整卡铺图会把两窗与正文区一起盖掉
     WidgetShape.MAGAZINE_SPLIT,
     // 波浪：照片只铺进波浪以上的区域，整卡铺图会把波浪以下的卡面与黑线一起盖掉
     WidgetShape.WAVE_PHOTO,
-    // 绿色便签：填充图只铺正文区，整卡铺图会把底部绿色标题条一起盖掉
-    WidgetShape.GREEN_NOTE,
     WidgetShape.WINTER_PALACE,
     WidgetShape.DEEP_SEA,
     WidgetShape.SUMMER_SEA,
@@ -284,7 +282,7 @@ private val TRANSPARENT_TOP_SHAPES = setOf(
 /**
  * 设计稿自带投影的形状 → 投影参数。
  *
- * 卡片分享与绿色便签的 SVG 用的是同一个滤镜：
+ * 卡片分享的 SVG 用的是这个滤镜：
  * `<feOffset dy="2"/><feGaussianBlur stdDeviation="2"/>` + 25% 黑（alpha 0.25）。
  * 画布 258 / 卡片 250，比例 1:1，所以 px 直接当 dp 用。
  *
@@ -293,9 +291,6 @@ private val TRANSPARENT_TOP_SHAPES = setOf(
  */
 private val DESIGN_CARD_SHADOWS: Map<WidgetShape, CardShadow> = mapOf(
     WidgetShape.SHARE_CARD to CardShadow(
-        dxDp = 0f, dyDp = 2f, sigmaDp = 2f, color = 0x40000000,
-    ),
-    WidgetShape.GREEN_NOTE to CardShadow(
         dxDp = 0f, dyDp = 2f, sigmaDp = 2f, color = 0x40000000,
     ),
 )
@@ -352,24 +347,17 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.DIALOGUE,
     WidgetShape.ROMANTIC -> ShapeFamily.ROUND_RECT
 
-    // 绿色便签：白卡、底部绿色标题条与分割线全由代码绘制（矢量字来自设计稿），
-    // 没有整幅贴图素材；单独一个家族，免得把它塞进 ROUND_RECT 后再由管线按形状分叉。
-    // ⚠️ 它必须**自带箭头**收尾：写成上一组的最后一个逗号项，整个 ROUND_RECT 组
-    // （含蓝色鲸鱼、复古纸张等）会被一起映射到本家族——表现为「蓝色鲸鱼底下多出一条绿条」，
-    // 而单测只有在渲染基线比对时才会发现
-    WidgetShape.GREEN_NOTE -> ShapeFamily.GREEN_NOTE
-
-    // 画中世界 / 卡片分享 / 图嵌分栏 / 双栏杂志 / 波浪：图片容器与文本区由代码按比例摆，
-    // 图片是容器里的内容（可替换）
+    // 画中世界 / 卡片分享 / 双栏杂志 / 波浪 / 3 号卡片 / 2 号卡片：
+    // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
     WidgetShape.SHARE_CARD,
-    WidgetShape.SPLIT_IMAGE,
+    WidgetShape.CARD_NO3,
+    WidgetShape.CARD_NO2,
     WidgetShape.MAGAZINE_SPLIT,
     WidgetShape.WAVE_PHOTO -> ShapeFamily.CARD_WINDOW
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
     WidgetShape.SPRING_ARRIVAL,
-    WidgetShape.SPACE_DOG,
     WidgetShape.Q_PIRATE_CREW,
     WidgetShape.CHINESE_RURAL_DOG,
     WidgetShape.PANDA_BABY,

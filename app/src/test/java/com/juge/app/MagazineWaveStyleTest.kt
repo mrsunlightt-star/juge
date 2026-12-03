@@ -111,11 +111,11 @@ class MagazineWaveStyleTest {
         assertEquals(
             "svg 里的窗口、波浪与正文区共享同一套几何，不能另起家族",
             WidgetShape.MAGAZINE_SPLIT.traits().family,
-            WidgetShape.SPLIT_IMAGE.traits().family,
+            WidgetShape.CARD_NO2.traits().family,
         )
         assertEquals(
             WidgetShape.WAVE_PHOTO.traits().family,
-            WidgetShape.SPLIT_IMAGE.traits().family,
+            WidgetShape.CARD_NO2.traits().family,
         )
     }
 
@@ -387,10 +387,9 @@ class MagazineWaveStyleTest {
         // 波浪只有一块图片区；给了第二张图也不该有任何第二个入口
         assertFalse(WidgetStyle.hasSecondaryImageSlot(WidgetShape.WAVE_PHOTO))
         listOf(
-            WidgetShape.SPLIT_IMAGE,
             WidgetShape.PICTURE_WORLD,
             WidgetShape.SHARE_CARD,
-            WidgetShape.GREEN_NOTE,
+            WidgetShape.CARD_NO3,
             WidgetShape.RECTANGLE,
         ).forEach { assertFalse("$it 只有一块图片容器", WidgetStyle.hasSecondaryImageSlot(it)) }
 

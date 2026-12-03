@@ -12,15 +12,14 @@ import com.juge.app.render.WidgetRenderKernel.getPresetImage
 /**
  * 「卡面里嵌一块图片容器」这条路线（`ShapeFamily.CARD_WINDOW`）的共用绘制。
  *
- * 五款风格走同一条路：**画中世界**（图 + 图下文本板）、**卡片分享**（图 + 正文 + 底部数据栏）、
- * **图嵌分栏**（左侧红框图 + 右侧白字栏）、**双栏杂志**（两扇并排窗口 + 下方正文区）
- * 与**波浪**（一条波浪形图片区 + 下方卡面）。
+ * 四款风格走同一条路：**画中世界**（图 + 图下文本板）、**卡片分享**（图 + 正文 + 底部数据栏）、
+ * **双栏杂志**（两扇并排窗口 + 下方正文区）与**波浪**（一条波浪形图片区 + 下方卡面）。
  * 它们的差别只有几何与有没有额外的装饰条；窗口本身的画法完全一致——底色打底、图片铺满、
  * 容器内描边、自定义图随本次渲染回收。抽在这里，各款的容器画法只有一份，
  * 不会出现「改了一款、另一款细节不一致」。
  *
  * 几何仍由各自的渲染器声明（[PictureWorldRenderer] / [ShareCardRenderer] /
- * [SplitImageRenderer] / [MagazineSplitRenderer] / [WaveCardRenderer]），
+ * [MagazineSplitRenderer] / [WaveCardRenderer]），
  * 绘制与排版共用同一份矩形，这一点是当年 `picture_world` 正文区与容器对不上的根因。
  */
 internal object CardWindowRenderer {
@@ -29,7 +28,8 @@ internal object CardWindowRenderer {
     fun imageAspectRatio(shape: WidgetShape): Float? = when (shape) {
         WidgetShape.PICTURE_WORLD -> PictureWorldRenderer.imageAspectRatio()
         WidgetShape.SHARE_CARD -> ShareCardRenderer.imageAspectRatio()
-        WidgetShape.SPLIT_IMAGE -> SplitImageRenderer.imageAspectRatio()
+        WidgetShape.CARD_NO3 -> CardNo3Renderer.imageAspectRatio()
+        WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
         WidgetShape.WAVE_PHOTO -> WaveCardRenderer.imageAspectRatio()
         else -> null
@@ -50,7 +50,13 @@ internal object CardWindowRenderer {
                 // 长文本万一越过安全区也不会盖住图标
                 ShareCardRenderer.drawStatsBar(scene)
             }
-            WidgetShape.SPLIT_IMAGE -> SplitImageRenderer.drawImageWindow(scene)
+            WidgetShape.CARD_NO3 -> CardNo3Renderer.drawImageWindow(scene)
+            WidgetShape.CARD_NO2 -> {
+                CardNo2Renderer.drawImageWindow(scene)
+                // 星标压在卡面右下角、与正文区几何上不重叠；先画星标再画正文，
+                // 长文本万一越过安全区也不会盖住它
+                CardNo2Renderer.drawBadge(scene)
+            }
             WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.drawChrome(scene)
             WidgetShape.WAVE_PHOTO -> WaveCardRenderer.drawChrome(scene)
             else -> Unit
@@ -74,6 +80,9 @@ internal object CardWindowRenderer {
      * @param outlineColor  outline 的颜色
      * @param clipToCard    先把窗口裁到卡面路径内（窗口出血到卡片边的款用：
      *                      用户把外框圆角调大时，方角窗口不会从圆角外沿探出来）
+     * @param shadow        设计稿只给**画框**（不是整卡）挂的投影，如 3 号卡片：
+     *                      `<g filter>` 包住图片容器矩形。null 表示画框不带投影。
+     *                      投影画在容器外沿、先于图片，因此不会把照片压灰。
      */
     fun drawImageWindow(
         scene: RenderScene,
@@ -86,11 +95,37 @@ internal object CardWindowRenderer {
         outlineDp: Float = 0f,
         outlineColor: Int = Color.TRANSPARENT,
         clipToCard: Boolean = false,
+        shadow: CardShadow? = null,
     ) {
         val canvas = scene.canvas
         val radius = radiusDp * scene.densityScale
         val windowPath = clipPath ?: Path().apply {
             addRoundRect(rect, radius, radius, Path.Direction.CW)
+        }
+
+        // 画框投影：与整卡投影同一套换算（σ → Skia 半径、dp → px），
+        // 只是**落在容器外沿**而不是卡片外沿——设计稿的滤镜只包住图片矩形。
+        // 投影是「按绘制内容的 alpha 生成」的，所以先用卡面底色把同一块路径再画一遍当投影片，
+        // 下面的承托层与照片随后原样盖回去，观感与不带投影时完全一致。
+        if (shadow != null && scene.alpha > 0) {
+            val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = scene.effectiveBgColor
+                if (Color.alpha(scene.effectiveBgColor) < 255) {
+                    color = scene.effectiveBgColor or 0xFF000000.toInt()
+                }
+                alpha = scene.alpha
+                setShadowLayer(
+                    shadow.blurRadiusDp() * scene.densityScale,
+                    shadow.dxDp * scene.densityScale,
+                    shadow.dyDp * scene.densityScale,
+                    shadow.color,
+                )
+            }
+            canvas.save()
+            // 裁到卡面：画框离卡片边很近（3 号卡片的 y 3.6%），不裁会让投影探到卡外那圈透明区
+            canvas.clipPath(scene.outerPath)
+            canvas.drawPath(windowPath, shadowPaint)
+            canvas.restore()
         }
 
         // 管线的背景图阶段已把自定义图/内置素材解好放进 scene.bgBitmap；
@@ -100,7 +135,7 @@ internal object CardWindowRenderer {
                 ?.also { scene.bgFromCache = true }
 
         canvas.save()
-        // 窗口出血到卡片边的两款（图嵌分栏 / 波浪）先把窗口裁到卡面路径内：预设是 0 圆角，
+        // 窗口出血到卡片边的波浪先把窗口裁到卡面路径内：预设是 0 圆角，
         // 但圆角步进器对它们开着，用户调大圆角时方角窗口会从圆角外沿探出来。
         // 只对它们加这一层——给窗口本来就在卡面内部的款（画中世界 / 卡片分享）也叠一层
         // 圆角裁剪，会在窗口边界多出一圈抗锯齿，逐像素基线会整体偏移。

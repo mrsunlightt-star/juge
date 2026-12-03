@@ -212,6 +212,75 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
+    fun `2026-12-03 下架的太空小狗和绿色便签迁移到相近在售款`() {
+        val spaceDog = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_space_dog",
+              "shape": "SPACE_DOG",
+              "backgroundOpacity": 0.8,
+              "presetImageResName": "space_dog"
+            }
+            """.trimIndent()
+        )
+        assertEquals("p_q_pirate_crew", spaceDog.presetId)
+        assertEquals(WidgetShape.Q_PIRATE_CREW, spaceDog.shape)
+        assertEquals("q_pirate_crew", spaceDog.presetImageResName)
+        assertEquals(0.8f, spaceDog.backgroundOpacity)
+
+        val greenNote = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_green_note",
+              "shape": "GREEN_NOTE",
+              "backgroundOpacity": 0.75
+            }
+            """.trimIndent()
+        )
+        assertEquals("p_share_card", greenNote.presetId)
+        assertEquals(WidgetShape.SHARE_CARD, greenNote.shape)
+        assertEquals("share_card_image", greenNote.presetImageResName)
+        assertEquals(0.75f, greenNote.backgroundOpacity)
+    }
+
+    @Test
+    fun `2026-12-03 下架的图嵌分栏和四款旧明信片迁移到在售款`() {
+        val removedToReplacement = mapOf(
+            "p_split_image" to "p_card_no2",
+            "p_dawn_sunrise" to "p_fight_club",
+            "p_healing_sunset" to "p_fight_club",
+            "p_starry_forest" to "p_fight_club",
+            "p_breaking_bad" to "p_fight_club",
+        )
+        removedToReplacement.forEach { (removedId, replacementId) ->
+            val migrated = WidgetStyle.fromJsonString(
+                """
+                {
+                  "presetId": "$removedId",
+                  "shape": "REMOVED_SHAPE",
+                  "cornerRadiusDp": 14.0,
+                  "backgroundOpacity": 0.85,
+                  "presetImageResName": "removed_asset"
+                }
+                """.trimIndent()
+            )
+            assertEquals("$removedId 未迁移到 $replacementId", replacementId, migrated.presetId)
+            assertEquals(
+                "$removedId 应使用替代预设的形状",
+                WidgetStyle.PRESETS.first { it.presetId == replacementId }.shape,
+                migrated.shape,
+            )
+            assertEquals(
+                "$removedId 应使用替代预设的素材",
+                WidgetStyle.PRESETS.first { it.presetId == replacementId }.presetImageResName,
+                migrated.presetImageResName,
+            )
+            assertEquals(14f, migrated.cornerRadiusDp)
+            assertEquals(0.85f, migrated.backgroundOpacity)
+        }
+    }
+
+    @Test
     fun `中华田园犬的旧存档读档后补上白色底板`() {
         // 底板是 2026-11-27 加的：此前这款风格的窗口完全透壁纸，存档里 backgroundColor = 透明。
         // 读档时若不补齐，桌面上的老组件会继续让正文压在壁纸上。

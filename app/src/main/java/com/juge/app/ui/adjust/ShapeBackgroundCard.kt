@@ -255,7 +255,6 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         // 素材里的浅灰卡面与蓝色描边自带圆角，管线再裁会切到描边
         shape != WidgetShape.BLUE_WHALE &&
         shape != WidgetShape.SPRING_ARRIVAL &&
-        shape != WidgetShape.SPACE_DOG &&
         shape != WidgetShape.Q_PIRATE_CREW &&
         // 横版萌宠花框：骨头、爪印与竹节贴着圆角，裁圆角会切掉素材
         shape != WidgetShape.CHINESE_RURAL_DOG &&
