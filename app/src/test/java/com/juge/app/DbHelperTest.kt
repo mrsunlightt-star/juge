@@ -246,6 +246,44 @@ class DbHelperTest {
     }
 
     @Test
+    fun `批量归类保留顺序序号并整批换目录`() {
+        val all = db.getAllReminders()
+        assertTrue(all.size >= 2)
+        val target = db.getAllCategories().first { it.id != all.first().categoryId }
+        val moving = all.take(2)
+
+        db.moveRemindersToCategory(moving.map { it.id }, target.id)
+
+        val after = db.getAllReminders()
+        moving.forEach { moved ->
+            val row = after.single { it.id == moved.id }
+            assertEquals("应换到目标目录", target.id, row.categoryId)
+            assertEquals("排序序号不应被改动", moved.sortOrder, row.sortOrder)
+        }
+    }
+
+    @Test
+    fun `批量删除一个事务内删完`() {
+        val all = db.getAllReminders()
+        assertTrue(all.size >= 3)
+        val removing = all.take(2).map { it.id }
+
+        db.deleteReminders(removing)
+
+        val left = db.getAllReminders().map { it.id }
+        assertEquals(all.size - 2, left.size)
+        assertTrue("被删的都不该还在", left.none { it in removing })
+    }
+
+    @Test
+    fun `空集合不执行任何写入`() {
+        val before = db.getAllReminders().map { it.id }
+        db.deleteReminders(emptyList())
+        db.moveRemindersToCategory(emptyList(), db.getAllCategories().first().id)
+        assertEquals(before, db.getAllReminders().map { it.id })
+    }
+
+    @Test
     fun `拖拽排序落库后按新顺序读出`() {
         val all = db.getAllReminders().map { it.id }
         assertTrue(all.size >= 2)

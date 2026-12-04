@@ -335,6 +335,8 @@ class LibraryEntryFlowTest {
                     onAddReminder = onAddReminder,
                     onEditReminderSave = onEditSave,
                     onDeleteReminder = {},
+                    onMoveRemindersToCategory = { _, _ -> },
+                    onDeleteReminders = { },
                     onReminderClick = {},
                     onOpenDoc = {},
                 )

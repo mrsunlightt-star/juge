@@ -1,5 +1,7 @@
 package com.juge.app.ui.library
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -46,6 +48,7 @@ import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
 import com.juge.app.ui.AppTextField
+import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
@@ -110,20 +113,37 @@ internal fun CategoryManagerDialog(
                         .fillMaxWidth()
                         .heightIn(max = 260.dp)
                 ) {
-                    itemsIndexed(displayList, key = { _, cat -> cat.id }) { _, cat ->
-                        val isDragging = dragState.dragKey == cat.id
+                    itemsIndexed(displayList, key = { _, cat -> cat.id }) { index, cat ->
+                        val isDragItem = dragState.dragKey == cat.id
+                        val isLifted = isDragItem && dragState.isDragging
+                        val shiftTarget = if (isDragItem) 0f else dragState.shiftFor(index)
+                        val animatedShift by animateFloatAsState(
+                            targetValue = shiftTarget,
+                            animationSpec = if (dragState.committed) snap() else AppMotion.reorder(),
+                            label = "managerReorderShift",
+                        )
                         var pressOffset by remember { mutableStateOf(Offset.Zero) }
                         Box(
-                            modifier = if (isDragging) Modifier.zIndex(1f)
-                            else Modifier.animateItem()
+                            modifier = if (isDragItem) Modifier.zIndex(1f) else Modifier
                         ) {
                             AppFormRow(
                                 label = cat.name,
                                 labelRole = labelRole,
                                 modifier = Modifier
                                     .graphicsLayer {
-                                        translationY = if (isDragging) dragState.translationPx else 0f
-                                        val lifted = isDragging
+                                        translationY = if (dragState.committed) {
+                                            0f
+                                        } else if (isDragItem) {
+                                            dragState.translationPx
+                                        } else {
+                                            animatedShift
+                                        }
+                                        if (isDragItem) {
+                                            listState.layoutInfo.visibleItemsInfo
+                                                .firstOrNull { it.key == cat.id }
+                                                ?.let { dragState.onSlotMeasured(it.offset.toFloat()) }
+                                        }
+                                        val lifted = isLifted
                                         scaleX = if (lifted) 1.03f else 1f
                                         scaleY = if (lifted) 1.03f else 1f
                                     }
@@ -135,27 +155,38 @@ internal fun CategoryManagerDialog(
                                             pressOffset = local
                                         },
                                         onDragStart = {
-                                            dragState.start(
-                                                items = displayList,
-                                                key = cat.id,
-                                                grabOffsetPx = pressOffset.y,
-                                            )
+                                            val item = listState.layoutInfo.visibleItemsInfo
+                                                .firstOrNull { it.key == cat.id }
+                                            if (item != null) {
+                                                dragState.start(
+                                                    items = displayList,
+                                                    key = cat.id,
+                                                    index = index,
+                                                    grabOffsetPx = pressOffset.y,
+                                                    slotPx = item.offset.toFloat(),
+                                                    itemSizePx = item.size.toFloat(),
+                                                    itemSpacingPx = listState.layoutInfo
+                                                        .mainAxisItemSpacing.toFloat(),
+                                                )
+                                            }
                                         },
                                         onDrag = { delta ->
                                             dragState.addTranslation(delta.y)
-                                            while (dragState.swapIfNeeded(listState.layoutInfo)) {
-                                                // 一次大位移可能跨过多项，反复交换直到不再越界
-                                            }
+                                            dragState.updateTarget(listState.layoutInfo)
                                         },
                                         onDragEnd = {
-                                            dragState.settle(scope) { newOrder ->
+                                            dragState.settle(
+                                                scope = scope,
+                                                layoutInfoProvider = { listState.layoutInfo },
+                                                listState = listState,
+                                            ) { newOrder ->
                                                 if (newOrder != null) {
                                                     pendingOrder = newOrder
                                                     onReorderCategories(newOrder.map { it.id })
                                                 }
                                             }
                                         },
-                                        onDragCancel = { dragState.cancel() },
+                                        onDragCancel = { dragState.cancel(scope) },
                                     ),
                                 trailing = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {

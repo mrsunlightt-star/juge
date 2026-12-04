@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -321,6 +322,122 @@ internal fun DeleteReminderDialog(
                 AppTextButton(text = "取消", onClick = onDismiss)
                 Spacer(modifier = Modifier.width(8.dp))
                 AppDangerButton(text = "删除", onClick = onConfirm)
+            }
+        }
+    }
+}
+
+/**
+ * 多选批量删除：把「删哪些」逐条列出来，而不是只报一个数字。
+ *
+ * 批量删除最怕「以为自己选了三句、其实连另一句也带上了」。列表最多展示
+ * [MAX_PREVIEW] 条并给出总数，看不到的用「等 N 条」概括——既有可核对的信息，
+ * 又不会把弹窗撑成第二个列表页。
+ */
+@Composable
+internal fun DeleteSelectedRemindersDialog(
+    show: Boolean,
+    reminders: List<Reminder>,
+    isDeleting: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    // 同单条删除：退出动画期间调用方可能已清空列表，留住最后一次快照
+    var lastReminders by remember { mutableStateOf(reminders) }
+    if (reminders.isNotEmpty()) lastReminders = reminders
+    if (!show && lastReminders.isEmpty()) return
+
+    val preview = lastReminders.take(MAX_PREVIEW)
+    val previewText = preview.joinToString("、") {
+        "「${it.content.take(14)}${if (it.content.length > 14) "…" else ""}」"
+    }
+    val more = lastReminders.size - preview.size
+
+    AppDialog(
+        visible = show,
+        onDismissRequest = { if (!isDeleting) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        AppDialogSurface {
+            AppDialogTitle("删除这 ${lastReminders.size} 条金句？")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppText(
+                    text = previewText + if (more > 0) " 等 $more 条" else "",
+                    role = AppTextRole.bodySecondary,
+                )
+                AppText(
+                    text = "删除后无法恢复。",
+                    role = AppTextRole.bodySecondary,
+                    color = dangerRed,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppTextButton(text = "取消", onClick = onDismiss, enabled = !isDeleting)
+                Spacer(modifier = Modifier.width(8.dp))
+                AppDangerButton(
+                    text = if (isDeleting) "删除中" else "删除",
+                    onClick = { if (!isDeleting) onConfirm() },
+                    enabled = !isDeleting,
+                )
+            }
+        }
+    }
+}
+
+/** 批量删除弹窗里最多逐条展示的条数：再多就把弹窗读成第二份列表 */
+private const val MAX_PREVIEW = 3
+
+/**
+ * 多选批量归类：复用「编辑金句」的单选分类列表（iOS 分组行 + 勾号）。
+ *
+ * 目标分类只能选一个——一次只进一个目录，这是「归类」与「复制」的区别。
+ * 不预选当前筛选目录：预选会诱导用户直接点确认，把条目「移回原处」却以为已整理。
+ */
+@Composable
+internal fun MoveRemindersToCategoryDialog(
+    show: Boolean,
+    count: Int,
+    categories: List<Category>,
+    selectedCategory: Category?,
+    onSelectCategory: (Category) -> Unit,
+    isSaving: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val canSubmit = count > 0 && selectedCategory != null && !isSaving
+    AppDialog(
+        visible = show,
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        AppDialogSurface(scrollable = true) {
+            AppDialogTitle("将这 $count 条移到…")
+            AppSectionLabel("目标目录")
+            AppFormGroup {
+                categories.forEach { cat ->
+                    AppFormRow(
+                        label = cat.name,
+                        selected = selectedCategory?.id == cat.id,
+                        onClick = { if (!isSaving) onSelectCategory(cat) }
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppTextButton(text = "取消", onClick = onDismiss, enabled = !isSaving)
+                Spacer(modifier = Modifier.width(8.dp))
+                AppPrimaryButton(
+                    text = if (isSaving) "移动中" else "移动",
+                    onClick = { if (canSubmit) onConfirm() },
+                    enabled = canSubmit,
+                )
             }
         }
     }

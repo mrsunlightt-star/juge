@@ -1,19 +1,26 @@
 package com.juge.app.ui.library
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,10 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +55,7 @@ import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
+import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textTertiary
 
@@ -55,6 +66,7 @@ import com.juge.app.ui.theme.textTertiary
  * - 单击 = 应用金句到组件；
  * - 长按 = 指尖弹出「编辑 / 删除」菜单（浮层由页面持有，[onMenuRequest] 只上报请求与锚点）；
  * - 长按后继续拖动 = 菜单取消、卡片抬起进入排序，松手弹性归位并把新顺序交给 [onReorder] 落库。
+ * - 选择模式（[selectionMode]）= 单击切换勾选；排序与长按菜单让位给批量操作。
  * 编辑/删除不再放在卡面上：两个 40dp 图标按钮挤占卡面高度，且 iOS 惯例就是收进长按菜单。
  */
 @Composable
@@ -69,6 +81,9 @@ internal fun ReminderList(
     onMenuRequest: (reminder: Reminder, anchorInRoot: Offset) -> Unit,
     onReorder: (List<Reminder>) -> Unit,
     onDragStart: () -> Unit,
+    selectionMode: Boolean,
+    selectedIds: Set<Long>,
+    onToggleSelection: (Reminder) -> Unit,
     onOpenDoc: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -112,12 +127,24 @@ internal fun ReminderList(
                 items = displayList,
                 key = { _, reminder -> reminder.id },
                 contentType = { _, _ -> "reminder_card" }
-            ) { _, reminder ->
+            ) { index, reminder ->
                 // 分类名查表原来是 `categories.find { ... }`，在 item 体内 = 每张可见卡片
                 // 每帧 O(categories) 线性扫。预先建 id→name 索引，查表降为 O(1)。
                 val catName = categoryNames[reminder.categoryId] ?: "普通"
 
-                val isDragging = dragState.dragKey == reminder.id
+                val isDragItem = dragState.dragKey == reminder.id
+                // 抬起态只覆盖「手指还按着」；松手后的落位动画要回到正常大小
+                val isLifted = isDragItem && dragState.isDragging
+                // 被跨过的相邻卡片整体让开一格。
+                // 拖拽期间走弹簧让位；提交那一帧必须瞬时归零——此时列表顺序也同时改变，
+                // 两者抵消，卡片不会先跳一下再滑回来。
+                val shiftTarget = if (isDragItem) 0f else dragState.shiftFor(index)
+                val animatedShift by animateFloatAsState(
+                    targetValue = shiftTarget,
+                    animationSpec = if (dragState.committed) snap() else AppMotion.reorder(),
+                    label = "reorderShift",
+                )
+                val isSelected = reminder.id in selectedIds
                 // 手指位置：长按回调给的是卡片内坐标，加卡片 root 坐标得到菜单锚点
                 // 只在真的变化时才写：onGloballyPositioned 会在滚动、让位动画、
                 // 键盘弹出等每一帧回调一次，而 Offset 是值语义的**新实例**。
@@ -131,93 +158,142 @@ internal fun ReminderList(
                         // 卡片正文直接参与布局，绝不能藏在可跳过的入场可见性动画里。
                         // 分类快速切换时，旧的 AnimatedVisibility 状态会被打断并保留占位，
                         // 形成“中间金句空白、上下卡片还在”的稳定故障。
-                        .then(
-                            if (isDragging) {
-                                Modifier.zIndex(1f)
-                            } else {
-                                Modifier.animateItem(
-                                    fadeInSpec = null,
-                                    placementSpec = AppMotion.entrance(),
-                                    fadeOutSpec = null,
-                                )
-                            }
-                        )
+                        // 拖拽项上抬 zIndex；其余卡片也不加 animateItem：
+                        // 让位已由 graphicsLayer 承担，落位结束后顺序与让位同帧切换，
+                        // 再叠一层 placement 动画只会让卡片「先跳再滑」。
+                        .then(if (isDragItem) Modifier.zIndex(1f) else Modifier)
                         .onGloballyPositioned {
                             val pos = it.positionInRoot()
                             if (pos != cardRootPos) cardRootPos = pos
                         }
                         // mergeDescendants：TalkBack 把整卡当单个元素朗读（旧 .clickable
                         // 自带合并，换成裸 pointerInput 后要补回来），自定义操作直达编辑/删除
-                        .semantics(mergeDescendants = true) {
-                            customActions = listOf(
-                                CustomAccessibilityAction("编辑金句") {
-                                    onEditRequest(reminder)
-                                    true
-                                },
-                                CustomAccessibilityAction("删除金句") {
-                                    onDeleteRequest(reminder)
-                                    true
-                                },
-                            )
-                        }
+                        .then(
+                            if (selectionMode) {
+                                Modifier.selectable(
+                                    selected = isSelected,
+                                    role = Role.Checkbox,
+                                    onClick = { onToggleSelection(reminder) },
+                                )
+                            } else {
+                                Modifier
+                                    .semantics(mergeDescendants = true) {
+                                        customActions = listOf(
+                                            CustomAccessibilityAction("编辑金句") {
+                                                onEditRequest(reminder)
+                                                true
+                                            },
+                                            CustomAccessibilityAction("删除金句") {
+                                                onDeleteRequest(reminder)
+                                                true
+                                            },
+                                        )
+                                    }
+                                    .longPressMenuDragGestures(
+                                        key = reminder.id,
+                                        onTap = {
+                                            onReminderClick(reminder)
+                                        },
+                                        onLongPress = { local ->
+                                            pressOffset = local
+                                            onMenuRequest(reminder, cardRootPos + local)
+                                        },
+                                        onDragStart = {
+                                            onDragStart()
+                                            // 记下真实槽位/高度/行距：拖拽期间顺序不变，
+                                            // 让位与落位都只用这一份几何推导
+                                            val item = listState.layoutInfo.visibleItemsInfo
+                                                .firstOrNull { it.key == reminder.id }
+                                            if (item != null) {
+                                                dragState.start(
+                                                    items = displayList,
+                                                    key = reminder.id,
+                                                    index = index,
+                                                    grabOffsetPx = pressOffset.y,
+                                                    slotPx = item.offset.toFloat(),
+                                                    itemSizePx = item.size.toFloat(),
+                                                    itemSpacingPx = listState.layoutInfo
+                                                        .mainAxisItemSpacing.toFloat(),
+                                                )
+                                            }
+                                        },
+                                        onDrag = { delta ->
+                                            dragState.addTranslation(delta.y)
+                                            // 只更新目标下标，不动列表顺序
+                                            dragState.updateTarget(listState.layoutInfo)
+                                        },
+                                        onDragEnd = {
+                                            dragState.settle(
+                                                scope = scope,
+                                                layoutInfoProvider = { listState.layoutInfo },
+                                                listState = listState,
+                                            ) { newOrder ->
+                                                if (newOrder != null) {
+                                                    pendingOrder = newOrder
+                                                    onReorder(newOrder)
+                                                }
+                                            }
+                                        },
+                                        onDragCancel = { dragState.cancel(scope) },
+                                    )
+                            }
+                        )
                         .graphicsLayer {
-                            translationY = if (isDragging) dragState.translationPx else 0f
-                            val lifted = isDragging
+                            translationY = if (dragState.committed) {
+                                0f
+                            } else if (isDragItem) {
+                                val info = listState.layoutInfo
+                                val item = info.visibleItemsInfo.firstOrNull { it.key == reminder.id }
+                                val raw = dragState.translationPx
+                                if (item == null) {
+                                    raw
+                                } else {
+                                    // 记录本帧槽位：自动滚动据此判断指尖到边距离
+                                    dragState.onSlotMeasured(item.offset.toFloat())
+                                    // 钳在列表视口内：Lazy 会裁掉超出视口的子项，
+                                    // 不钳制的话往上拖出上沿时整张卡片会瞬间消失。
+                                    // 贴边后由 DragAutoScrollEffect 继续推进内容。
+                                    val min = info.viewportStartOffset - item.offset
+                                    val max = info.viewportEndOffset - item.offset - item.size
+                                    raw.coerceIn(min.toFloat(), max.toFloat())
+                                }
+                            } else {
+                                animatedShift
+                            }
+                            val lifted = isLifted
                             scaleX = if (lifted) 1.03f else 1f
                             scaleY = if (lifted) 1.03f else 1f
                             // 抬起加一层实影：graphicsLayer 的 shadowElevation 只在
                             // 有数值时画，落回 0 时与卡片自身的弥散阴影并存无冲突
                             shadowElevation = if (lifted) 16.dp.toPx() else 0f
-                        }
-                        .longPressMenuDragGestures(
-                            key = reminder.id,
-                            onTap = {
-                                onReminderClick(reminder)
-                            },
-                            onLongPress = { local ->
-                                pressOffset = local
-                                onMenuRequest(reminder, cardRootPos + local)
-                            },
-                            onDragStart = {
-                                onDragStart()
-                                dragState.start(
-                                    items = displayList,
-                                    key = reminder.id,
-                                    grabOffsetPx = pressOffset.y,
-                                )
-                            },
-                            onDrag = { delta ->
-                                dragState.addTranslation(delta.y)
-                                // 一次大位移可能跨过多项，反复交换直到不再越界
-                                while (dragState.swapIfNeeded(listState.layoutInfo)) {
-                                    // 交换在 state 内部完成
-                                }
-                            },
-                            onDragEnd = {
-                                dragState.settle(scope) { newOrder ->
-                                    if (newOrder != null) {
-                                        pendingOrder = newOrder
-                                        onReorder(newOrder)
-                                    }
-                                }
-                            },
-                            onDragCancel = { dragState.cancel() },
-                        ),
+                        },
                     contentPadding = PaddingValues(
                         horizontal = AppSpacing.cardPadding,
                         vertical = 12.dp
                     ),
                     animateSize = false,
+                    // 选中不染整卡底色：浅蓝阴影条会盖住金句本身的墨色层次，
+                    // 且与「只是一个勾」的语义不符。回执只放在右上角复选框上。
+                    containerColor = cardBg,
                 ) {
-                    Surface(
-                        shape = AppShape.badge,
-                        color = selectBlue
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AppText(
-                            text = catName,
-                            role = AppTextRole.badgeOnFill,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
+                        Surface(
+                            shape = AppShape.badge,
+                            color = selectBlue
+                        ) {
+                            AppText(
+                                text = catName,
+                                role = AppTextRole.badgeOnFill,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        if (selectionMode) {
+                            SelectionCheck(selected = isSelected)
+                        }
                     }
                     AppText(
                         text = reminder.content,
@@ -235,9 +311,44 @@ internal fun ReminderList(
             LegalFooter(onOpenDoc)
         }
         item {
-            // 底部留白让页脚滚到「录入新句」按钮上方
-            Spacer(modifier = Modifier.height(88.dp))
+            // 底部留白让页脚滚到「录入新句」按钮（含 16dp 扩散阴影）上方。
+            // 高度从按钮几何推导，改按钮尺寸/边距/阴影时不会漏改这里。
+            Spacer(modifier = Modifier.height(LibraryFabMetrics.listBottomClearance))
         }
+    }
+}
+
+/**
+ * 选择态复选框：未选＝空心浅灰圆角方框，已选＝蓝底白勾。
+ *
+ * 用户 2026-12 明确要求「不要蓝色阴影条，直接选中的复选框呈现对勾」：
+ * 选中回执只留在这一颗框上，整卡不再染浅蓝底。未选态不画勾：灰色勾在缩略尺寸下
+ * 极易被读成「已选」，而这是批量删除场景，误读的代价很高。
+ *
+ * 不用 Material `Checkbox`：后者的方形圆角框与整卡 16dp 圆角的语言不同，
+ * 而且自带 48dp 触控热区会撑高卡头一行。整张卡片本身就是热区，这里只需要一个视觉回执。
+ */
+@Composable
+private fun SelectionCheck(selected: Boolean) {
+    if (selected) {
+        Surface(
+            shape = AppShape.check,
+            color = selectBlue,
+            modifier = Modifier.size(20.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = "已选择",
+                tint = Color.White,
+                modifier = Modifier.padding(3.dp),
+            )
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .border(1.5.dp, textTertiary.copy(alpha = 0.45f), AppShape.check),
+        )
     }
 }
 

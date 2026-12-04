@@ -119,6 +119,8 @@ fun AppSectionCard(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(AppSpacing.cardPadding),
     animateSize: Boolean = true,
+    /** 卡面底色：默认亮白；多选选中态传浅蓝，与 [AppFormRow] 的选中底同一色系 */
+    containerColor: Color = cardBg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
@@ -138,7 +140,7 @@ fun AppSectionCard(
                     Modifier
                 }
             ),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = AppShape.card,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {

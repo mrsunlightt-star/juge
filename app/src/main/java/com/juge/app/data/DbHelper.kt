@@ -486,6 +486,53 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     }
 
     /**
+     * 批量删除金句：一个事务里删完，中途失败整批回滚。
+     *
+     * 逐条调 [deleteReminder] 也能用，但多选一次删十几条时就是十几次独立事务，
+     * 中途某次失败会留下「删了一半」的状态——用户看到已经删掉的又回来，很难解释。
+     */
+    fun deleteReminders(ids: Collection<Long>) {
+        if (ids.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            ids.forEach { id ->
+                db.delete("reminders", "id = ?", arrayOf(id.toString()))
+            }
+            db.setTransactionSuccessful()
+        } catch (e: Exception) {
+            Timber.e(e, "deleteReminders failed")
+            throw e
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * 批量改归类：只是把 category_id 换掉，保留各自的排序序号。
+     *
+     * 不重排 sort_order：用户是在「某一目录的当前顺序」里挑的，换到目标目录后
+     * 应当按原相对位置插进去，而不是被甩到最前面。
+     */
+    fun moveRemindersToCategory(ids: Collection<Long>, categoryId: Long) {
+        if (ids.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply { put("category_id", categoryId) }
+            ids.forEach { id ->
+                db.update("reminders", values, "id = ?", arrayOf(id.toString()))
+            }
+            db.setTransactionSuccessful()
+        } catch (e: Exception) {
+            Timber.e(e, "moveRemindersToCategory failed")
+            throw e
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
      * 读一行 reminders。
      *
      * 列缺失时给默认值而不是抛异常。原先全部用 getColumnIndexOrThrow：

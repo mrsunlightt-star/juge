@@ -65,6 +65,19 @@ object AppMotion {
         stiffness = Spring.StiffnessMediumLow,
     )
 
+    /**
+     * 列表重排让位：比标准弹簧更硬，且完全不回弹。
+     *
+     * 拖拽排序时相邻卡片会连续、反复地换位；用 [entrance] 那种带阻尼比的软弹簧，
+     * 一次让位要弹四百毫秒，快速拖过几行时多张卡同时朝不同方向回弹，画面会读成
+     * 「抖/眼花」。这一档只负责「快速挪开让路」：无过冲、约 150ms 到位。
+     * 拖拽项本身仍由 graphicsLayer 钉在指尖，不参与这个动画。
+     */
+    fun <T> reorder(): SpringSpec<T> = spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 900f,
+    )
+
     /** 按压缩放：按下瞬间跟手、松手轻微回弹 */
     val press: AnimationSpec<Float> = spring(
         dampingRatio = 0.6f,

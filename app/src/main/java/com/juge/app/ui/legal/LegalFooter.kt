@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.LegalDocs
 import com.juge.app.ui.AppText
@@ -23,11 +24,18 @@ import com.juge.app.ui.theme.textSecondary
  * 链接文字纵向补 15dp 内边距，把 18sp 的行高撑到 48dp 触控热区。
  */
 @Composable
-fun LegalFooter(onOpenDoc: (String) -> Unit) {
+fun LegalFooter(
+    onOpenDoc: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            // 让回归测试能取到页脚整块底板（含上下内边距）的边界。
+            // 必须放在 padding 之前：放在之后时语义节点只覆盖内部内容区，
+            // 量出来会比真实占位小 40dp，测不出与浮动按钮的净间距。
+            .testTag("legal_footer")
             .padding(top = 12.dp, bottom = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

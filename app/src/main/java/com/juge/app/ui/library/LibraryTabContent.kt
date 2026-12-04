@@ -1,6 +1,7 @@
 package com.juge.app.ui.library
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -81,6 +83,10 @@ fun LibraryTabContent(
     onAddReminder: suspend (String, Long) -> Unit,
     onEditReminderSave: suspend (Long, String, Long) -> Unit,
     onDeleteReminder: (Long) -> Unit,
+    /** 多选批量归类：参数为金句 id 与目标分类 id */
+    onMoveRemindersToCategory: suspend (List<Long>, Long) -> Unit,
+    /** 多选批量删除 */
+    onDeleteReminders: suspend (List<Long>) -> Unit,
     onReminderClick: (Reminder) -> Unit,
     onOpenDoc: (String) -> Unit
 ) {
@@ -118,10 +124,19 @@ fun LibraryTabContent(
     var quoteMenuFor by remember { mutableStateOf<Reminder?>(null) }
     var categoryMenuFor by remember { mutableStateOf<Category?>(null) }
     var menuAnchor by remember { mutableStateOf(Offset.Zero) }
+    // 多选：分类条右侧的清单按钮进入（长按菜单里的「选择」是同一入口的快捷路径），
+    // 工具条顶替分类筛选条
+    val selection = remember { SelectionState() }
+    var showMoveToCategoryDialog by remember { mutableStateOf(false) }
+    var showDeleteSelectedDialog by remember { mutableStateOf(false) }
+    var batchSaving by remember { mutableStateOf(false) }
     val closeMenu = {
         quoteMenuFor = null
         categoryMenuFor = null
     }
+
+    // 选择模式下返回键先退出选择，而不是直接翻页/退出 App
+    BackHandler(enabled = selection.active) { selection.exit() }
 
     LaunchedEffect(editingReminder?.id) {
         editSaveError = null
@@ -129,6 +144,12 @@ fun LibraryTabContent(
             editContentField = editingReminder.content
             editCategorySelection = categories.find { it.id == editingReminder.categoryId }
         }
+    }
+
+    // 列表更新（删除/移动/外部刷新）后把已经不存在的 id 从选中集里摘掉，
+    // 否则「已选择 N 条」会与实际能操作的内容对不上
+    LaunchedEffect(reminders) {
+        selection.retainExisting(reminders.map { it.id })
     }
 
     fun saveCategory() {
@@ -161,23 +182,44 @@ fun LibraryTabContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            CategoryTabRow(
-                categories = categories,
-                selectedCategory = selectedCategory,
-                onCategorySelect = onCategorySelect,
-                onRenameRequest = { cat ->
-                    renamingCategory = cat
-                    renameCategoryNewName = cat.name
-                },
-                onDeleteRequest = { deletingCategory = it },
-                onMenuRequest = { cat, anchor ->
-                    categoryMenuFor = cat
-                    menuAnchor = anchor
-                },
-                onReorder = { ordered -> onReorderCategories(ordered.map { it.id }) },
-                onDragStart = { closeMenu() },
-                onOpenManager = { showCategoryManagerDialog = true }
-            )
+            if (selection.active) {
+                SelectionToolbar(
+                    count = selection.selectedIds.size,
+                    allSelected = filteredReminders.isNotEmpty() &&
+                        filteredReminders.all { it.id in selection.selectedIds },
+                    canMove = filteredReminders.isNotEmpty() && !batchSaving,
+                    onExit = { selection.exit() },
+                    onToggleAll = { selection.toggleAll(filteredReminders.map { it.id }) },
+                    onMove = {
+                        // 不预选任何目录：预选会让人一路点确认，却把条目移回原处
+                        selectedCatForReminder = null
+                        showMoveToCategoryDialog = true
+                    },
+                    onDelete = { showDeleteSelectedDialog = true },
+                )
+            } else {
+                CategoryTabRow(
+                    categories = categories,
+                    selectedCategory = selectedCategory,
+                    onCategorySelect = onCategorySelect,
+                    onRenameRequest = { cat ->
+                        renamingCategory = cat
+                        renameCategoryNewName = cat.name
+                    },
+                    onDeleteRequest = { deletingCategory = it },
+                    onMenuRequest = { cat, anchor ->
+                        categoryMenuFor = cat
+                        menuAnchor = anchor
+                    },
+                    onReorder = { ordered -> onReorderCategories(ordered.map { it.id }) },
+                    onDragStart = { closeMenu() },
+                    onOpenManager = { showCategoryManagerDialog = true },
+                    // 多选入口始终占位，空分类只置灰：隐藏会让「新增了一个空目录」
+                    // 看起来像是把多选按钮吃掉了。
+                    canSelect = filteredReminders.isNotEmpty(),
+                    onSelectionEntry = { selection.enter() },
+                )
+            }
 
             Spacer(modifier = Modifier.height(AppSpacing.itemGap))
 
@@ -204,39 +246,47 @@ fun LibraryTabContent(
                     onReorderReminders(merged.map { it.id })
                 },
                 onDragStart = { closeMenu() },
+                selectionMode = selection.active,
+                selectedIds = selection.selectedIds,
+                onToggleSelection = { selection.toggle(it.id) },
                 onOpenDoc = onOpenDoc
             )
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(24.dp)
-                .height(50.dp)
-                .shadow(
-                    elevation = AppShadows.dialog,
-                    shape = AppShape.pill,
-                    clip = false,
-                    ambientColor = AppShadows.ambientShadow,
-                    spotColor = AppShadows.spotShadow,
-                )
-                .clip(AppShape.pill)
-                .background(selectBlue)
-                .clickable(role = Role.Button) {
-                    if (categories.isEmpty()) {
-                        Toast.makeText(context, "请先创建一个分类目录", Toast.LENGTH_SHORT).show()
-                    } else {
-                        selectedCatForReminder = categories.first()
-                        showAddReminderDialog = true
+        // 选择模式下收起「录入新句」：此时页面的动作是批量处理已选内容，
+        // 会弹新弹窗的主按钮既抢焦点，也容易误触。
+        // （多选入口已经上移到分类条右侧，与分类管理齿轮并排，不再占底部。）
+        if (!selection.active) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(LibraryFabMetrics.margin)
+                    .height(LibraryFabMetrics.height)
+                    .shadow(
+                        elevation = LibraryFabMetrics.shadow,
+                        shape = AppShape.pill,
+                        clip = false,
+                        ambientColor = AppShadows.ambientShadow,
+                        spotColor = AppShadows.spotShadow,
+                    )
+                    .clip(AppShape.pill)
+                    .background(selectBlue)
+                    .clickable(role = Role.Button) {
+                        if (categories.isEmpty()) {
+                            Toast.makeText(context, "请先创建一个分类目录", Toast.LENGTH_SHORT).show()
+                        } else {
+                            selectedCatForReminder = categories.first()
+                            showAddReminderDialog = true
+                        }
                     }
+                    .padding(horizontal = LibraryFabMetrics.horizontalPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("录入新句", style = AppType.button, color = Color.White)
                 }
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("录入新句", style = AppType.button, color = Color.White)
             }
         }
 
@@ -248,6 +298,11 @@ fun LibraryTabContent(
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) onEditReminderRequest(target)
+                },
+                AppMenuItem(R.drawable.ic_symbol_checklist, "选择", accentBlue) {
+                    val target = quoteMenuFor
+                    closeMenu()
+                    if (target != null) selection.enter(target.id)
                 },
                 AppMenuItem(R.drawable.ic_symbol_delete, "删除金句", dangerRed, dangerRed) {
                     val target = quoteMenuFor
@@ -455,5 +510,66 @@ fun LibraryTabContent(
             deletingReminder = null
         },
         onDismiss = { deletingReminder = null }
+    )
+
+    // 8. 多选批量删除
+    val selectedForDelete = reminders.filter { it.id in selection.selectedIds }
+    DeleteSelectedRemindersDialog(
+        show = showDeleteSelectedDialog,
+        reminders = selectedForDelete,
+        isDeleting = batchSaving,
+        onConfirm = {
+            if (!batchSaving) {
+                val ids = selection.selectedIds.toList()
+                batchSaving = true
+                scope.launch {
+                    try {
+                        onDeleteReminders(ids)
+                        showDeleteSelectedDialog = false
+                        selection.exit()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.e(error, "Batch delete failed")
+                        Toast.makeText(context, "删除失败，请重试", Toast.LENGTH_SHORT).show()
+                    } finally {
+                        batchSaving = false
+                    }
+                }
+            }
+        },
+        onDismiss = { if (!batchSaving) showDeleteSelectedDialog = false }
+    )
+
+    // 9. 多选批量归类
+    MoveRemindersToCategoryDialog(
+        show = showMoveToCategoryDialog,
+        count = selection.selectedIds.size,
+        categories = categories,
+        selectedCategory = selectedCatForReminder,
+        onSelectCategory = { selectedCatForReminder = it },
+        isSaving = batchSaving,
+        onConfirm = {
+            val target = selectedCatForReminder
+            if (!batchSaving && target != null) {
+                val ids = selection.selectedIds.toList()
+                batchSaving = true
+                scope.launch {
+                    try {
+                        onMoveRemindersToCategory(ids, target.id)
+                        showMoveToCategoryDialog = false
+                        selection.exit()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.e(error, "Batch move failed")
+                        Toast.makeText(context, "移动失败，请重试", Toast.LENGTH_SHORT).show()
+                    } finally {
+                        batchSaving = false
+                    }
+                }
+            }
+        },
+        onDismiss = { if (!batchSaving) showMoveToCategoryDialog = false }
     )
 }

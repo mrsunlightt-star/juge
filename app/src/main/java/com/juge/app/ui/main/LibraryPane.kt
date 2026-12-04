@@ -137,6 +137,20 @@ fun LibraryPane(
                 }
             }
         },
+        onMoveRemindersToCategory = { ids, categoryId ->
+            val rems = withContext(Dispatchers.IO) {
+                dbHelper.moveRemindersToCategory(ids, categoryId)
+                dbHelper.getAllReminders()
+            }
+            onRemindersChanged(rems)
+        },
+        onDeleteReminders = { ids ->
+            val rems = withContext(Dispatchers.IO) {
+                dbHelper.deleteReminders(ids)
+                dbHelper.getAllReminders()
+            }
+            onRemindersChanged(rems)
+        },
         onReminderClick = { reminder ->
             onContentChanged(reminder.content)
             if (selectedWidgetId != -1) {
