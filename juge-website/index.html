@@ -119,7 +119,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .chip{font-family:var(--hand);font-size:15px;padding:5px 14px;background:var(--bg-2);border:1.5px solid var(--line);border-radius:999px;color:var(--body)}
 
 /* 圆柱环绕卡片空间 */
-.cyl-stage{position:relative;width:100%;height:370px;perspective:1100px;display:flex;align-items:center;justify-content:center;cursor:grab;user-select:none;touch-action:pan-y;--cyl-w:190px;--cyl-h:146px;--cyl-r:210px}
+.cyl-stage{position:relative;width:100%;height:360px;perspective:1100px;display:flex;align-items:center;justify-content:center;cursor:grab;user-select:none;touch-action:pan-y;--cyl-w:176px;--cyl-h:138px;--cyl-r:215px}
 .cyl-stage.is-dragging{cursor:grabbing}
 .cyl-pivot{position:relative;width:var(--cyl-w);height:var(--cyl-h);transform-style:preserve-3d;transform:rotateX(-9deg)}
 .cyl-ring{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
@@ -264,7 +264,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 
 /* ---------- responsive ---------- */
 @media(max-width:1000px){
-  .cyl-stage{--cyl-w:174px;--cyl-h:136px;--cyl-r:184px;height:340px}
+  .cyl-stage{--cyl-w:160px;--cyl-h:126px;--cyl-r:194px;height:330px}
   .deck,.cards{grid-template-columns:repeat(2,1fr)}
   .notes{grid-template-columns:repeat(2,1fr)}
   .gift-in{grid-template-columns:1fr}
@@ -278,13 +278,16 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   .mast.menu-open .mast-mid a{text-align:center;padding:12px}
   .hero-in{grid-template-columns:1fr;gap:44px}
   .hero-card{max-width:660px}
-  .cyl-stage{--cyl-w:180px;--cyl-h:140px;--cyl-r:188px;height:340px;max-width:520px;margin:0 auto}
+  .cyl-stage{--cyl-w:164px;--cyl-h:128px;--cyl-r:198px;height:330px;max-width:520px;margin:0 auto}
   .qa-grid{grid-template-columns:1fr}
 }
 @media(max-width:600px){
   .brand-txt i{display:none}
   .hero h1{font-size:clamp(36px,10vw,54px)}
-  .cyl-stage{--cyl-w:142px;--cyl-h:114px;--cyl-r:144px;height:280px}
+  .cyl-stage{--cyl-w:128px;--cyl-h:104px;--cyl-r:156px;height:270px}
+  .cyl-meta{justify-content:center;padding:5px 6px 7px}
+  .cyl-meta b{font-size:12px}
+  .cyl-meta span{display:none}
   .deck,.cards,.notes{grid-template-columns:1fr}
   .deck figure,.speccard,.note{transform:none!important}
   .gift .perks{grid-template-columns:1fr}
@@ -356,10 +359,9 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
             <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/classroom_blackboard.webp" alt="教室黑板风格" draggable="false"></div><div class="cyl-meta"><b>教室黑板</b><span>STYLE / 02</span></div></article>
             <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/feather_letter.webp" alt="羽毛信纸风格" draggable="false"></div><div class="cyl-meta"><b>羽毛信纸</b><span>STYLE / 03</span></div></article>
             <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/deepsea_card.webp" alt="深海鲸歌风格" draggable="false"></div><div class="cyl-meta"><b>深海鲸歌</b><span>STYLE / 04</span></div></article>
-            <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/lotus_card.webp" alt="夏日荷花风格" draggable="false"></div><div class="cyl-meta"><b>夏日荷花</b><span>STYLE / 05</span></div></article>
-            <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/winter_card.webp" alt="雪落宫墙风格" draggable="false"></div><div class="cyl-meta"><b>雪落宫墙</b><span>STYLE / 06</span></div></article>
-            <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/panda_baby.webp" alt="熊猫宝宝风格" draggable="false"></div><div class="cyl-meta"><b>熊猫宝宝</b><span>STYLE / 07</span></div></article>
-            <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/chinese_rural_dog.webp" alt="中华田园犬风格" draggable="false"></div><div class="cyl-meta"><b>中华田园犬</b><span>STYLE / 08</span></div></article>
+            <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/winter_card.webp" alt="雪落宫墙风格" draggable="false"></div><div class="cyl-meta"><b>雪落宫墙</b><span>STYLE / 05</span></div></article>
+            <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/panda_baby.webp" alt="熊猫宝宝风格" draggable="false"></div><div class="cyl-meta"><b>熊猫宝宝</b><span>STYLE / 06</span></div></article>
+            <article class="cyl-card"><div class="cyl-art"><img src="assets/styles/chinese_rural_dog.webp" alt="中华田园犬风格" draggable="false"></div><div class="cyl-meta"><b>中华田园犬</b><span>STYLE / 07</span></div></article>
           </div>
         </div>
         <span class="cyl-hint" aria-hidden="true">拖拽旋转 · 悬停细看</span>
