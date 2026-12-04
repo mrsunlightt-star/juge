@@ -41,6 +41,103 @@
     // 而"页面说 1.0.0、实际下载到 1.1.0"这种不一致只有用户会碰到。
     // 失败时静默保留 HTML 里的兜底值 —— 版本号显示错不该影响任何功能。
     syncVersion();
+    initCylinder();
+  }
+
+  /**
+   * 首屏右侧 3D 圆柱环绕卡片空间：
+   * - 使用 CSS 变量 --cyl-r 控制半径，响应式断点由 CSS 自动接管；
+   * - 支持缓慢自转、悬停暂停与指针拖拽旋转（带惯性衰减）；
+   * - 尊重 prefers-reduced-motion，开启减弱动画时保持静态展示。
+   */
+  function initCylinder() {
+    var stage = document.getElementById('cylStage');
+    var ring = document.getElementById('cylRing');
+    if (!stage || !ring) return;
+
+    var cards = ring.querySelectorAll('.cyl-card');
+    var count = cards.length;
+    if (!count) return;
+
+    var step = 360 / count;
+    for (var i = 0; i < count; i++) {
+      cards[i].style.transform = 'rotateY(' + (i * step) + 'deg) translateZ(var(--cyl-r))';
+    }
+
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var angle = -18;
+    var autoSpeed = 12; // deg/s
+    var velocity = 0;
+    var hovered = false;
+    var dragging = false;
+    var lastX = 0;
+    var lastMoveTime = 0;
+    var lastFrame = 0;
+
+    function render() {
+      ring.style.transform = 'rotateY(' + angle.toFixed(3) + 'deg)';
+    }
+    render();
+
+    if (reduceMotion) return;
+
+    stage.addEventListener('mouseenter', function () { hovered = true; });
+    stage.addEventListener('mouseleave', function () { hovered = false; });
+
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      velocity = 0;
+      lastX = e.clientX;
+      lastMoveTime = performance.now();
+      stage.classList.add('is-dragging');
+      if (stage.setPointerCapture) {
+        try { stage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      }
+    });
+
+    stage.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var now = performance.now();
+      var dx = e.clientX - lastX;
+      var dt = Math.max(8, now - lastMoveTime);
+      angle += dx * 0.36;
+      velocity = (dx * 0.36) / (dt / 1000);
+      lastX = e.clientX;
+      lastMoveTime = now;
+      render();
+    });
+
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('is-dragging');
+      if (e && stage.releasePointerCapture) {
+        try { stage.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      }
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    function tick(now) {
+      if (!lastFrame) lastFrame = now;
+      var dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+
+      if (!document.hidden && !dragging) {
+        if (Math.abs(velocity) > 0.5) {
+          angle += velocity * dt;
+          velocity *= Math.pow(0.06, dt);
+          render();
+        } else if (!hovered) {
+          angle -= autoSpeed * dt;
+          render();
+        }
+      }
+      window.requestAnimationFrame(tick);
+    }
+
+    window.requestAnimationFrame(tick);
   }
 
   /**
