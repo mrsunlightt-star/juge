@@ -22,11 +22,15 @@ import com.juge.app.ui.theme.accentBlue
 /**
  * 桌面组件的当前尺寸与「这款风格是按哪个尺寸画的」对不上时给出的提示。
  *
- * [current] / [target] 都是网格写法（"4×3" / "4×4"），[styleName] 是**风格名**
- * （「天气盒子」而不是形状名「图文明信片」），[grow] 表示需要把组件拉**高**还是收**矮**。
+ * [target] 是网格写法（"4×4"），[styleName] 是**风格名**（「天气盒子」而不是形状名
+ * 「图文明信片」），[grow] 表示需要把组件拉**高**还是收**矮**。
+ *
+ * [currentAspect] 只说当前组件的宽高比，不反推成 "5×4" 这种网格写法：
+ * 桌面一格占多少 dp 各厂商不同，反推会得出并不存在的列数（ColorOS 上 4×4 会被算成 5×4）。
  */
 internal data class WidgetSizeHint(
-    val current: String,
+    /** 桌面组件当前的宽高比（宽 / 高） */
+    val currentAspect: Float,
     val target: String,
     val styleName: String,
     /** true = 目标行数更多（要把组件拉高）；false = 目标行数更少（要把组件收矮） */
@@ -44,20 +48,47 @@ internal data class WidgetSizeHint(
  * 和 App 内预览用的是同一个来源（见 `PreviewMetrics.previewHeightForStyle`），
  * 不在文案里写死 4/2：新增一款 4×3 的风格时这里会自动跟着走。
  *
- * [actualSize] 是 [com.juge.app.ReminderWidgetProvider.getWidgetSizeString] 的 "4*2" 格式。
+ * 判定按**宽高比**而不是把 dp 反推成网格数：不同桌面一格占多少 dp 并不统一
+ * （实测 ColorOS 一格约 92×81dp，按「每格 70dp」会把 4×4 的组件算成 5×4），
+ * 而组件自身的宽高比不受这套缩放影响，套用同一款风格时也本该是同一个比例。
+ *
+ * [actualWidthDp] / [actualHeightDp] 是桌面宿主上报的实时尺寸（dp）。
  */
-internal fun widgetSizeHintFor(style: WidgetStyle, actualSize: String): WidgetSizeHint? {
-    val actualRows = actualSize.substringAfter('*', "").toIntOrNull() ?: return null
+internal fun widgetSizeHintFor(
+    style: WidgetStyle,
+    actualWidthDp: Int,
+    actualHeightDp: Int,
+): WidgetSizeHint? {
+    if (actualWidthDp <= 0 || actualHeightDp <= 0) return null
     val declared = style.bestDisplaySize
+    val actualAspect = aspectOf(actualWidthDp, actualHeightDp)
+    val targetAspect = aspectOf(declared.widthDp, declared.heightDp)
+    if (aspectsMatch(actualAspect, targetAspect)) return null
     val targetRows = gridRows(declared.heightDp)
-    if (actualRows == targetRows) return null
     return WidgetSizeHint(
-        current = actualSize.replace('*', '×'),
+        currentAspect = actualAspect,
         target = "${gridColumns(declared.widthDp)}×$targetRows",
         styleName = WidgetStyle.presetDisplayName(style),
-        grow = targetRows > actualRows,
+        // 比例越大越扁：目标比例更小 = 目标更高，需要把组件拉高
+        grow = targetAspect < actualAspect,
     )
 }
+
+/**
+ * 宽高比是否与风格声明的一致。
+ *
+ * 不能用「逐格推算出完全相同的整数」来判定：桌面一格占多少 dp 各厂商不同，
+ * ColorOS 上 4×4 组件实测 338×294dp（1.15:1），按 70dp 推算会得到 5×4。
+ *
+ * 20% 的相对容差足够吞掉各厂商的网格边距差异，又远小于 4×2（2.27:1）与
+ * 4×4（1:1）之间的差距；4×3（约 1.5:1）这类中间尺寸仍会如实提示。
+ */
+private fun aspectsMatch(actual: Float, target: Float): Boolean =
+    kotlin.math.abs(actual - target) / target <= ASPECT_TOLERANCE
+
+private const val ASPECT_TOLERANCE = 0.2f
+
+private fun aspectOf(widthDp: Int, heightDp: Int): Float = widthDp.toFloat() / heightDp.coerceAtLeast(1)
 
 /**
  * 提示正文。抽成纯函数是为了让它能被单测逐字钉住：
@@ -66,17 +97,17 @@ internal fun widgetSizeHintFor(style: WidgetStyle, actualSize: String): WidgetSi
  */
 internal fun widgetSizeHintText(hint: WidgetSizeHint): String {
     val action = if (hint.grow) {
-        "把它往下拉高到 ${hint.target}（${hint.targetRows} 行高）"
+        "向下拖动边缘，把组件高度拉高到 ${hint.target}（${hint.targetRows} 行高）"
     } else {
-        "把它往上收窄到 ${hint.target}（${hint.targetRows} 行高）"
+        "向上拖动边缘，把组件高度缩到 ${hint.target}（${hint.targetRows} 行高）"
     }
     val reason = if (hint.grow) {
-        "这款风格的画面是按 ${hint.target} 排的，再矮下去会把正文挤掉。"
+        "这款风格的画面是按 ${hint.target} 排的，当前桌面组件比它扁，正文会被挤掉。"
     } else {
-        "这款风格的画面是按 ${hint.target} 排的，撑得更大会在卡片里留出一块空档。"
+        "这款风格的画面是按 ${hint.target} 排的，当前桌面组件比它高，正文下方会留出一块空档。"
     }
-    return "当前桌面组件是 ${hint.current}。「${hint.styleName}」${reason}\n\n" +
-        "你可以在桌面长按组件，直接拖动边缘${action}，不需要删除后重新添加。"
+    return "「${hint.styleName}」${reason}\n\n" +
+        "你可以在桌面长按组件，${action}，不需要删除后重新添加。"
 }
 
 // 与 PreviewMetrics.spanYForHeightDp / WidgetDisplaySize 的取值同一套换算（每格 70dp，头 30dp）。

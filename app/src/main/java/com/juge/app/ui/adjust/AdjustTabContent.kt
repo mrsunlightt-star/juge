@@ -251,9 +251,11 @@ fun AdjustTabContent(
                     val outcome = onApplyToDesktop(selectedWidgetId, selectedReminderId, selectedContent, selectedStyle)
                     if (outcome == SaveOutcome.SAVED) {
                         if (selectedWidgetId != -1) {
+                            val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
                             widgetSizeHintFor(
                                 selectedStyle,
-                                ReminderWidgetProvider.getWidgetSizeString(context, selectedWidgetId)
+                                widthDp,
+                                heightDp,
                             )?.let { sizeHint = it }
                         }
                         Toast.makeText(context, "✨ 样式已成功保存并同步至手机桌面！", Toast.LENGTH_SHORT).show()
