@@ -51,6 +51,12 @@ internal enum class ShapeFamily {
      * `ShareCardRenderer` 里声明，绘制共用 `CardWindowRenderer`。
      */
     CARD_WINDOW,
+
+    /**
+     * 液态玻璃：板身就是「半透明底色」本身（由管线按 backgroundColor/backgroundOpacity 铺），
+     * 家族再叠镜面、反光点、底沿内阴影与高光边（[LiquidGlassRenderer.drawChrome]）。
+     */
+    GLASS,
 }
 
 /**
@@ -171,6 +177,10 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 2 号卡片：卡面、左侧图片容器、正文区与星标全部按 outerRect 的比例算，内缩不会溢出。
     // 同样把投影挂在图片容器上（CardNo2Renderer.WINDOW_SHADOW），整卡投影关闭。
     WidgetShape.CARD_NO2,
+    // 1 号卡片：卡面、左侧图片容器与正文区全部按 outerRect 的比例算。
+    WidgetShape.CARD_NO1,
+    // 液态玻璃：板身与正文区都按 outerRect 的比例算，内缩不会溢出
+    WidgetShape.LIQUID_GLASS,
 )
 
 /**
@@ -223,6 +233,10 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.MODERN_CITY,
     WidgetShape.DIALOGUE,
     WidgetShape.ROMANTIC,
+    // 恐龙梦想 / 放风筝的小女孩：素材自己画了 rx=5 的卡角（粉底 / 深灰底），
+    // 而卡角外是透明区；管线再按用户圆角裁一刀，会在四角切掉素材的圆角留白
+    WidgetShape.DINO_DREAM,
+    WidgetShape.KITE_GIRL,
 )
 
 /**
@@ -251,6 +265,10 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.MODERN_CITY,
     WidgetShape.DIALOGUE,
     WidgetShape.ROMANTIC,
+    // 恐龙梦想 / 放风筝的小女孩：卡面（37% 粉底 / 深灰底）是素材里的一层，
+    // 圆角之外是透明区；铺底色会在圆角外露出一圈方角色块
+    WidgetShape.DINO_DREAM,
+    WidgetShape.KITE_GIRL,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -262,6 +280,8 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.CARD_NO3,
     // 2 号卡片：图片只铺进左侧容器，整卡铺图会把右侧正文区的米色卡面一起盖掉
     WidgetShape.CARD_NO2,
+    // 1 号卡片：图片只铺进左侧容器，整卡铺图会把右侧正文区的白色卡面一起盖掉
+    WidgetShape.CARD_NO1,
     // 双栏杂志：两张图各铺进自己的窗口，右窗还是固定线稿，整卡铺图会把两窗与正文区一起盖掉
     WidgetShape.MAGAZINE_SPLIT,
     // 波浪：照片只铺进波浪以上的区域，整卡铺图会把波浪以下的卡面与黑线一起盖掉
@@ -345,14 +365,22 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 现代都市 / 对话 / 情意绵绵：卡面、边框、气泡与纸雕装饰全在素材里
     WidgetShape.MODERN_CITY,
     WidgetShape.DIALOGUE,
-    WidgetShape.ROMANTIC -> ShapeFamily.ROUND_RECT
+    WidgetShape.ROMANTIC,
+    // 恐龙梦想 / 放风筝的小女孩：粉底留言板与恐龙线稿、深灰卡与风筝线稿全在素材里，
+    // 没有任何代码绘制的装饰，走普通圆角矩形（实际强制直角）
+    WidgetShape.DINO_DREAM,
+    WidgetShape.KITE_GIRL -> ShapeFamily.ROUND_RECT
 
-    // 画中世界 / 卡片分享 / 双栏杂志 / 波浪 / 3 号卡片 / 2 号卡片：
+    // 液态玻璃：板身由管线按背景色/不透明度铺（半透明），家族再叠玻璃质感
+    WidgetShape.LIQUID_GLASS -> ShapeFamily.GLASS
+
+    // 画中世界 / 卡片分享 / 双栏杂志 / 波浪 / 3 号卡片 / 2 号卡片 / 1 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
     WidgetShape.SHARE_CARD,
     WidgetShape.CARD_NO3,
     WidgetShape.CARD_NO2,
+    WidgetShape.CARD_NO1,
     WidgetShape.MAGAZINE_SPLIT,
     WidgetShape.WAVE_PHOTO -> ShapeFamily.CARD_WINDOW
 

@@ -162,6 +162,22 @@ enum class WidgetShape(val displayName: String) {
     // 正文排在图片右侧。设计稿 250×120（`2 号卡片.svg`，与 4×2 卡面同比例），卡面底色、
     // 图片容器与星标都由代码绘制，只有容器里的画面是一条素材。归类经典风格、默认 4×2。
     CARD_NO2("2 号卡片"),
+    // 1 号卡片：白色卡面 + 左侧竖版图片容器，容器带设计稿中的红色描边，正文排在右侧。
+    // 设计稿 250×120（`1 号卡片.svg`），背景图按 4×2 实际窗口比例裁切后放入容器。
+    CARD_NO1("1 号卡片"),
+    // 液态玻璃：半透明白玻璃卡（设计稿 `液态玻璃.svg` 250×125：`rect rx=5 fill=white
+    // fill-opacity=0.2`）+ 上左高光边、斜向镜面、左下反光点与底沿内阴影。
+    // 无素材、纯代码绘制（路线 A）；底色浓度由「背景不透明度」控制、色相由「小组件背景颜色」控制。
+    // 归类经典风格、默认 4×2。
+    LIQUID_GLASS("液态玻璃"),
+    // 恐龙梦想：2048×2048 手绘明信片——37% 粉底上，上方一块米色留言面板、下方一只
+    // 趴睡的白色线稿小恐龙与两团思考气泡。面板、线稿与气泡都在素材里，不铺背景色；
+    // 归类明信片风格、默认 4×4。
+    DINO_DREAM("恐龙梦想"),
+    // 放风筝的小女孩：2048×2048 手绘明信片——深灰底色上，左下角一位白色线稿小女孩
+    // 牵着一只风筝，上半留白承载正文。卡面与线稿都在素材里，不铺背景色；
+    // 归类明信片风格、默认 4×4。
+    KITE_GIRL("放风筝的小女孩"),
 }
 
 /**
@@ -312,6 +328,31 @@ data class WidgetStyle(
      */
     fun withoutUnsupportedBackgroundColor(): WidgetStyle =
         if (supportsBackgroundColor(shape)) this else copy(backgroundColor = Color.TRANSPARENT)
+
+    /**
+     * 套用预设时把用户当前调好的圆角 / 背景不透明度接过来。
+     *
+     * 这两项是**用户偏好**，换风格时应当保留（把不透明度调到 70% 的用户，换一款风格还是 70%）。
+     *
+     * 不透明度这条要**两边都验**，缺一侧就是一个可复现的串味 bug：
+     * - 目标风格是液态玻璃：0.2 是设计稿的材质定义，套用它不能被上一个风格的 100% 垫成白卡；
+     * - 来源风格是液态玻璃：那 0.2 同样不是用户偏好，**不能**带去别的风格——
+     *   否则「先选液态玻璃、再选 1 号卡片」，1 号卡片会继承 20% 不透明度，
+     *   白色卡面半透、壁纸透出来，看起来就像"别的风格蒙了一层玻璃"（真机反馈）。
+     *
+     * 所以只有**双方都把不透明度当用户偏好**时才继承；任一侧是材质定义款，就用目标预设自己的值。
+     * 代价：用户把玻璃的不透明度专门调到 60% 再换风格，那 60% 不会带过去——
+     * 玻璃的浓度按皮肤处理，不留到别处。
+     */
+    fun withInheritedUserTuningFrom(previous: WidgetStyle): WidgetStyle {
+        val inheritOpacity =
+            WidgetStyle.inheritsBackgroundOpacity(shape) &&
+                WidgetStyle.inheritsBackgroundOpacity(previous.shape)
+        return copy(
+            cornerRadiusDp = previous.cornerRadiusDp,
+            backgroundOpacity = if (inheritOpacity) previous.backgroundOpacity else backgroundOpacity,
+        )
+    }
 
     /**
      * 渲染指纹：把参与绘制的字段按**固定顺序**拼成一个稳定字符串，用作预览位图的缓存 key。
@@ -661,6 +702,14 @@ data class WidgetStyle(
 
         fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
             WidgetStyleCatalog.hasSecondaryImageSlot(shape)
+
+        /** 套用预设时是否继承用户当前的背景不透明度（见 [withInheritedUserTuningFrom]） */
+        fun inheritsBackgroundOpacity(shape: WidgetShape): Boolean =
+            WidgetStyleCatalog.inheritsBackgroundOpacity(shape)
+
+        /** 缩略图是否需要一层壁纸衬托（半透明板身的形状，见 [WidgetStyleCatalog.needsPreviewBackdrop]） */
+        fun needsPreviewBackdrop(shape: WidgetShape): Boolean =
+            WidgetStyleCatalog.needsPreviewBackdrop(shape)
 
         fun isProPreset(style: WidgetStyle): Boolean = WidgetStyleCatalog.isProPreset(style)
 

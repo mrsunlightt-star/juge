@@ -222,4 +222,66 @@ class HandDrawnDesignStylesTest {
             }
         }
     }
+
+    @Test
+    fun `顶部对齐时首行贴着面板上沿起排`() {
+        // 2026-12-04 真机反馈：两款窄面板顶部总有一行空白，选「顶部对齐」也顶不上去。
+        // 根因是 StaticLayout 的 includePad 把字体自带留白画进了首行上方；这里以渲染后的
+        // 墨迹位置为准，钉住「首行到面板上沿只隔一个正常内边距」，而不是只校验 TextBox 常量。
+        for (case in cases.filter { it.presetId != "p_dialogue" }) {
+            val style = WidgetStyle.PRESETS.single { it.presetId == case.presetId }
+                .copy(verticalAlign = "TOP")
+            val bitmap = WidgetCanvasRenderer.render(
+                context = context,
+                widthDp = 250,
+                heightDp = 250,
+                content = "晚安，做个好梦。",
+                style = style,
+            )
+            try {
+                val densityScale =
+                    (bitmap.width / 250f).coerceAtLeast(1f)
+                val scene = RenderScene(
+                    context = context,
+                    content = "",
+                    style = style,
+                    // render() 的位图尺寸 = dp × density × 1.5；按 xxhdpi 反推回同一套参数
+                    scale = context.resources.displayMetrics.density,
+                    densityScale = densityScale,
+                    targetWidth = bitmap.width,
+                    targetHeight = bitmap.height,
+                    bitmap = bitmap,
+                )
+                val box = CardTextRenderer.textBoxFor(scene)
+                val inkTop = firstTextRow(bitmap, box)
+                assertTrue("${case.displayName} 顶部对齐后没有画出正文", inkTop != null)
+                val gapPx = inkTop!! - box.top
+                assertTrue(
+                    "${case.displayName} 首行到面板上沿仍有 ${gapPx / densityScale}dp 空白，" +
+                        "超过一个正常内边距（12dp）",
+                    gapPx <= 12f * densityScale,
+                )
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
+    /** 在正文安全区里找第一条「有足够多深色像素」的行，作为首行墨迹的上沿 */
+    private fun firstTextRow(bitmap: Bitmap, box: CardTextRenderer.TextBox): Float? {
+        val insetX = box.width * 0.03f
+        val left = (box.left + insetX).toInt().coerceAtLeast(0)
+        val right = (box.left + box.width - insetX).toInt().coerceAtMost(bitmap.width)
+        val top = box.top.toInt().coerceAtLeast(0)
+        val bottom = (box.top + box.height).toInt().coerceAtMost(bitmap.height)
+        for (y in top until bottom) {
+            var dark = 0
+            for (x in left until right) {
+                val c = bitmap.getPixel(x, y)
+                if (Color.red(c) < 120 && Color.green(c) < 120 && Color.blue(c) < 120) dark++
+            }
+            if (dark >= 8) return y.toFloat()
+        }
+        return null
+    }
 }

@@ -49,6 +49,10 @@ internal object CardTextRenderer {
      * 正文安全排版区：左上角与可用宽高（宽已按风格收过 100px 下限）。
      *
      * [bottomPaddingDp] 只影响「能排几行」的行数预算，不改变安全区本身的几何。
+     *
+     * [includeFontPad] 控制是否让 `StaticLayout` 在首行上方 / 末行下方补字体自带留白
+     *（`includePad`）。面板高度被素材画死、需要首行贴住上沿的形状把它关掉；
+     * 其余形状保持开启，避免改变已经按这段留白校过的 TOP 落点。
      */
     class TextBox(
         val left: Float,
@@ -56,6 +60,7 @@ internal object CardTextRenderer {
         val top: Float,
         val height: Float,
         val bottomPaddingDp: Float = LINE_BUDGET_BOTTOM_PADDING_DP,
+        val includeFontPad: Boolean = true,
     )
 
     /**
@@ -262,9 +267,16 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth * 0.885f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 if (isWideCard) {
-                    TextBox(paddingLeft, textWidth, targetHeight * 0.55f, targetHeight * 0.375f, 0f)
+                    TextBox(
+                        left = paddingLeft,
+                        width = textWidth,
+                        top = targetHeight * 0.67f,
+                        height = targetHeight * 0.255f,
+                        bottomPaddingDp = 0f,
+                        includeFontPad = false,
+                    )
                 } else {
-                    TextBox(paddingLeft, textWidth, targetHeight * 0.685f, targetHeight * 0.235f)
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.685f, targetHeight * 0.235f, includeFontPad = false)
                 }
             }
             WidgetShape.DIALOGUE -> {
@@ -288,10 +300,47 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth * 0.885f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 if (isWideCard) {
-                    TextBox(paddingLeft, textWidth, targetHeight * 0.60f, targetHeight * 0.34f, 2f)
+                    TextBox(
+                        left = paddingLeft,
+                        width = textWidth,
+                        top = targetHeight * 0.71f,
+                        height = targetHeight * 0.23f,
+                        bottomPaddingDp = 2f,
+                        includeFontPad = false,
+                    )
                 } else {
-                    TextBox(paddingLeft, textWidth, targetHeight * 0.725f, targetHeight * 0.19f, 2f)
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.725f, targetHeight * 0.19f, 2f, false)
                 }
+            }
+            WidgetShape.DINO_DREAM -> {
+                // 恐龙梦想：素材 2048×2048（`恐龙梦想.svg` 250×250 原样放大）。
+                // 米色留言面板实测 x 3.6%~96.3% / y 3.6%~54.3%（设计稿 rect x 9 y 9 w 232 h 127，
+                // 圆角 5）；面板下方 y 57.6%~98.6% 是趴睡的小恐龙与两团思考气泡（x 13.9%~87.9%），
+                // 正文绝不能落到那一片。
+                // 面板四周再让 3%（约 7.5dp/250），不贴面板圆角与粉底。
+                // 素材按 STRETCH 铺满，因此比例与组件尺寸无关。
+                //
+                // 宽卡（4×2）上整幅素材纵向被压到 43%，面板只剩约 56dp（一行 17sp 正文约 25dp），
+                // 所以把上边距收到 4%、高度放到 46%，保证面板里仍排得下一行。
+                val isWideCard = targetWidth / targetHeight >= WIDE_CARD_ASPECT
+                val paddingLeft = targetWidth * 0.066f
+                val paddingRight = targetWidth * 0.934f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                if (isWideCard) {
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.04f, targetHeight * 0.46f, 0f)
+                } else {
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.07f, targetHeight * 0.44f, 2f)
+                }
+            }
+            WidgetShape.KITE_GIRL -> {
+                // 放风筝的小女孩：素材 2048×2048（`放风筝的小女孩.svg` 250×250 原样放大）。
+                // 小女孩与风筝的线稿只占左下角（实测 x 39.5%~64.3% / y 64.2%~98.4%，
+                // 风筝与线在最上一段），画面上半 60% 是整片深灰留白，正文就落在这里。
+                // 四周各留 10%、底部停在 56%（线稿最高点之上 8%），保证一个字都不压到画。
+                val paddingLeft = targetWidth * 0.10f
+                val paddingRight = targetWidth * 0.90f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.08f, targetHeight * 0.48f, 2f)
             }
             WidgetShape.PICTURE_WORLD -> {
                 // 画中世界：正文落在图片容器下方的文本容器里（与图片容器共用
@@ -343,6 +392,18 @@ internal object CardTextRenderer {
                     rect.top,
                     rect.height(),
                     CardNo2Renderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.CARD_NO1 -> {
+                // 1 号卡片：正文落在左侧红框图片容器右侧的白色留白区。
+                // 这块区域之外没有装饰要避，底部余量同理放宽到 4dp。
+                val rect = CardNo1Renderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    CardNo1Renderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
             WidgetShape.MAGAZINE_SPLIT -> {
@@ -405,6 +466,18 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 val cardTop = layout.textRect.top
                 TextBox(paddingLeft, textWidth, cardTop, (layout.textRect.bottom - layout.textRect.top).coerceAtLeast(1f))
+            }
+            WidgetShape.LIQUID_GLASS -> {
+                // 液态玻璃：正文落在玻璃板内一圈，避开圆角、高光边与左上反光点。
+                // 下沿之外只有玻璃自身的底沿内阴影，底部余量放宽到 4dp。
+                val rect = LiquidGlassRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    LiquidGlassRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
             }
             // 内容完全按 rectF / outerRect 布局的形状：通用内边距即可
             WidgetShape.RECTANGLE,
@@ -499,17 +572,24 @@ internal object CardTextRenderer {
         }
         // 先按完整文本构建，用 lineCount 判断实际折行数是否超过显示区域可容纳行数。
         // 不能用显式换行符数量判断，否则无换行符的长文本永远不会触发省略号。
+        //
+        // 现代都市 / 情意绵绵的窄面板关掉 includePad：它会在首行上方和末行下方
+        // 各加一段字体自带留白（CJK 字体常见可达 0.6 倍字号），这段留白不在
+        // fontSpacing 的行高里，却会被画进文本区——顶部凭空多出一行空白，
+        // 选「顶部对齐」也顶不上去，同时让 maxLines 按 fontSpacing 算出的行数排不下。
+        // 其余形状沿用旧行为，避免改变已经按字体留白校过的 TOP 落点。
+        val includeFontPad = box.includeFontPad
         val fullLayout = StaticLayout.Builder.obtain(scene.content, 0, scene.content.length, textPaint, textWidth.toInt())
             .setAlignment(textAlignment)
             .setLineSpacing(0f, style.lineSpacingMultiplier)
-            .setIncludePad(true)
+            .setIncludePad(includeFontPad)
             .apply { if (isJustify) setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD) }
             .build()
         val staticLayout = if (fullLayout.lineCount > maxLines) {
             StaticLayout.Builder.obtain(scene.content, 0, scene.content.length, textPaint, textWidth.toInt())
                 .setAlignment(textAlignment)
                 .setLineSpacing(0f, style.lineSpacingMultiplier)
-                .setIncludePad(true)
+                .setIncludePad(includeFontPad)
                 .setMaxLines(maxLines)
                 .setEllipsize(android.text.TextUtils.TruncateAt.END)
                 .apply { if (isJustify) setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD) }

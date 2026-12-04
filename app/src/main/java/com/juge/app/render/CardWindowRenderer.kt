@@ -30,6 +30,7 @@ internal object CardWindowRenderer {
         WidgetShape.SHARE_CARD -> ShareCardRenderer.imageAspectRatio()
         WidgetShape.CARD_NO3 -> CardNo3Renderer.imageAspectRatio()
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
+        WidgetShape.CARD_NO1 -> CardNo1Renderer.imageAspectRatio()
         WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
         WidgetShape.WAVE_PHOTO -> WaveCardRenderer.imageAspectRatio()
         else -> null
@@ -57,6 +58,7 @@ internal object CardWindowRenderer {
                 // 长文本万一越过安全区也不会盖住它
                 CardNo2Renderer.drawBadge(scene)
             }
+            WidgetShape.CARD_NO1 -> CardNo1Renderer.drawImageWindow(scene)
             WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.drawChrome(scene)
             WidgetShape.WAVE_PHOTO -> WaveCardRenderer.drawChrome(scene)
             else -> Unit

@@ -834,6 +834,101 @@ internal object WidgetStyleCatalog {
             presetImageResName = "card_no2",
             authorSignature = "—— 2 号卡片"
         ),
+        // 1 号卡片 (PRO)：设计稿 250×120（`1 号卡片.svg`，按产品归入经典风格、默认 4×2）。
+        // 白色卡面满幅铺开，左侧竖版图片容器带设计稿中的 3px 红色描边，正文排在右侧。
+        // 图片容器中的背景图可被用户替换；内置素材按真实 4×2 窗口比例裁切后直接铺入。
+        WidgetStyle(
+            presetId = "p_card_no1",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2,
+            shape = WidgetShape.CARD_NO1,
+            cornerRadiusDp = 5f,
+            backgroundColor = Color.WHITE,
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#333333"),
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "card_no1",
+            authorSignature = "—— 1 号卡片"
+        ),
+        // 液态玻璃 (PRO)：设计稿 250×125（`液态玻璃.svg`），按产品归入经典风格、默认 4×2。
+        // 设计稿只有一条 `<rect rx=5 fill=white fill-opacity=0.2>`——一张 20% 白的圆角玻璃板。
+        // 因此这款走**路线 A（无素材、纯代码）**：板身由管线按「小组件背景颜色 + 背景不透明度」
+        // 铺半透明底色（= 稿子那条 20% 白，可调浓度与色相），玻璃质感（上左高光边、
+        // 上半镜面、左上反光点、底沿内阴影）由 `LiquidGlassRenderer` 叠上去。
+        // 稿子没有阴影滤镜，所以不声明投影、不内缩；圆角 5 跟随用户可调。
+        WidgetStyle(
+            presetId = "p_liquid_glass",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 设计稿 250×125，产品要求默认 4:2
+            shape = WidgetShape.LIQUID_GLASS,
+            cornerRadiusDp = 5f, // 设计稿 rx=5 / 250
+            backgroundColor = Color.WHITE, // 玻璃板的色相；浓度由 backgroundOpacity 控制
+            backgroundOpacity = 0.2f, // 设计稿 fill-opacity=0.2
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#1F2A33"),
+            shadow = TextShadow(
+                enabled = true,
+                color = Color.parseColor("#CCFFFFFF"),
+                radius = 6f,
+                dx = 0f,
+                dy = 0f
+            ),
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 液态玻璃"
+        ),
+        // 恐龙梦想 (PRO)：设计稿 250×250（`恐龙梦想.svg`，与 4×4 卡面同比例）。
+        // 整幅是一张手绘明信片：最外层 37% 粉底（#F485A1 @0.37）+ 上方米色留言面板
+        // （#EDE1E1，x 9~241 / y 9~136，圆角 5）+ 面板下方一只趴睡的白色线稿小恐龙
+        // （x 13.9%~87.8% / y 57.6%~98.6%）与它头顶两团思考气泡。
+        // 面板、恐龙与气泡全部烘在素材里（按 STRETCH 铺满整卡），因此不铺背景色、
+        // 不叠加代码投影；正文落在米色面板内。
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_dino_dream",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.DINO_DREAM,
+            cornerRadiusDp = 5f, // 设计稿卡面圆角 5 / 250
+            backgroundColor = Color.TRANSPARENT, // 卡面在素材里，铺底色会在透明外围露出色块
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与卡面同为 1:1，铺满即不裁不拉伸
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#6B4A55"), // 深玫瑰灰：压在米色面板上，与粉底同调
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "dino_dream",
+            authorSignature = "—— 恐龙梦想"
+        ),
+        // 放风筝的小女孩 (PRO)：设计稿 250×250（`放风筝的小女孩.svg`，与 4×4 卡面同比例）。
+        // 深灰卡面（#5C5E62）+ 左下角一位白色线稿小女孩牵着一只风筝（线稿实测
+        // x 39.5%~64.3% / y 64.2%~98.4%），画面上半整片留白承载正文。
+        // 卡面与线稿都在素材里（按 STRETCH 铺满整卡），因此不铺背景色、不叠加代码投影；
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_kite_girl",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
+            shape = WidgetShape.KITE_GIRL,
+            cornerRadiusDp = 5f, // 设计稿卡面圆角 5 / 250
+            backgroundColor = Color.TRANSPARENT, // 卡面在素材里，铺底色会在透明外围露出色块
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#F2F4F7"), // 近白：压在深灰卡面上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "kite_girl",
+            authorSignature = "—— 放风筝的小女孩"
+        ),
     )
 
     /**
@@ -894,7 +989,11 @@ internal object WidgetStyleCatalog {
         // 三款新手绘素材的卡面、边框、气泡与纸面都在图里，铺底色会填掉透明外围
         WidgetShape.MODERN_CITY,
         WidgetShape.DIALOGUE,
-        WidgetShape.ROMANTIC
+        WidgetShape.ROMANTIC,
+        // 恐龙梦想 / 放风筝的小女孩：卡面（粉底 / 深灰底）本身就是素材的最外层，
+        // 四角又是圆的（rx=5），铺底色会在圆角外露出一圈方角色块
+        WidgetShape.DINO_DREAM,
+        WidgetShape.KITE_GIRL
     )
 
     /**
@@ -926,6 +1025,30 @@ internal object WidgetStyleCatalog {
     /** 背景色是否只落在文本显示区（而不是整卡） */
     fun hasTextAreaBackground(shape: WidgetShape): Boolean =
         shape in TEXT_AREA_BACKGROUND_SHAPES
+
+    /**
+     * 套用预设时，是否该**继承**用户当前设置的「背景不透明度」。
+     *
+     * 绝大多数风格的背景不透明度都只是「这张卡透多少」，所以套用新风格时沿用用户调的档位是对的
+     * （用户把它调到 70%，换个风格应该还是 70%）。
+     *
+     * 但液态玻璃的 20% 不是调档位，**它就是设计稿本身**（`fill-opacity="0.2"` 是玻璃的材质定义）。
+     * 继承上一个风格（多半是 100%）会让玻璃被垫成不透明白卡——真机上第一次套用就是这样：
+     * 形状、高光、镜面全对，唯独"玻璃"两个字没了。这类形状必须带上预设自己的浓度。
+     */
+    fun inheritsBackgroundOpacity(shape: WidgetShape): Boolean =
+        shape != WidgetShape.LIQUID_GLASS
+
+    /**
+     * 缩略图是否需要一层「壁纸」衬托。
+     *
+     * 液态玻璃的板身只有 20% 白，而风格行的缩略图底是近白面板（#F6F8FB）——
+     * 同色相叠，屏上就是一张纯白卡：真机上第一版正是这样，形状、高光、镜面全对，
+     * 唯独"玻璃"两个字没了，用户会以为这款风格没做出来。
+     * 预览区（首页那张大图）压在 illustration 背景上，本来就有壁纸透出来，不受此影响。
+     */
+    fun needsPreviewBackdrop(shape: WidgetShape): Boolean =
+        shape == WidgetShape.LIQUID_GLASS
 
     /**
      * 判断一个样式是否属于付费预设。
@@ -1003,6 +1126,8 @@ internal object WidgetStyleCatalog {
         "拟真报纸风" to (PRESETS.firstOrNull { it.presetId == "p_newspaper" } ?: PRESETS[0]),
         "对话" to (PRESETS.firstOrNull { it.presetId == "p_dialogue" } ?: PRESETS[0]),
         "2 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no2" } ?: PRESETS[0]),
+        "1 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no1" } ?: PRESETS[0]),
+        "液态玻璃" to (PRESETS.firstOrNull { it.presetId == "p_liquid_glass" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -1041,7 +1166,12 @@ internal object WidgetStyleCatalog {
         // 卡面、窗口与波浪都由代码绘制，只有窗口里的照片是素材，所以按真实渲染出缩略图
         "双栏杂志" to (PRESETS.firstOrNull { it.presetId == "p_magazine_split" } ?: PRESETS[0]),
         "波浪" to (PRESETS.firstOrNull { it.presetId == "p_wave_photo" } ?: PRESETS[0]),
-        "3 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no3" } ?: PRESETS[0])
+        "3 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no3" } ?: PRESETS[0]),
+        // 恐龙梦想 / 放风筝的小女孩：2026-12-03 新增的两款手绘整幅贴图明信片。
+        // 素材自带卡面（粉底留言板 / 深灰留白卡）与手绘线稿，正文落点也在素材划分好的区域里，
+        // 因此同样按组件真实渲染出缩略图——裁原图看不出正文安全区在哪。
+        "恐龙梦想" to (PRESETS.firstOrNull { it.presetId == "p_dino_dream" } ?: PRESETS[0]),
+        "放风筝的小女孩" to (PRESETS.firstOrNull { it.presetId == "p_kite_girl" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画
@@ -1119,6 +1249,10 @@ internal object WidgetStyleCatalog {
         "p_wave_photo" to "波浪",
         "p_card_no3" to "3 号卡片",
         "p_card_no2" to "2 号卡片",
+        "p_card_no1" to "1 号卡片",
+        "p_liquid_glass" to "液态玻璃",
+        "p_dino_dream" to "恐龙梦想",
+        "p_kite_girl" to "放风筝的小女孩",
     )
 
     /**

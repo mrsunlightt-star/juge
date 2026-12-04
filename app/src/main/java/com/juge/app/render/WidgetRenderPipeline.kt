@@ -397,6 +397,8 @@ internal object WidgetRenderPipeline {
             ShapeFamily.WEATHER_BOX -> drawWeatherBoxChrome(scene)
             ShapeFamily.FRAMED_CARD -> drawFramedCardChrome(scene)
             ShapeFamily.CARD_WINDOW -> CardWindowRenderer.drawCardWindowChrome(scene)
+            // 液态玻璃：板身（半透明底色）已由 drawCardBackground 铺好，这里只叠玻璃质感
+            ShapeFamily.GLASS -> LiquidGlassRenderer.drawChrome(scene)
             ShapeFamily.ROUND_RECT,
             ShapeFamily.TORN_PAPER,
             ShapeFamily.FEATHER_LETTER,

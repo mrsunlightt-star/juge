@@ -223,10 +223,7 @@ private fun RenderedPresetItem(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) {
-                val newPresetStyle = preset.copy(
-                    backgroundOpacity = selectedStyle.backgroundOpacity,
-                    cornerRadiusDp = selectedStyle.cornerRadiusDp
-                )
+                val newPresetStyle = preset.withInheritedUserTuningFrom(selectedStyle)
                 previewOrApplyPreset(newPresetStyle, isActivated, onStyleStateChange) { onApply(it) }
             },
         horizontalAlignment = Alignment.CenterHorizontally
@@ -320,10 +317,8 @@ private fun IllustrationPresetItems(
                 ) {
                     // 形状与配色都取自素材预设（不继承上一个风格的底色，见 illustrationStyle 注释），
                     // 圆角与不透明度沿用用户当前设置，与经典/萌宠/明信片行的预设行为一致
-                    val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).copy(
-                        backgroundOpacity = selectedStyle.backgroundOpacity,
-                        cornerRadiusDp = selectedStyle.cornerRadiusDp
-                    )
+                    // （收口在 withInheritedUserTuningFrom：液态玻璃的 20% 是材质定义，不继承）
+                    val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).withInheritedUserTuningFrom(selectedStyle)
                     previewOrApplyPreset(newStyle, isActivated, onStyleStateChange) {
                         onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, it)
                     }

@@ -47,10 +47,7 @@ internal fun StylePresetCard(
                 presets = WidgetStyle.CLASSIC_PRESETS,
                 title = "经典风格",
                 onPresetClick = { _, preset ->
-                    val newPresetStyle = preset.copy(
-                        backgroundOpacity = selectedStyle.backgroundOpacity,
-                        cornerRadiusDp = selectedStyle.cornerRadiusDp
-                    )
+                    val newPresetStyle = preset.withInheritedUserTuningFrom(selectedStyle)
                     previewOrApplyPreset(newPresetStyle, isActivated, onStyleStateChange) {
                         onSelectPreset(selectedWidgetId, selectedReminderId, it)
                     }
@@ -73,10 +70,7 @@ internal fun StylePresetCard(
                 presets = WidgetStyle.PET_PRESETS,
                 title = "萌宠风格 · 会员专属",
                 onPresetClick = { _, preset ->
-                    val newPresetStyle = preset.copy(
-                        backgroundOpacity = selectedStyle.backgroundOpacity,
-                        cornerRadiusDp = selectedStyle.cornerRadiusDp
-                    )
+                    val newPresetStyle = preset.withInheritedUserTuningFrom(selectedStyle)
                     previewOrApplyPreset(newPresetStyle, isActivated, onStyleStateChange) {
                         onSelectPreset(selectedWidgetId, selectedReminderId, it)
                     }

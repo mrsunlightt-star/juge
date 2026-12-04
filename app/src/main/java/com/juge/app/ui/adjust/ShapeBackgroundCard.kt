@@ -274,4 +274,8 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         // 三款新手绘素材的卡角、气泡边与纸雕外框都在素材里
         shape != WidgetShape.MODERN_CITY &&
         shape != WidgetShape.DIALOGUE &&
-        shape != WidgetShape.ROMANTIC
+        shape != WidgetShape.ROMANTIC &&
+        // 恐龙梦想 / 放风筝的小女孩：rx=5 的卡角与透明外围都在素材里，
+        // 裁圆角会把粉底 / 深灰底的圆角留白切掉
+        shape != WidgetShape.DINO_DREAM &&
+        shape != WidgetShape.KITE_GIRL
