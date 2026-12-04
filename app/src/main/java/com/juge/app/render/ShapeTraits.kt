@@ -35,6 +35,9 @@ internal enum class ShapeFamily {
     /** 蓝色便签：顶部 NOTE 区 + 底部米白签条 */
     BLUE_NOTE,
 
+    /** 蓝色便签明信片：白卡 + 底部 #07A4FF 圆角签条与手写字 */
+    BLUE_POSTCARD,
+
     /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
@@ -181,6 +184,8 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.CARD_NO1,
     // 液态玻璃：板身与正文区都按 outerRect 的比例算，内缩不会溢出
     WidgetShape.LIQUID_GLASS,
+    // 蓝色便签明信片：卡面、签条与正文区都按 outerRect 的比例算，内缩不会溢出
+    WidgetShape.BLUE_POSTCARD,
 )
 
 /**
@@ -399,6 +404,7 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.SPLIT_CARD,
     WidgetShape.SPLIT_CARD_HORIZONTAL -> ShapeFamily.SPLIT_CARD
     WidgetShape.BLUE_NOTE -> ShapeFamily.BLUE_NOTE
+    WidgetShape.BLUE_POSTCARD -> ShapeFamily.BLUE_POSTCARD
     WidgetShape.BOOKSHELF -> ShapeFamily.BOOKSHELF
     WidgetShape.WEATHER_BOX -> ShapeFamily.WEATHER_BOX
     WidgetShape.WINTER_PALACE,

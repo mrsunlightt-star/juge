@@ -12,6 +12,7 @@ import android.graphics.Shader
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.BlueNoteRenderer.drawBlueNoteChrome
+import com.juge.app.render.BluePostcardRenderer.drawChrome as drawBluePostcardChrome
 import com.juge.app.render.BookshelfRenderer.drawBookshelfChrome
 import com.juge.app.render.FeatherRenderer.drawFeatherLetterPath
 import com.juge.app.render.PaperRenderer.drawPaperTexture
@@ -390,6 +391,8 @@ internal object WidgetRenderPipeline {
                 scene.canvas, scene.targetWidth.toFloat(), scene.targetHeight.toFloat(),
                 scene.outerRect, scene.outerPath, scene.densityScale, scene.style, scene.context
             )
+            // 蓝色便签明信片：白卡上补底部蓝色签条与白色手写字
+            ShapeFamily.BLUE_POSTCARD -> drawBluePostcardChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板
             ShapeFamily.BOOKSHELF -> drawBookshelfChrome(
                 scene.canvas, scene.outerRect, scene.densityScale, scene.style, scene.context

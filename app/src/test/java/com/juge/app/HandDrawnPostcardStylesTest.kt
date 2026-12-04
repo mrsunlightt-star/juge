@@ -33,7 +33,8 @@ import org.robolectric.annotation.GraphicsMode
  * 4. 正文落在素材划分好的留白里：恐龙梦想落米色面板、小女孩落画面上半的深灰留白。
  *
  * 设计稿坐标（250 画布）：
- * - 恐龙梦想：粉底 `rect 250×250 rx=5 fill=#F485A1 @0.37`；米色面板
+ * - 恐龙梦想：粉底 `rect 250×250 rx=5 fill=#F485A1`（100% 不透明，见 `恐龙梦想的粉底必须
+ *   是不透明的设计稿粉色`）；米色面板
  *   `rect x=9 y=9 w=232 h=127 rx=5 fill=#EDE1E1`（x 3.6%~96.4% / y 3.6%~54.4%）；
  *   恐龙线稿 x 13.9%~87.8% / y 57.6%~98.6%；
  * - 放风筝的小女孩：深灰底 `rect 250×250 rx=5 fill=#5C5E62`；线稿实测
@@ -149,6 +150,65 @@ class HandDrawnPostcardStylesTest {
             } finally {
                 bitmap.recycle()
             }
+        }
+    }
+
+    /**
+     * 恐龙梦想的粉色卡面必须是**不透明**的 #F485A1。
+     *
+     * 设计稿 SVG 里那条粉底带 `fill-opacity="0.37"`，第一版素材按原样栅格化，
+     * 于是 37% 的透明度被烘进了图片：预览区压在浅色背景上偏白、桌面压在壁纸上
+     * 又偏暗，同一款风格换处显示就换一种颜色（用户 2026-12-04 报的问题）。
+     * 卡面的浓度由 `backgroundOpacity` 控制，不该由素材自带 alpha 决定。
+     */
+    @Test
+    fun `恐龙梦想的粉底是不透明的设计稿粉色`() {
+        val options = BitmapFactory.Options().apply { inScaled = false }
+        val bitmap = context.resources.openRawResource(R.drawable.dino_dream).use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: error("恐龙梦想素材无法解码")
+        try {
+            // 左下角一片纯粉底（避开米色面板与恐龙线稿）
+            val samples = listOf(
+                bitmap.getPixel(60, bitmap.height - 60),
+                bitmap.getPixel(bitmap.width / 2, bitmap.height - 20),
+                bitmap.getPixel(bitmap.width - 60, bitmap.height - 60),
+            )
+            for ((index, color) in samples.withIndex()) {
+                assertEquals("粉色卡面第 $index 个取样点必须不透明", 255, Color.alpha(color))
+                assertEquals(
+                    "粉色卡面应保持设计稿色相 #F485A1（红）",
+                    0xF4.toDouble(),
+                    Color.red(color).toDouble(),
+                    3.0,
+                )
+                assertEquals(
+                    "粉色卡面应保持设计稿色相 #F485A1（绿）",
+                    0x85.toDouble(),
+                    Color.green(color).toDouble(),
+                    4.0,
+                )
+                assertEquals(
+                    "粉色卡面应保持设计稿色相 #F485A1（蓝）",
+                    0xA1.toDouble(),
+                    Color.blue(color).toDouble(),
+                    4.0,
+                )
+            }
+        } finally {
+            bitmap.recycle()
+        }
+
+        // 走一遍真渲染：卡面像素必须是不透明粉，不再由壁纸/预览底色决定
+        val rendered = WidgetCanvasRenderer.render(
+            context, 250, 250, "晚安，做个好梦。", styleOf(cases.first()),
+        )
+        try {
+            val pink = rendered.getPixel(rendered.width - 40, rendered.height * 7 / 8)
+            assertEquals("渲染结果的粉底必须不透明", 255, Color.alpha(pink))
+            assertEquals("渲染结果的粉底应保持 #F485A1", 0xF4.toDouble(), Color.red(pink).toDouble(), 3.0)
+        } finally {
+            rendered.recycle()
         }
     }
 

@@ -113,6 +113,18 @@ internal object CardTextRenderer {
                 val cardTop = headerH
                 TextBox(paddingLeft, textWidth, cardTop, targetHeight - cardTop - footerH - 8f * densityScale)
             }
+            WidgetShape.BLUE_POSTCARD -> {
+                // 蓝色便签明信片：正文落在签条上方整片白色留白里（与签条绘制共用
+                // BluePostcardRenderer 的几何）。下沿之外就是签条，行数余量放到 4dp。
+                val rect = BluePostcardRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    BluePostcardRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.NIUPI_SHOUZHANG -> {
                 // 竹青撕纸 / 撕边牛皮手账：纸即主体，文字居中留白避开撕边与右下阴影
                 val verticalInset = targetHeight * 0.11f

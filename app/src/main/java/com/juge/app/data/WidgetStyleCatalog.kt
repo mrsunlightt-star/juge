@@ -884,9 +884,11 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 液态玻璃"
         ),
         // 恐龙梦想 (PRO)：设计稿 250×250（`恐龙梦想.svg`，与 4×4 卡面同比例）。
-        // 整幅是一张手绘明信片：最外层 37% 粉底（#F485A1 @0.37）+ 上方米色留言面板
+        // 整幅是一张手绘明信片：最外层不透明粉底（#F485A1）+ 上方米色留言面板
         // （#EDE1E1，x 9~241 / y 9~136，圆角 5）+ 面板下方一只趴睡的白色线稿小恐龙
         // （x 13.9%~87.8% / y 57.6%~98.6%）与它头顶两团思考气泡。
+        // ⚠️ 设计稿 SVG 的粉底带 fill-opacity=0.37，入库时已去掉：那层透明度会被烘进图片，
+        // 预览与桌面各透出不同底色，同一款风格两处显示不同色（2026-12-04 用户反馈）。
         // 面板、恐龙与气泡全部烘在素材里（按 STRETCH 铺满整卡），因此不铺背景色、
         // 不叠加代码投影；正文落在米色面板内。
         // 归类明信片风格、默认 4×4。
@@ -928,6 +930,29 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             presetImageResName = "kite_girl",
             authorSignature = "—— 放风筝的小女孩"
+        ),
+        // 蓝色便签明信片 (PRO)：设计稿 250×250（`蓝色便签.svg`，与 4×4 卡面同比例）。
+        // 白色方卡 + 底部一条 #07A4FF 圆角签条（x 2~248 / y 220~246，圆角 5、
+        // fill-opacity 0.84），签条里一行白色手写字形；签条带设计稿的
+        // `dx=2 / dy=2 / σ=1 / 25% 黑` 投影——投影只包住签条，所以走
+        // `BluePostcardRenderer` 自己的签条投影，不是整卡投影。
+        // 卡面与签条都由代码绘制（路线 A，无素材）；正文落在签条上方的白色留白里。
+        // 与旧款「蓝色便签」（`p_blue_note`，整卡蓝底 + 顶部 NOTE）是两款不同的风格。
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_blue_postcard",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            shape = WidgetShape.BLUE_POSTCARD,
+            cornerRadiusDp = 0f, // 设计稿是直角白卡
+            backgroundColor = Color.WHITE, // 整卡白底，可换色
+            backgroundOpacity = 1f,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#3A3A3C"), // 深灰：压在白色留白上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 蓝色便签明信片"
         ),
     )
 
@@ -1145,7 +1170,8 @@ internal object WidgetStyleCatalog {
     // 与插图素材项同排展示，排在插图之前。缩略图统一 180×96 外框，
     // 内容按各自 bestDisplaySize 等比（见 presetThumbnailSize），4×4 款不再被压扁。
     val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
-        "书香书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0])
+        "书香书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
+        "蓝色便签明信片" to (PRESETS.firstOrNull { it.presetId == "p_blue_postcard" } ?: PRESETS[0])
     )
 
     // 明信片风格行里的「立体场景」预设：缩略图必须**按组件真实渲染**
@@ -1253,6 +1279,7 @@ internal object WidgetStyleCatalog {
         "p_liquid_glass" to "液态玻璃",
         "p_dino_dream" to "恐龙梦想",
         "p_kite_girl" to "放风筝的小女孩",
+        "p_blue_postcard" to "蓝色便签明信片",
     )
 
     /**

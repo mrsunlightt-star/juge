@@ -166,7 +166,8 @@ object WidgetCanvasRenderer {
     // 版本不变就会继续沿用旧图。不把样式 JSON 哈希进 key，是因为 org.json 的
     // key 顺序跨进程不稳定，哈希不可靠。
     // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增液态玻璃（半透明板身，旧缩略图里全是白卡）
-    private const val THUMB_DISK_VERSION = 24
+    // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧缩略图仍带半透明粉底
+    private const val THUMB_DISK_VERSION = 25
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     private fun thumbDiskFile(context: Context, ramKey: String): File =
@@ -379,7 +380,8 @@ object WidgetCanvasRenderer {
     // 所以文件名前缀必须带版本号，**改动绘制逻辑 / 预设视觉定义 / 素材后 +1** ——
     // 与缩略图缓存那条 THUMB_DISK_VERSION 是同一个规矩。
     // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增液态玻璃（半透明板身，旧预览里全是白卡）
-    private const val PREVIEW_DISK_VERSION = 24
+    // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧预览图仍带半透明粉底
+    private const val PREVIEW_DISK_VERSION = 25
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 
