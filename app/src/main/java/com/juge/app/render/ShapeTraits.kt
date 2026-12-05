@@ -41,6 +41,9 @@ internal enum class ShapeFamily {
     /** 彩色便签：蓝紫圆角卡面 + 左上角矢量「#1」（卡面外侧留投影透明边） */
     COLOR_NOTE,
 
+    /** 梦想之书：橙色封套 + 奶油内衬 + 白色书页 + 居中装订线 */
+    DREAM_BOOK,
+
     /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
@@ -58,11 +61,6 @@ internal enum class ShapeFamily {
      */
     CARD_WINDOW,
 
-    /**
-     * 液态玻璃：板身就是「半透明底色」本身（由管线按 backgroundColor/backgroundOpacity 铺），
-     * 家族再叠镜面、反光点、底沿内阴影与高光边（[LiquidGlassRenderer.drawChrome]）。
-     */
-    GLASS,
 }
 
 /**
@@ -185,10 +183,14 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.CARD_NO2,
     // 1 号卡片：卡面、左侧图片容器与正文区全部按 outerRect 的比例算。
     WidgetShape.CARD_NO1,
-    // 液态玻璃：板身与正文区都按 outerRect 的比例算，内缩不会溢出
-    WidgetShape.LIQUID_GLASS,
     // 蓝色便签明信片：卡面、签条与正文区都按 outerRect 的比例算，内缩不会溢出
     WidgetShape.BLUE_POSTCARD,
+    // 梦想之书：三层卡框都按 outerRect 的比例算，内缩不会溢出。
+    // 设计稿的投影挂在封套外沿（由 DreamBookRenderer 自己画），不占整卡内缩。
+    WidgetShape.DREAM_BOOK,
+    // 撕边照片卡：照片路径、纸边与正文区全部按 outerRect 的比例算，内缩不会溢出。
+    // 撕边阴影画在照片下沿、不占整卡内缩，因此预设不开 showCardShadow。
+    WidgetShape.TEAR_PHOTO,
 )
 
 /**
@@ -246,6 +248,8 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框与四角螺丝贴着素材边缘，裁圆角会切掉木框
     WidgetShape.HELLO_PENGUIN,
+    // 泛黄旧纸：纸边与投影都贴着素材边缘，裁圆角会把纸角与投影一起切平
+    WidgetShape.YELLOWED_PAPER,
 )
 
 /**
@@ -279,8 +283,12 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框留言板外是透明区，铺底色会在框外露出一圈方角
     WidgetShape.HELLO_PENGUIN,
+    // 泛黄旧纸：纸外是一圈投影留白，铺底色会在纸外露出方角
+    WidgetShape.YELLOWED_PAPER,
     // 彩色便签：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
     WidgetShape.COLOR_NOTE,
+    // 梦想之书：封套按设计稿在四周留投影边，卡外那圈必须透壁纸
+    WidgetShape.DREAM_BOOK,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -302,6 +310,12 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.SUMMER_LOTUS,
     // 彩色便签：卡面比画布窄一圈（留给投影），整卡铺图会盖掉那圈透明边
     WidgetShape.COLOR_NOTE,
+    // 梦想之书：封套、内衬与书页由 DreamBookRenderer 分层绘制；
+    // 用户背景图只铺进白色书页，整卡铺图会盖掉橙色封套与内框
+    WidgetShape.DREAM_BOOK,
+    // 撕边照片卡：照片只铺进撕边路径，纸面与正文区由管线铺底色；
+    // 整卡铺图会把下半的纸面正文区一起盖掉
+    WidgetShape.TEAR_PHOTO,
 )
 
 /** 上半透明的底部面板型明信片：不能画整卡投影，否则会在抠图周围露出一圈圆角矩形 */
@@ -382,10 +396,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.DINO_DREAM,
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框、角色与奶油板面都在素材里，装饰由素材提供
-    WidgetShape.HELLO_PENGUIN -> ShapeFamily.ROUND_RECT
-
-    // 液态玻璃：板身由管线按背景色/不透明度铺（半透明），家族再叠玻璃质感
-    WidgetShape.LIQUID_GLASS -> ShapeFamily.GLASS
+    WidgetShape.HELLO_PENGUIN,
+    // 泛黄旧纸：纸面纹理与投影全在素材里，没有任何代码绘制的装饰
+    WidgetShape.YELLOWED_PAPER -> ShapeFamily.ROUND_RECT
 
     // 画中世界 / 卡片分享 / 双栏杂志 / 3 号卡片 / 2 号卡片 / 1 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
@@ -394,6 +407,8 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.CARD_NO3,
     WidgetShape.CARD_NO2,
     WidgetShape.CARD_NO1,
+    // 撕边照片卡：照片只铺进撕边路径裁剪的照片区，整卡铺图会把下方的纸面正文区一起盖掉
+    WidgetShape.TEAR_PHOTO,
     WidgetShape.MAGAZINE_SPLIT -> ShapeFamily.CARD_WINDOW
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
@@ -413,6 +428,7 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.BLUE_NOTE -> ShapeFamily.BLUE_NOTE
     WidgetShape.BLUE_POSTCARD -> ShapeFamily.BLUE_POSTCARD
     WidgetShape.COLOR_NOTE -> ShapeFamily.COLOR_NOTE
+    WidgetShape.DREAM_BOOK -> ShapeFamily.DREAM_BOOK
     WidgetShape.BOOKSHELF -> ShapeFamily.BOOKSHELF
     WidgetShape.WEATHER_BOX -> ShapeFamily.WEATHER_BOX
     WidgetShape.WINTER_PALACE,

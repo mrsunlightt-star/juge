@@ -31,6 +31,7 @@ internal object CardWindowRenderer {
         WidgetShape.CARD_NO3 -> CardNo3Renderer.imageAspectRatio()
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.CARD_NO1 -> CardNo1Renderer.imageAspectRatio()
+        WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.imageAspectRatio()
         WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
         else -> null
     }
@@ -58,6 +59,8 @@ internal object CardWindowRenderer {
                 CardNo2Renderer.drawBadge(scene)
             }
             WidgetShape.CARD_NO1 -> CardNo1Renderer.drawImageWindow(scene)
+            // 撕边照片卡：照片容器就是「撕纸线以上的整块」，裁剪路径是撕边折线
+            WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.drawChrome(scene)
             WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.drawChrome(scene)
             else -> Unit
         }

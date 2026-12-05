@@ -116,9 +116,10 @@ internal fun PostcardPresetsRow(
             // 代码绘制的大卡（书香书架）排在插图素材之前：
             // 组件内容在渲染时按画布自适应重排，避免一行内宽窄不一
             WidgetStyle.POSTCARD_CODE_PRESETS.forEach { (presetName, preset) ->
-                val isCodeSelected = selectedStyle.shape == preset.shape &&
-                    selectedStyle.presetImageResName == null &&
-                    selectedStyle.backgroundImagePath.isNullOrEmpty()
+                // 选中态优先比 presetId：这组里的「撕边照片卡」带一张**兜底素材**
+                // （`presetImageResName = "tear_photo"`，只当用户没换图时的照片），
+                // 按「没有素材名」判定会让它永远不亮。没有 presetId 的老存档才退回按形状判断。
+                val isCodeSelected = isPostcardCodePresetSelected(selectedStyle, preset)
                 RenderedPresetItem(
                     presetName = presetName,
                     preset = preset,
@@ -156,6 +157,24 @@ internal fun PostcardPresetsRow(
         }
     }
 }
+
+/**
+ * 明信片行「代码绘制」组的选中判定。
+ *
+ * 这组里混着两种形态：书香书架 / 蓝色便签明信片 / 梦想之书没有素材，
+ * 而**撕边照片卡**带一张兜底素材（`presetImageResName = "tear_photo"`，
+ * 只在用户没换图时当照片用）。因此不能再拿「没有素材名」当判据——
+ * 那会让撕边照片卡套用后一格都不亮。有 presetId 就先比 presetId，
+ * 无 presetId 的老存档才退回原来的形状 + 素材名判定。
+ */
+internal fun isPostcardCodePresetSelected(selected: WidgetStyle, preset: WidgetStyle): Boolean =
+    if (selected.presetId != null) {
+        selected.presetId == preset.presetId
+    } else {
+        selected.shape == preset.shape &&
+            selected.presetImageResName == null &&
+            selected.backgroundImagePath.isNullOrEmpty()
+    }
 
 /**
  * 按组件真实渲染的预设条目：缩略图由 [WidgetCanvasRenderer.renderThumbnail] 现画，
@@ -317,7 +336,7 @@ private fun IllustrationPresetItems(
                 ) {
                     // 形状与配色都取自素材预设（不继承上一个风格的底色，见 illustrationStyle 注释），
                     // 圆角与不透明度沿用用户当前设置，与经典/萌宠/明信片行的预设行为一致
-                    // （收口在 withInheritedUserTuningFrom：液态玻璃的 20% 是材质定义，不继承）
+                    // （收口在 withInheritedUserTuningFrom：圆角与不透明度按用户偏好继承）
                     val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).withInheritedUserTuningFrom(selectedStyle)
                     previewOrApplyPreset(newStyle, isActivated, onStyleStateChange) {
                         onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, it)

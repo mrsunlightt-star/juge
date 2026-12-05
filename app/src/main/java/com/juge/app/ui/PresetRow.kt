@@ -64,18 +64,6 @@ import kotlinx.coroutines.withContext
 internal val PresetThumbnailBox = IntSize(180, 96)
 
 /**
- * 半透明板身风格的缩略图「壁纸」：一条柔和的斜向渐变（暖沙 → 天蓝 → 草绿）。
- *
- * 只给 [WidgetStyle.needsPreviewBackdrop] 为真的风格用（目前只有液态玻璃）。
- * 刻意用低饱和 + 中性明度：玻璃压在它上面时既能看出"透"，又不会把卡面染成一片彩色。
- */
-private val PresetPreviewBackdrop = androidx.compose.ui.graphics.Brush.linearGradient(
-    0f to Color(0xFFE8DCC8),
-    0.45f to Color(0xFFBFD9EA),
-    1f to Color(0xFFA8C7A0),
-)
-
-/**
  * 按风格的最佳显示尺寸算出**实际渲染画布**，保证内容比例不变、并尽量填满
  * [PresetThumbnailBox]：4×2（250×110）→ 180×79，4×4（250×250）→ 96×96。
  *
@@ -225,17 +213,6 @@ fun PresetRow(
                                 shape = AppShape.thumbnail
                             )
                     ) {
-                        // 半透明板身的风格（液态玻璃）在近白盒里会与底同色、看起来像纯白卡，
-                        // 因此先垫一层「壁纸」：它不是组件的一部分，只是为了在风格行里
-                        // 让"玻璃透出背景"这件事看得见。其余风格不垫，保持透明留白的原观感。
-                        if (WidgetStyle.needsPreviewBackdrop(preset.shape)) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(PresetPreviewBackdrop)
-                            )
-                        }
-
                         if (presetBitmap != null) {
                             Image(
                                 bitmap = presetBitmap!!.asImageBitmap(),

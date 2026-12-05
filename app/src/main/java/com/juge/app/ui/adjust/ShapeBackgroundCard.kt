@@ -279,4 +279,6 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         shape != WidgetShape.DINO_DREAM &&
         shape != WidgetShape.KITE_GIRL &&
         // 你好企鹅：木框与四角螺丝贴着素材边缘，裁圆角会切掉木框
-        shape != WidgetShape.HELLO_PENGUIN
+        shape != WidgetShape.HELLO_PENGUIN &&
+        // 泛黄旧纸：纸角与投影都贴着素材边缘，裁圆角会把纸边切平
+        shape != WidgetShape.YELLOWED_PAPER

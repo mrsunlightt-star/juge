@@ -158,11 +158,6 @@ enum class WidgetShape(val displayName: String) {
     // 1 号卡片：白色卡面 + 左侧竖版图片容器，容器带设计稿中的红色描边，正文排在右侧。
     // 设计稿 250×120（`1 号卡片.svg`），背景图按 4×2 实际窗口比例裁切后放入容器。
     CARD_NO1("1 号卡片"),
-    // 液态玻璃：半透明白玻璃卡（设计稿 `液态玻璃.svg` 250×125：`rect rx=5 fill=white
-    // fill-opacity=0.2`）+ 上左高光边、斜向镜面、左下反光点与底沿内阴影。
-    // 无素材、纯代码绘制（路线 A）；底色浓度由「背景不透明度」控制、色相由「小组件背景颜色」控制。
-    // 归类经典风格、默认 4×2。
-    LIQUID_GLASS("液态玻璃"),
     // 恐龙梦想：2048×2048 手绘明信片——37% 粉底上，上方一块米色留言面板、下方一只
     // 趴睡的白色线稿小恐龙与两团思考气泡。面板、线稿与气泡都在素材里，不铺背景色；
     // 归类明信片风格、默认 4×4。
@@ -179,10 +174,22 @@ enum class WidgetShape(val displayName: String) {
     // 奶油色板面留白承载正文。卡面、木框、角色与四角螺丝都在素材里，不铺背景色；
     // 归类明信片风格、默认 4×4。
     HELLO_PENGUIN("你好企鹅"),
+    // 泛黄旧纸：2048×1024 真透明整幅贴图——泛黄纸面带纤维纹理与斑驳做旧，
+    // 纸面外是一圈投影留白。纸面与投影都在素材里，不铺背景色、强制直角；
+    // 归类经典风格、默认 4×2。
+    YELLOWED_PAPER("泛黄旧纸"),
     // 彩色便签：258×133 设计稿——#6F8BEF 蓝底圆角卡 + 左上白色「#1」矢量字形。
     // 卡面与角标都由代码绘制（路线 A），左上角标严格按设计稿字形轮廓还原；
     // 归类经典风格、默认 4×2。
     COLOR_NOTE("彩色便签"),
+    // 梦想之书：259×234 设计稿——橙色封套 (rx=5) + 奶油色内衬 + 白色书页 + 居中书脊线。
+    // 三层卡框与书脊线都由代码绘制（路线 A），外封底色跟 backgroundColor 走；
+    // 归类明信片风格、默认 4×4。
+    DREAM_BOOK("梦想之书"),
+    // 撕边照片卡：圆角卡面，上半照片的**下边缘就是撕纸线**，下半同色纸面排正文。
+    // 照片可替换，撕边由固定种子生成（换图不影响形状）；卡面底色可换。
+    // 归类明信片风格、默认 4×4。
+    TEAR_PHOTO("撕边照片卡"),
 }
 
 /**
@@ -339,23 +346,12 @@ data class WidgetStyle(
      *
      * 这两项是**用户偏好**，换风格时应当保留（把不透明度调到 70% 的用户，换一款风格还是 70%）。
      *
-     * 不透明度这条要**两边都验**，缺一侧就是一个可复现的串味 bug：
-     * - 目标风格是液态玻璃：0.2 是设计稿的材质定义，套用它不能被上一个风格的 100% 垫成白卡；
-     * - 来源风格是液态玻璃：那 0.2 同样不是用户偏好，**不能**带去别的风格——
-     *   否则「先选液态玻璃、再选 1 号卡片」，1 号卡片会继承 20% 不透明度，
-     *   白色卡面半透、壁纸透出来，看起来就像"别的风格蒙了一层玻璃"（真机反馈）。
-     *
-     * 所以只有**双方都把不透明度当用户偏好**时才继承；任一侧是材质定义款，就用目标预设自己的值。
-     * 代价：用户把玻璃的不透明度专门调到 60% 再换风格，那 60% 不会带过去——
-     * 玻璃的浓度按皮肤处理，不留到别处。
+     * 不透明度一律按用户偏好继承：当前在售风格里没有「不透明度属于材质定义」的款式。
      */
     fun withInheritedUserTuningFrom(previous: WidgetStyle): WidgetStyle {
-        val inheritOpacity =
-            WidgetStyle.inheritsBackgroundOpacity(shape) &&
-                WidgetStyle.inheritsBackgroundOpacity(previous.shape)
         return copy(
             cornerRadiusDp = previous.cornerRadiusDp,
-            backgroundOpacity = if (inheritOpacity) previous.backgroundOpacity else backgroundOpacity,
+            backgroundOpacity = previous.backgroundOpacity,
         )
     }
 
@@ -638,6 +634,9 @@ data class WidgetStyle(
             "p_healing_sunset" to "p_fight_club",
             "p_starry_forest" to "p_fight_club",
             "p_breaking_bad" to "p_fight_club",
+            // 2026-12-05 下架：液态玻璃整款删除（形状、渲染器与缩略图衬底一并删除），
+            // 旧组件迁到同为经典行、默认 4×2 的纯色圆角，保留用户调过的圆角。
+            "p_liquid_glass" to "p_pure_round",
         )
 
         /**
@@ -668,7 +667,9 @@ data class WidgetStyle(
                     ?: return this
                 return replacement.copy(
                     cornerRadiusDp = cornerRadiusDp,
-                    backgroundOpacity = backgroundOpacity
+                    // 液态玻璃的 0.2 是材质定义，不是用户偏好；迁到纯色圆角时不能带过去，
+                    // 否则新卡几乎全透、看起来像没渲染。
+                    backgroundOpacity = if (id == "p_liquid_glass") replacement.backgroundOpacity else backgroundOpacity
                 )
             }
             val current = PRESETS.firstOrNull { it.presetId == id } ?: return this
@@ -715,14 +716,6 @@ data class WidgetStyle(
 
         fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
             WidgetStyleCatalog.hasSecondaryImageSlot(shape)
-
-        /** 套用预设时是否继承用户当前的背景不透明度（见 [withInheritedUserTuningFrom]） */
-        fun inheritsBackgroundOpacity(shape: WidgetShape): Boolean =
-            WidgetStyleCatalog.inheritsBackgroundOpacity(shape)
-
-        /** 缩略图是否需要一层壁纸衬托（半透明板身的形状，见 [WidgetStyleCatalog.needsPreviewBackdrop]） */
-        fun needsPreviewBackdrop(shape: WidgetShape): Boolean =
-            WidgetStyleCatalog.needsPreviewBackdrop(shape)
 
         fun isProPreset(style: WidgetStyle): Boolean = WidgetStyleCatalog.isProPreset(style)
 

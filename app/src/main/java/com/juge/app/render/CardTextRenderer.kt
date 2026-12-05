@@ -137,6 +137,30 @@ internal object CardTextRenderer {
                     ColorNoteRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.DREAM_BOOK -> {
+                // 梦想之书：正文落在白色书页中央，可以跨过装订线（书页就是一张摊开的纸）。
+                // 几何与 DreamBookRenderer 共用一份，避免绘制和排版各写一遍比例。
+                val rect = DreamBookRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    DreamBookRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.TEAR_PHOTO -> {
+                // 撕边照片卡：正文落在撕纸线以下的纸面（与照片路径/纤维线共用
+                // TearPhotoRenderer 的几何）。下沿之外就是纸面本身，行数余量放宽到 4dp。
+                val rect = TearPhotoRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    TearPhotoRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.NIUPI_SHOUZHANG -> {
                 // 竹青撕纸 / 撕边牛皮手账：纸即主体，文字居中留白避开撕边与右下阴影
                 val verticalInset = targetHeight * 0.11f
@@ -267,6 +291,15 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth * 0.91f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.15f, targetHeight * 0.71f)
+            }
+            WidgetShape.YELLOWED_PAPER -> {
+                // 泛黄旧纸：素材 2048×1024（设计稿 258×128 按 4×2 铺满，纸面外是一圈投影留白）。
+                // 纸面占 x≈1.5%~98.5% / y 0~93.75%，纸面上没有装饰、只有纤维与斑驳。
+                // 正文左右各收 7%（避开纸边与投影）、上下各收 11%，整片纸面都能排字。
+                val paddingLeft = targetWidth * 0.07f
+                val paddingRight = targetWidth * 0.93f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.11f, targetHeight * 0.78f)
             }
             WidgetShape.MODERN_CITY -> {
                 // 现代都市：素材 2048×2048（入库已裁掉四周透明画布并等比补方）。
@@ -479,18 +512,6 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 val cardTop = layout.textRect.top
                 TextBox(paddingLeft, textWidth, cardTop, (layout.textRect.bottom - layout.textRect.top).coerceAtLeast(1f))
-            }
-            WidgetShape.LIQUID_GLASS -> {
-                // 液态玻璃：正文落在玻璃板内一圈，避开圆角、高光边与左上反光点。
-                // 下沿之外只有玻璃自身的底沿内阴影，底部余量放宽到 4dp。
-                val rect = LiquidGlassRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    LiquidGlassRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
             }
             // 内容完全按 rectF / outerRect 布局的形状：通用内边距即可
             WidgetShape.RECTANGLE,

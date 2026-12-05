@@ -798,35 +798,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "card_no1",
             authorSignature = "—— 1 号卡片"
         ),
-        // 液态玻璃 (PRO)：设计稿 250×125（`液态玻璃.svg`），按产品归入经典风格、默认 4×2。
-        // 设计稿只有一条 `<rect rx=5 fill=white fill-opacity=0.2>`——一张 20% 白的圆角玻璃板。
-        // 因此这款走**路线 A（无素材、纯代码）**：板身由管线按「小组件背景颜色 + 背景不透明度」
-        // 铺半透明底色（= 稿子那条 20% 白，可调浓度与色相），玻璃质感（上左高光边、
-        // 上半镜面、左上反光点、底沿内阴影）由 `LiquidGlassRenderer` 叠上去。
-        // 稿子没有阴影滤镜，所以不声明投影、不内缩；圆角 5 跟随用户可调。
-        WidgetStyle(
-            presetId = "p_liquid_glass",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 设计稿 250×125，产品要求默认 4:2
-            shape = WidgetShape.LIQUID_GLASS,
-            cornerRadiusDp = 5f, // 设计稿 rx=5 / 250
-            backgroundColor = Color.WHITE, // 玻璃板的色相；浓度由 backgroundOpacity 控制
-            backgroundOpacity = 0.2f, // 设计稿 fill-opacity=0.2
-            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#1F2A33"),
-            shadow = TextShadow(
-                enabled = true,
-                color = Color.parseColor("#CCFFFFFF"),
-                radius = 6f,
-                dx = 0f,
-                dy = 0f
-            ),
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            authorSignature = "—— 液态玻璃"
-        ),
         // 恐龙梦想 (PRO)：设计稿 250×250（`恐龙梦想.svg`，与 4×4 卡面同比例）。
         // 整幅是一张手绘明信片：最外层不透明粉底（#F485A1）+ 上方米色留言面板
         // （#EDE1E1，x 9~241 / y 9~136，圆角 5）+ 面板下方一只趴睡的白色线稿小恐龙
@@ -941,6 +912,75 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             authorSignature = "—— 彩色便签"
         ),
+        // 梦想之书 (PRO)：设计稿 259×234（`梦想之书.svg`），按产品归类明信片风格、默认 4×4。
+        // 橙色封套（#F7B12E，rx=5）+ 奶油内衬（#F3CEA8）+ 白色书页（#FAF9F6）+ 居中装订线。
+        // 三层卡框、描边与设计稿的封套投影全部由 `DreamBookRenderer` 现画（路线 A，无素材），
+        // 因此缩略图与桌面上都保持矢量清晰。外封底色跟「小组件背景颜色」走；
+        // 用户选的自定义背景图只铺进白色书页，不盖住内框。正文落在书页中央的留白区。
+        WidgetStyle(
+            presetId = "p_dream_book",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            shape = WidgetShape.DREAM_BOOK,
+            cornerRadiusDp = 5f, // 设计稿封套 rx=5 / 259
+            backgroundColor = Color.parseColor("#F7B12E"), // 设计稿封套底色，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#4A3A2A"), // 暖棕：压在白色书页上
+            textAlign = "CENTER",
+            showCardShadow = false, // 封套投影由 DreamBookRenderer 按设计稿 dy=2 / σ=0.5 画
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 梦想之书"
+        ),
+        // 撕边照片卡 (PRO)：设计稿 `句阁 · 撕纸图片卡 4×4`（1000×1000，与 4×4 卡面同比例）。
+        // 圆角卡面（64/1000）+ 上半可替换照片 + 撕纸线过渡 + 下半纸面排正文。
+        // **照片的底边就是撕纸线**：用户换图只换图片内容，撕边路径由
+        // `TearPhotoRenderer` 用固定种子生成，形状不会跟着图变。
+        // 卡面底色可换（「小组件背景颜色」）；撕边下沿的纤维亮边由底色向白混 50% 得到。
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_tear_photo",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            shape = WidgetShape.TEAR_PHOTO,
+            cornerRadiusDp = 16f, // 设计稿 64/1000，250dp 卡面约 16dp
+            backgroundColor = Color.parseColor("#FAF5EA"), // 设计稿纸面米白，可换色
+            backgroundOpacity = 1f,
+            // 素材按照片区比例（约 2.354:1）出图，直接铺满即不裁不拉伸
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#33302A"), // 深暖灰：压在米白纸面上（对比度 12:1）
+            textAlign = "CENTER",
+            // 撕边阴影挂在照片下沿、由 TearPhotoRenderer 自己画，不占整卡内缩
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "tear_photo",
+            authorSignature = "—— 撕边照片卡"
+        ),
+        // 泛黄旧纸 (PRO)：设计稿 `泛黄旧纸.svg`（258×128 画布）——泛黄纸面带纤维纹理
+        // 与斑驳做旧，纸面占 x≈1.5%~98.5% / y 0~93.75%，其余留给设计稿那层
+        // `dy=4 / σ=2 / 25% 黑` 投影。纸面与投影都烘在素材里（入库绕过透明外圈、颜色外扩
+        // 后存为 2048×1024），因此不铺背景色、不叠加代码投影、强制直角。
+        // 正文落在纸面中央：纸面四周只有投影，不留任何装饰，左右各收 7%、上下各收 11%。
+        // 归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_yellowed_paper",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.YELLOWED_PAPER,
+            cornerRadiusDp = 0f, // 纸面与投影的边都在素材里，没有可调的卡角
+            backgroundColor = Color.TRANSPARENT, // 纸外是投影留白，铺底色会盖住那圈透明边
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与 4×2 卡面同为 2:1，铺满即不裁不拉伸
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 19f,
+            fontColor = Color.parseColor("#5C4632"), // 暖棕：压在泛黄纸面上
+            textAlign = "CENTER",
+            showCardShadow = false, // 素材自带投影，再叠一层会在纸外多出一圈方角
+            cardBorderWidthDp = 0f,
+            presetImageResName = "yellowed_paper",
+            authorSignature = "—— 泛黄旧纸"
+        ),
     )
 
     /**
@@ -1006,7 +1046,9 @@ internal object WidgetStyleCatalog {
         WidgetShape.DINO_DREAM,
         WidgetShape.KITE_GIRL,
         // 你好企鹅：木框留言板与角色就是素材主体，板外透明处要透出壁纸
-        WidgetShape.HELLO_PENGUIN
+        WidgetShape.HELLO_PENGUIN,
+        // 泛黄旧纸：纸面与投影都在素材里，纸外（投影周围）透明处要透出壁纸
+        WidgetShape.YELLOWED_PAPER
     )
 
     /**
@@ -1038,30 +1080,6 @@ internal object WidgetStyleCatalog {
     /** 背景色是否只落在文本显示区（而不是整卡） */
     fun hasTextAreaBackground(shape: WidgetShape): Boolean =
         shape in TEXT_AREA_BACKGROUND_SHAPES
-
-    /**
-     * 套用预设时，是否该**继承**用户当前设置的「背景不透明度」。
-     *
-     * 绝大多数风格的背景不透明度都只是「这张卡透多少」，所以套用新风格时沿用用户调的档位是对的
-     * （用户把它调到 70%，换个风格应该还是 70%）。
-     *
-     * 但液态玻璃的 20% 不是调档位，**它就是设计稿本身**（`fill-opacity="0.2"` 是玻璃的材质定义）。
-     * 继承上一个风格（多半是 100%）会让玻璃被垫成不透明白卡——真机上第一次套用就是这样：
-     * 形状、高光、镜面全对，唯独"玻璃"两个字没了。这类形状必须带上预设自己的浓度。
-     */
-    fun inheritsBackgroundOpacity(shape: WidgetShape): Boolean =
-        shape != WidgetShape.LIQUID_GLASS
-
-    /**
-     * 缩略图是否需要一层「壁纸」衬托。
-     *
-     * 液态玻璃的板身只有 20% 白，而风格行的缩略图底是近白面板（#F6F8FB）——
-     * 同色相叠，屏上就是一张纯白卡：真机上第一版正是这样，形状、高光、镜面全对，
-     * 唯独"玻璃"两个字没了，用户会以为这款风格没做出来。
-     * 预览区（首页那张大图）压在 illustration 背景上，本来就有壁纸透出来，不受此影响。
-     */
-    fun needsPreviewBackdrop(shape: WidgetShape): Boolean =
-        shape == WidgetShape.LIQUID_GLASS
 
     /**
      * 判断一个样式是否属于付费预设。
@@ -1139,8 +1157,8 @@ internal object WidgetStyleCatalog {
         "对话" to (PRESETS.firstOrNull { it.presetId == "p_dialogue" } ?: PRESETS[0]),
         "2 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no2" } ?: PRESETS[0]),
         "1 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no1" } ?: PRESETS[0]),
-        "液态玻璃" to (PRESETS.firstOrNull { it.presetId == "p_liquid_glass" } ?: PRESETS[0]),
         "彩色便签" to (PRESETS.firstOrNull { it.presetId == "p_color_note" } ?: PRESETS[0]),
+        "泛黄旧纸" to (PRESETS.firstOrNull { it.presetId == "p_yellowed_paper" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -1159,7 +1177,9 @@ internal object WidgetStyleCatalog {
     // 内容按各自 bestDisplaySize 等比（见 presetThumbnailSize），4×4 款不再被压扁。
     val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
         "书香书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
-        "蓝色便签明信片" to (PRESETS.firstOrNull { it.presetId == "p_blue_postcard" } ?: PRESETS[0])
+        "蓝色便签明信片" to (PRESETS.firstOrNull { it.presetId == "p_blue_postcard" } ?: PRESETS[0]),
+        "梦想之书" to (PRESETS.firstOrNull { it.presetId == "p_dream_book" } ?: PRESETS[0]),
+        "撕边照片卡" to (PRESETS.firstOrNull { it.presetId == "p_tear_photo" } ?: PRESETS[0])
     )
 
     // 明信片风格行里的「立体场景」预设：缩略图必须**按组件真实渲染**
@@ -1262,12 +1282,14 @@ internal object WidgetStyleCatalog {
         "p_card_no3" to "3 号卡片",
         "p_card_no2" to "2 号卡片",
         "p_card_no1" to "1 号卡片",
-        "p_liquid_glass" to "液态玻璃",
         "p_dino_dream" to "恐龙梦想",
         "p_kite_girl" to "放风筝的小女孩",
         "p_blue_postcard" to "蓝色便签明信片",
         "p_hello_penguin" to "你好企鹅",
         "p_color_note" to "彩色便签",
+        "p_dream_book" to "梦想之书",
+        "p_tear_photo" to "撕边照片卡",
+        "p_yellowed_paper" to "泛黄旧纸",
     )
 
     /**
