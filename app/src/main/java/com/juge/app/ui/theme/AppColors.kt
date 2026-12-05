@@ -25,8 +25,7 @@ internal data class AppPalette(
     val darkBg: Color,
     /**
      * 面板上的凹槽底：比面板深一档才有"嵌进去"的层次。
-     * 分段控制器页签自 2026-12 起改用 [cardBg] 亮白（用户要求页签与文本栏同色），
-     * 本令牌保留给其它需要"凹槽"语义的控件，不再被 [com.juge.app.ui.main.SubTabSwitcher] 使用。
+     * 分类筛选条等需要明显凹槽的控件用它；顶部分段页签不用凹槽，走 [cardBg] 纯白 + 1dp 描边。
      */
     val panelTrack: Color,
     /** 卡片底 */

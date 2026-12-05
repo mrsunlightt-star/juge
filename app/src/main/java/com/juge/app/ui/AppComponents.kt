@@ -632,6 +632,7 @@ fun AppFormGroup(
  * 波纹在全宽行上会拉出一道矩形光晕，与圆角分组卡割裂。
  * [selected] 为 true 时右侧显示强调色对勾（iOS 单选行的惯例）。
  * [labelRole] 允许个别设置页（如分类管理）放大标签字号/字重，默认仍是正文角色。
+ * [verticalPadding] 允许个别设置页收紧行高（分类管理要在一屏里多放一行），默认 12dp。
  * 行间不再画 1dp 分隔线（2026-10 改版）：分组的边界由圆角分组底 + 行内边距表达。
  */
 @Composable
@@ -641,6 +642,7 @@ fun AppFormRow(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     labelRole: TextRole = AppTextRole.body,
+    verticalPadding: Dp = 12.dp,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -673,7 +675,7 @@ fun AppFormRow(
                         Modifier
                     }
                 )
-                .padding(horizontal = AppSpacing.cardPadding, vertical = 12.dp),
+                .padding(horizontal = AppSpacing.cardPadding, vertical = verticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppText(

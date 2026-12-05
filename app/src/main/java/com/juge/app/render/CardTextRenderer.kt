@@ -137,6 +137,30 @@ internal object CardTextRenderer {
                     ColorNoteRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.POPUP_REMINDER -> {
+                // 弹窗提醒：正文落在标题栏以下的整片白面（与标题栏/圆点共用
+                // PopupReminderRenderer 的几何）。栏下之外只有白卡面，行数余量放到 4dp。
+                val rect = PopupReminderRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    PopupReminderRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.FLOATING_PHOTO -> {
+                // 浮动：正文落在左侧三层相框右侧的粉色净空区（与卡面/相框共用
+                // FloatingPhotoRenderer 的几何）。这块之外只有卡面本身，行数余量放到 4dp。
+                val rect = FloatingPhotoRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    FloatingPhotoRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.DREAM_BOOK -> {
                 // 梦想之书：正文落在白色书页中央，可以跨过装订线（书页就是一张摊开的纸）。
                 // 几何与 DreamBookRenderer 共用一份，避免绘制和排版各写一遍比例。
@@ -147,6 +171,19 @@ internal object CardTextRenderer {
                     rect.top,
                     rect.height(),
                     DreamBookRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.LIQUID_GLASS -> {
+                // 液态玻璃：正文落在玻璃板内一圈，避开圆角、高光边与左上反光点。
+                // 下沿之外只有玻璃自身的底沿内阴影，底部余量放宽到 4dp。
+                // 这里只算几何；正文实际画在 LiquidGlassRenderer 的独立文字层上。
+                val rect = LiquidGlassRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    LiquidGlassRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
             WidgetShape.TEAR_PHOTO -> {

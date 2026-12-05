@@ -140,6 +140,12 @@ enum class WidgetShape(val displayName: String) {
     // 正文落在气泡内胆，左下角尾巴不参与排版。
     // 归类经典风格、默认 4×2。
     DIALOGUE("对话"),
+    // 液态玻璃：设计稿 250×125（`液态玻璃.svg`）——一块 10% 白的圆角玻璃板，
+    // 其余质感（镜面、左上反光点、底沿内阴影、受光/背光棱）由 `LiquidGlassRenderer` 叠画。
+    // 板身走 `backgroundColor + backgroundOpacity`，玻璃质感不跟随不透明度。
+    // **正文单独成层、固定 100% 不透明**，不随玻璃浓度、投影与色彩变化；
+    // 归类经典风格、默认 4×2。
+    LIQUID_GLASS("液态玻璃"),
     // 情意绵绵：2048×2048 真透明纸雕明信片，上半是夜景人物，下半是米色纸面。
     // 素材自带卡框与纸面，不铺背景色；归类明信片风格、默认 4×4。
     ROMANTIC("情意绵绵"),
@@ -190,6 +196,15 @@ enum class WidgetShape(val displayName: String) {
     // 照片可替换，撕边由固定种子生成（换图不影响形状）；卡面底色可换。
     // 归类明信片风格、默认 4×4。
     TEAR_PHOTO("撕边照片卡"),
+    // 弹窗提醒：250×120 设计稿——白色圆角窗口卡，顶部一条 #0FA463 标题栏，
+    // 栏内是红 / 黄 / 白三颗"红绿灯"圆点，栏下整片白面承载正文。
+    // 卡面与标题栏全部由代码绘制（路线 A），无素材；归类经典风格、默认 4×2。
+    POPUP_REMINDER("弹窗提醒"),
+    // 浮动：254×129 设计稿——粉色 #FEB2B2 圆角卡，左侧三层白色半透明叠层相框，
+    // 最内层是一张可替换的照片；正文排在相框右侧。卡面、叠层与相框投影由代码绘制，
+    // 只有相框里的照片是素材（`floating_photo`，可被用户替换）。
+    // 归类经典风格、默认 4×2。
+    FLOATING_PHOTO("浮动"),
 }
 
 /**
@@ -346,12 +361,16 @@ data class WidgetStyle(
      *
      * 这两项是**用户偏好**，换风格时应当保留（把不透明度调到 70% 的用户，换一款风格还是 70%）。
      *
-     * 不透明度一律按用户偏好继承：当前在售风格里没有「不透明度属于材质定义」的款式。
+     * 唯一例外是液态玻璃：0.1 是设计稿的材质定义，套用它不能被上一个风格的 100% 垫成白卡，
+     * 玻璃的浓度也不能反向带给别的风格。所以只有双方都不把不透明度当材质定义时才继承。
      */
     fun withInheritedUserTuningFrom(previous: WidgetStyle): WidgetStyle {
+        val inheritOpacity =
+            WidgetStyle.inheritsBackgroundOpacity(shape) &&
+                WidgetStyle.inheritsBackgroundOpacity(previous.shape)
         return copy(
             cornerRadiusDp = previous.cornerRadiusDp,
-            backgroundOpacity = previous.backgroundOpacity,
+            backgroundOpacity = if (inheritOpacity) previous.backgroundOpacity else backgroundOpacity,
         )
     }
 
@@ -634,9 +653,6 @@ data class WidgetStyle(
             "p_healing_sunset" to "p_fight_club",
             "p_starry_forest" to "p_fight_club",
             "p_breaking_bad" to "p_fight_club",
-            // 2026-12-05 下架：液态玻璃整款删除（形状、渲染器与缩略图衬底一并删除），
-            // 旧组件迁到同为经典行、默认 4×2 的纯色圆角，保留用户调过的圆角。
-            "p_liquid_glass" to "p_pure_round",
         )
 
         /**
@@ -667,9 +683,7 @@ data class WidgetStyle(
                     ?: return this
                 return replacement.copy(
                     cornerRadiusDp = cornerRadiusDp,
-                    // 液态玻璃的 0.2 是材质定义，不是用户偏好；迁到纯色圆角时不能带过去，
-                    // 否则新卡几乎全透、看起来像没渲染。
-                    backgroundOpacity = if (id == "p_liquid_glass") replacement.backgroundOpacity else backgroundOpacity
+                    backgroundOpacity = backgroundOpacity
                 )
             }
             val current = PRESETS.firstOrNull { it.presetId == id } ?: return this
@@ -690,6 +704,12 @@ data class WidgetStyle(
             }
             if (out.presetImageResNameSquare == null) {
                 out = out.copy(presetImageResNameSquare = current.presetImageResNameSquare)
+            }
+            // 液态玻璃曾以 0.2 上架、随后下架，现按新设计稿以 0.1 重新上架。
+            // 老存档里的 0.2 是旧稿的材质定义，追平到当前预设，避免同一款风格
+            // 在桌面与 App 内预览里浓度不一致。
+            if (id == "p_liquid_glass" && out.backgroundOpacity == 0.2f) {
+                out = out.copy(backgroundOpacity = current.backgroundOpacity)
             }
             // 中华田园犬的底板是 2026-11-27 才加的：此前它的中央窗口完全透壁纸，
             // 预设与存档里的 backgroundColor 都是全透明。底板加进来后，旧存档读档时若底色
@@ -716,6 +736,14 @@ data class WidgetStyle(
 
         fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
             WidgetStyleCatalog.hasSecondaryImageSlot(shape)
+
+        /** 套用预设时是否继承用户当前的背景不透明度（见 [withInheritedUserTuningFrom]） */
+        fun inheritsBackgroundOpacity(shape: WidgetShape): Boolean =
+            WidgetStyleCatalog.inheritsBackgroundOpacity(shape)
+
+        /** 缩略图是否需要一层壁纸衬托（半透明板身的形状，见 [WidgetStyleCatalog.needsPreviewBackdrop]） */
+        fun needsPreviewBackdrop(shape: WidgetShape): Boolean =
+            WidgetStyleCatalog.needsPreviewBackdrop(shape)
 
         fun isProPreset(style: WidgetStyle): Boolean = WidgetStyleCatalog.isProPreset(style)
 

@@ -79,12 +79,12 @@ class MainSelectionVisualTest {
     }
 
     /**
-     * 用户 2026-12 定档：分段页签的轨道要和金句卡片的文本栏一样是亮白，
-     * 不再是「比面板深一档」的浅灰凹槽（旧值 panelTrack #E8EDF4）。
+     * 用户 2026-12 定档：轨道保持 cardBg 纯白（与金句卡片文本栏同色），
+     * 外轮廓改由 1dp borderBlue 发丝边交代——白轨道贴白毛玻璃不会融成一片。
      * 这里取右半段（未选中侧）轨道中心点的像素，必须与 cardBg 完全一致。
      */
     @Test
-    fun `顶部页签轨道使用卡片亮白`() {
+    fun `顶部页签轨道使用纯白加细描边`() {
         compose.setContent {
             MyApplicationTheme {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -103,7 +103,7 @@ class MainSelectionVisualTest {
         val actual = bitmap.getPixel(x, y)
         val expected = AppPalette.Light.cardBg.toArgb()
         assertEquals(
-            "顶部页签轨道应为 cardBg 亮白，实际 #${Integer.toHexString(actual)}",
+            "顶部页签轨道应为 cardBg 纯白，实际 #${Integer.toHexString(actual)}",
             expected,
             actual,
         )

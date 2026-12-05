@@ -1,6 +1,5 @@
 package com.juge.app.ui.library
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,10 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.R
 import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.AppText
-import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
@@ -113,6 +111,12 @@ internal fun SelectionToolbar(
  *
  * 与主按钮不同，这里是**并列的次要动作**，不需要抢视觉焦点；禁用态只降透明度，
  * 保留位置不跳动——切到选择模式时工具条高度必须稳定，否则首张卡片会被挤着跳一下。
+ *
+ * 外观**不随勾选数量变化**：两颗按钮进入选择模式就固定成这一种浅底胶囊。
+ * 早先是「未选中=透明、选中=浅底 + 彩色」，结果每点一张卡片，工具条也跟着闪一下，
+ * 用户会误以为按钮本身被一起选中了。是否可点只由 [enabled] 控制。
+ * 未选中时整颗按钮降到 45% 不透明度（无过渡动画），一眼可辨「现在还不能点」，
+ * 但不会跟着每次勾选来回变色。
  */
 @Composable
 private fun SelectionAction(
@@ -124,16 +128,12 @@ private fun SelectionAction(
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val background by animateColorAsState(
-        targetValue = if (enabled) surfaceSubtle else Color.Transparent,
-        animationSpec = AppMotion.color,
-        label = "selectionActionBg",
-    )
     Row(
         modifier = modifier
             .height(44.dp)
+            .alpha(if (enabled) 1f else 0.45f)
             .clip(AppShape.button)
-            .background(background)
+            .background(surfaceSubtle)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -148,14 +148,14 @@ private fun SelectionAction(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = if (enabled) tint else textGray.copy(alpha = 0.4f),
+            tint = tint,
             modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(6.dp))
         AppText(
             text = label,
             role = AppTextRole.bodyStrong,
-            color = if (enabled) tint else textGray.copy(alpha = 0.5f),
+            color = tint,
             maxLines = 1,
         )
     }

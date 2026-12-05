@@ -798,6 +798,31 @@ internal object WidgetStyleCatalog {
             presetImageResName = "card_no1",
             authorSignature = "—— 1 号卡片"
         ),
+        // 液态玻璃 (PRO)：设计稿 250×125（`液态玻璃.svg`），按产品归入经典风格、默认 4×2。
+        // 设计稿只有一条 `<rect rx=5 fill=white fill-opacity=0.1>`——一张 10% 白的圆角玻璃板。
+        // 因此这款走**路线 A（无素材、纯代码）**：板身由管线按「小组件背景颜色 + 背景不透明度」
+        // 铺半透明底色（= 稿子那条 10% 白，可调浓度与色相），玻璃质感（上左高光边、
+        // 上半镜面、左上反光点、底沿内阴影）由 `LiquidGlassRenderer` 叠上去。
+        // 稿子没有阴影滤镜，所以不声明投影、不内缩；圆角 5 跟随用户可调。
+        // **正文单独成层、固定 100% 不透明**：不着阴影、不跟玻璃浓度变化——用户要求文字
+        // 的亮度与清晰度与玻璃分开，观感上始终清晰。
+        WidgetStyle(
+            presetId = "p_liquid_glass",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 设计稿 250×125，产品要求默认 4:2
+            shape = WidgetShape.LIQUID_GLASS,
+            cornerRadiusDp = 5f, // 设计稿 rx=5 / 250
+            backgroundColor = Color.WHITE, // 玻璃板的色相；浓度由 backgroundOpacity 控制
+            backgroundOpacity = 0.1f, // 设计稿 fill-opacity=0.1
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#1F2A33"),
+            shadow = TextShadow(enabled = false),
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 液态玻璃"
+        ),
         // 恐龙梦想 (PRO)：设计稿 250×250（`恐龙梦想.svg`，与 4×4 卡面同比例）。
         // 整幅是一张手绘明信片：最外层不透明粉底（#F485A1）+ 上方米色留言面板
         // （#EDE1E1，x 9~241 / y 9~136，圆角 5）+ 面板下方一只趴睡的白色线稿小恐龙
@@ -981,6 +1006,48 @@ internal object WidgetStyleCatalog {
             presetImageResName = "yellowed_paper",
             authorSignature = "—— 泛黄旧纸"
         ),
+        // 弹窗提醒 (PRO)：设计稿 250×120（`弹窗提醒.svg`，与 4×2 卡面同比例）。
+        // 白色圆角窗口卡（rx=5，满幅、**底色可换**）+ 顶部一条 #0FA463 标题栏（高 14、
+        // 上沿跟随卡角）+ 栏内三颗 r=3.5 的「红绿灯」圆点（#FC5151 / #F7B12E / 白）。
+        // 卡面、标题栏与圆点全部由 `PopupReminderRenderer` 现画（路线 A，无素材），
+        // 正文落在标题栏以下的整片白面。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_popup_reminder",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.POPUP_REMINDER,
+            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 250
+            backgroundColor = Color.WHITE, // 设计稿白卡，可换色
+            backgroundOpacity = 1f,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 19f,
+            fontColor = Color.parseColor("#333A36"), // 深灰带一点绿：压在白色窗口面上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 弹窗提醒"
+        ),
+        // 浮动 (PRO)：设计稿 254×129（`浮动.svg`）——粉色 #FEB2B2 圆角卡（rx=5，左右各留 2px、
+        // 上下留 1/3px 给 `dy=1 / σ=0.5 / 13% 灰` 投影），左侧三层白色 20% 叠层相框
+        // （112×108 / 106×100 / 97×90，依次内退，各带 `dx=1 dy=1 / σ=0.5 / 25% 黑` 投影），
+        // 最内层是可替换照片（内置 `floating_photo`）。卡面与相框由代码绘制（路线 A），
+        // 正文落在相框右侧的粉色净空区。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_floating_photo",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.FLOATING_PHOTO,
+            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 250
+            backgroundColor = Color.parseColor("#FEB2B2"), // 设计稿粉色卡面，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材按相框比例出图，铺满即不裁不拉伸
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#7A3B3B"), // 深玫红：压在粉色卡面上
+            textAlign = "CENTER",
+            showCardShadow = false, // 卡面与相框的投影都由 FloatingPhotoRenderer 按设计稿画
+            cardBorderWidthDp = 0f,
+            presetImageResName = "floating_photo",
+            authorSignature = "—— 浮动"
+        ),
     )
 
     /**
@@ -1073,6 +1140,29 @@ internal object WidgetStyleCatalog {
     fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
         shape == WidgetShape.MAGAZINE_SPLIT
 
+    /**
+     * 套用预设时，是否该**继承**用户当前设置的「背景不透明度」。
+     *
+     * 绝大多数风格的背景不透明度都只是「这张卡透多少」，所以套用新风格时沿用用户调的档位是对的
+     * （用户把它调到 70%，换个风格应该还是 70%）。
+     *
+     * 但液态玻璃的 10% 不是调档位，**它就是设计稿本身**（`fill-opacity="0.1"` 是玻璃的材质定义）。
+     * 继承上一个风格（多半是 100%）会让玻璃被垫成不透明白卡；反过来把 0.1 带去别的风格，
+     * 白色卡面会半透、壁纸透出来。所以双向都不继承。
+     */
+    fun inheritsBackgroundOpacity(shape: WidgetShape): Boolean =
+        shape != WidgetShape.LIQUID_GLASS
+
+    /**
+     * 缩略图是否需要一层「壁纸」衬托。
+     *
+     * 液态玻璃的板身只有 10% 白，而风格行的缩略图底是近白面板（#F6F8FB）——
+     * 同色相叠，屏上就是一张纯白卡。预览区（首页那张大图）压在 illustration 背景上，
+     * 本来就有壁纸透出来，不受此影响。
+     */
+    fun needsPreviewBackdrop(shape: WidgetShape): Boolean =
+        shape == WidgetShape.LIQUID_GLASS
+
     /** 该形状是否支持设置背景色 */
     fun supportsBackgroundColor(shape: WidgetShape): Boolean =
         shape !in SHAPES_WITHOUT_BACKGROUND_COLOR
@@ -1145,6 +1235,7 @@ internal object WidgetStyleCatalog {
         "纯色圆角" to PRESETS[0],
         "拟物撕纸" to PRESETS[1],
         "复古手账" to PRESETS[2],
+        "液态玻璃" to (PRESETS.firstOrNull { it.presetId == "p_liquid_glass" } ?: PRESETS[0]),
         "羽毛信纸" to (PRESETS.firstOrNull { it.shape == WidgetShape.FEATHER_LETTER } ?: PRESETS[0]),
         "蓝色便签" to (PRESETS.firstOrNull { it.shape == WidgetShape.BLUE_NOTE } ?: PRESETS[0]),
         "撕边牛皮手账" to (PRESETS.firstOrNull { it.shape == WidgetShape.NIUPI_SHOUZHANG } ?: PRESETS[0]),
@@ -1159,6 +1250,8 @@ internal object WidgetStyleCatalog {
         "1 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no1" } ?: PRESETS[0]),
         "彩色便签" to (PRESETS.firstOrNull { it.presetId == "p_color_note" } ?: PRESETS[0]),
         "泛黄旧纸" to (PRESETS.firstOrNull { it.presetId == "p_yellowed_paper" } ?: PRESETS[0]),
+        "弹窗提醒" to (PRESETS.firstOrNull { it.presetId == "p_popup_reminder" } ?: PRESETS[0]),
+        "浮动" to (PRESETS.firstOrNull { it.presetId == "p_floating_photo" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -1245,6 +1338,7 @@ internal object WidgetStyleCatalog {
         "p_pure_round" to "纯色圆角",
         "p_torn_paper" to "拟物撕纸",
         "p_handbook_tape" to "复古手账",
+        "p_liquid_glass" to "液态玻璃",
         "p_fight_club" to "搏击俱乐部",
         "p_fluffy_dog" to "毛绒小狗",
         "p_feather_letter" to "羽毛信纸",
@@ -1290,6 +1384,8 @@ internal object WidgetStyleCatalog {
         "p_dream_book" to "梦想之书",
         "p_tear_photo" to "撕边照片卡",
         "p_yellowed_paper" to "泛黄旧纸",
+        "p_popup_reminder" to "弹窗提醒",
+        "p_floating_photo" to "浮动",
     )
 
     /**

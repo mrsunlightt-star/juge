@@ -41,6 +41,13 @@ internal enum class ShapeFamily {
     /** 彩色便签：蓝紫圆角卡面 + 左上角矢量「#1」（卡面外侧留投影透明边） */
     COLOR_NOTE,
 
+    /**
+     * 液态玻璃：板身就是「半透明底色」本身（由管线按 backgroundColor/backgroundOpacity 铺），
+     * 家族再叠镜面、反光点、底沿内阴影与高光边（[LiquidGlassRenderer.drawChrome]）；
+     * 正文另走独立文字层，见 [LiquidGlassRenderer.drawTextLayer]。
+     */
+    GLASS,
+
     /** 梦想之书：橙色封套 + 奶油内衬 + 白色书页 + 居中装订线 */
     DREAM_BOOK,
 
@@ -60,6 +67,15 @@ internal enum class ShapeFamily {
      * `ShareCardRenderer` 里声明，绘制共用 `CardWindowRenderer`。
      */
     CARD_WINDOW,
+
+    /** 弹窗提醒：白卡上沿一条绿色标题栏 + 三颗「红绿灯」圆点，栏下整片白面排正文 */
+    POPUP_REMINDER,
+
+    /**
+     * 浮动：粉色卡面 + 左侧三层白色半透明叠层相框，最内层是可替换照片。
+     * 相框叠层与「投影只落在相框外沿」的画法与 [CARD_WINDOW] 的通用窗口不同，故单列。
+     */
+    FLOATING,
 
 }
 
@@ -171,6 +187,8 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.HANDBOOK_TAPE,
     WidgetShape.SPLIT_CARD,
     WidgetShape.SPLIT_CARD_HORIZONTAL,
+    // 液态玻璃：板身与正文区都按 outerRect 的比例算，内缩不会溢出
+    WidgetShape.LIQUID_GLASS,
     // 天气盒子：盒体与腔体都按 outerRect 布局，内缩安全
     WidgetShape.WEATHER_BOX,
     WidgetShape.SHARE_CARD,
@@ -191,6 +209,11 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 撕边照片卡：照片路径、纸边与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 撕边阴影画在照片下沿、不占整卡内缩，因此预设不开 showCardShadow。
     WidgetShape.TEAR_PHOTO,
+    // 弹窗提醒：卡面、标题栏与正文区全部按 outerRect 的比例算，内缩不会溢出
+    WidgetShape.POPUP_REMINDER,
+    // 浮动：卡面、三层相框与正文区全部按 outerRect 的比例算，内缩不会溢出。
+    // 设计稿的投影挂在卡面与相框外沿（由 FloatingPhotoRenderer 自己画），不占整卡内缩。
+    WidgetShape.FLOATING_PHOTO,
 )
 
 /**
@@ -289,6 +312,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.COLOR_NOTE,
     // 梦想之书：封套按设计稿在四周留投影边，卡外那圈必须透壁纸
     WidgetShape.DREAM_BOOK,
+    // 浮动：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
+    WidgetShape.FLOATING_PHOTO,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -316,6 +341,8 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     // 撕边照片卡：照片只铺进撕边路径，纸面与正文区由管线铺底色；
     // 整卡铺图会把下半的纸面正文区一起盖掉
     WidgetShape.TEAR_PHOTO,
+    // 浮动：照片只铺进最内层相框，整卡铺图会把粉色卡面与三层白卡纸一起盖掉
+    WidgetShape.FLOATING_PHOTO,
 )
 
 /** 上半透明的底部面板型明信片：不能画整卡投影，否则会在抠图周围露出一圈圆角矩形 */
@@ -399,6 +426,15 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.HELLO_PENGUIN,
     // 泛黄旧纸：纸面纹理与投影全在素材里，没有任何代码绘制的装饰
     WidgetShape.YELLOWED_PAPER -> ShapeFamily.ROUND_RECT
+
+    // 弹窗提醒：白卡 + 绿色标题栏 + 三颗圆点全部由 PopupReminderRenderer 绘制
+    WidgetShape.POPUP_REMINDER -> ShapeFamily.POPUP_REMINDER
+
+    // 浮动：粉色卡面 + 三层白色叠层相框 + 照片，由 FloatingPhotoRenderer 绘制
+    WidgetShape.FLOATING_PHOTO -> ShapeFamily.FLOATING
+
+    // 液态玻璃：板身由管线按背景色/不透明度铺（半透明），家族再叠玻璃质感
+    WidgetShape.LIQUID_GLASS -> ShapeFamily.GLASS
 
     // 画中世界 / 卡片分享 / 双栏杂志 / 3 号卡片 / 2 号卡片 / 1 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）

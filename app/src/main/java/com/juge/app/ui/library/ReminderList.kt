@@ -3,6 +3,7 @@ package com.juge.app.ui.library
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,8 +171,13 @@ internal fun ReminderList(
                         // 自带合并，换成裸 pointerInput 后要补回来），自定义操作直达编辑/删除
                         .then(
                             if (selectionMode) {
+                                // 选中回执只由右上角复选框承担。selectable 默认会画一圈
+                                // 矩形水波纹，超出 16dp 圆角卡面后看起来像多了一层灰底；
+                                // 关掉 indication，仅保留点击语义与复选框。
                                 Modifier.selectable(
                                     selected = isSelected,
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
                                     role = Role.Checkbox,
                                     onClick = { onToggleSelection(reminder) },
                                 )

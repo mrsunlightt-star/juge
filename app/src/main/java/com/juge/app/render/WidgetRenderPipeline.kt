@@ -297,7 +297,8 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.WEATHER_BOX ||
                 traits.family == ShapeFamily.CARD_WINDOW ||
                 style.shape == WidgetShape.COLOR_NOTE ||
-                style.shape == WidgetShape.DREAM_BOOK
+                style.shape == WidgetShape.DREAM_BOOK ||
+                traits.family == ShapeFamily.FLOATING
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
                 val file = File(style.backgroundImagePath)
@@ -398,8 +399,14 @@ internal object WidgetRenderPipeline {
             ShapeFamily.BLUE_POSTCARD -> drawBluePostcardChrome(scene)
             // 彩色便签：蓝紫圆角卡面（含设计稿投影与自定义背景图）与左上角矢量字
             ShapeFamily.COLOR_NOTE -> ColorNoteRenderer.drawChrome(scene)
+            // 弹窗提醒：白卡上沿的绿色标题栏与三颗「红绿灯」圆点
+            ShapeFamily.POPUP_REMINDER -> PopupReminderRenderer.drawChrome(scene)
+            // 浮动：卡面投影、三层叠层相框与最内层照片
+            ShapeFamily.FLOATING -> FloatingPhotoRenderer.drawChrome(scene)
             // 梦想之书：橙色封套 + 奶油内衬 + 白色书页 + 居中装订线
             ShapeFamily.DREAM_BOOK -> DreamBookRenderer.drawChrome(scene)
+            // 液态玻璃：板身（半透明底色）已由 drawCardBackground 铺好，这里只叠玻璃质感
+            ShapeFamily.GLASS -> LiquidGlassRenderer.drawChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板
             ShapeFamily.BOOKSHELF -> drawBookshelfChrome(
                 scene.canvas, scene.outerRect, scene.densityScale, scene.style, scene.context

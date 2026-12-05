@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -144,7 +142,7 @@ fun AppNumberStepperRow(
             StepButton(
                 enabled = canDecrement,
                 contentDescription = decrementDescription,
-                icon = Icons.Filled.Remove,
+                isPlus = false,
                 onPressChange = { adjusting = it },
                 onStep = {
                     onValueChange(snap((value - step).coerceIn(valueRange.start, valueRange.endInclusive)))
@@ -170,7 +168,7 @@ fun AppNumberStepperRow(
             StepButton(
                 enabled = canIncrement,
                 contentDescription = incrementDescription,
-                icon = Icons.Filled.Add,
+                isPlus = true,
                 onPressChange = { adjusting = it },
                 onStep = {
                     onValueChange(snap((value + step).coerceIn(valueRange.start, valueRange.endInclusive)))
@@ -190,12 +188,17 @@ fun AppNumberStepperRow(
  * 触感只挂「走了一格」这一个时机：值没变就不震。按下去有没有被接住，由
  * 圆钮缩放 + 底色变化 + 数值转色三道视觉回执表达——这三样在手指落下的那一帧就到，
  * 比等 onClick 还快。
+ *
+ * 加减号用 [Canvas] 直接画而不是 Material 的 Add/Remove 图标：那两颗图标的字形
+ * 只占 24dp 画布的中间一半（约 14dp），落在 34dp 圆钮里又细又小，长按连发时
+ * 几乎看不清按的是哪一颗（用户反馈）。自定义笔画固定 2.6dp 粗、圆头端点，
+ * 横竖臂各 13dp，视觉重量与数值文字同一档。
  */
 @Composable
 private fun StepButton(
     enabled: Boolean,
     contentDescription: String,
-    icon: ImageVector,
+    isPlus: Boolean,
     onPressChange: (Boolean) -> Unit,
     onStep: () -> Unit,
 ) {
@@ -300,11 +303,43 @@ private fun StepButton(
                 .background(background),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp),
+            StepperGlyph(
+                isPlus = isPlus,
+                color = tint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** 步进器加减号：横臂 13dp、竖臂 13dp、2.6dp 圆头笔画。 */
+@Composable
+private fun StepperGlyph(
+    isPlus: Boolean,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val stroke = 2.6.dp.toPx()
+        val half = 6.5.dp.toPx()
+        val center = Offset(size.width / 2f, size.height / 2f)
+        // 半笔画内缩，粗线两端不会被画布裁成平口
+        val inset = stroke / 2f
+        val arm = minOf(half, size.minDimension / 2f - inset)
+        drawLine(
+            color = color,
+            start = Offset(center.x - arm, center.y),
+            end = Offset(center.x + arm, center.y),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        if (isPlus) {
+            drawLine(
+                color = color,
+                start = Offset(center.x, center.y - arm),
+                end = Offset(center.x, center.y + arm),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
             )
         }
     }

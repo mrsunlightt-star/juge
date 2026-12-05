@@ -98,6 +98,10 @@ class PresetDisplaySizeTest {
             "p_tear_photo" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：泛黄旧纸归类经典风格，设计稿 258×128（`泛黄旧纸.svg`）、默认 4:2
             "p_yellowed_paper" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：弹窗提醒归类经典风格，设计稿 250×120（`弹窗提醒.svg`）、默认 4:2
+            "p_popup_reminder" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：浮动归类经典风格，设计稿 254×129（`浮动.svg`）、默认 4:2
+            "p_floating_photo" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

@@ -3,8 +3,10 @@ package com.juge.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardTextRenderer
+import com.juge.app.render.LiquidGlassRenderer
 import com.juge.app.render.RenderScene
 import com.juge.app.render.WidgetRenderPipeline
 import com.juge.app.render.WidgetRenderKernel.MIN_BITMAP_SIZE
@@ -114,7 +116,21 @@ object WidgetCanvasRenderer {
             // 5. 纸张纹理与卡片描边
             WidgetRenderPipeline.drawTextureAndBorder(scene)
             // 6. 正文
-            CardTextRenderer.drawContent(scene)
+            if (style.shape == WidgetShape.LIQUID_GLASS) {
+                // 液态玻璃：正文单独成层，固定 100% 不透明合成。
+                // 不能和玻璃一起走整卡 alpha——玻璃的 backgroundOpacity 默认 0.1，
+                // 文字会被一起打到 10%，桌面观感上几乎消失。
+                val textLayer = LiquidGlassRenderer.drawTextLayer(scene)
+                if (textLayer != null) {
+                    try {
+                        LiquidGlassRenderer.compositeTextLayer(scene.canvas, textLayer)
+                    } finally {
+                        if (!textLayer.isRecycled) textLayer.recycle()
+                    }
+                }
+            } else {
+                CardTextRenderer.drawContent(scene)
+            }
             // 7. 压在正文之上的叠加层（CRT / 手账胶带）
             WidgetRenderPipeline.drawTopOverlays(scene)
         } catch (t: Throwable) {
@@ -172,7 +188,10 @@ object WidgetCanvasRenderer {
     // v28：新增撕边照片卡（新 presetId，旧缓存里没有它）
     // v29：新增泛黄旧纸（新 presetId，旧缓存里没有它）
     // v30：下架液态玻璃（缩略图衬底一并删除，旧图仍带渐变衬底）
-    private const val THUMB_DISK_VERSION = 30
+    // v31：液态玻璃重新上架，且正文改为独立 100% 不透明层
+    // v32：新增弹窗提醒与浮动（新 presetId，旧缓存里没有它们）
+    // v33：浮动三层相框去掉了不透明白底，旧缩略图仍是纯白相框
+    private const val THUMB_DISK_VERSION = 33
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     private fun thumbDiskFile(context: Context, ramKey: String): File =
@@ -387,7 +406,8 @@ object WidgetCanvasRenderer {
     // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增液态玻璃（已于 v30 下架）
     // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧预览图仍带半透明粉底
     // v26：下架液态玻璃（预览缓存里可能还留着玻璃卡；样式指纹不变也会命中）
-    private const val PREVIEW_DISK_VERSION = 26
+    // v27：液态玻璃重新上架，且正文改为独立 100% 不透明层
+    private const val PREVIEW_DISK_VERSION = 27
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 

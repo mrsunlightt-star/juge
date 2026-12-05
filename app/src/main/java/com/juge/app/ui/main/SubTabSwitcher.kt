@@ -1,6 +1,7 @@
 package com.juge.app.ui.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,6 +35,7 @@ import com.juge.app.ui.AppText
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textGray
@@ -65,16 +67,16 @@ fun SubTabSwitcher(
         val selectedOffset = 3.dp + indicatorWidth * position
 
         // 视觉底板：42dp 高，居中；上下各 3dp 留给触控热区。
-        // 整条控制是「轨道 + 滑块」：轨道底色与金句卡片同为 cardBg 亮白（用户 2026-12 定档：
-        // 页签不要再是浅灰凹槽，要和文本栏一样是亮白），
-        // 滑块用全 App 统一的浅蓝选中填充 selectBlue，和筛选胶囊、主按钮保持一致。
-        // 轨道不再靠「比面板深一档」把控件嵌进抽屉：面板是近白毛玻璃，白轨道几乎与它同色，
-        // 控制的可读性全部交给浅蓝滑块的阴影与白字/灰字对比，不额外画描边或加落影。
+        // 整条控制是「白轨道 + 滑块」：轨道用 cardBg 纯白（2026-12 用户定档：要和文本栏一样白），
+        // 再描 1dp borderBlue 发丝边——白轨道贴在近白毛玻璃上会融成一片，靠这条细边交代控件的
+        // 外轮廓，比槽底填灰更干净，也不引入投影。滑块用全 App 统一的浅蓝选中填充 selectBlue，
+        // 和筛选胶囊、主按钮保持一致，自身仍带 3dp 软影。
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(vertical = 3.dp)
                 .background(cardBg, AppShape.pill)
+                .border(1.dp, borderBlue, AppShape.pill)
         )
 
         // 背景滑块：36dp 高，落在轨道内侧。选中态沿用全局浅蓝填充 + 白色字图标，

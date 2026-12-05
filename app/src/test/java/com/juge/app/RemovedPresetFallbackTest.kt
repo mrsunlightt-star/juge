@@ -135,7 +135,9 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
-    fun `下架的液态玻璃读档后换成纯色圆角且不继承 0_2 浓度`() {
+    fun `重新上架的液态玻璃读档后保留玻璃形状与材质浓度`() {
+        // 2026-12-05 晚些时候按新设计稿重新上架：旧存档里的 0.2 应追平到当前预设的 0.1，
+        // 形状仍是玻璃，不能落回纯色圆角。
         val json = """
             {
               "presetId": "p_liquid_glass",
@@ -146,12 +148,11 @@ class RemovedPresetFallbackTest {
             }
         """.trimIndent()
         val migrated = WidgetStyle.fromJsonString(json)
-        assertEquals("p_pure_round", migrated.presetId)
-        assertEquals(WidgetShape.RECTANGLE, migrated.shape)
+        assertEquals("p_liquid_glass", migrated.presetId)
+        assertEquals(WidgetShape.LIQUID_GLASS, migrated.shape)
         // 用户可调的圆角保留
         assertEquals(5f, migrated.cornerRadiusDp)
-        // 但 0.2 是玻璃的材质定义，不是用户偏好；迁到白卡上几乎全透，必须换成预设自己的 1.0
-        assertEquals(1f, migrated.backgroundOpacity)
+        assertEquals(0.1f, migrated.backgroundOpacity, 0.0001f)
     }
 
     @Test

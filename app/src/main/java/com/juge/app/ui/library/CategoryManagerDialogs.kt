@@ -111,7 +111,9 @@ internal fun CategoryManagerDialog(
                     state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 260.dp)
+                        // 一行 60dp（⋮ 按钮 48dp + 上下各 6dp），一屏正好放出 5 个分类；
+                        // 分类再多就在组内滚动，不把整颗弹窗撑高。
+                        .heightIn(max = 300.dp)
                 ) {
                     itemsIndexed(displayList, key = { _, cat -> cat.id }) { index, cat ->
                         val isDragItem = dragState.dragKey == cat.id
@@ -129,6 +131,9 @@ internal fun CategoryManagerDialog(
                             AppFormRow(
                                 label = cat.name,
                                 labelRole = labelRole,
+                                // 原先 12dp 上下留白 + 48dp 的 ⋮ 让每行高达 72dp，
+                                // 四个分类就把列表区撑满；收到 6dp 后间距不再比字高出两倍。
+                                verticalPadding = 6.dp,
                                 modifier = Modifier
                                     .graphicsLayer {
                                         translationY = if (dragState.committed) {

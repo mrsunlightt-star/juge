@@ -2,13 +2,17 @@ package com.juge.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -26,7 +30,15 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
@@ -159,9 +171,21 @@ fun BackgroundColorBlockedDialog(show: Boolean, onDismiss: () -> Unit) {
     }
 }
 
+/** 色相条的七个锚点：首尾都是红，拖到最右端仍落在色环的接缝上 */
+private val HueGradient = listOf(
+    Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red
+)
+
 /**
- * 取色弹窗：既可直接填写颜色编码，也可用色相 / 饱和度 / 明度三档调节。
- * 两种输入双向联动，确认后把颜色交给调用方保存。
+ * 取色弹窗：上方是可拖动的饱和度 / 明度取色板，下方是加粗的色相条，
+ * 与颜色编码输入框双向联动，确认后把颜色交给调用方保存。
+ *
+ * 2026-12 改版（用户反馈「只能靠数值滑杆选、面板太粗糙」）：
+ * 原先只有三条 5dp 细渐变滑杆，用户看不到颜色长什么样，只能一格格拖数值。
+ * 现在改成与系统 / 常见设计工具一致的 HSV 面板：
+ * - 取色板：横向饱和度、纵向明度，200dp 高，点哪取哪；
+ * - 色相条：24dp 胶囊轨道（原 5dp 看不清），白色滑块内嵌当前色相；
+ * - 颜色编码保留，便于精确输入与复用已有色值。
  */
 @Composable
 fun ColorPickerDialog(
@@ -180,6 +204,16 @@ fun ColorPickerDialog(
     var hexInput by remember { mutableStateOf(toHexColor(initialColor)) }
     val picked = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value))
 
+    // 面板、色相条、编码输入三个入口都从这里改色，hex 与三通道不会各走各的
+    fun applyHsv(newHue: Float = hue, newSaturation: Float = saturation, newValue: Float = value) {
+        hue = newHue
+        saturation = newSaturation
+        value = newValue
+        hexInput = toHexColor(
+            android.graphics.Color.HSVToColor(floatArrayOf(newHue, newSaturation, newValue))
+        )
+    }
+
     AppDialog(
         visible = show,
         onDismissRequest = onDismiss,
@@ -190,87 +224,67 @@ fun ColorPickerDialog(
         AppDialogSurface(scrollable = true) {
             AppDialogHeader(title = title, onClose = onDismiss)
 
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(AppShape.card)
-                    .background(Color(picked))
-                    // 1dp borderBlue 换成 2dp 明度台阶衬边，纯白颜色也能看出方块边界
-                    .border(2.dp, surfaceSubtle, AppShape.card)
+            SaturationValuePanel(
+                hue = hue,
+                saturation = saturation,
+                value = value,
+                onPick = { newSaturation, newValue ->
+                    applyHsv(newSaturation = newSaturation, newValue = newValue)
+                },
+            )
+
+            HueBar(
+                hue = hue,
+                onHueChange = { newHue -> applyHsv(newHue = newHue) },
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.iconGap)) {
                 AppSectionLabel("颜色编码")
-                // 全 App 统一输入框：容器描边由 AppTextField 内部用明度台阶表达，
-                // 这里只保留「比卡片浅一档」的底色指定
-                AppTextField(
-                    value = hexInput,
-                    onValueChange = { raw ->
-                        // 只接受 # 与十六进制字符，最长 #RRGGBB
-                        val filtered = raw.filter { it == '#' || it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
-                        val capped = filtered.take(7)
-                        hexInput = capped
-                        parseHexColor(capped)?.let { parsed ->
-                            val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }
-                            hue = hsv[0]
-                            saturation = hsv[1]
-                            value = hsv[2]
-                        }
-                    },
-                    singleLine = true,
-                    // 十六进制含字母，指定 ASCII 键盘并关闭联想，避免输入法把字母吞进候选词
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Ascii,
-                        autoCorrect = false,
-                        capitalization = KeyboardCapitalization.Characters
-                    ),
-                    textStyle = AppType.body,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = surfaceSubtle
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
+                ) {
+                    // 当前色实时预览：拖面板、拖色相、改编码都会同步
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(AppShape.swatch)
+                            .background(Color(picked))
+                            // 2dp 明度台阶衬边，纯白颜色也能看出方块边界
+                            .border(2.dp, surfaceSubtle, AppShape.swatch)
+                    )
+                    // 全 App 统一输入框：容器描边由 AppTextField 内部用明度台阶表达，
+                    // 这里只保留「比卡片浅一档」的底色指定
+                    AppTextField(
+                        value = hexInput,
+                        onValueChange = { raw ->
+                            // 只接受 # 与十六进制字符，最长 #RRGGBB
+                            val filtered = raw.filter { it == '#' || it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+                            val capped = filtered.take(7)
+                            hexInput = capped
+                            parseHexColor(capped)?.let { parsed ->
+                                val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }
+                                applyHsv(hsv[0], hsv[1], hsv[2])
+                            }
+                        },
+                        singleLine = true,
+                        // 十六进制含字母，指定 ASCII 键盘并关闭联想，避免输入法把字母吞进候选词
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Ascii,
+                            autoCorrect = false,
+                            capitalization = KeyboardCapitalization.Characters
+                        ),
+                        textStyle = AppType.body,
+                        modifier = Modifier.weight(1f),
+                        containerColor = surfaceSubtle
+                    )
+                }
+                AppText(
+                    text = "H ${hue.roundToInt()}°    S ${(saturation * 100).roundToInt()}%    V ${(value * 100).roundToInt()}%",
+                    role = AppTextRole.caption,
                 )
             }
-
-            GradientSlider(
-                label = "色相 H",
-                valueText = hue.roundToInt().toString(),
-                gradient = listOf(
-                    Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red
-                ),
-                value = hue,
-                valueRange = 0f..360f,
-                onValueChange = { newHue ->
-                    hue = newHue
-                    hexInput = toHexColor(android.graphics.Color.HSVToColor(floatArrayOf(newHue, saturation, value)))
-                }
-            )
-            GradientSlider(
-                label = "饱和度 S",
-                valueText = (saturation * 100).roundToInt().toString(),
-                gradient = listOf(
-                    Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0f, value))),
-                    Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 1f, value)))
-                ),
-                value = saturation,
-                valueRange = 0f..1f,
-                onValueChange = { newSaturation ->
-                    saturation = newSaturation
-                    hexInput = toHexColor(android.graphics.Color.HSVToColor(floatArrayOf(hue, newSaturation, value)))
-                }
-            )
-            GradientSlider(
-                label = "明度 V",
-                valueText = (value * 100).roundToInt().toString(),
-                gradient = listOf(
-                    Color.Black,
-                    Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, 1f)))
-                ),
-                value = value,
-                valueRange = 0f..1f,
-                onValueChange = { newValue ->
-                    value = newValue
-                    hexInput = toHexColor(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, newValue)))
-                }
-            )
 
             // 与新增/编辑/删除等弹窗同一套收口：右下角「取消 + 主操作」，不再左右等分的两颗实心按钮
             Row(
@@ -304,28 +318,156 @@ private fun parseHexColor(input: String): Int? {
     }
 }
 
+/** 三通道 → ARGB int（面板滑块内芯用，与确认时提交的值同一套换算） */
+private fun hsvColor(hue: Float, saturation: Float, value: Float): Int =
+    android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value))
+
+/**
+ * 饱和度 / 明度取色板：横向 0→100% 饱和度，纵向 100%→0% 明度。
+ *
+ * 底图是两层渐变叠出来的标准 HSV 面板：先按当前色相从白过渡到纯色，
+ * 再自上而下压一层透明→黑。按下与拖动走同一套坐标换算，取色是连续量、不吸附格点。
+ */
 @Composable
-private fun GradientSlider(
-    label: String,
-    valueText: String,
-    gradient: List<Color>,
+private fun SaturationValuePanel(
+    hue: Float,
+    saturation: Float,
     value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
+    onPick: (saturation: Float, value: Float) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            AppText(label, role = AppTextRole.label)
-            AppText(valueText, role = AppTextRole.labelAccent)
-        }
-        GradientTrackSlider(
-            gradient = gradient,
-            value = value,
-            valueRange = valueRange,
-            onValueChange = onValueChange
+    val pureHue = hueColor(hue)
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .clip(AppShape.card)
+            .semantics { contentDescription = "饱和度与明度取色板" }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    fun pickAt(position: Offset) {
+                        onPick(
+                            (position.x / size.width).coerceIn(0f, 1f),
+                            (1f - position.y / size.height).coerceIn(0f, 1f),
+                        )
+                    }
+                    pickAt(down.position)
+                    down.consume()
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        pickAt(change.position)
+                        change.consume()
+                        if (!change.pressed) break
+                    }
+                }
+            }
+    ) {
+        drawRect(
+            brush = Brush.horizontalGradient(listOf(Color.White, pureHue)),
+            size = size,
+        )
+        drawRect(
+            brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black)),
+            size = size,
+        )
+
+        // 滑块：白环 + 当前色内芯 + 极淡黑描边。白环保证落在任何底色上都读得出位置，
+        // 内芯让用户一眼看到「取到的是这个颜色」。
+        val radius = 11.dp.toPx()
+        // 滑块中心夹在半径以内：取到 0% 饱和度或 100% 明度时，圆环不会被面板圆角裁掉半边
+        val center = Offset(
+            (saturation * size.width).coerceIn(radius, size.width - radius),
+            ((1f - value) * size.height).coerceIn(radius, size.height - radius),
+        )
+        drawCircle(color = Color.White, radius = radius, center = center)
+        drawCircle(
+            color = Color(hsvColor(hue, saturation, value)),
+            radius = radius - 4.dp.toPx(),
+            center = center,
+        )
+        drawCircle(
+            color = Color.Black.copy(alpha = 0.18f),
+            radius = radius,
+            center = center,
+            style = Stroke(width = 1.dp.toPx()),
+        )
+    }
+}
+
+/** 色相 → 全饱和全明度颜色 */
+private fun hueColor(hue: Float): Color = Color(hsvColor(hue, 1f, 1f))
+
+/**
+ * 色相条：24dp 胶囊轨道 + 白色滑块（内嵌当前色相）。
+ *
+ * 轨道厚度是有意加粗的：用户反馈原先 5dp 的细线既难看清色阶，也难用手指按住。
+ * 整条 48dp 高，热区满足移动端最小触控目标；横向拖动与点按都直接改色相。
+ */
+@Composable
+private fun HueBar(
+    hue: Float,
+    onHueChange: (Float) -> Unit,
+) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .semantics { contentDescription = "色相" }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // 与绘制一致：轨道左右各留 13dp，手指落在端点时滑块中心也正好在端点
+                    val inset = 13.dp.toPx()
+                    val trackWidth = (size.width - inset * 2).coerceAtLeast(1f)
+                    fun pickAt(position: Offset) {
+                        onHueChange(((position.x - inset) / trackWidth).coerceIn(0f, 1f) * 360f)
+                    }
+                    pickAt(down.position)
+                    down.consume()
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        pickAt(change.position)
+                        change.consume()
+                        if (!change.pressed) break
+                    }
+                }
+            }
+    ) {
+        val trackHeight = 24.dp.toPx()
+        val trackTop = (size.height - trackHeight) / 2f
+        // 轨道两端各留出滑块半径：滑块中心走到端点时不会被画布裁掉
+        val inset = 13.dp.toPx()
+        val trackLeft = inset
+        val trackWidth = (size.width - inset * 2).coerceAtLeast(1f)
+        drawRoundRect(
+            brush = Brush.horizontalGradient(
+                colors = HueGradient,
+                startX = trackLeft,
+                endX = trackLeft + trackWidth,
+            ),
+            topLeft = Offset(trackLeft, trackTop),
+            size = Size(trackWidth, trackHeight),
+            cornerRadius = CornerRadius(trackHeight / 2f, trackHeight / 2f),
+        )
+
+        val center = Offset(
+            trackLeft + (hue / 360f).coerceIn(0f, 1f) * trackWidth,
+            size.height / 2f,
+        )
+        val radius = 13.dp.toPx()
+        drawCircle(color = Color.White, radius = radius, center = center)
+        drawCircle(
+            color = hueColor(hue),
+            radius = radius - 4.dp.toPx(),
+            center = center,
+        )
+        drawCircle(
+            color = Color.Black.copy(alpha = 0.18f),
+            radius = radius,
+            center = center,
+            style = Stroke(width = 1.dp.toPx()),
         )
     }
 }
