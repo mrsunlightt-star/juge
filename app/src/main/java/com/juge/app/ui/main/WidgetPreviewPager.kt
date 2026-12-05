@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,13 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.juge.app.R
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.WidgetCanvasRenderer
 import com.juge.app.data.WidgetConfig
@@ -238,15 +233,6 @@ fun WidgetPreviewPager(
                         )
                     }
                 }
-                Icon(
-                    painter = painterResource(R.drawable.ic_symbol_edit_square),
-                    contentDescription = null,
-                    tint = Color(pageStyle.fontColor).copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .size(16.dp)
-                        .align(Alignment.BottomEnd)
-                )
             }
         }
     }

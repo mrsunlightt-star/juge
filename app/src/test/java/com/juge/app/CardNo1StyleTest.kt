@@ -94,6 +94,36 @@ class CardNo1StyleTest {
     }
 
     @Test
+    fun `图片容器红框可见宽度与设计稿一致`() {
+        val bitmap = render(cardStyle)
+        try {
+            val densityScale = 3f * 1.5f
+            val expectedPx = 3f * densityScale
+            val y = (bitmap.height * 0.5f).toInt()
+            val row = IntArray(bitmap.width) { x -> bitmap.getPixel(x, y) }
+            val imageRight = (CardNo1Renderer.imageRect(
+                RectF(0f, 0f, bitmap.width / densityScale, bitmap.height / densityScale)
+            ).right * densityScale).toInt()
+            // 从容器右沿向左扫，统计连续红色像素；旧实现只有 1.5dp（约 6.75px）
+            val red = { c: Int ->
+                Color.red(c) > 180 && Color.green(c) < 90 && Color.blue(c) < 90
+            }
+            var end = imageRight
+            while (end > 0 && !red(row[end])) end--
+            var start = end
+            while (start > 0 && red(row[start - 1])) start--
+            assertEquals(
+                "红框可见宽度应等于设计稿 3dp（旧实现按内圈只画了 1.5dp）",
+                expectedPx,
+                (end - start + 1).toFloat(),
+                1.5f,
+            )
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun `图片容器比例走统一裁图入口且资源分辨率足够`() {
         val aspect = requireNotNull(CardWindowRenderer.imageAspectRatio(WidgetShape.CARD_NO1))
         assertEquals(CardNo1Renderer.imageAspectRatio(), aspect, 0.0001f)

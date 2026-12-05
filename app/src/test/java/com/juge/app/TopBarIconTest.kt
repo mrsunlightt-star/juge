@@ -48,22 +48,23 @@ import kotlin.math.sin
  * - 2026-12 其三：图标纯白、比弧线亮太多 → 图标与弧线共用一套墨色；
  * - 2026-12 其四：图标夜里太刺眼 → 夜间压暗成 #909699；
  * - 2026-12 其五：亮色模式下整体过于灰 → 墨色两端对翻；
- * - **2026-12 其六（当前，也是方向最彻底的一次）**：用户给了浅色 / 深色两张参考图，
+ * - **2026-12 其六**：用户给了浅色 / 深色两张参考图，
  *   要的是那套 icon 语言本身——线性描边、圆头、中性色、**图形周围什么都没有**。
  *   于是形状、墨色、结构一起换：
  *   - 用 [com.juge.app.ui.main.TopBarGlyphs] 手写的线性矢量，替掉 Material 实心图标；
  *   - **删掉弧线环**：参考图两张里图标周围都是干净背景，一个圈都没有；
  *   - **删掉描边晕**：那是给纯白实心图标兜底的补丁，线性图标不需要；
  *   - 可点性交回按下反馈（图标微缩）+ 48dp 热区。
+ * - **2026-12 其八（当前口径）**：亮色模式下图标也保持纯白，与「句阁」品牌字同色；
+ *   不再用深灰压暗。两种模式都走亮端墨色，靠天空/夜色的明度差保证可读。
  *
- * 断言分模式成对出现（`亮色模式 *` / `深色模式 *`）：墨色方向随主题相反，
- * 合成一条会互相抵消，等于什么都没锁。
+ * 断言分模式成对出现（`亮色模式 *` / `深色模式 *`）。
  *
  * 这里卡五件容易回退的事：
  * 1. **环真的没了**——图标环外 17~19dp 的一圈必须与背景几乎无差（这是本次改动的核心）；
  * 2. **没有描边晕**——图标笔画外侧不能出现与墨色反向的亮/暗边；
- * 3. 墨色方向——亮色模式图标比背景暗，深色模式比背景亮；
- * 4. 日夜**形状互换**：亮色是月亮、深色是太阳（语义标签跟着翻）；
+ * 3. 墨色方向——亮色 / 深色模式图标都比背景亮，且达到白色档；
+ * 4. 主题图标两种模式同形状（routine），语义标签跟着模式翻；
  * 5. 热区没被吃掉：点按仍然触发切换。
  *
  * ⚠️ Robolectric 的 compose rule 每个测试只能 `setContent` 一次，
@@ -82,8 +83,8 @@ class TopBarIconTest {
 
     private val context get() = RuntimeEnvironment.getApplication()
 
-    /** 亮色模式底：浅色纯底（英雄图树冠一带的实测亮度同档） */
-    private val lightBackdrop = Color(0xFFB9C9A8)
+    /** 亮色模式底：英雄图顶部天空的实测采样色（见 AppColorContrastTest） */
+    private val lightBackdrop = Color(0xFF3888C5)
 
     /** 深色模式底：夜间英雄图压暗后约 0.05~0.17，取中间档 */
     private val darkBackdrop = Color(0xFF2B2B2B)
@@ -200,7 +201,7 @@ class TopBarIconTest {
     @Test
     fun `亮色模式 图标没有描边晕`() {
         renderTopBar(dark = false)
-        assertNoHalo(labels = lightLabels, inkIsDark = true)
+        assertNoHalo(labels = lightLabels, inkIsDark = false)
     }
 
     @Test
@@ -232,13 +233,14 @@ class TopBarIconTest {
     // ── 3. 墨色方向 ───────────────────────────────────────────────────────────
 
     /**
-     * 亮色模式：图标必须明显比背景**暗**（中性深灰 #2A3136）。
+     * 亮色模式：图标必须明显比背景**亮**，并且是白色档。
      *
-     * 这是第五次反馈留下的方向，第六次没有再翻：参考图亮色底的墨也是中性灰阶、
-     * 只是压在白纸上，而这个 App 的底是饱和度很高的插画，所以压明度而不是换色相。
+     * 2026-12 第八次反馈后方向改为纯白：与「句阁」品牌字同色。
+     * 天空采样 #3888C5 的亮度约 119，白色 255，差 136，足够拉开；
+     * 不再接受深灰墨色，否则会退回「和白色品牌字并排像禁用态」的旧观感。
      */
     @Test
-    fun `亮色模式 图标比背景暗`() {
+    fun `亮色模式 图标为白色且比背景亮`() {
         renderTopBar(dark = false)
         compose.waitForIdle()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -246,10 +248,15 @@ class TopBarIconTest {
         for (label in lightLabels) {
             val (cx, cy) = centerOf(label)
             val delta = iconInkBrightness(bitmap, cx, cy, dark = false) - bg
-            assertTrue("「$label」亮色模式图标应比背景暗，实际偏离 $delta", delta < 0)
+            assertTrue("「$label」亮色模式图标应比背景亮，实际偏离 $delta", delta > 0)
             assertTrue(
                 "「$label」亮色模式图标与背景的亮度差只有 ${abs(delta)}，太淡了",
                 abs(delta) >= 40,
+            )
+            assertTrue(
+                "「$label」亮色模式图标应保持白色档（≥0.85），" +
+                    "实际 ${"%.2f".format(iconInkBrightness(bitmap, cx, cy, dark = false) / 255f)}",
+                iconInkBrightness(bitmap, cx, cy, dark = false) / 255f >= 0.85f,
             )
         }
         bitmap.recycle()
@@ -295,7 +302,8 @@ class TopBarIconTest {
         compose.waitForIdle()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val (cx, cy) = centerOf("切换为夜间模式")
-        val runs = inkRunsAt(bitmap, cx, cy, sunRayRadius(), dark = false)
+        val bg = brightness(bitmap.getPixel(4, bitmap.height - 4))
+        val runs = inkRunsAt(bitmap, cx, cy, sunRayRadius(), bg = bg)
         assertTrue(
             "亮色模式的主题图标应是 routine（外缘被光芒切成多段），实际只有 $runs 段——像是空心月亮",
             runs >= 4,
@@ -309,7 +317,8 @@ class TopBarIconTest {
         compose.waitForIdle()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val (cx, cy) = centerOf("切换为日间模式")
-        val runs = inkRunsAt(bitmap, cx, cy, sunRayRadius(), dark = true)
+        val bg = brightness(bitmap.getPixel(4, bitmap.height - 4))
+        val runs = inkRunsAt(bitmap, cx, cy, sunRayRadius(), bg = bg)
         assertTrue(
             "深色模式的主题图标应与亮色模式同形状（routine），实际只有 $runs 段",
             runs >= 4,
@@ -320,15 +329,16 @@ class TopBarIconTest {
     /**
      * 绕一圈（每 2.5° 采一点）统计「墨色像素」的**连续段数**。
      *
-     * `dark = true` 时背景是压暗的插画、墨是亮端；`dark = false` 时正好相反。
+     * 两种模式的墨色都在亮端，用「与背景亮度差 ≥60」判定墨迹，
+     * 这样换成白色后仍能数出 routine 的六道光芒，而不会被天空色算成墨。
      */
-    private fun inkRunsAt(bitmap: Bitmap, cx: Int, cy: Int, radius: Float, dark: Boolean): Int {
+    private fun inkRunsAt(bitmap: Bitmap, cx: Int, cy: Int, radius: Float, bg: Int): Int {
         val hits = (0 until 144).map { i ->
             val a = Math.toRadians(i * 2.5)
             val x = (cx + radius * cos(a)).toInt().coerceIn(0, bitmap.width - 1)
             val y = (cy + radius * sin(a)).toInt().coerceIn(0, bitmap.height - 1)
             val v = brightness(bitmap.getPixel(x, y))
-            if (dark) v > 140 else v < 90
+            abs(v - bg) >= 60
         }
         if (hits.all { it } || hits.none { it }) return 0
         return hits.indices.count { i -> hits[i] && !hits[(i + 143) % 144] }
@@ -339,8 +349,8 @@ class TopBarIconTest {
     /**
      * 线性图标压在**真实英雄图**上仍要读得出来。
      *
-     * 这是换细线唯一的真实风险：2dp 笔画在树冠的深浅斑上会被吃掉。
-     * 判据只看方向不看色彩——图标区必须存在足够多「明显比周围插画暗」的像素。
+     * 这是白色图标的真实风险：笔画落在浅色树冠上会被吃掉。
+     * 判据只看方向不看色彩——图标区必须存在足够多「明显比周围插画亮」的像素。
      */
     @Test
     fun `亮色模式 线性图标在真实英雄图上仍可读`() {
@@ -355,11 +365,11 @@ class TopBarIconTest {
             val outsideX = (cx + with(compose.density) { 30.dp.toPx() }).toInt()
                 .coerceIn(0, bitmap.width - 1)
             val bg = brightness(bitmap.getPixel(outsideX, cy))
-            val dark = pixels.count { bg - brightness(it) >= 40 }
+            val bright = pixels.count { brightness(it) - bg >= 40 }
             assertTrue(
-                "「$label」线性图标在真实英雄图上应明显比背景暗，" +
-                    "实际只有 $dark/${pixels.size} 个像素达到 40 级差",
-                dark >= pixels.size / 20,
+                "「$label」线性图标在真实英雄图上应明显比背景亮，" +
+                    "实际只有 $bright/${pixels.size} 个像素达到 40 级差",
+                bright >= pixels.size / 20,
             )
         }
         bitmap.recycle()
@@ -384,15 +394,15 @@ class TopBarIconTest {
     /**
      * 图标的「墨色亮度」：按模式取最靠近墨色那一端的分位值。
      *
-     * 不能统一取最大值：亮色模式的墨是深的，取最大值会采到抗锯齿边缘，
-     * 把深墨算成 200+。两端各取各的极值，并且取 10 分位而不是绝对极值，避开单点噪点。
+     * 亮色模式现在也是白色墨，两种模式统一取 90 分位（亮端）；
+     * 取分位而不是绝对极值，避开单点噪点。
      */
     private fun iconInkBrightness(bitmap: Bitmap, cx: Int, cy: Int, dark: Boolean): Float {
         val radius = with(compose.density) { 9.dp.toPx() }
         val values = circlePixels(bitmap, cx, cy, radius)
             .map { brightness(it) }
             .sorted()
-        val index = if (dark) (values.size * 0.90f).toInt() else (values.size * 0.10f).toInt()
+        val index = (values.size * 0.90f).toInt()
         return values[index.coerceIn(0, values.size - 1)].toFloat()
     }
 

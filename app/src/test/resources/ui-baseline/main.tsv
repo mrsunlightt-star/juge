@@ -1,8 +1,8 @@
 # 句阁 UI 基线 —— 由 MainUiBaselineTest 维护
 # 拆 Activity 前后，截图像素与可见语义都应完全一致；删除本文件后重跑可重新生成（须人工确认）。
 # 字段: 场景 \t WxH \t 可见语义节点数 \t sha256[:16](截图) \t sha256[:16](语义摘要)
-main-library	1233x2673	21	1e3f6f175b92c39b	0205b9ad418587d3
-main-adjust	1233x2673	18	ea7d6050eff02deb	e4562f3946b618f9
-main-adjust-postcard	1233x2673	19	5fbb3c8bb366b69e	f6fc14c2003593b7
-main-adjust-stepper	1233x2673	31	79b47ac3f3760167	4f8faec599f9cba0
-main-adjust-tutorial	1233x2673	15	dea0369a61899a6f	4652363c48e2c7a5
+main-library	1233x2673	21	71873fb5c7160ce4	0205b9ad418587d3
+main-adjust	1233x2673	18	1f390a6a7c61c2ef	e4562f3946b618f9
+main-adjust-postcard	1233x2673	19	80fa3d3b04dc75aa	f6fc14c2003593b7
+main-adjust-stepper	1233x2673	31	cbae753e335f81cf	4f8faec599f9cba0
+main-adjust-tutorial	1233x2673	15	6fae65ae81b4e8d7	4652363c48e2c7a5

@@ -37,8 +37,9 @@ internal object CardNo1Renderer {
     const val TEXT_BOTTOM_PADDING_DP = 4f
 
     private const val WINDOW_RADIUS_DP = 3.5f
-    // SVG 是 3px 居中描边；CardWindowRenderer 的 borderDp 代表可见宽度的一半。
-    private const val WINDOW_BORDER_DP = 1.5f
+    // 设计稿是 3px 居中描边（可见总宽 3px）。CardWindowRenderer 把描边裁在容器内部，
+    // borderDp 直接表示可见宽度，所以这里给 3dp，而不是只给内圈的一半。
+    private const val WINDOW_BORDER_DP = 3f
     private val WINDOW_BORDER_COLOR = Color.parseColor("#ED2A2A")
 
     fun imageRect(outerRect: RectF): RectF =
