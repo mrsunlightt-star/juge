@@ -79,12 +79,12 @@ class ShapeBackgroundCardTest {
 
     @Test
     fun `单图片容器的风格仍只有一个入口`() {
-        val wave = WidgetStyle.PRESETS.single { it.presetId == "p_wave_photo" }
+        val singleSlot = WidgetStyle.PRESETS.single { it.presetId == "p_card_no3" }
         compose.setContent {
             MyApplicationTheme {
                 ShapeBackgroundCard(
                     isActivated = true,
-                    selectedStyle = wave,
+                    selectedStyle = singleSlot,
                     selectedContent = "",
                     selectedWidgetId = 1,
                     selectedReminderId = 1,

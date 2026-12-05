@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 tools/svg_to_vectordrawable.py 从设计稿 SVG 导出，请勿手改：
+     源文件 彩色便签.svg，viewport 18.896×14.545，整体平移 (-14.3409, -9.45455)。
+     设计稿的投影与裁剪不带过来：投影由 ShapeTraits.cardShadow 按 dp 绘制。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18.896dp"
+    android:height="14.545dp"
+    android:viewportWidth="18.896"
+    android:viewportHeight="14.545">
+    <group android:translateX="-14.3409" android:translateY="-9.45455">
+        <path
+            android:pathData="M20.9602 24L23.3466 9.45455H24.767L22.3807 24H20.9602ZM14.3409 19.9659L14.5682 18.5455H25.4205L25.1932 19.9659H14.3409ZM15.8466 24L18.233 9.45455H19.6534L17.267 24H15.8466ZM15.1932 14.9091L15.4205 13.4886H26.2727L26.0455 14.9091H15.1932ZM33.2365 9.45455V24H31.4751V11.3011H31.3899L27.8388 13.6591V11.8693L31.4751 9.45455H33.2365Z"
+            android:fillColor="#FFFFFFFF"
+        />
+    </group>
+</vector>

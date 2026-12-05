@@ -12,14 +12,14 @@ import com.juge.app.render.WidgetRenderKernel.getPresetImage
 /**
  * 「卡面里嵌一块图片容器」这条路线（`ShapeFamily.CARD_WINDOW`）的共用绘制。
  *
- * 四款风格走同一条路：**画中世界**（图 + 图下文本板）、**卡片分享**（图 + 正文 + 底部数据栏）、
- * **双栏杂志**（两扇并排窗口 + 下方正文区）与**波浪**（一条波浪形图片区 + 下方卡面）。
+ * 三款风格走同一条路：**画中世界**（图 + 图下文本板）、**卡片分享**（图 + 正文 + 底部数据栏）与
+ * **双栏杂志**（两扇并排窗口 + 下方正文区）。
  * 它们的差别只有几何与有没有额外的装饰条；窗口本身的画法完全一致——底色打底、图片铺满、
  * 容器内描边、自定义图随本次渲染回收。抽在这里，各款的容器画法只有一份，
  * 不会出现「改了一款、另一款细节不一致」。
  *
  * 几何仍由各自的渲染器声明（[PictureWorldRenderer] / [ShareCardRenderer] /
- * [MagazineSplitRenderer] / [WaveCardRenderer]），
+ * [MagazineSplitRenderer]），
  * 绘制与排版共用同一份矩形，这一点是当年 `picture_world` 正文区与容器对不上的根因。
  */
 internal object CardWindowRenderer {
@@ -32,7 +32,6 @@ internal object CardWindowRenderer {
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.CARD_NO1 -> CardNo1Renderer.imageAspectRatio()
         WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
-        WidgetShape.WAVE_PHOTO -> WaveCardRenderer.imageAspectRatio()
         else -> null
     }
 
@@ -60,7 +59,6 @@ internal object CardWindowRenderer {
             }
             WidgetShape.CARD_NO1 -> CardNo1Renderer.drawImageWindow(scene)
             WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.drawChrome(scene)
-            WidgetShape.WAVE_PHOTO -> WaveCardRenderer.drawChrome(scene)
             else -> Unit
         }
     }
@@ -74,11 +72,11 @@ internal object CardWindowRenderer {
      * @param borderDp      容器描边的**可见宽度**（dp）；0 表示不画
      * @param borderColor   描边颜色
      * @param fallbackAsset 没有自定义图、管线的整卡铺图也没加载到素材时的兜底素材名
-     * @param clipPath      自定义裁剪路径（设计稿是异形窗口时用，如波浪的下沿）；
+     * @param clipPath      自定义裁剪路径（设计稿是异形窗口时用）；
      *                      null 表示按 [rect] + [radiusDp] 的圆角矩形裁剪
      * @param outlineDp     窗口外沿的描边宽度（dp）；0 表示不画。
      *                      与 [borderDp] 的区别：border 是**容器内圈**（如卡片分享的 1px 灰框），
-     *                      outline 是**设计稿画在路径上的那根线**（如波浪的黑色波浪线）
+     *                      outline 是**设计稿画在路径上的那根线**
      * @param outlineColor  outline 的颜色
      * @param clipToCard    先把窗口裁到卡面路径内（窗口出血到卡片边的款用：
      *                      用户把外框圆角调大时，方角窗口不会从圆角外沿探出来）
@@ -137,7 +135,7 @@ internal object CardWindowRenderer {
                 ?.also { scene.bgFromCache = true }
 
         canvas.save()
-        // 窗口出血到卡片边的波浪先把窗口裁到卡面路径内：预设是 0 圆角，
+        // 窗口出血到卡片边的款先把窗口裁到卡面路径内：预设是 0 圆角，
         // 但圆角步进器对它们开着，用户调大圆角时方角窗口会从圆角外沿探出来。
         // 只对它们加这一层——给窗口本来就在卡面内部的款（画中世界 / 卡片分享）也叠一层
         // 圆角裁剪，会在窗口边界多出一圈抗锯齿，逐像素基线会整体偏移。
@@ -168,7 +166,7 @@ internal object CardWindowRenderer {
         }
 
         if (outlineDp > 0f) {
-            // 外沿线整条都画：它本来就在图片区的边界上（波浪的黑线），
+            // 外沿线整条都画：它本来就在图片区的边界上，
             // 不裁掉外侧一半，否则线会变成"半个像素"的灰线
             val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE

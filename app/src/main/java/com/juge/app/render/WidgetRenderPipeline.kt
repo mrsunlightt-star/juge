@@ -289,12 +289,14 @@ internal object WidgetRenderPipeline {
         // - drawsOwnBackground=false 的形状由本阶段的整卡铺图消费；
         // - WEATHER_BOX 由家族绘制把图铺进腔体并负责回收；
         // - PICTURE_WORLD 由家族绘制把图铺进图片容器并负责回收；
+        // - COLOR_NOTE 由家族绘制把图铺进卡面（卡外留投影透明边）并负责回收；
         // - FRAMED_CARD（雪落宫墙等）的家族绘制不消费 scene.bgBitmap，
         //   曾经在这里照样全尺寸解码出几 MB 位图、既不画也不回收，白耗内存
         val customBgConsumed =
             !traits.drawsOwnBackground ||
                 traits.family == ShapeFamily.WEATHER_BOX ||
-                traits.family == ShapeFamily.CARD_WINDOW
+                traits.family == ShapeFamily.CARD_WINDOW ||
+                style.shape == WidgetShape.COLOR_NOTE
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
                 val file = File(style.backgroundImagePath)
@@ -393,6 +395,8 @@ internal object WidgetRenderPipeline {
             )
             // 蓝色便签明信片：白卡上补底部蓝色签条与白色手写字
             ShapeFamily.BLUE_POSTCARD -> drawBluePostcardChrome(scene)
+            // 彩色便签：蓝紫圆角卡面（含设计稿投影与自定义背景图）与左上角矢量字
+            ShapeFamily.COLOR_NOTE -> ColorNoteRenderer.drawChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板
             ShapeFamily.BOOKSHELF -> drawBookshelfChrome(
                 scene.canvas, scene.outerRect, scene.densityScale, scene.style, scene.context

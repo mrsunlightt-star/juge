@@ -109,7 +109,7 @@ object WidgetCanvasRenderer {
             WidgetRenderPipeline.drawCardBackground(scene)
             // 3. 背景图（自定义路径 / 内置预设插画）
             WidgetRenderPipeline.drawBackgroundImage(scene)
-            // 4. 家族装饰（明信片文字区 / 抠图明信片 / 便签 / 书架 / 盒子 / 画框）
+            // 4. 家族装饰（明信片文字区 / 抠图明信片 / 纸 + 笔 / 书架 / 盒子 / 画框）
             WidgetRenderPipeline.drawFamilyChrome(scene)
             // 5. 纸张纹理与卡片描边
             WidgetRenderPipeline.drawTextureAndBorder(scene)
@@ -167,7 +167,8 @@ object WidgetCanvasRenderer {
     // key 顺序跨进程不稳定，哈希不可靠。
     // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增液态玻璃（半透明板身，旧缩略图里全是白卡）
     // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧缩略图仍带半透明粉底
-    private const val THUMB_DISK_VERSION = 25
+    // v26：新增彩色便签（新 presetId，旧缓存里没有它）
+    private const val THUMB_DISK_VERSION = 26
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     private fun thumbDiskFile(context: Context, ramKey: String): File =

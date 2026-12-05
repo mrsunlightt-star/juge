@@ -22,16 +22,16 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 /**
- * 复古纸张 / 便签：两款「纸 + 笔」横版整幅贴图风格（产品要求默认 4:2）。
+ * 复古纸张 / 拟真报纸风：两款横版整幅贴图风格（产品要求默认 4:2）。
  *
  * 2026-11-29 产品下架「纸条」（`p_note_slip` / `NOTE_SLIP` / `note_slip` 素材一并删除），
- * 本测试随之从三款收成两款。
+ * 本测试随之从三款收成两款；2026-12-05 再下架「便签」，从三款收成两款。
  *
  * 锁住四件事：
  * 1. 素材是 2048×1024 真透明（2:1，与 4×2 卡面一致）；
  * 2. 归类经典风格、默认 4:2、PRO；
  * 3. 纸外透明 → 不铺背景色、渲染层强制直角、圆角步进器禁用；
- * 4. 正文安全区落在纸面上，避开右下角的笔与其它装饰。
+ * 4. 正文安全区落在纸面上，避开右下角的钢笔。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -50,14 +50,13 @@ class PaperNoteStyleTest {
 
     private val cases = listOf(
         Case("p_retro_paper", "复古纸张", WidgetShape.RETRO_PAPER, "retro_paper", R.drawable.retro_paper),
-        Case("p_sticky_note", "便签", WidgetShape.STICKY_NOTE, "sticky_note", R.drawable.sticky_note),
         Case("p_newspaper", "拟真报纸风", WidgetShape.NEWSPAPER, "newspaper", R.drawable.newspaper),
     )
 
     /**
      * 正文框内 16px 方块的平均亮度下限。
      *
-     * 纸面（复古纸张）方块均值最低 158.4、便签 246.2；压到钢笔时掉到 12.4。
+     * 纸面（复古纸张）方块均值最低 158.4；压到钢笔时掉到 12.4。
      * 取 130 是两者之间的安全性折中。
      */
     private val PAPER_MIN_BLOCK_LUMINANCE = 130.0
@@ -157,7 +156,6 @@ class PaperNoteStyleTest {
         val expected = mapOf(
             // 形状 → (左边, 右边, 上边 to 高度)：TextBox.height 是可用高度，不是下沿
             WidgetShape.RETRO_PAPER to Triple(0.07f, 0.88f, 0.20f to 0.57f),
-            WidgetShape.STICKY_NOTE to Triple(0.10f, 0.74f, 0.14f to 0.70f),
             WidgetShape.NEWSPAPER to Triple(0.19f, 0.91f, 0.15f to 0.71f),
         )
         for (case in cases) {
@@ -303,8 +301,7 @@ class PaperNoteStyleTest {
      */
     @Test
     fun `纸面左右居中不被外伸的笔带偏`() {
-        // 便签是三层纸有意错位叠放（设计如此），左右本来就不对称，不参与这条判定。
-        for (case in cases.filter { it.shape != WidgetShape.STICKY_NOTE }) {
+        for (case in cases) {
             val options = BitmapFactory.Options().apply { inScaled = false }
             val bitmap = context.resources.openRawResource(case.drawableId).use {
                 BitmapFactory.decodeStream(it, null, options)
@@ -339,45 +336,6 @@ class PaperNoteStyleTest {
             } finally {
                 bitmap.recycle()
             }
-        }
-    }
-
-    @Test
-    fun `纸笔两款同规格：切换风格时文字不跳`() {
-        // 「纸 + 笔」两款是同一套素材规格（2048×1024、纸面居中、右下角压一支笔），
-        // 正文框必须落在相近的矩形里，用户来回切换时文字位置才不会明显跳动。
-        // 拟真报纸风构图不同（四周文字环 + 左上角铅笔），不参与这条比较。
-        val paperCases = cases.filter { it.shape != WidgetShape.NEWSPAPER }
-        val boxes = paperCases.map { case ->
-            val bitmap = Bitmap.createBitmap(2048, 1024, Bitmap.Config.ARGB_8888)
-            val scene = RenderScene(
-                context = context,
-                content = "",
-                style = styleOf(case.presetId),
-                scale = 1f,
-                densityScale = 1f,
-                targetWidth = bitmap.width,
-                targetHeight = bitmap.height,
-                bitmap = bitmap,
-            )
-            val box = CardTextRenderer.textBoxFor(scene)
-            bitmap.recycle()
-            box
-        }
-        for ((index, box) in boxes.withIndex()) {
-            val peer = boxes[(index + 1) % boxes.size]
-            val width = 2048f
-            assertTrue(
-                "两款的正文左边距差得太多",
-                abs(box.left - peer.left) / width <= 0.05f,
-            )
-            // 复古纸张的右边界已经放宽到 88%（避开钢笔、吃掉右侧纸面），
-            // 便签的铅笔占 x 78.2% 起，右边界只能到 74%——两款差 14 个点是素材构图的差异，
-            // 不是安全区写歪了。这条只约束左边距与纵向落点。
-            assertTrue(
-                "两款的正文右边距差得太多",
-                abs((box.left + box.width) - (peer.left + peer.width)) / width <= 0.16f,
-            )
         }
     }
 }

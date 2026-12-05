@@ -61,7 +61,7 @@ class CardNo3StyleTest {
         assertEquals("card_no3", cardStyle.presetImageResName)
         assertTrue("3 号卡片是会员风格", WidgetStyle.isProPreset(cardStyle))
         assertEquals("3 号卡片", WidgetStyle.presetDisplayName(cardStyle))
-        // 版式是「图在上、字紧贴图排」，与双栏杂志 / 波浪同一处结论
+        // 版式是「图在上、字紧贴图排」，与卡面嵌图片容器的同类明信片同一处结论
         assertEquals("TOP", cardStyle.verticalAlign)
     }
 

@@ -125,6 +125,18 @@ internal object CardTextRenderer {
                     BluePostcardRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.COLOR_NOTE -> {
+                // 彩色便签：正文落在左上「#1」角标下方的留白区（与卡面/角标共用
+                // ColorNoteRenderer 的几何）。下沿之外只有纯色卡面，行数余量放到 4dp。
+                val rect = ColorNoteRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    ColorNoteRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.NIUPI_SHOUZHANG -> {
                 // 竹青撕纸 / 撕边牛皮手账：纸即主体，文字居中留白避开撕边与右下阴影
                 val verticalInset = targetHeight * 0.11f
@@ -245,15 +257,6 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.20f, targetHeight * 0.57f)
             }
-            WidgetShape.STICKY_NOTE -> {
-                // 便签：正文落在三层叠纸最上层的手撕纸面上。素材 2048×1024（裁到内容框后拉伸铺满）：
-                // 纸边不规则、三层纸有意错位叠放；黄铅笔占 x 78.2%~99.9% / y 46.2%~96.3%，
-                // 右侧据此让开，左右留出余量不贴手撕边。
-                val paddingLeft = targetWidth * 0.10f
-                val paddingRight = targetWidth * 0.74f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.14f, targetHeight * 0.70f)
-            }
             WidgetShape.NEWSPAPER -> {
                 // 拟真报纸风：素材 2048×1024（裁到内容框后拉伸铺满）。
                 // 报纸排版文字沿四周排成一圈：左环到 x 9.8%、右环从 x 97.1% 起、
@@ -354,6 +357,17 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.08f, targetHeight * 0.48f, 2f)
             }
+            WidgetShape.HELLO_PENGUIN -> {
+                // 你好企鹅：素材 2048×2048（入库已裁掉透明外圈并补方）。
+                // 木框内奶油色板面实测 x 6.0%~93.8% / y 33.4%~96.0%；木框横梁、
+                // 四角螺丝与顶部角色都不参与排版。正文在板面内再收一圈：
+                // 左右各留 8.5%，上沿从 37% 起（让开木框与横梁投影）、下沿停在 92%
+                // （让开底框与四角螺丝）。素材按 STRETCH 铺满，因此比例与组件尺寸无关。
+                val paddingLeft = targetWidth * 0.085f
+                val paddingRight = targetWidth * 0.915f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.37f, targetHeight * 0.55f, 2f)
+            }
             WidgetShape.PICTURE_WORLD -> {
                 // 画中世界：正文落在图片容器下方的文本容器里（与图片容器共用
                 // PictureWorldRenderer 的几何，绘制与排版不会各写一遍）。
@@ -429,19 +443,6 @@ internal object CardTextRenderer {
                     rect.top,
                     rect.height(),
                     MagazineSplitRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
-            WidgetShape.WAVE_PHOTO -> {
-                // 波浪：正文落在波浪下方的浅灰卡面（与波浪路径共用 WaveCardRenderer 的几何）。
-                // 上界从波浪最低点再让一段，保证整行都在波浪下方、不贴那道黑线；下沿之外是卡面本身，
-                // 底部余量从默认 8dp 放宽到 2dp（与画中世界 / 卡片分享同一处结论）。
-                val rect = WaveCardRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    WaveCardRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
             WidgetShape.SPRING_ARRIVAL,

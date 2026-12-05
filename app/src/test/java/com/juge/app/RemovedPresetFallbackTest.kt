@@ -281,6 +281,39 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
+    fun `2026-12-05 下架的便签波浪得意doro迁移到在售替代款`() {
+        val removedToReplacement = mapOf(
+            "p_sticky_note" to "p_retro_paper",
+            "p_wave_photo" to "p_card_no3",
+            "p_deyi_doro" to "p_fluffy_dog",
+        )
+        removedToReplacement.forEach { (removedId, replacementId) ->
+            val migrated = WidgetStyle.fromJsonString(
+                """
+                {
+                  "presetId": "$removedId",
+                  "shape": "REMOVED_SHAPE",
+                  "cornerRadiusDp": 9.0,
+                  "backgroundOpacity": 0.8,
+                  "presetImageResName": "removed_asset"
+                }
+                """.trimIndent()
+            )
+            val replacement = WidgetStyle.PRESETS.first { it.presetId == replacementId }
+            assertEquals("$removedId 未迁移到 $replacementId", replacementId, migrated.presetId)
+            assertEquals("$removedId 应使用替代预设的形状", replacement.shape, migrated.shape)
+            assertEquals(
+                "$removedId 应使用替代预设的素材",
+                replacement.presetImageResName,
+                migrated.presetImageResName,
+            )
+            // 用户可调项保留
+            assertEquals(9f, migrated.cornerRadiusDp)
+            assertEquals(0.8f, migrated.backgroundOpacity)
+        }
+    }
+
+    @Test
     fun `中华田园犬的旧存档读档后补上白色底板`() {
         // 底板是 2026-11-27 加的：此前这款风格的窗口完全透壁纸，存档里 backgroundColor = 透明。
         // 读档时若不补齐，桌面上的老组件会继续让正文压在壁纸上。

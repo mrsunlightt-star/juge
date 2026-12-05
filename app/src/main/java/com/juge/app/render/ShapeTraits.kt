@@ -38,6 +38,9 @@ internal enum class ShapeFamily {
     /** 蓝色便签明信片：白卡 + 底部 #07A4FF 圆角签条与手写字 */
     BLUE_POSTCARD,
 
+    /** 彩色便签：蓝紫圆角卡面 + 左上角矢量「#1」（卡面外侧留投影透明边） */
+    COLOR_NOTE,
+
     /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
@@ -228,10 +231,9 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.BIG_EYE_CAT,
     // 胆小者：触须、眼睛与铜色符号都贴着素材四角，圆角会切掉画面
     WidgetShape.TIMID_ONE,
-    // 复古纸张 / 便签：纸边本身就是不规则的手撕/自然纸边，裁圆角等于把纸角切平、
+    // 复古纸张：纸边本身就是不规则的自然纸边，裁圆角等于把纸角切平、
     // 切到纸的毛边与右下角的笔
     WidgetShape.RETRO_PAPER,
-    WidgetShape.STICKY_NOTE,
     // 拟真报纸风：报纸文字环与左上角铅笔都贴着画布边缘，圆角会切掉文字与笔尖
     WidgetShape.NEWSPAPER,
     // 三款新手绘素材的卡角、气泡边与纸雕外框都在素材里，再裁圆角会切掉画面
@@ -242,6 +244,8 @@ private val SQUARE_CORNER_SHAPES = setOf(
     // 而卡角外是透明区；管线再按用户圆角裁一刀，会在四角切掉素材的圆角留白
     WidgetShape.DINO_DREAM,
     WidgetShape.KITE_GIRL,
+    // 你好企鹅：木框与四角螺丝贴着素材边缘，裁圆角会切掉木框
+    WidgetShape.HELLO_PENGUIN,
 )
 
 /**
@@ -261,9 +265,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.SPEED,
     // 大眼猫咪：毛绒框外透明，背景色不能铺到整卡
     WidgetShape.BIG_EYE_CAT,
-    // 复古纸张 / 便签：纸外的透明区透出壁纸，背景色不能铺到整卡
+    // 复古纸张：纸外的透明区透出壁纸，背景色不能铺到整卡
     WidgetShape.RETRO_PAPER,
-    WidgetShape.STICKY_NOTE,
     // 拟真报纸风：报纸四周透明，背景色不能铺到整卡
     WidgetShape.NEWSPAPER,
     // 三款新手绘素材主体四周透明，底色不能铺到整卡
@@ -274,6 +277,10 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     // 圆角之外是透明区；铺底色会在圆角外露出一圈方角色块
     WidgetShape.DINO_DREAM,
     WidgetShape.KITE_GIRL,
+    // 你好企鹅：木框留言板外是透明区，铺底色会在框外露出一圈方角
+    WidgetShape.HELLO_PENGUIN,
+    // 彩色便签：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
+    WidgetShape.COLOR_NOTE,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -289,12 +296,12 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.CARD_NO1,
     // 双栏杂志：两张图各铺进自己的窗口，右窗还是固定线稿，整卡铺图会把两窗与正文区一起盖掉
     WidgetShape.MAGAZINE_SPLIT,
-    // 波浪：照片只铺进波浪以上的区域，整卡铺图会把波浪以下的卡面与黑线一起盖掉
-    WidgetShape.WAVE_PHOTO,
     WidgetShape.WINTER_PALACE,
     WidgetShape.DEEP_SEA,
     WidgetShape.SUMMER_SEA,
     WidgetShape.SUMMER_LOTUS,
+    // 彩色便签：卡面比画布窄一圈（留给投影），整卡铺图会盖掉那圈透明边
+    WidgetShape.COLOR_NOTE,
 )
 
 /** 上半透明的底部面板型明信片：不能画整卡投影，否则会在抠图周围露出一圈圆角矩形 */
@@ -361,10 +368,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.TIMID_ONE,
     // 蓝色鲸鱼：浅灰卡面 + 蓝描边 + 右下鲸鱼全在素材里，装饰由素材提供
     WidgetShape.BLUE_WHALE,
-    // 复古纸张 / 便签：纸面、折痕、横线与右下角的笔全在素材里，
+    // 复古纸张：纸面、折痕、横线与右下角的笔全在素材里，
     // 没有任何代码绘制的装饰，走普通圆角矩形（实际强制直角）
     WidgetShape.RETRO_PAPER,
-    WidgetShape.STICKY_NOTE,
     // 拟真报纸风：报纸文字环、铅笔与纸面纹理全在素材里，装饰由素材提供
     WidgetShape.NEWSPAPER,
     // 现代都市 / 对话 / 情意绵绵：卡面、边框、气泡与纸雕装饰全在素材里
@@ -374,20 +380,21 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 恐龙梦想 / 放风筝的小女孩：粉底留言板与恐龙线稿、深灰卡与风筝线稿全在素材里，
     // 没有任何代码绘制的装饰，走普通圆角矩形（实际强制直角）
     WidgetShape.DINO_DREAM,
-    WidgetShape.KITE_GIRL -> ShapeFamily.ROUND_RECT
+    WidgetShape.KITE_GIRL,
+    // 你好企鹅：木框、角色与奶油板面都在素材里，装饰由素材提供
+    WidgetShape.HELLO_PENGUIN -> ShapeFamily.ROUND_RECT
 
     // 液态玻璃：板身由管线按背景色/不透明度铺（半透明），家族再叠玻璃质感
     WidgetShape.LIQUID_GLASS -> ShapeFamily.GLASS
 
-    // 画中世界 / 卡片分享 / 双栏杂志 / 波浪 / 3 号卡片 / 2 号卡片 / 1 号卡片：
+    // 画中世界 / 卡片分享 / 双栏杂志 / 3 号卡片 / 2 号卡片 / 1 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
     WidgetShape.SHARE_CARD,
     WidgetShape.CARD_NO3,
     WidgetShape.CARD_NO2,
     WidgetShape.CARD_NO1,
-    WidgetShape.MAGAZINE_SPLIT,
-    WidgetShape.WAVE_PHOTO -> ShapeFamily.CARD_WINDOW
+    WidgetShape.MAGAZINE_SPLIT -> ShapeFamily.CARD_WINDOW
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
     WidgetShape.SPRING_ARRIVAL,
@@ -405,6 +412,7 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.SPLIT_CARD_HORIZONTAL -> ShapeFamily.SPLIT_CARD
     WidgetShape.BLUE_NOTE -> ShapeFamily.BLUE_NOTE
     WidgetShape.BLUE_POSTCARD -> ShapeFamily.BLUE_POSTCARD
+    WidgetShape.COLOR_NOTE -> ShapeFamily.COLOR_NOTE
     WidgetShape.BOOKSHELF -> ShapeFamily.BOOKSHELF
     WidgetShape.WEATHER_BOX -> ShapeFamily.WEATHER_BOX
     WidgetShape.WINTER_PALACE,

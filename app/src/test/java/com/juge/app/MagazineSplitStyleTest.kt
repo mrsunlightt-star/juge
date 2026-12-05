@@ -8,7 +8,6 @@ import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardWindowRenderer
 import com.juge.app.render.MagazineSplitRenderer
-import com.juge.app.render.WaveCardRenderer
 import com.juge.app.render.traits
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -24,24 +23,20 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 双栏杂志（`p_magazine_split`）与波浪（`p_wave_photo`）。
+ * 双栏杂志（`p_magazine_split`）。
  *
- * 两份设计稿都是 250×250 画布（与 4×4 卡面同比例），因此这里直接锁设计稿的像素值：
- * - 双栏杂志：两扇窗口 x 6~121 / 130~245、y 7~137，下方整幅白卡排正文；
- * - 波浪：四段贝塞尔的波浪下沿（波谷 ≈163）、1px 黑线与下方 #EAE5E5 卡面。
+ * 设计稿是 250×250 画布（与 4×4 卡面同比例），因此这里直接锁设计稿的像素值：
+ * 两扇窗口 x 6~121 / 130~245、y 7~137，下方整幅白卡排正文。
  *
- * 钉住四件事：归类与尺寸、几何对位、正文不压图、图片区可换图（裁切比例跟着窗口走）。
+ * 钉住四件事：归类与尺寸、几何对位、正文不压图、两窗可分别换图（裁切比例跟着窗口走）。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class MagazineWaveStyleTest {
+class MagazineSplitStyleTest {
 
     private val magazine: WidgetStyle =
         WidgetStyle.PRESETS.single { it.presetId == "p_magazine_split" }
-
-    private val wave: WidgetStyle =
-        WidgetStyle.PRESETS.single { it.presetId == "p_wave_photo" }
 
     private val context get() = RuntimeEnvironment.getApplication()
 
@@ -67,9 +62,9 @@ class MagazineWaveStyleTest {
     // ── 归类与预设 ──────────────────────────────────────────────────────
 
     @Test
-    fun `两款都归入明信片风格并默认四比四`() {
+    fun `归入明信片风格并默认四比四`() {
         val postcards = WidgetStyle.POSTCARD_RENDERED_PRESETS.associateBy { it.first }
-        listOf("双栏杂志" to magazine, "波浪" to wave).forEach { (name, style) ->
+        listOf("双栏杂志" to magazine).forEach { (name, style) ->
             assertNotNull("明信片行应包含 $name", postcards[name])
             assertEquals("$name 的预设应与明信片行一致", style, postcards[name]!!.second)
             assertEquals("$name 归类明信片风格", WidgetDisplaySize.SQUARE_4X4, style.bestDisplaySize)
@@ -89,32 +84,24 @@ class MagazineWaveStyleTest {
         }
         assertEquals(WidgetShape.MAGAZINE_SPLIT, magazine.shape)
         assertEquals("magazine_photo", magazine.presetImageResName)
-        assertEquals(WidgetShape.WAVE_PHOTO, wave.shape)
-        assertEquals("wave_photo", wave.presetImageResName)
-        // 波浪的卡面底色取自设计稿 #EAE5E5
-        assertEquals(Color.parseColor("#EAE5E5"), wave.backgroundColor)
         assertEquals(Color.WHITE, magazine.backgroundColor)
     }
 
     @Test
-    fun `两款预设默认顶部对齐，正文紧贴图片区而不是悬在正中`() {
-        // 版式是「图在上、字紧贴图排」：安全区占卡片下半部（双栏杂志 37%、波浪 30%），
+    fun `预设默认顶部对齐，正文紧贴图片区而不是悬在正中`() {
+        // 版式是「图在上、字紧贴图排」：安全区占卡片下半部（37%），
         // 默认垂直居中会让两行字悬浮在正中，图片下沿与正文之间空出 13%~19% 的白
         // （4×4 预览约 210px），4×2 上更明显。
-        listOf("双栏杂志" to magazine, "波浪" to wave).forEach { (name, style) ->
+        listOf("双栏杂志" to magazine).forEach { (name, style) ->
             assertEquals("$name 的正文应从安全区顶端起排", "TOP", style.verticalAlign)
         }
     }
 
     @Test
-    fun `两款都走卡面嵌图片容器这条路线`() {
+    fun `走卡面嵌图片容器这条路线`() {
         assertEquals(
-            "svg 里的窗口、波浪与正文区共享同一套几何，不能另起家族",
+            "svg 里的窗口与正文区共享同一套几何，不能另起家族",
             WidgetShape.MAGAZINE_SPLIT.traits().family,
-            WidgetShape.CARD_NO2.traits().family,
-        )
-        assertEquals(
-            WidgetShape.WAVE_PHOTO.traits().family,
             WidgetShape.CARD_NO2.traits().family,
         )
     }
@@ -173,57 +160,6 @@ class MagazineWaveStyleTest {
         )
     }
 
-    // ── 波浪几何 ────────────────────────────────────────────────────────
-
-    @Test
-    fun `波浪的图片区与正文区按设计稿分界`() {
-        val outer = RectF(0f, 0f, 250f, 250f)
-        val image = WaveCardRenderer.imageRect(outer)
-        val text = WaveCardRenderer.textRect(outer)
-
-        // 图片区出血到上 / 左 / 右三边，下沿取波浪最低点 163
-        assertEquals(0f, image.left, 0.01f)
-        assertEquals(0f, image.top, 0.01f)
-        assertEquals(250f, image.right, 0.01f)
-        assertEquals(163f, image.bottom, 0.4f)
-
-        // 正文从波浪下方起排，不贴黑线
-        assertTrue("正文不得压到波浪", text.top > image.bottom)
-        assertTrue(text.bottom <= outer.bottom)
-        assertTrue("正文区宽度应留足", text.width() / outer.width() >= 0.8f)
-        assertEquals(16f, text.left, 0.4f)
-        assertEquals(234f, text.right, 0.4f)
-        // 波浪最低点 163 之上只让 7px，正文不贴黑线
-        assertEquals(170f, text.top, 0.4f)
-        assertEquals("正文首行到波浪的落差应小于既有明信片款", true, text.top - 163f <= 8f)
-    }
-
-    @Test
-    fun `波浪路径的波峰波谷落在设计稿范围内`() {
-        val path = WaveCardRenderer.wavePath(RectF(0f, 0f, 250f, 250f))
-        val bounds = RectF()
-        path.computeBounds(bounds, true)
-
-        // 设计稿：x 全宽、y 0~164.881。注意 computeBounds 给的是**控制点包络**：
-        // 第二段的首控制点 y=164.881 比曲线真正的最低点（采样得 163.00）低，
-        // 所以这里锁的是设计稿控制点包络 0~164.881，正文安全区另按真实波谷 163 起算。
-        assertEquals(0f, bounds.left, 0.6f)
-        assertEquals(250f, bounds.right, 0.6f)
-        assertEquals(0f, bounds.top, 0.6f)
-        assertEquals(164.881f, bounds.bottom, 0.6f)
-    }
-
-    @Test
-    fun `波浪的裁切比例与图片区一致`() {
-        // 图片区 250×163 ≈ 1.534
-        assertEquals(1.534f, WaveCardRenderer.imageAspectRatio(), 0.004f)
-        assertEquals(
-            WaveCardRenderer.imageAspectRatio(),
-            CardWindowRenderer.imageAspectRatio(WidgetShape.WAVE_PHOTO)!!,
-            0.0001f,
-        )
-    }
-
     // ── 渲染 ────────────────────────────────────────────────────────────
 
     @Test
@@ -250,49 +186,6 @@ class MagazineWaveStyleTest {
                 (bitmap.height * 0.80f).toInt(),
             )
             assertEquals("正文区应是白卡", Color.WHITE, body)
-        } finally {
-            bitmap.recycle()
-        }
-    }
-
-    @Test
-    fun `波浪渲染出照片、黑线与浅灰卡面`() {
-        val bitmap = render(wave)
-        try {
-            // 上半是照片
-            val photo = bitmap.getPixel(
-                (bitmap.width * 0.5f).toInt(),
-                (bitmap.height * 0.25f).toInt(),
-            )
-            assertTrue("上半应铺照片", photo != Color.parseColor("#EAE5E5"))
-
-            // 下方是设计稿的浅灰卡面
-            val card = bitmap.getPixel(
-                (bitmap.width * 0.5f).toInt(),
-                (bitmap.height * 0.90f).toInt(),
-            )
-            assertEquals("波浪以下应是 #EAE5E5 卡面", Color.parseColor("#EAE5E5"), card)
-        } finally {
-            bitmap.recycle()
-        }
-    }
-
-    @Test
-    fun `波浪换色只改卡面，照片区不受影响`() {
-        val tint = Color.rgb(244, 236, 228)
-        val bitmap = render(wave.copy(backgroundColor = tint))
-        try {
-            val card = bitmap.getPixel(
-                (bitmap.width * 0.5f).toInt(),
-                (bitmap.height * 0.95f).toInt(),
-            )
-            assertEquals("卡面应跟随背景色", tint, card)
-
-            val photo = bitmap.getPixel(
-                (bitmap.width * 0.5f).toInt(),
-                (bitmap.height * 0.2f).toInt(),
-            )
-            assertTrue("照片区不应被底色盖掉", photo != tint)
         } finally {
             bitmap.recycle()
         }
@@ -384,29 +277,12 @@ class MagazineWaveStyleTest {
     @Test
     fun `第二张图只属于双栏杂志，其余风格忽略它`() {
         assertTrue(WidgetStyle.hasSecondaryImageSlot(WidgetShape.MAGAZINE_SPLIT))
-        // 波浪只有一块图片区；给了第二张图也不该有任何第二个入口
-        assertFalse(WidgetStyle.hasSecondaryImageSlot(WidgetShape.WAVE_PHOTO))
         listOf(
             WidgetShape.PICTURE_WORLD,
             WidgetShape.SHARE_CARD,
             WidgetShape.CARD_NO3,
             WidgetShape.RECTANGLE,
         ).forEach { assertFalse("$it 只有一块图片容器", WidgetStyle.hasSecondaryImageSlot(it)) }
-
-        // 渲染侧：波浪挂上第二张图，画面与不挂时逐像素一致
-        val dir = File(context.cacheDir, "magazine-slots-ignored").apply { mkdirs() }
-        val stray = writeSolid(dir, "stray.png", Color.MAGENTA)
-        val withStray = render(wave.copy(secondaryImagePath = stray))
-        val plain = render(wave)
-        try {
-            assertEquals(
-                plain.getPixel((plain.width * 0.5f).toInt(), (plain.height * 0.25f).toInt()),
-                withStray.getPixel((withStray.width * 0.5f).toInt(), (withStray.height * 0.25f).toInt()),
-            )
-        } finally {
-            withStray.recycle()
-            plain.recycle()
-        }
     }
 
     @Test
@@ -464,16 +340,12 @@ class MagazineWaveStyleTest {
     }
 
     @Test
-    fun `两款的最佳显示尺寸解析自预设而不落 JSON`() {
+    fun `最佳显示尺寸解析自预设而不落 JSON`() {
         val json = magazine.toJsonString()
         assertFalse("bestDisplaySize 不落 JSON", json.contains("bestDisplaySize"))
         assertEquals(
             WidgetDisplaySize.SQUARE_4X4,
             WidgetStyle.fromJsonString(json).bestDisplaySize,
-        )
-        assertEquals(
-            WidgetDisplaySize.SQUARE_4X4,
-            WidgetStyle.fromJsonString(wave.toJsonString()).bestDisplaySize,
         )
     }
 }

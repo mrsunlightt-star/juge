@@ -61,10 +61,9 @@ class PresetDisplaySizeTest {
             "p_speed_motorcycle" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：胆小者归类经典风格，素材原生 2176×1088，默认 4:2
             "p_timid_one" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：复古纸张 / 便签（纸 + 笔）归类经典风格，素材原生 2048×1024，默认 4:2
-            // 纸条（p_note_slip）2026-11-29 下架，条目随之删除
+            // 产品点名：复古纸张归类经典风格，素材原生 2048×1024，默认 4:2
+            // 纸条（p_note_slip）2026-11-29、便签（p_sticky_note）2026-12-05 下架，条目随之删除
             "p_retro_paper" to WidgetDisplaySize.WIDE_4X2,
-            "p_sticky_note" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：拟真报纸风归类经典风格，素材原生 2880×1440（2:1），默认 4:2
             "p_newspaper" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：画中世界归类明信片风格，设计稿 250×250、默认 4:4
@@ -74,9 +73,9 @@ class PresetDisplaySizeTest {
             "p_romantic" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：对话归类经典风格，入库后素材 2048×1024、默认 4:2
             "p_dialogue" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：双栏杂志 / 波浪归类明信片风格，设计稿都是 250×250、默认 4:4
+            // 产品点名：双栏杂志归类明信片风格，设计稿 250×250、默认 4:4
+            // 波浪（p_wave_photo）2026-12-05 下架，条目随之删除
             "p_magazine_split" to WidgetDisplaySize.SQUARE_4X4,
-            "p_wave_photo" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：3 号卡片归类明信片风格，设计稿 250×250（`3 号卡片.svg`）、默认 4:4
             "p_card_no3" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：2 号卡片归类经典风格，设计稿 250×120（`2 号卡片.svg`）、默认 4:2
@@ -91,6 +90,10 @@ class PresetDisplaySizeTest {
             "p_kite_girl" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：蓝色便签明信片归类明信片风格，设计稿 250×250（`蓝色便签.svg`）、默认 4:4
             "p_blue_postcard" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：你好企鹅归类明信片风格，素材原生 2048×2048、默认 4:4
+            "p_hello_penguin" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：彩色便签归类经典风格，设计稿 258×133（`彩色便签.svg`）、默认 4:2
+            "p_color_note" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))
