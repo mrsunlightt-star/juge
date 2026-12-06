@@ -91,9 +91,17 @@ class PostStyleTest {
         assertEquals(25f, avatar.width(), 0.01f)
         assertEquals(25f, avatar.height(), 0.01f)
 
-        // 组件被拖成 4×2 时头像仍是正方，不会变成扁圆角矩形
+        // 头像底边与分隔线之间必须留住设计稿那段缝（27 → 31.35，约 4.35/254 卡高）
+        val designGap = (31.35f - 27f) / 254f
+        assertEquals(designGap, (PostRenderer.dividerY(outer) - avatar.bottom) / outer.height(), 0.002f)
+
+        // 组件被拖成 4×2 时头像仍是正方，且底边不会压过横线
         val wide = PostRenderer.avatarRect(RectF(0f, 0f, 250f, 110f))
         assertEquals(wide.width(), wide.height(), 0.01f)
+        assertTrue(
+            "4×2 下头像底边 ${wide.bottom} 不应压到分隔线 ${PostRenderer.dividerY(RectF(0f, 0f, 250f, 110f))}",
+            wide.bottom < PostRenderer.dividerY(RectF(0f, 0f, 250f, 110f)),
+        )
 
         // 分隔线在卡面上沿往下 30.35/250；动作栏四个图标横跨左右两侧
         assertEquals(1f + 250f * PostRenderer.DIVIDER_FRACTION, PostRenderer.dividerY(outer), 0.05f)

@@ -95,13 +95,22 @@ internal object PostRenderer {
     fun cardRect(outerRect: RectF): RectF = mapRect(outerRect, CARD_RECT)
 
     /**
-     * 头像矩形（始终正方）。
+     * 头像矩形（始终正方，且与横线之间始终留有设计稿那段缝）。
      *
-     * 边长按卡面**宽度**换算（设计稿 25/244），而不是 x / y 各自独立映射：
-     * 用户把组件拖成 4×2 时，头像不会被横向拉成扁圆角矩形。
+     * 边长按卡面**短边**换算（266 宽 / 254 高 里取小的那个）：
+     * - x / y 各自独立映射会把头像拉成扁圆角矩形，4×2 下尤其明显；
+     * - 只按宽度换算（旧做法）在 4×2 上会把头像撑到 22% 卡高，底边直接压过
+     *   12.3% 处的分隔线，设计稿里 27→31.35 那段 4px 间距就没了。
+     *
+     * 分隔线的 y 本来就按高度比例取，所以头像也按同一个「高度基准」缩放：
+     * 4×4 上与设计稿 1:1 对齐，拖成 4×2 时头像变小、但底边到横线的缝始终保留。
      */
     fun avatarRect(outerRect: RectF): RectF {
-        val size = outerRect.width() * ((AVATAR_RECT[2] - AVATAR_RECT[0]) / CANVAS_WIDTH)
+        val scale = minOf(
+            outerRect.width() / CANVAS_WIDTH,
+            outerRect.height() / CANVAS_HEIGHT,
+        )
+        val size = (AVATAR_RECT[2] - AVATAR_RECT[0]) * scale
         val left = outerRect.left + outerRect.width() * (AVATAR_RECT[0] / CANVAS_WIDTH)
         val top = outerRect.top + outerRect.height() * (AVATAR_RECT[1] / CANVAS_HEIGHT)
         return RectF(left, top, left + size, top + size)
