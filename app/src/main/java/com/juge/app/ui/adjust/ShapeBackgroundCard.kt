@@ -283,4 +283,6 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         // 泛黄旧纸：纸角与投影都贴着素材边缘，裁圆角会把纸边切平
         shape != WidgetShape.YELLOWED_PAPER &&
         // 信纸：纸角与投影都贴着素材边缘，裁圆角会把纸边切平
-        shape != WidgetShape.RULED_LETTER
+        shape != WidgetShape.RULED_LETTER &&
+        // 7 天：绿色卡面 rx=5 的圆角已烘在素材里，裁圆角会切掉卡角与徽章
+        shape != WidgetShape.SEVEN_DAYS

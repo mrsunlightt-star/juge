@@ -458,6 +458,18 @@ internal object CardTextRenderer {
                 val rect = RuledLetterRenderer.textRect(targetWidth, targetHeight)
                 TextBox(rect.left, rect.width(), rect.top, rect.height(), 0f, includeFontPad = false)
             }
+            WidgetShape.SEVEN_DAYS -> {
+                // 7 天：素材 2048×2048（`7 天.svg` 245×245 按 8.36 倍栅格化）。
+                // 绿色卡面实测 x 3.8%~98.2% / y 19.2%~98.7%；顶部一排 7 个表情徽章
+                // 占到 y 18.8%，第 7 枚徽章还伸出卡面右缘。
+                // 正文从徽章下方 3.5% 起（y 22%），左右各收 9%、下沿停在 93%
+                // （让开卡面圆角与底部投影），保证一个字都不压到徽章或卡外透明区。
+                // 素材按 STRETCH 铺满，因此比例与组件尺寸无关。
+                val paddingLeft = targetWidth * 0.09f
+                val paddingRight = targetWidth * 0.91f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.22f, targetHeight * 0.71f, 2f)
+            }
             WidgetShape.PICTURE_WORLD -> {
                 // 画中世界：正文落在图片容器下方的文本容器里（与图片容器共用
                 // PictureWorldRenderer 的几何，绘制与排版不会各写一遍）。

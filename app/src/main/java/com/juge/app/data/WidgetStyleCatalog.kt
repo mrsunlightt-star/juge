@@ -1100,6 +1100,29 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             authorSignature = "—— 帖文"
         ),
+        // 7 天 (PRO)：245×245 设计稿（`7 天.svg` / `7 天.png`）——绿色圆角卡面
+        // （`rect x=9 y=47 w=232 h=195 rx=5`，`#5FC29B`，fill-opacity 0.94）上方一排
+        // 7 个表情徽章（28×21 圆角 4.5、白描边，第 7 个伸出卡面右缘）；卡面与徽章
+        // 都带设计稿的 `dy=2 / σ=1 / 25% 黑` 投影，全部烘在真透明的 2048×2048 素材里。
+        // 不铺背景色、不叠加代码投影、强制直角；正文落在徽章以下的绿色卡面留白。
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_seven_days",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            shape = WidgetShape.SEVEN_DAYS,
+            cornerRadiusDp = 0f, // 卡面圆角已烘在素材里，再裁一刀会切掉卡角
+            backgroundColor = Color.TRANSPARENT, // 徽章上方与卡面外是透明区，铺底色会露出方角
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与 4×4 卡面同为 1:1
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#1F4A3A"), // 深墨绿：压在绿色卡面上
+            textAlign = "CENTER",
+            showCardShadow = false, // 素材自带卡面与徽章投影，再叠一层会在卡外多出一圈方角
+            cardBorderWidthDp = 0f,
+            presetImageResName = "seven_days",
+            authorSignature = "—— 7 天"
+        ),
     )
 
     /**
@@ -1169,7 +1192,9 @@ internal object WidgetStyleCatalog {
         // 泛黄旧纸：纸面与投影都在素材里，纸外（投影周围）透明处要透出壁纸
         WidgetShape.YELLOWED_PAPER,
         // 信纸：纸面、横线与投影都在素材里，纸外透明处要透出壁纸
-        WidgetShape.RULED_LETTER
+        WidgetShape.RULED_LETTER,
+        // 7 天：卡面与 7 个徽章都在素材里，卡外透明处要透出壁纸
+        WidgetShape.SEVEN_DAYS
     )
 
     /**
@@ -1360,7 +1385,10 @@ internal object WidgetStyleCatalog {
         "你好企鹅" to (PRESETS.firstOrNull { it.presetId == "p_hello_penguin" } ?: PRESETS[0]),
         // 信纸：2026-12-06 新增整幅贴图明信片。正文按纸上的横线逐行排，
         // 只有真实渲染才看得出「字落在横线之间」，因此同样按组件真实渲染出缩略图。
-        "信纸" to (PRESETS.firstOrNull { it.presetId == "p_ruled_letter" } ?: PRESETS[0])
+        "信纸" to (PRESETS.firstOrNull { it.presetId == "p_ruled_letter" } ?: PRESETS[0]),
+        // 7 天：2026-12-06 新增整幅贴图明信片。绿色卡面 + 顶部 7 个表情徽章，
+        // 正文安全区在徽章以下，同样按组件真实渲染出缩略图。
+        "7 天" to (PRESETS.firstOrNull { it.presetId == "p_seven_days" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画
@@ -1448,6 +1476,7 @@ internal object WidgetStyleCatalog {
         "p_floating_photo" to "浮动",
         "p_ruled_letter" to "信纸",
         "p_post" to "帖文",
+        "p_seven_days" to "7 天",
     )
 
     /**

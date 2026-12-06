@@ -220,6 +220,8 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 帖文：卡面、头像、分隔线、动作栏与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 设计稿的投影挂在卡面外沿（由 PostRenderer 自己画），不占整卡内缩。
     WidgetShape.POST,
+    // 7 天：卡面与徽章都烘在整幅 2048×2048 素材里，不画代码投影，内缩不会溢出错位。
+    WidgetShape.SEVEN_DAYS,
 )
 
 /**
@@ -281,6 +283,8 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.YELLOWED_PAPER,
     // 信纸：纸边与投影贴着素材边缘，裁圆角会把纸角与投影一起切平
     WidgetShape.RULED_LETTER,
+    // 7 天：卡面 rx=5 的四个圆角已经烘在素材里，再按用户圆角裁会切掉圆角外的透明留白
+    WidgetShape.SEVEN_DAYS,
 )
 
 /**
@@ -326,6 +330,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.FLOATING_PHOTO,
     // 帖文：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
     WidgetShape.POST,
+    // 7 天：徽章上方与卡面外侧都是透明区，铺底色会在卡外露出方角色块
+    WidgetShape.SEVEN_DAYS,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -441,7 +447,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 泛黄旧纸：纸面纹理与投影全在素材里，没有任何代码绘制的装饰
     WidgetShape.YELLOWED_PAPER,
     // 信纸：纸面、横线与投影全在素材里；正文排版由 RuledLetterRenderer 单独接管
-    WidgetShape.RULED_LETTER -> ShapeFamily.ROUND_RECT
+    WidgetShape.RULED_LETTER,
+    // 7 天：绿色卡面、7 个表情徽章与投影全在素材里，没有任何代码绘制的装饰
+    WidgetShape.SEVEN_DAYS -> ShapeFamily.ROUND_RECT
 
     // 弹窗提醒：白卡 + 绿色标题栏 + 三颗圆点全部由 PopupReminderRenderer 绘制
     WidgetShape.POPUP_REMINDER -> ShapeFamily.POPUP_REMINDER

@@ -106,6 +106,8 @@ class PresetDisplaySizeTest {
             "p_ruled_letter" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：帖文归类明信片风格，设计稿 244×254（`帖文.svg`）、默认 4:4
             "p_post" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：7 天归类明信片风格，设计稿 245×245（`7 天.svg`）、默认 4:4
+            "p_seven_days" to WidgetDisplaySize.SQUARE_4X4,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))
