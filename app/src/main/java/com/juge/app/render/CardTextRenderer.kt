@@ -5,6 +5,8 @@ import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.content.Context
+import com.juge.app.data.WidgetStyle
 import com.juge.app.data.WidgetShape
 import com.juge.app.render.BookshelfRenderer.SHELF_PANEL_TEXT_PAD_X_DP
 import com.juge.app.render.BookshelfRenderer.SHELF_PANEL_TEXT_PAD_Y_DP
@@ -159,6 +161,18 @@ internal object CardTextRenderer {
                     rect.top,
                     rect.height(),
                     FloatingPhotoRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.POST -> {
+                // 帖文：正文落在分隔线以下、底部动作栏以上的整片卡面留白（与卡面/图标
+                // 共用 PostRenderer 的几何）。下沿之外只有卡面本身，行数余量放到 4dp。
+                val rect = PostRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    PostRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
             WidgetShape.DREAM_BOOK -> {
@@ -438,6 +452,12 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.37f, targetHeight * 0.55f, 2f)
             }
+            WidgetShape.RULED_LETTER -> {
+                // 信纸：正文落在纸面横线之间（几何与 RuledLetterRenderer 共用一份）。
+                // 实际排版由 RuledLetterRenderer 接管，这里只给其他调用方一个等价的几何。
+                val rect = RuledLetterRenderer.textRect(targetWidth, targetHeight)
+                TextBox(rect.left, rect.width(), rect.top, rect.height(), 0f, includeFontPad = false)
+            }
             WidgetShape.PICTURE_WORLD -> {
                 // 画中世界：正文落在图片容器下方的文本容器里（与图片容器共用
                 // PictureWorldRenderer 的几何，绘制与排版不会各写一遍）。
@@ -584,34 +604,7 @@ internal object CardTextRenderer {
         val scale = scene.scale
         val densityScale = scene.densityScale
 
-        val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = style.fontColor
-            textSize = style.fontSizeSp * scale * FONT_SIZE_SCALE
-            typeface = style.font.getTypeface(context)
-
-            val styleFlags = when {
-                style.fontBold && style.fontItalic -> android.graphics.Typeface.BOLD_ITALIC
-                style.fontBold -> android.graphics.Typeface.BOLD
-                style.fontItalic -> android.graphics.Typeface.ITALIC
-                else -> android.graphics.Typeface.NORMAL
-            }
-            if (styleFlags != android.graphics.Typeface.NORMAL) {
-                typeface = android.graphics.Typeface.create(style.font.getTypeface(context), styleFlags)
-            }
-
-            // 字间距
-            letterSpacing = style.letterSpacing
-
-            // 阴影设置
-            if (style.shadow.enabled) {
-                setShadowLayer(
-                    style.shadow.radius,
-                    style.shadow.dx,
-                    style.shadow.dy,
-                    style.shadow.color
-                )
-            }
-        }
+        val textPaint = createTextPaint(style, context, style.fontSizeSp * scale * FONT_SIZE_SCALE)
 
         // 两端对齐（JUSTIFY）依赖 StaticLayout 的 justification 能力（API 26+），
         // 低版本回退为左对齐；词间距拉伸只在折行行生效，末行保持正常排布（标准行为）
@@ -688,4 +681,40 @@ internal object CardTextRenderer {
 
         canvas.restore()
     }
+
+    /**
+     * 正文画笔：颜色、字体、粗细/斜体、字间距与阴影。
+     *
+     * 抽出来给 [RuledLetterRenderer] 复用——信纸只换了字号与落点，字形设置必须与普通正文
+     * 完全一致，否则「换风格后字体变粗/变斜」这类偏差会很难查。
+     */
+    internal fun createTextPaint(style: WidgetStyle, context: Context, textSizePx: Float): TextPaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = style.fontColor
+            textSize = textSizePx
+            typeface = style.font.getTypeface(context)
+
+            val styleFlags = when {
+                style.fontBold && style.fontItalic -> android.graphics.Typeface.BOLD_ITALIC
+                style.fontBold -> android.graphics.Typeface.BOLD
+                style.fontItalic -> android.graphics.Typeface.ITALIC
+                else -> android.graphics.Typeface.NORMAL
+            }
+            if (styleFlags != android.graphics.Typeface.NORMAL) {
+                typeface = android.graphics.Typeface.create(style.font.getTypeface(context), styleFlags)
+            }
+
+            // 字间距
+            letterSpacing = style.letterSpacing
+
+            // 阴影设置
+            if (style.shadow.enabled) {
+                setShadowLayer(
+                    style.shadow.radius,
+                    style.shadow.dx,
+                    style.shadow.dy,
+                    style.shadow.color
+                )
+            }
+        }
 }

@@ -8,6 +8,7 @@ import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardTextRenderer
 import com.juge.app.render.LiquidGlassRenderer
 import com.juge.app.render.RenderScene
+import com.juge.app.render.RuledLetterRenderer
 import com.juge.app.render.WidgetRenderPipeline
 import com.juge.app.render.WidgetRenderKernel.MIN_BITMAP_SIZE
 import timber.log.Timber
@@ -128,6 +129,10 @@ object WidgetCanvasRenderer {
                         if (!textLayer.isRecycled) textLayer.recycle()
                     }
                 }
+            } else if (style.shape == WidgetShape.RULED_LETTER) {
+                // 信纸：正文逐行落在纸上的横线之间，由 RuledLetterRenderer 排（普通 StaticLayout
+                // 按 fontSpacing 连续排，字号一调就跨线，做不到「每行卡在一个间隔里」）。
+                RuledLetterRenderer.drawContent(scene)
             } else {
                 CardTextRenderer.drawContent(scene)
             }
@@ -191,7 +196,9 @@ object WidgetCanvasRenderer {
     // v31：液态玻璃重新上架，且正文改为独立 100% 不透明层
     // v32：新增弹窗提醒与浮动（新 presetId，旧缓存里没有它们）
     // v33：浮动三层相框去掉了不透明白底，旧缩略图仍是纯白相框
-    private const val THUMB_DISK_VERSION = 33
+    // v34：新增信纸（新 presetId，旧缓存里没有它）
+    // v35：新增帖文（新 presetId，旧缓存里没有它）
+    private const val THUMB_DISK_VERSION = 35
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     private fun thumbDiskFile(context: Context, ramKey: String): File =
@@ -407,7 +414,9 @@ object WidgetCanvasRenderer {
     // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧预览图仍带半透明粉底
     // v26：下架液态玻璃（预览缓存里可能还留着玻璃卡；样式指纹不变也会命中）
     // v27：液态玻璃重新上架，且正文改为独立 100% 不透明层
-    private const val PREVIEW_DISK_VERSION = 27
+    // v28：新增信纸（正文字号会自动收敛到横线间距，旧图不存在）
+    // v29：新增帖文（新 presetId，旧缓存里没有它）
+    private const val PREVIEW_DISK_VERSION = 29
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 

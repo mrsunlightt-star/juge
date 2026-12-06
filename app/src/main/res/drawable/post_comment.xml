@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 tools/svg_to_vectordrawable.py 从设计稿 SVG 导出，请勿手改：
+     源文件 帖文.svg，viewport 16.8×16.8，整体平移 (-75.6, -227.6)。
+     设计稿的投影与裁剪不带过来：投影由 ShapeTraits.cardShadow 按 dp 绘制。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16.8dp"
+    android:height="16.8dp"
+    android:viewportWidth="16.8"
+    android:viewportHeight="16.8">
+    <group android:translateX="-75.6" android:translateY="-227.6">
+        <path
+            android:pathData="M75.6667 244.333V229.333C75.6667 228.875 75.8299 228.483 76.1563 228.156C76.4827 227.83 76.875 227.667 77.3334 227.667H90.6667C91.125 227.667 91.5174 227.83 91.8438 228.156C92.1702 228.483 92.3334 228.875 92.3334 229.333V239.333C92.3334 239.792 92.1702 240.184 91.8438 240.51C91.5174 240.837 91.125 241 90.6667 241H79L75.6667 244.333ZM78.2917 239.333H90.6667V229.333H77.3334V240.271L78.2917 239.333Z"
+            android:fillColor="#79747E"
+        />
+    </group>
+</vector>

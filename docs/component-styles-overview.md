@@ -1,7 +1,7 @@
 # 组件风格总览与实现方案
 
 > 这份文档回答两件事：
-> 1. **现有 51 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
+> 1. **现有 53 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
 > 2. **新增一个风格要动哪些地方** —— 一份可照着做的改动清单。
 >
 > 配套文档：`docs/component-style-guide.md`（图片处理脚本 `tools/process_component_image.py` 的用法与踩坑）。
@@ -57,6 +57,20 @@
 > 卡面与相框由新增的 `FloatingPhotoRenderer` 现画，只有照片是素材；卡面底色可换。
 > 新增 `FLOATING_PHOTO` 形状与 `ShapeFamily.FLOATING` 家族。
 >
+> 2026-12-06 新增「帖文」（明信片风格，设计稿 244×254、默认 4×4）：白卡上一条
+> 「头像 + 更多菜单」信息栏与一条细分隔线，底部一排点赞 / 评论 / 收藏 / 分享矢量图标；
+> 卡面与图标由新增的 `PostRenderer` 现画，只有头像是内置位图 `post_avatar`（可被自定义图替换）。
+> 正文落在分隔线以下、动作栏以上的留白。
+>
+> 2026-12-06 新增「信纸」（明信片风格，设计稿 251×258、默认 4×4）：一张带 13 条手绘横线的
+> 做旧米色信纸，纸面 `x≈1.6%~98.4% / y 0~96.8%`，其余是 `dy=4 / σ=2 / 25% 黑` 投影；
+> 按 2048×2048 方版画布整体栅格化入库（透明区做了颜色外扩），纸面、横线与投影都在素材里，
+> 因此不铺背景色、不叠加代码投影、强制直角。新增 `RULED_LETTER` 形状。
+> **正文按横线排**：横线 pitch = 143/2048 ≈ 6.98% 卡高、首条在 10.5%，由新增的
+> `RuledLetterRenderer` 接管——字号上限取「墨迹高度 ≤ 两线间距」的那一档（用户把字号拉大也会
+> 自动收敛，绝不跨线），每个折行都落在相邻两条横线之间，行首贴左、越过纸边自动折到下一行，
+> 用尽 12 个可写行后省略。与普通 `StaticLayout` 连续排的区别见 §6 末尾。
+>
 > 2026-12-05 新增「梦想之书」（明信片风格，设计稿 259×234、默认 4×4）：
 > 橙色封套（#F7B12E，rx=5）+ 奶油内衬（#F3CEA8）+ 白色书页（#FAF9F6）+ 居中装订线，
 > 封套外沿带设计稿的 `dy=2 / σ=0.5 / 25% 黑` 投影。三层卡框、描边、投影与书脊全部由
@@ -86,8 +100,8 @@
 > 旧组件通过 `REMOVED_PRESET_FALLBACKS` 自动整份迁移，桌面上不会留下缺素材的透明坏卡。
 > 「蓝色便签」「蓝色便签明信片」「彩色便签」是同名但独立的在售风格，不在本次删除范围内。
 >
-> **与代码对齐核对：2026-12-05（新增弹窗提醒、浮动后）** —— `PRESETS` 51 条、`WidgetShape` 51 个取值、
-> `ShapeFamily` 18 个家族、免费预设 2 款（纯色圆角 / 天气盒子）。
+> **与代码对齐核对：2026-12-06（新增帖文后）** —— `PRESETS` 53 条、`WidgetShape` 53 个取值、
+> `ShapeFamily` 19 个家族、免费预设 2 款（纯色圆角 / 天气盒子）。
 > 2026-12-02 下架「记忆港湾」（形状 `MEMORY_HARBOR`、素材 `memory_harbor` 一并删除，
 > 旧组件整份迁到同为明信片行、同「上半画面 + 下半纸面承载正文」体例、同默认 4×4 的「情意绵绵」），
 > 同日下架「图嵌分栏」及四款明信片插画（晨曦日出 / 治愈落日 / 星空森林 / 绝命毒师），
@@ -320,7 +334,7 @@
   撕边下沿另压一层接触投影与一条纸纤维亮边（纸色向白混 72%，跟随「小组件背景颜色」），
   所以这款**不声明整卡投影**；`TEXT_BOTTOM_PADDING_DP = 4f` 与画中世界同一处结论。
 
-## 4. 全部 51 个风格清单
+## 4. 全部 53 个风格清单
 
 `PRESETS` 的顺序**就是**下表下标（新增只能追加到末尾）。名称取自 §4.1 的六份分类清单，
 完整清单由脚本从 `WidgetStyle.kt` 反查生成，不要手抄。
@@ -378,6 +392,8 @@
 | 48 |泛黄旧纸 | `p_yellowed_paper` | YELLOWED_PAPER | B（整幅贴图：泛黄纸面 + 纤维做旧 + 纸外投影） | `yellowed_paper` | PRO |
 | 49 |弹窗提醒 | `p_popup_reminder` | POPUP_REMINDER | A（白卡 + 绿色标题栏 + 三颗红绿灯圆点） | — | PRO |
 | 50 |浮动 | `p_floating_photo` | FLOATING_PHOTO | D（粉色卡面 + 三层叠层相框 + 可替换照片） | `floating_photo` | PRO |
+| 51 |信纸 | `p_ruled_letter` | RULED_LETTER | B（整幅贴图：做旧横线信纸 + 纸外投影；正文逐行卡在横线之间） | `ruled_letter` | PRO |
+| 52 |帖文 | `p_post` | POST | A（白卡 + 头像 + 分隔线 + 底部点赞 / 评论 / 收藏 / 分享矢量图标） | —（头像兜底图 `post_avatar`） | PRO |
 
 
 ### 4.1 界面上怎么分组展示
@@ -389,11 +405,11 @@
 | `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、液态玻璃、羽毛信纸、蓝色便签、撕边牛皮手账、教室黑板、极速、极速机车、胆小者、复古纸张、拟真报纸风、对话、2 号卡片、1 号卡片、彩色便签、泛黄旧纸、弹窗提醒、浮动（20 条） |
 | `PET_PRESETS` | 萌宠风格 · 会员专属 | 毛绒小狗、可爱四小只、蓝色鲸鱼、中华田园犬、熊猫宝宝、春天与小狗、大眼猫咪、毛绒森林、萌宠乐园、春天到了、Q萌海盗团（11 条） |
 | `POSTCARD_LEADING_PRESETS` | 明信片风格（**行首**的整幅贴图，唯一的免费款） | 天气盒子（1 条） |
-| `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书香书架、蓝色便签明信片、梦想之书、撕边照片卡（4 条） |
-| `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、夏天的海、夏日荷花、跨栏小子、画中世界、卡片分享、现代都市、情意绵绵、双栏杂志、3 号卡片、恐龙梦想、放风筝的小女孩、你好企鹅（14 条） |
+| `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书香书架、蓝色便签明信片、帖文、梦想之书、撕边照片卡（5 条） |
+| `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、夏天的海、夏日荷花、跨栏小子、画中世界、卡片分享、现代都市、情意绵绵、双栏杂志、3 号卡片、恐龙梦想、放风筝的小女孩、你好企鹅、信纸（15 条） |
 | `ILLUSTRATION_PRESETS` | 明信片风格（插图素材） | 1 张插图的 `资源名 → 展示名` 映射 |
 
-> 六份清单合计覆盖**全部 51 条**预设。
+> 六份清单合计覆盖**全部 53 条**预设。
 
 > 经典与萌宠两行都按组件最佳尺寸稳定排序：**4×2 在前、4×4 在后**；同一尺寸内保持原有顺序。
 
@@ -413,7 +429,7 @@
 
 ## 5. 形状清单（`WidgetShape`）
 
-51 个取值（其中 50 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
+53 个取值（其中 52 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
 「可内缩」列直接对应 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`；其他开关
 （强制直角 / 整幅透明底 / 素材自己摆放）见 §7 与 `ShapeTraits.kt` 的对应名单。
 
@@ -469,9 +485,11 @@
 | `YELLOWED_PAPER` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明整幅贴图：泛黄纸面带纤维纹理与斑驳做旧，纸面占 x≈1.5%~98.5% / y 0~93.75%，其余是一圈 `dy=4 / σ=2 / 25% 黑` 投影留白。纸面与投影都在素材里，不铺背景色、不叠加代码投影 |
 | `POPUP_REMINDER` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 250×120 设计稿：白色窗口卡（rx=5，可换色）+ 顶部 #0FA463 标题栏（高 14）+ 栏内三颗 r=3.5「红绿灯」圆点；卡面、标题栏与圆点全由 `PopupReminderRenderer` 绘制，栏下整片白面排正文，无素材 |
 | `FLOATING_PHOTO` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 254×129 设计稿：粉色 #FEB2B2 卡（rx=5，可换色，卡外留投影边）+ 左侧三层白色 20% 叠层相框（112×108 / 106×100 / 97×90，各带 `dx=1 dy=1 / σ=0.5 / 25% 黑` 投影），最内层是可替换照片（`floating_photo`，≈1.225:1）；正文落在相框右侧。卡面与相框由 `FloatingPhotoRenderer` 绘制 |
+| `RULED_LETTER` | 圆角矩形（**强制 0 圆角**） | ❌ | 251×258 设计稿：13 条手绘横线的做旧米色信纸，纸面 `x≈1.6%~98.4% / y 0~96.8%`，纸外是 `dy=4 / σ=2 / 25% 黑` 投影留白。入库为 2048×2048 真透明整幅贴图（透明区做了颜色外扩），不铺背景色、不叠加代码投影。正文由 `RuledLetterRenderer` 逐行卡进横线间隔（pitch ≈6.98% 卡高、首条 10.5%） |
+| `POST` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 244×254 设计稿：白色方卡 `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`（卡外留投影边，可换色）+ 左上角 25×25 圆角头像（内置 `post_avatar`，带 `dy=1 / σ=0.5 / 25% 黑` 投影）+ 右上角竖排三点菜单 + 0.3px #DDDCDC 分隔线 + 底部点赞 `#FC5151` / 评论 / 收藏 / 分享 `#79747E` 矢量图标。卡面、投影、分隔线与图标全由 `PostRenderer` 绘制，无整幅素材 |
 | `LIQUID_GLASS` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 250×125 设计稿：`rect rx=5 fill=white fill-opacity=0.1`。板身由管线按 `backgroundColor/backgroundOpacity` 铺半透明底色，镜面、反光点、底沿内阴影与高光边由 `LiquidGlassRenderer.drawChrome` 叠画；**正文走独立文字层**（`drawTextLayer` → `compositeTextLayer`，固定 alpha=255），不读玻璃浓度、不画文字阴影 |
 
-**「可内缩」（`CARD_INSET_DP = 4dp`）**：名单在 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`——`RECTANGLE` / `HANDBOOK_TAPE` / `SPLIT_CARD` / `SPLIT_CARD_HORIZONTAL` / `LIQUID_GLASS` / `WEATHER_BOX` / `SHARE_CARD` / `CARD_NO3` / `CARD_NO2` / `CARD_NO1` / `BLUE_POSTCARD` / `DREAM_BOOK` / `TEAR_PHOTO` / `POPUP_REMINDER` / `FLOATING_PHOTO`。
+**「可内缩」（`CARD_INSET_DP = 4dp`）**：名单在 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`——`RECTANGLE` / `HANDBOOK_TAPE` / `SPLIT_CARD` / `SPLIT_CARD_HORIZONTAL` / `LIQUID_GLASS` / `WEATHER_BOX` / `SHARE_CARD` / `CARD_NO3` / `CARD_NO2` / `CARD_NO1` / `BLUE_POSTCARD` / `DREAM_BOOK` / `TEAR_PHOTO` / `POPUP_REMINDER` / `FLOATING_PHOTO` / `POST`。
 
 > ⚠️ 这一列说的是「内容按 `rectF`/`outerRect` 布局，内缩**不会溢出**」，即**能不能**内缩；
 > **要不要**内缩由 `RenderScene.cardInset` 另判：`traits.insetCapable && style.showCardShadow`——
@@ -534,6 +552,8 @@
 | COLOR_NOTE | 24% | 高 68% | 8% | 92% | 左上角标（下沿 24/125）下方的整片卡面留白；左右各留 8%，下沿停在 92% 不贴卡边，行数余量 4dp。几何见 `ColorNoteRenderer.textRect`，与卡面/角标绘制共用一份 |
 | DIALOGUE | 15.5% | 高 57% | 9.5% | 90.5% | 气泡内胆（实测 x 6.9%~92.8% / y 14.2%~73.9%）里再收一圈，避开手绘边框与左下角尾巴 |
 | ROMANTIC | 72.5% | 高 19% | 10% | 88.5% | 下半米色纸面内（实测 x 8.1%~89.9% / y 70.9%~92.5%），避开撕纸边、金色卡框与底部暗角；底部预留收到 2dp 以承载两行 |
+| `RULED_LETTER` | 10.5%（首条横线） | 高 83.8%（12 个间隔） | 5% | 95% | 纸面横线之间：每行占一个间隔（pitch 6.98%），行首贴左、越过纸边自动折行；字号会自动收敛到「一行塞得进间隔」，行数用尽后省略。几何见 `RuledLetterRenderer.textRect`，与横线常量共用一份 |
+| `POST` | 17.3% | 高 67.7% | 4.9% | 95.1% | 分隔线（卡面上沿 12.1%）以下、底部动作栏（最高点 89.2%）以上的整片卡面留白；左右各留 4.9%、下沿停在 85%，行数余量 4dp。几何见 `PostRenderer.textRect`，与卡面/图标绘制共用一份 |
 | WEATHER_BOX | 腔体下沿 + 8dp | 盒底 − 8dp | 16dp | 16dp | 腔体下方的白留白区，组件变高只加文字不加腔体 |
 | WINTER_PALACE / DEEP_SEA / SUMMER_SEA / SUMMER_LOTUS | 相框下沿 + 3dp | 底 − max(5dp, 高×2.5%) | max(14dp, 宽×5%) | max(12dp, 宽×3.5%) | 相框下方整幅留白带（与 `FramedCardRenderer` 同一份布局） |
 
@@ -552,6 +572,13 @@
 > 看起来像断层。该预设因此显式声明 `verticalAlign = "TOP"`，并把安全区上界收到距图片区 7px，
 > 实测落差降到 5.9%（与既有明信片款同档：画中世界 8.1%、卡片分享 10.7%）。
 > 用户仍可在「个性定制 → 文本内容与字形定制 → 垂直位置」切回垂直居中。
+>
+> **信纸不读 `verticalAlign` 与 `lineSpacingMultiplier`**（2026-12-06）：「垂直位置」在这里没有意义——
+> 正文固定从首条横线开始，每行占满一个横线间隔；行距由纸面决定，用户调行距只会让字缩一圈，
+> 所以这两项对 `RULED_LETTER` 不生效。普通正文用 `StaticLayout` 按 `fontSpacing` 连续排，
+> 字号一调就跨线，做不到「每个折行完整落在相邻两条横线之间」——这正是新增
+> `RuledLetterRenderer` 的原因：先按用户字号求出自然折行（尊重英文单词边界与用户换行），
+> 再把字号收敛到「墨迹高度 ≤ 间隔」并逐行画在基线（下一条横线上方 5%）上。
 
 ## 7. 可调项开关（哪些形状禁用哪些控件）
 
@@ -561,10 +588,13 @@
 
 主体四周透明、插画不铺满整幅位图 —— 设了背景色会在主体外围露出一圈圆角卡片。
 
-`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`HURDLE_BOY`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`Q_PIRATE_CREW`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`YELLOWED_PAPER`
+`FEATHER_LETTER`、`NIUPI_SHOUZHANG`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`HURDLE_BOY`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`Q_PIRATE_CREW`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`YELLOWED_PAPER`、`RULED_LETTER`
 
 > **`BLUE_POSTCARD` 不在这份名单里**：它的卡面就是整幅白底，背景色是这张卡的底色（界面文案是
 > 「小组件背景颜色」），签条颜色是设计稿固定的 #07A4FF，不跟背景色走。
+
+> **`POST` 不在这份名单里**：卡面就是整张白底，背景色是这张卡的底色（界面文案是
+> 「小组件背景颜色」）；头像、分隔线与底部图标的颜色固定为设计稿配色，不跟背景色走。
 
 > **`DREAM_BOOK` 不在这份名单里**：橙色封套就是卡片本体，背景色是封套底色（界面文案是
 > 「小组件背景颜色」）；奶油内衬、白色书页与书脊保持设计稿固定配色，自定义背景图只铺进书页。
@@ -585,7 +615,7 @@
 
 在 `ui/adjust/ShapeBackgroundCard.kt` 一处维护（桌面快捷面板已移除，不再有需要同步的第二处）：
 
-`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`YELLOWED_PAPER`
+`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`YELLOWED_PAPER`、`RULED_LETTER`
 
 步进器**永远渲染**（只是置灰，右侧显示「此形状无需调整」），避免切换形状时控件消失导致列表高度突变、页面自动上滑。
 
@@ -597,7 +627,7 @@
 
 ### 7.3 渲染层强制外框圆角为 0 的形状
 
-`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`YELLOWED_PAPER`
+`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`CUTE_FOUR_KIDS`、`BLUE_WHALE`、`SPRING_ARRIVAL`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`TIMID_ONE`、`RETRO_PAPER`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`YELLOWED_PAPER`、`RULED_LETTER`
 
 原因：整幅贴图类的角上压着的就是**素材自己画的东西**，裁圆角等于"作品被切角"；
 而套用预设时圆角是**继承**上一个风格的（`StylePresetCard` 里 `preset.copy(cornerRadiusDp = …)`），

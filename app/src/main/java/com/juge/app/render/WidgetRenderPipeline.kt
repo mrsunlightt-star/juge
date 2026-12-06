@@ -298,6 +298,7 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.CARD_WINDOW ||
                 style.shape == WidgetShape.COLOR_NOTE ||
                 style.shape == WidgetShape.DREAM_BOOK ||
+                style.shape == WidgetShape.POST ||
                 traits.family == ShapeFamily.FLOATING
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
@@ -401,6 +402,8 @@ internal object WidgetRenderPipeline {
             ShapeFamily.COLOR_NOTE -> ColorNoteRenderer.drawChrome(scene)
             // 弹窗提醒：白卡上沿的绿色标题栏与三颗「红绿灯」圆点
             ShapeFamily.POPUP_REMINDER -> PopupReminderRenderer.drawChrome(scene)
+            // 帖文：白卡 + 头像 + 分隔线 + 底部点赞 / 评论 / 收藏 / 分享图标
+            ShapeFamily.POST -> PostRenderer.drawChrome(scene)
             // 浮动：卡面投影、三层叠层相框与最内层照片
             ShapeFamily.FLOATING -> FloatingPhotoRenderer.drawChrome(scene)
             // 梦想之书：橙色封套 + 奶油内衬 + 白色书页 + 居中装订线

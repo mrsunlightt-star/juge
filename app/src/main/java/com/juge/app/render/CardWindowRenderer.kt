@@ -34,6 +34,7 @@ internal object CardWindowRenderer {
         WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.imageAspectRatio()
         WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
         WidgetShape.FLOATING_PHOTO -> FloatingPhotoRenderer.imageAspectRatio()
+        WidgetShape.POST -> PostRenderer.imageAspectRatio()
         else -> null
     }
 

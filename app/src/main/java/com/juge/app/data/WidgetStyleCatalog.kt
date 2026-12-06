@@ -1048,6 +1048,58 @@ internal object WidgetStyleCatalog {
             presetImageResName = "floating_photo",
             authorSignature = "—— 浮动"
         ),
+        // 信纸 (PRO)：设计稿 `信.svg` / `信.png`（251×258 画布）——一张带 13 条手绘横线的
+        // 做旧米色信纸，纸面 `x≈1.6%~98.4% / y 0~96.8%`，其余留给 `dy=4 / σ=2 / 25% 黑` 投影。
+        // 纸面、横线与投影都烘在素材里（2048×2048，透明区做了颜色外扩），因此不铺背景色、
+        // 不叠加代码投影、强制直角。
+        //
+        // **正文按横线排**：横线 pitch = 143/2048 ≈ 6.98% 卡高，首条在 y=215/2048 ≈ 10.5%。
+        // 正文由 `RuledLetterRenderer` 单独排版——字号上限取「行高 ≤ 两线间距」的那一档，
+        // 每一行都落在相邻两条横线之间（基线压在下一条横线上），行首贴左、越过纸边自动换行。
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_ruled_letter",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            shape = WidgetShape.RULED_LETTER,
+            cornerRadiusDp = 0f, // 纸面与投影的边都在素材里，没有可调的卡角
+            backgroundColor = Color.TRANSPARENT, // 纸外是投影留白，铺底色会盖住那圈透明边
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与 4×4 卡面同为 1:1
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#3B302A"), // 暖棕墨色：压在米色纸面上
+            textAlign = "LEFT", // 手写方向从左往右，逐行贴横线起点
+            showCardShadow = false, // 素材自带投影，再叠一层会在纸外多出一圈方角
+            cardBorderWidthDp = 0f,
+            presetImageResName = "ruled_letter",
+            authorSignature = "—— 信纸"
+        ),
+        // 帖文 (PRO)：设计稿 `帖文.svg` / `帖文.png`（244×254 画布）——白色方卡
+        // `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`（左右留 2px、上下留 1/3px 放
+        // `dilate 1 / dy=1 / σ=0.5 / 10% (95,88,88)` 投影）。卡上一行是信息栏：
+        // 左上角 25×25 圆角头像（内嵌猫咪图，带 `dy=1 / σ=0.5 / 25% 黑` 投影）、
+        // 右上角竖排三点更多菜单，栏下一条 0.3px #DDDCDC 分隔线；底部一排矢量图标
+        // （爱心 #FC5151、评论 / 收藏 / 发送 #79747E）。
+        //
+        // 走**路线 A**：卡面、投影、分隔线与图标都由 `PostRenderer` 现画，只有头像是一张
+        // 内置位图（`post_avatar`，可被用户的自定义图替换，按 1:1 裁切后铺进头像框）。
+        // 正文落在分隔线以下、
+        // 动作栏以上的整片留白；归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_post",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            shape = WidgetShape.POST,
+            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 250
+            backgroundColor = Color.parseColor("#FCFAFA"), // 设计稿卡面底色，可换色
+            backgroundOpacity = 1f,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 16f,
+            fontColor = Color.parseColor("#3A3A3C"), // 深灰：压在白色卡面上
+            textAlign = "LEFT",
+            showCardShadow = false, // 卡面投影由 PostRenderer 按设计稿画在外沿
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 帖文"
+        ),
     )
 
     /**
@@ -1115,7 +1167,9 @@ internal object WidgetStyleCatalog {
         // 你好企鹅：木框留言板与角色就是素材主体，板外透明处要透出壁纸
         WidgetShape.HELLO_PENGUIN,
         // 泛黄旧纸：纸面与投影都在素材里，纸外（投影周围）透明处要透出壁纸
-        WidgetShape.YELLOWED_PAPER
+        WidgetShape.YELLOWED_PAPER,
+        // 信纸：纸面、横线与投影都在素材里，纸外透明处要透出壁纸
+        WidgetShape.RULED_LETTER
     )
 
     /**
@@ -1271,6 +1325,9 @@ internal object WidgetStyleCatalog {
     val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
         "书香书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
         "蓝色便签明信片" to (PRESETS.firstOrNull { it.presetId == "p_blue_postcard" } ?: PRESETS[0]),
+        // 帖文：2026-12-06 新增的代码绘制明信片。卡面、头像、分隔线与底部动作栏
+        // 都在渲染时按比例现画，归在「代码绘制」组。
+        "帖文" to (PRESETS.firstOrNull { it.presetId == "p_post" } ?: PRESETS[0]),
         "梦想之书" to (PRESETS.firstOrNull { it.presetId == "p_dream_book" } ?: PRESETS[0]),
         "撕边照片卡" to (PRESETS.firstOrNull { it.presetId == "p_tear_photo" } ?: PRESETS[0])
     )
@@ -1300,7 +1357,10 @@ internal object WidgetStyleCatalog {
         "放风筝的小女孩" to (PRESETS.firstOrNull { it.presetId == "p_kite_girl" } ?: PRESETS[0]),
         // 你好企鹅：2026-12-05 新增的整幅贴图明信片。木框留言板与角色都在素材里，
         // 正文安全区在木框内，因此同样按真实渲染出缩略图。
-        "你好企鹅" to (PRESETS.firstOrNull { it.presetId == "p_hello_penguin" } ?: PRESETS[0])
+        "你好企鹅" to (PRESETS.firstOrNull { it.presetId == "p_hello_penguin" } ?: PRESETS[0]),
+        // 信纸：2026-12-06 新增整幅贴图明信片。正文按纸上的横线逐行排，
+        // 只有真实渲染才看得出「字落在横线之间」，因此同样按组件真实渲染出缩略图。
+        "信纸" to (PRESETS.firstOrNull { it.presetId == "p_ruled_letter" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画
@@ -1386,6 +1446,8 @@ internal object WidgetStyleCatalog {
         "p_yellowed_paper" to "泛黄旧纸",
         "p_popup_reminder" to "弹窗提醒",
         "p_floating_photo" to "浮动",
+        "p_ruled_letter" to "信纸",
+        "p_post" to "帖文",
     )
 
     /**
