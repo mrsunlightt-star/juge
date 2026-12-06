@@ -13,7 +13,7 @@ import com.juge.app.ui.theme.AppHaptics
  */
 internal class RecordingHaptics : AppHaptics {
 
-    /** 刻度触感次数（= 实际走格数） */
+    /** 触感次数（步进器 = 走格数；颜色添加按钮 = 点击数） */
     var ticks = 0
         private set
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +19,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,18 +50,21 @@ import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.dangerRed
+import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
-import com.juge.app.ui.theme.textGray
+import com.juge.app.ui.theme.rememberAppHaptics
 import kotlin.math.roundToInt
 
 /**
  * 预设颜色一栏末尾的「+」按钮，点击后打开取色弹窗。视觉 34dp，热区 48dp。
  *
- * 2026-10 改版：内层方块不再画 1dp 描边，改由 [surfaceSubtle] 一档下沉的填充从卡片
- * （cardBg）上分出来——明度台阶替代描边。选中态（3dp 强调环）属于 adjust 里的色板方块，
- * 「+」入口本身没有选中态，原先只为 1dp 描边服务的 `borderColor` 参数一并删掉。
+ * 2026-10 改版：内层方块不再画 1dp 描边，改由明度台阶从卡片上分出来。
+ * 2026-12 起内层改铺 [cardBg]（日间纯白）+ 0.5dp [borderBlue] 发丝描边，「+」与数值
+ * 步进器共用 [PlusMinusGlyph]，笔画统一为浅蓝。纯白方块压在白卡上会消失，这条细边
+ * 只勾轮廓，与分类缩略图未选中态同一条发丝级辅助线。
  */
 @Composable
 fun AddColorPresetButton(
@@ -71,13 +72,24 @@ fun AddColorPresetButton(
     modifier: Modifier = Modifier,
     size: Dp = 34.dp,
     corner: Dp = 10.dp,
-    contentColor: Color = textGray
+    contentColor: Color = selectBlue,
+    contentDescription: String = "添加颜色",
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val haptics = rememberAppHaptics()
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable {
+            // 与主按钮/分类添加一致：按下缩、松手回弹 + 一记最轻触感。
+            // 外层只做回弹与热区，内层才是可见的 34dp 方块，白底不会挡住回弹。
+            .bouncyPress(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClickLabel = contentDescription,
+            ) {
+                haptics.tick()
                 onClick()
             }
     ) {
@@ -86,13 +98,13 @@ fun AddColorPresetButton(
             modifier = Modifier
                 .size(size)
                 .clip(RoundedCornerShape(corner))
-                .background(surfaceSubtle)
+                .background(cardBg)
+                .border(0.5.dp, borderBlue, RoundedCornerShape(corner))
         ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(size * 0.5f)
+            PlusMinusGlyph(
+                isPlus = true,
+                color = contentColor,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

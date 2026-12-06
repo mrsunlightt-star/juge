@@ -3,6 +3,7 @@ package com.juge.app.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,8 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -38,15 +36,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.TextRole
 import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.borderBlue
+import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.selectBlue
-import com.juge.app.ui.theme.surfaceSubtle
 import kotlinx.coroutines.delay
 
 /** 长按开始连发前的等待，和系统长按阈值接近 */
@@ -106,6 +106,8 @@ fun AppNumberStepperRow(
     enabled: Boolean = true,
     /** 不可调整时在右侧替代步进器显示的说明（例如「此形状无需调整」） */
     disabledHint: String? = null,
+    /** 标签左侧缩进：用于与上方胶囊选项的文字起点对齐（胶囊内有水平内边距） */
+    labelIndent: Dp = 0.dp,
     snap: (Float) -> Float = { it },
     decrementDescription: String = "减小$label",
     incrementDescription: String = "增大$label",
@@ -128,7 +130,9 @@ fun AppNumberStepperRow(
             text = label,
             style = tightVertical(labelRole),
             color = labelRole.color,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = labelIndent),
         )
         if (!enabled && disabledHint != null) {
             val hintRole = AppTextRole.caption
@@ -189,10 +193,7 @@ fun AppNumberStepperRow(
  * 圆钮缩放 + 底色变化 + 数值转色三道视觉回执表达——这三样在手指落下的那一帧就到，
  * 比等 onClick 还快。
  *
- * 加减号用 [Canvas] 直接画而不是 Material 的 Add/Remove 图标：那两颗图标的字形
- * 只占 24dp 画布的中间一半（约 14dp），落在 34dp 圆钮里又细又小，长按连发时
- * 几乎看不清按的是哪一颗（用户反馈）。自定义笔画固定 2.6dp 粗、圆头端点，
- * 横竖臂各 13dp，视觉重量与数值文字同一档。
+ * 加减号走 [PlusMinusGlyph]（与颜色添加按钮共用同一套笔画）。
  */
 @Composable
 private fun StepButton(
@@ -253,16 +254,22 @@ private fun StepButton(
         }
     }
 
-    // 视觉圆钮不画描边（2026-10 改版：结构性分层描边一律去掉），层次靠底色明度表达：
-    // 可用态 surfaceSubtle、按下态更亮一档、禁用态整体降透明度并配 disabledGray 图标。
+    // 视觉圆钮：静息态 cardBg 纯白底 + 0.5dp borderBlue 发丝描边。
+    // 纯白圆钮压在白色卡片上会与卡片融成一片、读不出「圆形」，这条细边只勾轮廓，
+    // 与分类缩略图未选中态同一条发丝级辅助线；按下态铺浅蓝、禁用态整体降透明度并配 disabledGray 图标。
     val background by animateColorAsState(
         targetValue = when {
-            !enabled -> surfaceSubtle.copy(alpha = 0.45f)
+            !enabled -> cardBg.copy(alpha = 0.45f)
             pressed -> selectBlue.copy(alpha = 0.22f)
-            else -> surfaceSubtle
+            else -> cardBg
         },
         animationSpec = AppMotion.color,
         label = "stepButtonBackground",
+    )
+    val outlineColor by animateColorAsState(
+        targetValue = if (enabled) borderBlue else disabledGray.copy(alpha = 0.45f),
+        animationSpec = AppMotion.color,
+        label = "stepButtonOutline",
     )
     // 按下时圆钮微缩：0.9 比全局按钮的 0.97 狠一档，34dp 的小圆钮动作小了看不见
     val buttonScale by animateFloatAsState(
@@ -270,7 +277,7 @@ private fun StepButton(
         animationSpec = AppMotion.press,
         label = "stepButtonScale",
     )
-    val tint = if (enabled) accentBlue else disabledGray
+    val tint = if (enabled) selectBlue else disabledGray
 
     Box(
         modifier = Modifier
@@ -300,46 +307,14 @@ private fun StepButton(
                 .size(34.dp)
                 .scale(buttonScale)
                 .clip(CircleShape)
-                .background(background),
+                .background(background)
+                .border(0.5.dp, outlineColor, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            StepperGlyph(
+            PlusMinusGlyph(
                 isPlus = isPlus,
                 color = tint,
                 modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-/** 步进器加减号：横臂 13dp、竖臂 13dp、2.6dp 圆头笔画。 */
-@Composable
-private fun StepperGlyph(
-    isPlus: Boolean,
-    color: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier) {
-        val stroke = 2.6.dp.toPx()
-        val half = 6.5.dp.toPx()
-        val center = Offset(size.width / 2f, size.height / 2f)
-        // 半笔画内缩，粗线两端不会被画布裁成平口
-        val inset = stroke / 2f
-        val arm = minOf(half, size.minDimension / 2f - inset)
-        drawLine(
-            color = color,
-            start = Offset(center.x - arm, center.y),
-            end = Offset(center.x + arm, center.y),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
-        )
-        if (isPlus) {
-            drawLine(
-                color = color,
-                start = Offset(center.x, center.y - arm),
-                end = Offset(center.x, center.y + arm),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
             )
         }
     }

@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateTo
+import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,6 +18,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -54,11 +58,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +88,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick as semanticsOnClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -184,19 +196,13 @@ fun AppPrimaryButton(
     textStyle: TextStyle = AppType.button,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) AppMotion.PressedScale else 1f,
-        animationSpec = AppMotion.press,
-        label = "primaryButtonScale",
-    )
     Button(
         onClick = {
             onClick()
         },
         modifier = modifier
             .heightIn(min = 48.dp)
-            .scale(scale),
+            .bouncyPress(interaction, enabled = enabled && !loading),
         enabled = enabled && !loading,
         shape = AppShape.button,
         colors = ButtonDefaults.buttonColors(
@@ -234,19 +240,13 @@ fun AppSecondaryButton(
     contentColor: Color = textGray,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) AppMotion.PressedScale else 1f,
-        animationSpec = AppMotion.press,
-        label = "secondaryButtonScale",
-    )
     Button(
         onClick = {
             onClick()
         },
         modifier = modifier
             .heightIn(min = 48.dp)
-            .scale(scale),
+            .bouncyPress(interaction, enabled = enabled),
         enabled = enabled,
         shape = AppShape.button,
         colors = ButtonDefaults.buttonColors(
@@ -296,12 +296,14 @@ fun AppTextButton(
     enabled: Boolean = true,
     textStyle: TextStyle = AppType.link,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     TextButton(
         onClick = {
             onClick()
         },
-        modifier = modifier,
+        modifier = modifier.bouncyPress(interaction, enabled = enabled),
         enabled = enabled,
+        interactionSource = interaction,
     ) {
         Text(text = text, style = textStyle, color = color)
     }
@@ -326,22 +328,52 @@ fun AppFilterChip(
     textStyle: TextStyle = AppType.chip,
     containerColor: Color = cardBg,
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = {
-            onClick()
-        },
-        label = { Text(text = label, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        modifier = modifier,
-        shape = AppShape.chip,
-        colors = FilterChipDefaults.filterChipColors(
-            labelColor = textGray,
-            selectedLabelColor = Color.White,
-            containerColor = containerColor,
-            selectedContainerColor = selectBlue,
-        ),
-        border = null,
+    val interaction = remember { MutableInteractionSource() }
+    val background by animateColorAsState(
+        targetValue = if (selected) selectBlue else containerColor,
+        animationSpec = AppMotion.color,
+        label = "filterChipBackground",
     )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) Color.White else textGray,
+        animationSpec = AppMotion.color,
+        label = "filterChipLabel",
+    )
+    // 自绘而不是 Material FilterChip：后者的按压前景会在选中变色之外再压暗一层，
+    // 与 bouncyPress 的回弹叠在一起读成「变了两次色」。这里点按回执只由缩放承担。
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            // 缩放要在 clip/background 外层：否则只缩文字，胶囊底色不动
+            .bouncyPress(interaction)
+            .clip(AppShape.chip)
+            .background(background)
+            .semantics {
+                role = Role.Checkbox
+                this.selected = selected
+                semanticsOnClick {
+                    onClick()
+                    true
+                }
+            }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            // 原 Material FilterChip 是 32dp 高：固定 32dp、内边距压到 5dp，
+            // 让换实现后整排分类胶囊与下方列表完全不动。
+            .height(32.dp)
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+    ) {
+        Text(
+            text = label,
+            style = textStyle,
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** 弹窗标题：18sp 加粗墨色 */
@@ -605,6 +637,63 @@ fun Modifier.pressScale(
         label = "pressScale",
     )
     return scale(scale)
+}
+
+/**
+ * 点击回弹：按下缩到 [AppMotion.PressedScale]，松手后先弹到
+ * [AppMotion.PressedReleaseOvershoot] 再落回 1——「按钮被触发」的落点反馈。
+ *
+ * 与 [pressScale] 的区别：后者只在按住时缩小、松手平滑复位，没有过冲；
+ * 这里给「点完这一下」一个可读的收尾动作。只在完整点击（Release）时回弹，
+ * 拖走取消（Cancel）不弹；[enabled] = false 时不参与任何缩放。
+ */
+@Composable
+fun Modifier.bouncyPress(
+    interactionSource: MutableInteractionSource,
+    enabled: Boolean = true,
+): Modifier {
+    var pressScale by remember { mutableFloatStateOf(1f) }
+    val latestEnabled by rememberUpdatedState(enabled)
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { event ->
+            when (event) {
+                is PressInteraction.Press -> if (latestEnabled) {
+                    // 新一轮按下：从当前值出发缩到按下比例
+                    AnimationState(initialValue = pressScale).animateTo(
+                        targetValue = AppMotion.PressedScale,
+                        animationSpec = AppMotion.press,
+                    ) {
+                        pressScale = value
+                    }
+                }
+                is PressInteraction.Release -> if (latestEnabled) {
+                    // 松手先弹过 1，再落回 1：两段方向不同，必须分两次 animate，
+                    // 单段弹簧只会在 0.97 与 1.03 之间来回，永远落不到 1。
+                    AnimationState(initialValue = pressScale).animateTo(
+                        targetValue = AppMotion.PressedReleaseOvershoot,
+                        animationSpec = AppMotion.press,
+                    ) {
+                        pressScale = value
+                    }
+                    AnimationState(initialValue = pressScale).animateTo(
+                        targetValue = 1f,
+                        animationSpec = AppMotion.releaseBounce,
+                    ) {
+                        pressScale = value
+                    }
+                }
+                is PressInteraction.Cancel -> {
+                    AnimationState(initialValue = pressScale).animateTo(
+                        targetValue = 1f,
+                        animationSpec = AppMotion.press,
+                    ) {
+                        pressScale = value
+                    }
+                }
+            }
+        }
+    }
+    return scale(pressScale)
 }
 
 /**

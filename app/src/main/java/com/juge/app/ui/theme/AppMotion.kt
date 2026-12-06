@@ -84,6 +84,14 @@ object AppMotion {
         stiffness = Spring.StiffnessMedium,
     )
 
+    /** 点击落点：松手后先过冲到 [PressedReleaseOvershoot]，再回到 1（「弹一下」） */
+    const val PressedReleaseOvershoot = 1.03f
+
+    val releaseBounce: AnimationSpec<Float> = spring(
+        dampingRatio = 0.3f,
+        stiffness = Spring.StiffnessMedium,
+    )
+
     /** 颜色过渡（选中态、边框、文字色）：无位移，不需要惯性 */
     val color: TweenSpec<Color> = tween(durationMillis = StandardMs, easing = easing)
 

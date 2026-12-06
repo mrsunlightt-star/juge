@@ -24,7 +24,11 @@ import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+
+/** 与 [CheckChip] 的水平内边距一致：三行步进器标签要和「系统默认」胶囊里的文字同一起点 */
+private val StepperLabelIndent = 12.dp
 
 /** 文本内容与字形定制卡片：金句输入、字体、字号、加粗/倾斜/阴影、对齐方式。 */
 @Composable
@@ -119,6 +123,7 @@ internal fun TextStyleCard(
             step = 1f,
             format = { "${it.roundToInt()} sp" },
             snap = { it.roundToInt().toFloat() },
+            labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(fontSizeSp = it)) },
         )
         AppNumberStepperRow(
@@ -129,6 +134,7 @@ internal fun TextStyleCard(
             step = 0.1f,
             format = { "%.1fx".format(it) },
             snap = { (it * 10f).roundToInt() / 10f },
+            labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(lineSpacingMultiplier = it)) },
         )
         AppNumberStepperRow(
@@ -139,6 +145,7 @@ internal fun TextStyleCard(
             step = 0.05f,
             format = { "%.2f em".format(it) },
             snap = { (it * 100f).roundToInt() / 100f },
+            labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(letterSpacing = it)) },
         )
         AppText(

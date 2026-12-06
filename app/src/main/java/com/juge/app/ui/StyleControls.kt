@@ -76,12 +76,15 @@ fun CheckChip(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            // 缩放要在 clip/background 外层：否则只缩文字，胶囊底色不动
+            .bouncyPress(interaction)
             .clip(AppShape.chip)
             .background(background)
-            .pressScale(interaction)
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.foundation.LocalIndication.current,
+                // 点按回执只由 bouncyPress 的缩放承担：水波纹会在按下的同一时刻
+                // 再压暗一层，松手后缩放回弹又亮一次，读起来就是「变了两次色」。
+                indication = null,
                 onClick = {
                     onClick()
                 }

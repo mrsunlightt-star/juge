@@ -70,7 +70,8 @@ internal fun ColorTextureCard(
                 onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
             },
             onLongClick = onRequestDeleteFontColor,
-            onAdd = onRequestAddFontColor
+            onAdd = onRequestAddFontColor,
+            addDescription = "添加字体颜色",
         )
 
         // 4.2. 卡片背景颜色设置
@@ -101,7 +102,8 @@ internal fun ColorTextureCard(
                         onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
                     },
                     onLongClick = onRequestDeleteBackgroundColor,
-                    onAdd = onRequestAddBackgroundColor
+                    onAdd = onRequestAddBackgroundColor,
+                    addDescription = "添加背景颜色",
                 )
             }
             if (!canSetBackgroundColor) {
@@ -131,7 +133,8 @@ private fun ColorPresetFlow(
     selectedColor: Int,
     onPick: (Int) -> Unit,
     onLongClick: (Int) -> Unit,
-    onAdd: () -> Unit
+    onAdd: () -> Unit,
+    addDescription: String,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -155,7 +158,7 @@ private fun ColorPresetFlow(
                 )
             }
         }
-        AddColorPresetButtonFlushEnd(onClick = onAdd)
+        AddColorPresetButtonFlushEnd(onClick = onAdd, contentDescription = addDescription)
     }
 }
 
@@ -168,19 +171,19 @@ private fun ColorPresetFlow(
  * 48×48dp 触控热区保持原样。
  */
 @Composable
-private fun AddColorPresetButtonFlushEnd(onClick: () -> Unit) {
+private fun AddColorPresetButtonFlushEnd(onClick: () -> Unit, contentDescription: String) {
     Box(
         modifier = Modifier.offset(x = 7.dp),
         contentAlignment = Alignment.CenterEnd
     ) {
-        AddColorPresetButton(onClick = onClick)
+        AddColorPresetButton(onClick = onClick, contentDescription = contentDescription)
     }
 }
 
 /**
- * 色板方块：未选中态不再画 1dp 边线，改用 2dp [surfaceSubtle] 衬底圈出边界——
- * 这是明度台阶而不是分割线，白色 / 浅色色块才不会在白卡上「消失」。
- * 选中态 3dp accentBlue 是状态环（表达选中），不属于分层描边，保留。
+ * 色板方块：未选中态只在「浅到会和白卡融在一起」的色上画 2dp [surfaceSubtle] 衬底，
+ * 深色/中色不垫——衬底压在深色块外圈会被读成一圈阴影（用户反馈）。
+ * 选中态 3dp accentBlue 是状态环（表达选中），内外都不再垫灰。
  */
 @Composable
 private fun ColorSwatch(
@@ -190,12 +193,16 @@ private fun ColorSwatch(
     onLongClick: () -> Unit
 ) {
     val borderWidth by animateDpAsState(
-        targetValue = if (selected) 3.dp else 2.dp,
+        targetValue = if (selected || needsContrastBorder(color)) 3.dp else 0.dp,
         animationSpec = AppMotion.standard(),
         label = "swatchBorderWidth"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) accentBlue else surfaceSubtle,
+        targetValue = when {
+            selected -> accentBlue
+            needsContrastBorder(color) -> surfaceSubtle
+            else -> Color.Transparent
+        },
         animationSpec = AppMotion.color,
         label = "swatchBorderColor"
     )
@@ -222,4 +229,17 @@ private fun ColorSwatch(
                 .border(width = borderWidth, color = borderColor, shape = AppShape.swatch)
         )
     }
+}
+
+/**
+ * 色块是否需要一圈浅灰衬底才能看清边界。
+ *
+ * 只给接近白卡的浅色（亮度 > 0.88）垫；深色与中色直接落在白卡上，对比足够，
+ * 再垫灰就会围出一圈像阴影的边。
+ */
+private fun needsContrastBorder(color: Int): Boolean {
+    val r = Color(color).red
+    val g = Color(color).green
+    val b = Color(color).blue
+    return 0.2126f * r + 0.7152f * g + 0.0722f * b > 0.88f
 }
