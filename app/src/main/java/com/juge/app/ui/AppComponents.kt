@@ -341,13 +341,13 @@ fun AppFilterChip(
     )
     // 自绘而不是 Material FilterChip：后者的按压前景会在选中变色之外再压暗一层，
     // 与 bouncyPress 的回弹叠在一起读成「变了两次色」。这里点按回执只由缩放承担。
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    //
+    // 外层 48dp 只负责触控热区，内层 32dp 才是可见胶囊：分类条本身高 48dp，
+    // 视觉尺寸不变，但命中区从 32dp 补到 48dp。之前手指稍偏就点到隔壁分类。
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
-            // 缩放要在 clip/background 外层：否则只缩文字，胶囊底色不动
-            .bouncyPress(interaction)
-            .clip(AppShape.chip)
-            .background(background)
+            .heightIn(min = 48.dp)
             .semantics {
                 role = Role.Checkbox
                 this.selected = selected
@@ -360,19 +360,28 @@ fun AppFilterChip(
                 interactionSource = interaction,
                 indication = null,
                 onClick = onClick,
-            )
-            // 原 Material FilterChip 是 32dp 高：固定 32dp、内边距压到 5dp，
-            // 让换实现后整排分类胶囊与下方列表完全不动。
-            .height(32.dp)
-            .padding(horizontal = 16.dp, vertical = 5.dp),
+            ),
     ) {
-        Text(
-            text = label,
-            style = textStyle,
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                // 缩放要在 clip/background 外层：否则只缩文字，胶囊底色不动
+                .bouncyPress(interaction)
+                .clip(AppShape.chip)
+                .background(background)
+                // 原 Material FilterChip 是 32dp 高：固定 32dp、内边距压到 5dp，
+                // 让换实现后整排分类胶囊与下方列表完全不动。
+                .height(32.dp)
+                .padding(horizontal = 16.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = label,
+                style = textStyle,
+                color = labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

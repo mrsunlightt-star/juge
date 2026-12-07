@@ -130,7 +130,7 @@ private fun SelectionAction(
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
-            .height(44.dp)
+            .height(48.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(AppShape.button)
             .background(surfaceSubtle)
@@ -161,7 +161,7 @@ private fun SelectionAction(
     }
 }
 
-/** 工具条左右两侧的纯文字按钮：44dp 热区，无底色，避免两侧出现两块抢眼的色块 */
+/** 工具条左右两侧的纯文字按钮：48dp 热区，无底色，避免两侧出现两块抢眼的色块 */
 @Composable
 private fun ToolbarTextAction(
     text: String,
@@ -170,7 +170,7 @@ private fun ToolbarTextAction(
 ) {
     Row(
         modifier = Modifier
-            .height(44.dp)
+            .height(48.dp)
             .clip(AppShape.pill)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

@@ -67,8 +67,11 @@ fun LibraryPane(
         onEditReminderRequest = onEditReminderRequest,
         onCategorySelect = onCategorySelect,
         onAddCategory = { name ->
+            // 分类名统一去首尾空白：手输时多按一个空格不算新名字，
+            // 也避免「电影」与「电影 」在筛选条上看起来一模一样却互不相干。
+            val cleanName = name.trim()
             val (category, cats) = withContext(Dispatchers.IO) {
-                val id = dbHelper.insertCategory(name)
+                val id = dbHelper.insertCategory(cleanName)
                 check(id != -1L) { "Category insert failed" }
                 val updated = dbHelper.getAllCategories()
                 updated.first { it.id == id } to updated
@@ -88,9 +91,10 @@ fun LibraryPane(
             }
         },
         onRenameCategory = { id, name ->
+            val cleanName = name.trim()
             val cats = withContext(Dispatchers.IO) {
                 check(dbHelper.getAllCategories().any { it.id == id }) { "Category no longer exists" }
-                dbHelper.renameCategory(id, name)
+                dbHelper.renameCategory(id, cleanName)
                 dbHelper.getAllCategories()
             }
             onCategoriesChanged(cats)

@@ -280,6 +280,8 @@ internal fun CategoryManagerDialog(
 internal fun DeleteCategoryDialog(
     show: Boolean,
     category: Category?,
+    /** 该目录下的金句条数：只说「清空所有」用户意识不到代价，给出具体数字才是有效告知 */
+    quoteCount: Int? = null,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -295,8 +297,13 @@ internal fun DeleteCategoryDialog(
     ) {
         AppDialogSurface {
             AppDialogTitle("确定要删除分类目录吗？")
+            val countText = when {
+                quoteCount == null -> "该目录下的所有金句"
+                quoteCount == 0 -> "该目录当前没有金句"
+                else -> "该目录下的 $quoteCount 条金句"
+            }
             Text(
-                text = "确定要删除“${bound.name}”吗？这将同时清空该目录下的所有诗词金句，此操作不可恢复。",
+                text = "确定要删除“${bound.name}”吗？删除后将一并清除$countText，此操作不可恢复。",
                 style = AppType.body,
                 color = textGray
             )

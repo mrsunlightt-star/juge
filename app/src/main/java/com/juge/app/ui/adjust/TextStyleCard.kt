@@ -7,7 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetStyle
@@ -24,6 +29,7 @@ import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.dangerRed
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -49,6 +55,10 @@ internal fun TextStyleCard(
     AppSectionCard(modifier = Modifier.fillMaxWidth()) {
         AppSectionHeader(title = "文本内容与字形定制")
 
+        // 超出上限时不再静默吞键：用户会以为输入法卡住了，其实每个字都被丢掉。
+        // 先让文字进状态（编辑框里能看见），再在输入框下说明「只保存了前 500 字」。
+        var overflowed by remember { mutableStateOf(false) }
+
         // 金句输入（最多 500 字）。
         // minLines = 5、maxLines 不设上限：默认就能看到五行文本，框高还会随内容继续增长，
         // 长文本在框内既不滚动也不截断
@@ -58,8 +68,16 @@ internal fun TextStyleCard(
             value = selectedContent,
             onValueChange = {
                 if (it.length <= 500) {
+                    overflowed = false
                     onContentStateChange(it)
                     onStyleChange(selectedWidgetId, selectedReminderId, it, selectedStyle)
+                } else {
+                    // 截到 500 字保存，同时把「被截了」这件事说出来。不把超长串塞进状态：
+                    // 落库层有 500 字硬校验，状态里留着超长内容会在防抖保存时整条失败。
+                    overflowed = true
+                    val capped = it.take(500)
+                    onContentStateChange(capped)
+                    onStyleChange(selectedWidgetId, selectedReminderId, capped, selectedStyle)
                 }
             },
             placeholder = "输入桌面小组件上显示的金句",
@@ -68,11 +86,16 @@ internal fun TextStyleCard(
             singleLine = false,
             minLines = 5,
             maxLines = Int.MAX_VALUE,
+            isError = overflowed,
             supportingText = {
-                // 只显示「已输入多少字」，不再露出 500 字上限（上限仍由 onValueChange 硬截断）
                 AppText(
-                    text = "已输入 ${selectedContent.length} 字",
+                    text = if (overflowed) {
+                        "最多 500 字，超出的部分未保存（当前已保留 ${selectedContent.length} 字）"
+                    } else {
+                        "已输入 ${selectedContent.length} 字"
+                    },
                     role = AppTextRole.caption,
+                    color = if (overflowed) dangerRed else Color.Unspecified,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.End,
                 )

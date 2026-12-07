@@ -276,6 +276,10 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     fun insertCategory(name: String): Long {
         require(name.isNotBlank()) { "分类名称不能为空" }
+        // 重名会让筛选条出现两颗一模一样的胶囊，分不清点哪个。
+        // 大小写不敏感比较：中文不受影响，英文名不会出现「Poem / poem」两条。
+        val clash = getAllCategories().any { it.name.equals(name, ignoreCase = true) }
+        require(!clash) { "已存在同名分类" }
         require(name.length <= 100) { "分类名称过长，最多100个字符" }
 
         val db = writableDatabase
@@ -380,6 +384,8 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     fun renameCategory(id: Long, newName: String) {
         require(newName.isNotBlank()) { "分类名称不能为空" }
+        val clash = getAllCategories().any { it.id != id && it.name.equals(newName, ignoreCase = true) }
+        require(!clash) { "已存在同名分类" }
         require(newName.length <= 100) { "分类名称过长，最多100个字符" }
 
         val db = writableDatabase

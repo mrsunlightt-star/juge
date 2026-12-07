@@ -55,4 +55,30 @@ internal class SelectionState {
         val kept = selectedIds intersect live
         if (kept.size != selectedIds.size) selectedIds = kept
     }
+
+    /** 进程重建前快照：序列化成「1|12,34,56」这样的短串，交给 rememberSaveable 存 */
+    fun saveSnapshot(): String =
+        "${if (active) 1 else 0}|${selectedIds.sorted().joinToString(",")}"
+
+    /**
+     * 进程重建后恢复。[raw] 为空或格式不对时回到默认的空状态——
+     * 这里宁可丢一次多选，也不要因为一个坏字符串让首页起不来。
+     */
+    fun restore(raw: String?) {
+        if (raw.isNullOrBlank()) {
+            active = false
+            selectedIds = emptySet()
+            return
+        }
+        val parts = raw.split('|', limit = 2)
+        // 没有分隔符 = 格式不认识（不是我们自己写出来的）：整体当作空，别猜
+        if (parts.size != 2) {
+            active = false
+            selectedIds = emptySet()
+            return
+        }
+        active = parts[0] == "1"
+        selectedIds = parts[1].split(',').mapNotNull { it.toLongOrNull() }.toSet()
+        if (!active) selectedIds = emptySet()
+    }
 }

@@ -18,8 +18,14 @@ object AppPrefs {
     private const val CONSENT_PREFS = "consent_prefs"
     private const val USER_PREFS = "user_prefs"
 
-    /** 当前隐私政策版本。政策文案有实质变更时更新此值，App 会重新向用户展示并征求同意。 */
-    const val CURRENT_PRIVACY_VERSION = "2026-10-01"
+    /**
+     * 当前隐私政策版本。政策文案有实质变更时更新此值，App 会重新向用户展示并征求同意。
+     *
+     * 2026-12-07：按代码实际行为重写——补上「设备标识」「OpenID 而非用户号」「VIBRATE 权限」
+     * 「通知留档 / 备份 / 日志的保存期限」「Markdown 导出」，并修正「回跳凭据 10 分钟有效」。
+     * 老用户升级后会重新看到一次隐私弹窗，这是预期的。
+     */
+    const val CURRENT_PRIVACY_VERSION = "2026-12-07"
 
     private const val KEY_PRIVACY_VERSION = "privacy_accepted_version"
     private const val KEY_LEGACY_MIGRATION_DONE = "legacy_migration_done"

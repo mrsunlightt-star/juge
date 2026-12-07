@@ -73,6 +73,22 @@ class PreviewMetricsTest {
     }
 
     @Test
+    fun `横屏显示盒按窗口高度封顶，抽屉不会被压成零高`() {
+        // 真机复现（2026-12-07，PJF110 横屏 1080×2414 → 2414×1080）：
+        // 顶栏 + 244dp 预览盒 + 标签已经占满约 400dp 的横屏高度，
+        // 抽屉的 weight(1f) 分到 0，分段页签与金句列表整块不渲染。
+        // 竖屏 891dp 时上限 392dp，高于 244dp，不影响原视觉；
+        // 横屏 393dp 时上限 173dp，预览缩小，抽屉至少拿到一半屏。
+        assertEquals(392, PreviewMetrics.previewBoxHeightCapDp(891))
+        assertEquals(180, PreviewMetrics.previewBoxHeightCapDp(393))
+        // 极端矮窗口也不能小于最小预览高度（否则预览整个消失）
+        assertEquals(
+            PreviewMetrics.MIN_PREVIEW_HEIGHT_DP,
+            PreviewMetrics.previewBoxHeightCapDp(100),
+        )
+    }
+
+    @Test
     fun `预览高度按风格自己的最佳显示尺寸`() {
         // 产品规则（2026-10-08）：预览只认风格的 bestDisplaySize，
         // 与组件从哪个入口添加、在桌面上拉成多大都无关

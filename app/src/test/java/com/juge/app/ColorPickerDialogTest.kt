@@ -1,8 +1,10 @@
 package com.juge.app
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.juge.app.ui.ColorPickerDialog
 import com.juge.app.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
@@ -55,5 +57,38 @@ class ColorPickerDialogTest {
         compose.onNodeWithText("取消").performClick()
         compose.waitForIdle()
         assertTrue("取消应回调 onDismiss", dismissed)
+    }
+
+    /**
+     * 手输 #RRGGBB 的回归：输入框在第 3 个字符（#RR 正好是合法的三位简写）时
+     * 曾被改写成 `#RRGGBB`，后续按键全被 take(7) 吞掉，只有粘贴整串才正常。
+     */
+    @Test
+    fun `手输六位色值不会被中途改写`() {
+        var confirmed: Int? = null
+        compose.setContent {
+            MyApplicationTheme {
+                ColorPickerDialog(
+                    show = true,
+                    title = "添加字体颜色预设",
+                    initialColor = 0xFF42B8EC.toInt(),
+                    onDismiss = {},
+                    onConfirm = { confirmed = it },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        val field = compose.onNode(hasSetTextAction())
+        // 逐位输入，模拟用户一个一个按键
+        "#FF8800".forEach { ch ->
+            field.performTextInput(ch.toString())
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("#FF8800").assertExists()
+
+        compose.onNodeWithText("添加").performClick()
+        compose.waitForIdle()
+        assertEquals(0xFFFF8800.toInt(), confirmed)
     }
 }

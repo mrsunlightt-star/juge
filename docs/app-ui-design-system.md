@@ -124,8 +124,10 @@ Material 组件也会落在同一套阶梯上。
   `IconButton` / `RadioButton` / `Slider`；**不要**用 `Modifier.size(28.dp)` 直接压小 `IconButton`。
 - 相邻热区之间至少留 8dp；空间不够时收进溢出菜单（参考分类管理里的「更多」），不要并排塞四颗小图标。
 - 纯文字链接（协议、备案号）用 `padding(vertical = 15.dp)` 把 18sp 行高撑到 48dp。
-- **唯一例外：浮动菜单行 44dp**（`AppMenuItemRow`，见 §6）。iOS 菜单的行高惯例是 44dp，
-  菜单又是居中的浮层、不贴边、不易误触，这里按 44dp 收；行内边距 16dp 仍是标准值。
+- 分类筛选胶囊视觉 32dp，**外层容器 48dp 承担热区**（`AppFilterChip`）：分类条本身高 48dp，
+  改成 48dp 热区不会把行撑高，只是命中范围从 32dp 补到 48dp（2026-12 审查发现原来手指稍偏就点错分类）。
+- **浮动菜单行 48dp**（`AppMenuItemRow`，见 §6）。2026-12 起取消原先 44dp 的例外：
+  删除金句是菜单第一屏的破坏性动作，按 48dp 走；行内边距 16dp 仍是标准值。
 
 ## 4.1 顶部主视觉
 
@@ -281,7 +283,7 @@ Material 组件也会落在同一套阶梯上。
 - **长按上下文菜单（iOS 式）**：金句卡片长按弹「编辑金句 / 删除金句」，分类 chip 长按弹「重命名 / 删除」
   （`ContextMenuOverlay`）。菜单是**同窗口非模态浮层**（不用 Dialog：弹出后那根手指继续拖动要能立刻
   取消菜单进入排序），页面背景保持原亮度 + 菜单卡（`AppShape.menu` 14dp 圆角 + `surfaceRaised` 明度分层 +
-  `AppShadows.dialog` 弥散阴影，不画 1dp 描边），从指尖方向 scale 0.9→1 弹出；原地松手菜单保持打开，点空白处关闭。菜单项 44dp 行高、
+  `AppShadows.dialog` 弥散阴影，不画 1dp 描边），从指尖方向 scale 0.9→1 弹出；原地松手菜单保持打开，点空白处关闭。菜单项 48dp 行高、
   20dp 图标、破坏性项红色，无波纹按压高亮。检测器是
   `longPressMenuDragGestures` 单一状态机——**不能**用 detectTapGestures + detectDragGesturesAfterLongPress
   并行拼装：后者的 onDragStart 在长按超时那一刻就触发（不等移动），会把同时弹出的菜单瞬间关掉（踩过的坑）；
@@ -406,7 +408,7 @@ Material 组件也会落在同一套阶梯上。
 - `AppMenuCard` / `AppMenuItemRow` / `AppDropdownMenu`（`ui/AppMenu.kt`）：浮动菜单的唯一出处。
   卡片 = `surfaceRaised`（日间即 `cardBg` 纯白，夜间比 `cardBg` 亮一档，浮在弹窗上才看得出是另一层）
   + `AppShape.menu` 14dp + `AppShadows.dialog` 弥散阴影 + 上下 4dp 内边距，不画描边；
-  行 = 44dp 高、20dp 图标、16dp 行内边距、无波纹按压高亮（日间 `surfaceSubtle`，夜间压到 `cardBg`）。
+  行 = 48dp 高、20dp 图标、16dp 行内边距、无波纹按压高亮（日间 `surfaceSubtle`，夜间压到 `cardBg`）。
   长按菜单用它做同窗口浮层（`ContextMenuOverlay`），⋮ 菜单用它做贴按钮的 `Popup`
   （`AppDropdownMenu`，卡片四周留 20dp 阴影空间，否则 Popup 窗口会裁掉弥散阴影）。
   菜单项字号可由调用方给 `labelRole`：普通页 `AppTextRole.body`，16sp 弹窗传 `AppTextRole.dialogBody`；

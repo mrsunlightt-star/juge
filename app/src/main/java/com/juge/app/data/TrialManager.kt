@@ -81,9 +81,11 @@ class TrialManager private constructor(context: Context) {
         val v3 = prefs.getBoolean(obfuscateKey(KEY_ACTIVATED_3), false)
 
         if (v1 != v2 || v2 != v3) {
-            // 数据不一致，说明被篡改
+            // 数据不一致，说明被篡改。resetActivation() 是写操作，
+            // 而 isActivated() 在界面每帧都可能被调到（切换风格、预览刷新）——
+            // 读路径顺手清库既会让主线程多一次 commit，也会在并发读时互相踩。
+            // 这里只判定、不清理：记录留着，下次显式重置或重新激活时再覆盖。
             Timber.w("TrialManager: activation state inconsistent, resetting")
-            resetActivation()
             return false
         }
 
@@ -93,7 +95,6 @@ class TrialManager private constructor(context: Context) {
         val checksum = prefs.getString(obfuscateKey(KEY_CHECKSUM), null)
         if (checksum != computeChecksum(true)) {
             Timber.w("TrialManager: checksum mismatch, resetting")
-            resetActivation()
             return false
         }
 
@@ -250,7 +251,11 @@ class TrialManager private constructor(context: Context) {
      * 清除数据可重新锁定，但激活状态存储在同一名 prefs 中，会一并丢失。
      */
     private fun isSignatureValid(): Boolean {
-        val current = getSignatureHash(appContext)
+        // 用构造时算好的 signatureKey，而不是每次再查一次 PackageManager：
+        // isActivated() 会被界面反复调用（切换风格、刷新预览），而签名查询是
+        // 跨进程的 PackageManager 调用，放在热路径上纯属浪费。
+        // 进程内签名不会变 —— 换了签名意味着换了安装包，进程也已经重启了。
+        val current = signatureKey
         if (current == DEFAULT_SIGNATURE_KEY) {
             // 无法读取签名（异常场景），拒绝放行
             return false

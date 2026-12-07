@@ -2,6 +2,7 @@ package com.juge.app
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import com.juge.app.pay.PayApi
 import com.juge.app.pay.WebCheckout
 import kotlinx.coroutines.runBlocking
@@ -136,8 +137,9 @@ class WebCheckoutTest {
         )
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
 
-        // 用户可能在支付宝里还没点确认就切回来了。这是正常时序，不是错误。
-        assertTrue("应可重试，实际 $outcome", outcome is WebCheckout.Outcome.Failed)
+        // 用户可能在支付宝里还没点确认就切回来了。这是正常时序，不是错误，
+        // 必须落到 NotPaidYet 这一类：界面靠它把人领去结果页重查，而不是报「激活失败」。
+        assertEquals(WebCheckout.Outcome.NotPaidYet, outcome)
     }
 
     @Test
@@ -150,6 +152,76 @@ class WebCheckoutTest {
         val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
 
         assertEquals(WebCheckout.Outcome.Expired, outcome)
+    }
+
+    @Test
+    fun `是否失效只看错误码，不看文案里有没有失效二字`() = runBlocking {
+        // 文案里带「失效」但错误码是别的：不能被判成 Expired（那会让界面让用户去换凭据）
+        val notExpired = WebCheckout.redeemByToken(
+            context = null,
+            token = "tok",
+            dependencies = WebCheckout.Dependencies(
+                deviceKey = { testDevice },
+                redeem = { _, _ -> Result.failure(PayApi.ApiException("兑换码已失效，请重新签发", "CODE_INVALID")) },
+                activate = { _, _ -> true },
+            ),
+        )
+        assertTrue(notExpired is WebCheckout.Outcome.Failed)
+
+        // 文案一个字没提失效，但服务端回的是 410 的错误码：就是 token 不能用了
+        val expired = WebCheckout.redeemByToken(
+            context = null,
+            token = "tok",
+            dependencies = WebCheckout.Dependencies(
+                deviceKey = { testDevice },
+                redeem = { _, _ -> Result.failure(PayApi.ApiException("请换个方式继续", "TOKEN_INVALID")) },
+                activate = { _, _ -> true },
+            ),
+        )
+        assertEquals(WebCheckout.Outcome.Expired, expired)
+    }
+
+    @Test
+    fun `网络异常等非接口错误归为失败并带默认文案`() = runBlocking {
+        val outcome = WebCheckout.redeemByToken(
+            context = null,
+            token = "tok",
+            dependencies = WebCheckout.Dependencies(
+                deviceKey = { testDevice },
+                redeem = { _, _ -> Result.failure(java.io.IOException("connection reset")) },
+                activate = { _, _ -> true },
+            ),
+        )
+        assertTrue(outcome is WebCheckout.Outcome.Failed)
+        assertEquals("激活失败，请稍后重试", (outcome as WebCheckout.Outcome.Failed).message)
+    }
+
+    // ── 重建 Activity 时不重放 token ─────────────────────────
+
+    @Test
+    fun `首次创建时从启动 Intent 取 token`() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("juge://activate?token=abc123"))
+        assertEquals("abc123", WebCheckout.pendingToken(intent, null))
+    }
+
+    @Test
+    fun `重建时不再从 Intent 取已兑换过的 token`() {
+        // Activity 重建时系统会把同一个启动 Intent 原样再送进来。
+        val sameIntent = Intent(Intent.ACTION_VIEW, Uri.parse("juge://activate?token=used-one"))
+        // 兑换一结束调用方就清空待兑换的 token，所以存进状态的是 null
+        val consumed = Bundle().apply { putString(WebCheckout.STATE_PENDING_TOKEN, null) }
+
+        assertNull(WebCheckout.pendingToken(sameIntent, consumed))
+    }
+
+    @Test
+    fun `重建时尚未兑换完的 token 原样带回`() {
+        // 进程在兑换途中被杀：回来要接着兑换，而且认的是状态里那一枚，
+        // 不是 Intent 里的（运行中浏览器可能又唤起过一次，Intent 与状态不一定同步）
+        val staleIntent = Intent(Intent.ACTION_VIEW, Uri.parse("juge://activate?token=older"))
+        val inFlight = Bundle().apply { putString(WebCheckout.STATE_PENDING_TOKEN, "newer") }
+
+        assertEquals("newer", WebCheckout.pendingToken(staleIntent, inFlight))
     }
 
     @Test

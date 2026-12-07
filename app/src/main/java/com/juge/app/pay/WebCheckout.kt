@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import com.juge.app.data.TrialManager
 import com.juge.app.net.ServerClient
 import kotlinx.coroutines.Dispatchers
@@ -98,16 +99,38 @@ object WebCheckout {
         return data.getQueryParameter("token")?.takeIf { it.isNotBlank() }
     }
 
+    /**
+     * 本次创建 Activity 该兑换哪一枚 token。
+     *
+     * 首次创建（[savedInstanceState] == null）才从启动 Intent 里取。宿主 Activity 没有声明
+     * configChanges，旋转屏幕、切深色模式、进程被杀后回来都会重建，而系统每次都把
+     * **同一个**启动 Intent 原样再送进来：重建时若照读，上一轮已经兑换过的 token 就会
+     * 被再提交一遍——兑换失败过的用户每转一次屏就重新请求一次、同一个错误提示再弹一次。
+     *
+     * 所以重建时只认 [STATE_PENDING_TOKEN]：兑换一结束调用方就把待兑换的 token 清空，
+     * 存下来的是 null；还没兑换完的（进程在兑换途中被杀）原样带回，回来接着兑换。
+     * 运行中浏览器再次唤起走的是 onNewIntent，那是新的一次投递，不经过这里。
+     */
+    fun pendingToken(launchIntent: Intent?, savedInstanceState: Bundle?): String? =
+        if (savedInstanceState == null) extractToken(launchIntent)
+        else savedInstanceState.getString(STATE_PENDING_TOKEN)
+
+    /** [android.app.Activity.onSaveInstanceState] 里存「尚未兑换完的 token」用的 key */
+    const val STATE_PENDING_TOKEN = "pending_web_token"
+
     // ==================== token 兑换 ====================
 
     sealed interface Outcome {
         /** 已激活并落盘 */
         data object Activated : Outcome
 
-        /** 服务端说这个 token 无效 / 已过期 / 已用过 */
+        /**
+         * token 已不可用：不存在、已过期，或结果页首次打开后的重试窗口（10 分钟）已过。
+         * 服务端回 410 TOKEN_INVALID。
+         */
         data object Expired : Outcome
 
-        /** 还没付款成功（用户可能提前返回了），稍后重试即可 */
+        /** 订单还没确认付款（支付宝回调可能还在路上），稍后重试即可 */
         data object NotPaidYet : Outcome
 
         /** 流程性失败 */
@@ -166,9 +189,16 @@ object WebCheckout {
         val result = dependencies.redeem(token, deviceKey).getOrElse { e ->
             Timber.e(e, "WebCheckout: token 兑换失败")
             val api = e as? PayApi.ApiException
-            return when {
-                // 410 = token 失效；410 之外，服务端用 code 表达具体原因
-                api?.message?.contains("失效") == true -> Outcome.Expired
+            return when (api?.code) {
+                // 订单还没变成已支付：用户可能还没在支付宝里点确认就切回来了，
+                // 或者结果页那边还没确认完。这是正常时序，不是错误 —— 单独成一类，
+                // 让界面能把人领到「稍后再试」而不是「出错了」。
+                CODE_NOT_PAID -> Outcome.NotPaidYet
+
+                // 410：token 不存在 / 已过期 / 已过了结果页的重试窗口。按 code 判，
+                // 不按文案里的「失效」二字猜 —— 文案一改，分支就悄悄失效了。
+                PayApi.CODE_TOKEN_INVALID -> Outcome.Expired
+
                 else -> Outcome.Failed(api?.message?.takeIf { it.isNotBlank() } ?: "激活失败，请稍后重试")
             }
         }

@@ -58,6 +58,30 @@ class SelectionStateTest {
     }
 
     @Test
+    fun `快照往返保留选择模式与已选项`() {
+        val state = SelectionState()
+        state.enter(1L)
+        state.toggle(2L)
+
+        val restored = SelectionState().apply { restore(state.saveSnapshot()) }
+
+        assertTrue("重建后仍应停留在选择模式", restored.active)
+        assertEquals(setOf(1L, 2L), restored.selectedIds)
+    }
+
+    @Test
+    fun `损坏的快照退化为空状态而不是崩溃`() {
+        // 单个坏字段不连累好字段
+        val partial = SelectionState().apply { restore("1|abc,2,,") }
+        assertTrue(partial.active)
+        assertEquals(setOf(2L), partial.selectedIds)
+
+        val garbage = SelectionState().apply { restore("oops") }
+        assertFalse(garbage.active)
+        assertTrue(garbage.selectedIds.isEmpty())
+    }
+
+    @Test
     fun `已删除的条目从选中集摘掉`() {
         val state = SelectionState()
         state.enter(1L)

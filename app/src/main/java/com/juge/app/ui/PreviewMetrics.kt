@@ -63,6 +63,17 @@ object PreviewMetrics {
     fun previewBoxHeightDp(previewHeightDp: Int): Int = PREVIEW_BOX_BASE_DP
 
     /**
+     * 横屏时的显示盒高度上限：屏幕高度的一个比例。
+     *
+     * 竖屏那套「顶栏 + 244dp 预览盒 + 标签 + 抽屉」叠起来约 520dp，而手机横屏只剩
+     * 约 360~430dp 可用高度——抽屉被压成 0 高（2026-12-07 真机复现：横屏只剩顶部插画，
+     * 分段页签、分类条、金句列表全部不渲染）。横屏改按窗口高度反推上限，
+     * 预览等比缩小，抽屉保住至少一半屏。
+     */
+    fun previewBoxHeightCapDp(screenHeightDp: Int, fraction: Float = 0.44f): Int =
+        (screenHeightDp * fraction).roundToInt().coerceAtLeast(MIN_PREVIEW_HEIGHT_DP)
+
+    /**
      * 某个风格在 App 内预览区占的高度：只认它自己的最佳显示尺寸
      * （[WidgetStyle.bestDisplaySize]，4×4 款 250dp → 4 行、4×2 款 110dp → 2 行）。
      *

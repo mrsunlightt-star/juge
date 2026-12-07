@@ -24,6 +24,7 @@ import com.juge.app.ui.AppTextButton
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.premiumGoldDeep
+import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.textTertiary
 
 /**
@@ -61,14 +62,21 @@ fun ProActivationDialog(
     /**
      * 「已有激活码？」—— 网页付款后回 App 激活的入口，也是自动回跳失败时的兜底。
      */
-    onOpenRedeem: () -> Unit = {}
+    onOpenRedeem: () -> Unit = {},
+    /**
+     * 找回/兑换失败的常驻提示。Toast 几秒后就没，刚付完钱的人往往正好错过；
+     * 这里把带客服邮箱的说明留在付费墙里，直到用户下次操作。
+     */
+    notice: String? = null,
+    /** 协议 / 隐私 / 客服入口：付费墙是用户最可能想确认条款的地方 */
+    onOpenLegal: ((String) -> Unit)? = null,
 ) {
     AppDialog(
         visible = show,
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        AppDialogSurface {
+        AppDialogSurface(scrollable = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Filled.WorkspacePremium,
@@ -112,6 +120,13 @@ fun ProActivationDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
+                if (notice != null) {
+                    AppText(
+                        text = notice,
+                        role = AppTextRole.micro,
+                        color = dangerRed,
+                    )
+                }
                 AppText(
                     // 如实告知会跳出 App：否则用户会以为点错了，或以为本 App 在偷跳
                     text = "点击下方按钮，将打开浏览器用支付宝完成付款，付完自动回到句阁激活。",
@@ -153,6 +168,20 @@ fun ProActivationDialog(
                     enabled = !isRecovering,
                     color = accentBlue
                 )
+            }
+
+            // 协议与客服：不用跳设置页，就地能看。客服邮箱直接走系统邮件应用。
+            // 调用方没提供入口时不渲染这一行——不能出现点了没反应的按钮。
+            if (onOpenLegal != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AppTextButton(text = "用户协议", onClick = { onOpenLegal("user") }, color = textTertiary)
+                    AppTextButton(text = "隐私政策", onClick = { onOpenLegal("privacy") }, color = textTertiary)
+                    AppTextButton(text = "联系客服", onClick = { onOpenLegal("contact") }, color = textTertiary)
+                }
             }
         }
     }

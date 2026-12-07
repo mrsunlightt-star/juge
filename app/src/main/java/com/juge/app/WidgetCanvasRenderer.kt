@@ -201,6 +201,9 @@ object WidgetCanvasRenderer {
     private const val THUMB_DISK_VERSION = 35
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
+    /** 缩略图 tmp 30 分钟后视为写盘中断的残留（正常 compress + rename 远用不了这么久） */
+    private const val STALE_THUMB_TMP_MS = 30 * 60 * 1000L
+
     private fun thumbDiskFile(context: Context, ramKey: String): File =
         File(File(context.applicationContext.cacheDir, THUMB_DISK_DIR), "v$THUMB_DISK_VERSION$ramKey.png")
 
@@ -227,35 +230,71 @@ object WidgetCanvasRenderer {
         return bmp
     }
 
+    // 仅供单元测试：最近一次缩略图落盘失败的原因。生产上落盘失败只是「下次冷启动慢一点」，
+    // 可以静默；但单测断言的是文件必须存在——不把原因带出来，用例红了只能靠猜。
+    @androidx.annotation.VisibleForTesting
+    internal var lastThumbnailDiskSaveErrorForTest: String? = null
+
+    private fun reportThumbnailDiskSaveFailure(ramKey: String, reason: String) {
+        lastThumbnailDiskSaveErrorForTest = "$ramKey：$reason"
+        Timber.w("saveThumbnailToDisk failed: %s（%s）", ramKey, reason)
+    }
+
     private fun saveThumbnailToDisk(context: Context, ramKey: String, bitmap: Bitmap) {
         val file = thumbDiskFile(context, ramKey)
         if (file.isFile) return // 同 key 已落盘（并发渲染时先到者写），无需重写
         try {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, file.name + ".tmp")
-            FileOutputStream(tmp).use { out ->
+            val compressed = FileOutputStream(tmp).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
-            if (!tmp.renameTo(file)) tmp.delete()
+            val bytes = tmp.length()
+            if (!compressed || bytes == 0L) {
+                tmp.delete()
+                reportThumbnailDiskSaveFailure(ramKey, "compress 返回 $compressed，写出 $bytes 字节")
+                return
+            }
+            if (!tmp.renameTo(file)) {
+                // 同目录内 rename 失败很少见（目标被占、文件系统不支持）：退回复制，
+                // 别让这次几毫秒到上百毫秒的渲染白费
+                val copied = runCatching {
+                    tmp.copyTo(file, overwrite = true)
+                    file.length() == bytes
+                }.getOrDefault(false)
+                tmp.delete()
+                if (!copied) reportThumbnailDiskSaveFailure(ramKey, "renameTo 与 copyTo 都没能写出文件")
+            }
         } catch (t: Throwable) {
             // 落盘失败只影响下次冷启动的速度，不影响本次显示
-            Timber.w(t, "saveThumbnailToDisk failed: $ramKey")
+            reportThumbnailDiskSaveFailure(ramKey, t.toString())
         }
     }
 
     /**
      * 进程启动后在后台线程调用：把磁盘缓存里的全部缩略图预热进内存，
      * 让「桌面 → 主界面」打开的第一帧就带图（否则首帧后还要等一次
-     * 毫秒级磁盘解码）。顺带清理历史版本残留的旧图。
+     * 毫秒级磁盘解码）。顺带清理历史版本残留的旧图与写盘中断留下的旧 tmp。
      */
     fun prewarmThumbnailCache(context: Context) {
         val dir = File(context.applicationContext.cacheDir, THUMB_DISK_DIR)
         val files = dir.listFiles() ?: return
         val versionPrefix = "v$THUMB_DISK_VERSION"
+        val now = System.currentTimeMillis()
         for (file in files) {
             val name = file.name
-            if (!name.startsWith(versionPrefix) || !name.endsWith(".png")) {
-                if (file.isFile) file.delete() // 旧版本/临时残留
+            if (!name.startsWith(versionPrefix)) {
+                // 旧版本：当前版本不会再读它，直接清
+                if (file.isFile) file.delete()
+                continue
+            }
+            if (!name.endsWith(".png")) {
+                // 当前版本的 .tmp 是**正在落盘**的中间文件（[saveThumbnailToDisk] 先写 tmp 再 rename）。
+                // 预热跑在进程启动后的后台线程上，而首屏缩略图恰好在同一时刻渲染落盘：
+                // 这时删它，等于把写了一半的图抽走——写的一方 rename 失败，这张图这次就白渲染了。
+                // 只清放了很久的那种（进程在 compress 与 rename 之间被杀留下的半截文件）。
+                val modified = file.lastModified()
+                if (file.isFile && modified > 0L && now - modified > STALE_THUMB_TMP_MS) file.delete()
                 continue
             }
             val ramKey = name.removePrefix(versionPrefix).removeSuffix(".png")

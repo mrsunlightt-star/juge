@@ -1,6 +1,7 @@
 package com.juge.app.ui.main
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
@@ -23,6 +24,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
@@ -99,8 +101,8 @@ fun MainAppScreen(
     /**
      * token 已兑换（成功、失败、或确认无需兑换）后回调，由持有方清空。
      *
-     * 必须清空的原因：兑换接口是 10 次/分钟限流。留着不清，每次重组
-     * （切换页签、旋转屏幕、任何状态变化）都会重新进入 LaunchedEffect 发起请求，
+     * 必须清空的原因：兑换接口按来源 IP 限流（每分钟 60 次）。留着不清，每次重组
+     * （切换页签、任何状态变化）都会重新进入 LaunchedEffect 发起请求，
      * 几秒内就能把配额打满，反而把真正需要兑换的那一次挡在门外。
      */
     onWebTokenConsumed: () -> Unit = {},
@@ -145,23 +147,42 @@ fun MainAppScreen(
         }
     }
     var isActivatedState by remember { mutableStateOf(trialManager.isActivated()) }
+    // 会员状态的进程内快照：切换风格等热路径要反复判权限，每次都读 prefs + 验签
+    // 没必要。激活是单向的（激活后不会自己变回未激活），所以缓存成 true 即安全；
+    // 缓存 false 时仍走一次 trialManager（这样另一条路径刚激活时能立刻生效）。
+    var activatedSnapshot by rememberSaveable { mutableStateOf(isActivatedState) }
+    fun isPro(): Boolean {
+        if (activatedSnapshot) return true
+        return trialManager.isActivated().also { activatedSnapshot = it }
+    }
+    // 激活后 isActivatedState 变了，但 activatedSnapshot 只在上面几个回调里写；
+    // 从别处（如桌面恢复流程）改状态时也要跟上，否则权限判定会一直读旧快照。
+    // 同样用 rememberSaveable：旋转重建后 isActivatedState 会重新从 TrialManager 读回 true，
+    // 但快照是 false 的那一帧会白跑一次验签（不致命，只是没必要）。
+    LaunchedEffect(isActivatedState) {
+        if (isActivatedState) activatedSnapshot = true
+    }
     // 支付 / 找回的「进行中」不在这里保存：那是进程级状态（见 PayFlow），
     // 存在 composition 里的话，旋转重建会让按钮在两个流程都还在跑的时候重新可点。
     // 会员状态卡：点顶栏 PRO 徽章打开。激活记录只在打开时读一次 prefs，不在组合期反复读
-    var showStatusDialog by remember { mutableStateOf(false) }
+    // 这几个浮层同样要跨重建存活：旋转时把会员状态卡/协议全文/付费墙关掉，
+    // 用户会以为自己误触了。
+    var showStatusDialog by rememberSaveable { mutableStateOf(false) }
     val activationRecord = remember(showStatusDialog, isActivatedState) {
         if (showStatusDialog && isActivatedState) trialManager.activationRecord() else null
     }
     // 协议行打开的协议全文：null / "user" / "privacy" / "license"
-    var showLegalDoc by remember { mutableStateOf<String?>(null) }
+    var showLegalDoc by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 网页付款后浏览器唤起本 App：用 token 换凭证并激活。
     //
     // 这是「App 内点支付 → 网页收银台 → 回 App 已激活」全自动链路的最后一环，
     // 用户全程不需要看到激活码。
     //
-    // key 用 webToken 本身：同一个 token 只兑换一次。兑换成功后由调用方清空它，
-    // 否则每次重组都会再发一次请求（那可是 10 次/分钟限流的接口）。
+    // key 用 webToken 本身：同一个 token 只兑换一次。兑换结束后由调用方清空它，
+    // 否则每次重组都会再发一次请求（那是个按来源 IP 限流的接口）。
+    // Activity 重建（旋转屏幕等）不会再把启动 Intent 里的 token 取出来，
+    // 见 WebCheckout.pendingToken。
     LaunchedEffect(webToken) {
         val token = webToken ?: return@LaunchedEffect
 
@@ -175,22 +196,24 @@ fun MainAppScreen(
         when (val outcome = WebCheckout.redeemByToken(context, token)) {
             WebCheckout.Outcome.Activated -> {
                 isActivatedState = true
+                activatedSnapshot = true
                 ReminderWidgetProvider.triggerUpdateAllWidgets(context)
                 Toast.makeText(context, "🎉 PRO 已激活，全部风格已解锁！", Toast.LENGTH_SHORT).show()
             }
-            // 下面两种都不是「没付钱」，而是「钱付了、这一次自动激活没走完」。
-            // 文案必须把用户领到那条**自助**的路上（激活码 / 找回），
-            // 否则他会以为只能找客服 —— 而客服也只能让他再做一遍同样的事。
+            // 下面几种都不是「钱白花了」，而是「钱付了、这一次自动激活没走完」。
+            // 文案必须把人领到那条**自助**的路上（结果页重查 / 激活码 / 找回），
+            // 否则用户会以为只能找客服 —— 而客服也只能让他再做一遍同样的事。
+            //
+            // 文案要短：系统 toast 最多显示两行，多了会被截掉，而这几句恰恰是
+            // 刚付完钱、最需要看清下一步的人读的。
             WebCheckout.Outcome.NotPaidYet -> Toast.makeText(
                 context,
-                "尚未收到付款确认。若已扣款，请稍等几秒后重新打开句阁；" +
-                    "仍未生效可点「付完没自动回来？用激活码激活」。",
+                "还没收到付款结果。若已扣款，请回浏览器结果页点「重新查询」，或点「已购买过？用支付宝找回」。",
                 Toast.LENGTH_LONG,
             ).show()
             WebCheckout.Outcome.Expired -> Toast.makeText(
                 context,
-                "这次自动激活的凭据已失效（有效期 10 分钟）。" +
-                    "请用结果页上的 16 位激活码手动激活，或点「已购买过？用支付宝找回」。",
+                "自动激活没成功：结果页链接已失效。请用结果页上的 16 位激活码，或点「已购买过？用支付宝找回」。",
                 Toast.LENGTH_LONG,
             ).show()
             is WebCheckout.Outcome.Failed ->
@@ -198,8 +221,8 @@ fun MainAppScreen(
         }
 
         // 无论结果如何都清空：同一个 token 重复提交没有意义
-        // （服务端首次查看后即进入 10 分钟重试窗口，之后一律失效），
-        // 留着只会重复打限流配额。
+        // （服务端在结果页首次打开后只留 10 分钟重试窗口，之后一律失效），
+        // 留着只会重复打限流配额。想再试一次，由浏览器结果页重新唤起（onNewIntent）。
         onWebTokenConsumed()
     }
 
@@ -234,10 +257,16 @@ fun MainAppScreen(
             }
         }
     }
-    var selectedCategory by remember { mutableStateOf<Category?>(null) }
+    // 选中的分类只存 id：旋转/进程重建后 categories 会被重新读库，
+    // 存对象的话新实例与恢复出来的旧对象不是同一个，筛选条会显示"没有选中任何分类"。
+    // null 表示「全部」。
+    var selectedCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val selectedCategory = selectedCategoryId?.let { id -> categories.find { it.id == id } }
 
-    // 编辑状态弹窗控制 (专属于书库内容编辑)
-    var editingReminderForContent by remember { mutableStateOf<Reminder?>(null) }
+    // 编辑状态弹窗控制 (专属于书库内容编辑)。存 id 而不是对象：
+    // 重建后 reminders 会重新读库，对象换了实例，按 id 查回来才是同一条。
+    var editingReminderId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editingReminderForContent = editingReminderId?.let { id -> reminders.find { it.id == id } }
 
     // Pager 核心状态与桌面小组件映射。
     // 组件集合必须是**状态**并在 ON_RESUME 重读：用户会一边把 App 留在后台一边在桌面
@@ -301,7 +330,7 @@ fun MainAppScreen(
     // 而绑定关系（appWidgetId → configId）存在 SharedPreferences 里，可以不依赖数据库就完成定位。
     //
     // 一次性消费：消费后立刻置 -1，否则用户在 App 内左右切页时会被反复拉回个性定制页。
-    var pendingTargetConfigId by remember { mutableStateOf(targetEditConfigId) }
+    var pendingTargetConfigId by rememberSaveable { mutableStateOf(targetEditConfigId) }
     LaunchedEffect(pendingTargetConfigId) {
         val target = pendingTargetConfigId
         if (target == -1L) return@LaunchedEffect
@@ -388,7 +417,18 @@ fun MainAppScreen(
     // 显示盒高度固定 244dp（用户确认的视觉高度）：预览位图按真实比例等比渲染后
     // 以 ContentScale.Fit 贴顶显示在盒内，4×2 时卡片约 155dp 高、下方自然留白。
     // 渲染比例正确的前提下，盒子只提供"预览区域"的视觉高度，不影响卡片形状。
-    val previewBoxHeightDp = PreviewMetrics.previewBoxHeightDp(previewHeightForPage(pagerState.currentPage, currentStyle))
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+    // 横屏可用高度只有竖屏的一半左右（约 423dp），把「顶栏 + 预览 + 标签」
+    // 原样搬过去会占满整屏，抽屉被压成 0 高——2026-12-07 真机复现：
+    // 横屏只剩顶部插画与半截页签，分类条、金句列表整块不渲染。
+    // 所以横屏不按比例缩小预览（缩到 180dp 仍然不够），而是收起大预览与标签，
+    // 只留顶栏，把高度全部让给内容区——横屏的价值本来就是横向读长列表。
+    // 竖屏保持原来的固定高度，视觉不变。
+    val showHeroPreview = !isLandscape
+    val previewBoxHeightDp = PreviewMetrics.previewBoxHeightDp(
+        previewHeightForPage(pagerState.currentPage, currentStyle)
+    )
 
     // 抽屉上沿在 root 坐标中的位置（px）：顶部插画按它精确收边，图片下缘正好落在抽屉上沿，
     // 两者之间不再露出一条底色缝；抽屉圆角下面也由底板的 darkBg 兜底。
@@ -396,7 +436,10 @@ fun MainAppScreen(
     var drawerTopPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
     // 首帧还没量到抽屉位置时沿用原经验值，量到后立即贴合（只在首帧生效，通常不可见）
-    val heroHeight = if (drawerTopPx > 0) {
+    val heroHeight = if (!showHeroPreview) {
+        // 横屏不画预览区，插画只铺在顶栏后面
+        120.dp
+    } else if (drawerTopPx > 0) {
         with(density) { drawerTopPx.toDp() }
     } else {
         previewBoxHeightDp.dp + 140.dp
@@ -431,7 +474,7 @@ fun MainAppScreen(
 
     val selectedReminder = selectedConfig
 
-    var showProDialog by remember { mutableStateOf(startOnActivate) }
+    var showProDialog by rememberSaveable { mutableStateOf(startOnActivate) }
     var isExportingQuotes by rememberSaveable { mutableStateOf(false) }
     val quoteExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(QuoteMarkdownExporter.MIME_TYPE),
@@ -552,7 +595,7 @@ fun MainAppScreen(
     val onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome = onStyleChange@{ widgetId, configId, newContent, newStyle ->
         // 主体四周透明的形状不支持背景色，落库前统一清空，避免旧配色残留导致外围露出包裹卡片
         val style = newStyle.withoutUnsupportedBackgroundColor()
-        if (requiresProForDesktop(style, trialManager.isActivated(), widgetId)) {
+        if (requiresProForDesktop(style, isPro(), widgetId)) {
             return@onStyleChange SaveOutcome.PREVIEW_ONLY
         }
         persistStyle(widgetId, configId, newContent, style)
@@ -562,7 +605,7 @@ fun MainAppScreen(
     // 没有桌面目标（widgetId == -1）时不拦截，保持与旧逻辑一致。
     val onApplyToDesktop: (Int, Long, String, WidgetStyle) -> SaveOutcome = apply@{ widgetId, configId, newContent, newStyle ->
         val style = newStyle.withoutUnsupportedBackgroundColor()
-        if (requiresProForDesktop(style, trialManager.isActivated(), widgetId)) {
+        if (requiresProForDesktop(style, isPro(), widgetId)) {
             showProDialog = true
             return@apply SaveOutcome.REQUIRES_PRO
         }
@@ -573,7 +616,10 @@ fun MainAppScreen(
         showProDialog = showProDialog,
         isActivated = isActivatedState,
         activity = activity,
-        onActivatedChange = { isActivatedState = it },
+        onActivatedChange = {
+            isActivatedState = it
+            if (it) activatedSnapshot = true
+        },
         onProDialogDismiss = { showProDialog = false },
         onRequestOpenPro = { showProDialog = true },
         showStatusDialog = showStatusDialog,
@@ -602,7 +648,18 @@ fun MainAppScreen(
         },
         onStatusDismiss = { showStatusDialog = false },
         legalDoc = showLegalDoc,
-        onLegalDismiss = { showLegalDoc = null }
+        onLegalDismiss = { showLegalDoc = null },
+        onOpenLegal = { key ->
+            if (key == "contact") {
+                // 客服邮箱：交给系统邮件应用，选谁发由用户决定；没有邮件应用时退回复制提示
+                val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${com.juge.app.data.LegalDocs.EMAIL}"))
+                    .putExtra(Intent.EXTRA_SUBJECT, "句阁 · 会员问题")
+                runCatching { context.startActivity(mail) }
+                    .onFailure { Toast.makeText(context, "请联系 ${com.juge.app.data.LegalDocs.EMAIL}", Toast.LENGTH_LONG).show() }
+            } else {
+                showLegalDoc = key
+            }
+        }
     )
 
     // 抽屉毛玻璃：背景源在 MainScreenBackground（极光/森林草地插画），
@@ -646,43 +703,48 @@ fun MainAppScreen(
                         categories = cats
                         widgetConfigs = configs
                     },
-                    onActivatedChange = { isActivatedState = it },
+                    onActivatedChange = {
+                        isActivatedState = it
+                        if (it) activatedSnapshot = true
+                    },
                     onOpenPro = { showProDialog = true },
                     onOpenStatus = { showStatusDialog = true },
                     isDarkTheme = isDarkTheme,
                     onToggleDarkTheme = onToggleDarkTheme
                 )
-                WidgetPreviewPager(
-                    pagerState = pagerState,
-                    appWidgetIds = appWidgetIds,
-                    widgetPages = widgetPages,
-                    widgetConfigs = widgetConfigs,
-                    selectedWidgetId = selectedWidgetId,
-                    currentStyle = currentStyle,
-                    textContentState = textContentState,
-                    previewBoxHeightDp = previewBoxHeightDp,
-                    previewHeightForPage = ::previewHeightForPage,
-                    onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } }
-                )
-                // 组件标签：位于预览卡片与下方抽屉之间的空白区域，随 Pager 翻页同步
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AppText(
-                        text = "小组件#${pagerState.currentPage + 1} 仅为预览·以桌面组件显示为准",
-                        role = AppTextRole.label,
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.30f), AppShape.pill)
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                if (showHeroPreview) {
+                    WidgetPreviewPager(
+                        pagerState = pagerState,
+                        appWidgetIds = appWidgetIds,
+                        widgetPages = widgetPages,
+                        widgetConfigs = widgetConfigs,
+                        selectedWidgetId = selectedWidgetId,
+                        currentStyle = currentStyle,
+                        textContentState = textContentState,
+                        previewBoxHeightDp = previewBoxHeightDp,
+                        previewHeightForPage = ::previewHeightForPage,
+                        onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } }
                     )
-                }
+                    // 组件标签：位于预览卡片与下方抽屉之间的空白区域，随 Pager 翻页同步
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AppText(
+                            text = "小组件#${pagerState.currentPage + 1} 仅为预览·以桌面组件显示为准",
+                            role = AppTextRole.label,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .background(Color.Black.copy(alpha = 0.30f), AppShape.pill)
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
             }
 
             // 下 2/3 面板容器 (苹果风格大抽屉)
@@ -789,15 +851,15 @@ fun MainAppScreen(
                                 isLoaded = isLibraryLoaded,
                                 selectedCategory = selectedCategory,
                                 editingReminder = editingReminderForContent,
-                                onEditReminderRequest = { editingReminderForContent = it },
-                                onCategorySelect = { selectedCategory = it },
+                                onEditReminderRequest = { editingReminderId = it?.id },
+                                onCategorySelect = { selectedCategoryId = it?.id },
                                 onCategoriesChanged = { cats ->
                                     categories = cats
                                     // 当前选中的分类被删除后保持 id 会让筛选条死掉：
                                     // 没有呈选中态的 chip、列表却筛出空集，与「金句全没了」无异。
                                     // 列表刷新处统一对账（新建/改名/排序也会走到这里，均无害）
-                                    if (selectedCategory != null && cats.none { it.id == selectedCategory?.id }) {
-                                        selectedCategory = null
+                                    if (selectedCategoryId != null && cats.none { it.id == selectedCategoryId }) {
+                                        selectedCategoryId = null
                                     }
                                 },
                                 onRemindersChanged = { reminders = it },
@@ -829,6 +891,7 @@ fun MainAppScreen(
                                 onApplyToDesktop = { wId, rId, text, newStyle ->
                                     onApplyToDesktop(wId, rId, text, newStyle)
                                 },
+                                onRequestPro = { showProDialog = true },
                                 onOpenDoc = { showLegalDoc = it },
                                 // 页面级右滑返回：内容区与抽屉顶栏共用同一入口
                                 onSwipeBack = {

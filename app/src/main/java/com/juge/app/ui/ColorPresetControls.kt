@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.Alignment
@@ -210,20 +211,32 @@ fun ColorPickerDialog(
     val initialHsv = remember {
         FloatArray(3).also { android.graphics.Color.colorToHSV(initialColor, it) }
     }
-    var hue by remember { mutableStateOf(initialHsv[0]) }
-    var saturation by remember { mutableStateOf(initialHsv[1]) }
-    var value by remember { mutableStateOf(initialHsv[2]) }
-    var hexInput by remember { mutableStateOf(toHexColor(initialColor)) }
+    // 取色状态用 rememberSaveable：拖到一半旋转屏幕、或去相册挑完图回来，
+    // 调好的颜色不能跟着 Activity 一起被重置回打开弹窗时的旧值。
+    var hue by rememberSaveable { mutableStateOf(initialHsv[0]) }
+    var saturation by rememberSaveable { mutableStateOf(initialHsv[1]) }
+    var value by rememberSaveable { mutableStateOf(initialHsv[2]) }
+    var hexInput by rememberSaveable { mutableStateOf(toHexColor(initialColor)) }
     val picked = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value))
 
-    // 面板、色相条、编码输入三个入口都从这里改色，hex 与三通道不会各走各的
-    fun applyHsv(newHue: Float = hue, newSaturation: Float = saturation, newValue: Float = value) {
+    // 面板、色相条、编码输入三个入口都从这里改色，hex 与三通道不会各走各的。
+    // syncHex=false 只用于「输入框自己触发的改色」：边打字边把输入框重写成 #RRGGBB，
+    // 会让手输在第 3 位（#RR 恰好是合法的三位简写）时被改写成 7 个字符，
+    // 后续按键全被 take(7) 吞掉——只有粘贴整串才正常。输入框的文本由它自己维护。
+    fun applyHsv(
+        newHue: Float = hue,
+        newSaturation: Float = saturation,
+        newValue: Float = value,
+        syncHex: Boolean = true,
+    ) {
         hue = newHue
         saturation = newSaturation
         value = newValue
-        hexInput = toHexColor(
-            android.graphics.Color.HSVToColor(floatArrayOf(newHue, newSaturation, newValue))
-        )
+        if (syncHex) {
+            hexInput = toHexColor(
+                android.graphics.Color.HSVToColor(floatArrayOf(newHue, newSaturation, newValue))
+            )
+        }
     }
 
     AppDialog(
@@ -277,7 +290,7 @@ fun ColorPickerDialog(
                             hexInput = capped
                             parseHexColor(capped)?.let { parsed ->
                                 val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }
-                                applyHsv(hsv[0], hsv[1], hsv[2])
+                                applyHsv(hsv[0], hsv[1], hsv[2], syncHex = false)
                             }
                         },
                         singleLine = true,

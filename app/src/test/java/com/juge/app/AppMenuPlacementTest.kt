@@ -114,9 +114,9 @@ class AppMenuPlacementTest {
 
     @Test
     fun `卡片高度取实测内容_行间距也算进去`() {
-        // 3 项菜单 = 44×3 行 + 上下 8dp + 2×2dp 行距 = 144dp = 288px；
-        // 若有人把行距漏掉（280px）或在定位里另算一遍「行高 × 项数」，这里会露馅
-        val threeItems = contentOf(cardWidth = 300, cardHeight = 288)
+        // 3 项菜单 = 48×3 行 + 上下 8dp + 2×2dp 行距 = 156dp = 312px（density 2）；
+        // 若有人把行距漏掉（304px）或在定位里另算一遍「行高 × 项数」，这里会露馅
+        val threeItems = contentOf(cardWidth = 300, cardHeight = 312)
         val origin = mutableStateOf(TransformOrigin.Center)
         val offset = place(
             anchor = IntRect(left = 400, top = 100, right = 900, bottom = 180),
@@ -124,8 +124,9 @@ class AppMenuPlacementTest {
             popupContentSize = threeItems,
             originState = origin,
         )
-        // 下方可用 420 - 16 - 188 = 216 < 288、上方 -196 → 兜底贴下沿：420 - 16 - 288 = 116
-        assertEquals(116 - shadowRoomPx, offset.y)
-        assertEquals(TransformOrigin(1f, 0f), origin.value)
+        // 下方可用 420 - 16 - 188 = 216 < 312、上方为负 → 兜底贴下沿：420 - 16 - 312 = 92
+        assertEquals(92 - shadowRoomPx, offset.y)
+        // 92 比按钮上沿 100 还高 → 卡片实际是往上长出来的，原点取下沿
+        assertEquals(TransformOrigin(1f, 1f), origin.value)
     }
 }

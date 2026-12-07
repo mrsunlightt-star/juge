@@ -26,12 +26,25 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
+
+        <!--
+          App 内支付宝支付（alipay.trade.app.pay）已下线，购买统一走手机网站支付；
+          当前只保留「换机找回」用的 AuthTask（它走 H5AuthActivity，不走这两个壳）。
+          SDK 仍会在清单合并时带进这两个 exported Activity，其中 PayResultActivity
+          只被已不再调用的 PayTask 使用，AlipayResultActivity 则没有任何调用方。
+          从合并清单里移除，减少可被外部拉起的组件面。
+        -->
+        <activity
+            android:name="com.alipay.sdk.app.PayResultActivity"
+            tools:node="remove" />
+        <activity
+            android:name="com.alipay.sdk.app.AlipayResultActivity"
+            tools:node="remove" />
         
         <!-- 主编辑页面 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.MyApplication.Starting"
             android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask">

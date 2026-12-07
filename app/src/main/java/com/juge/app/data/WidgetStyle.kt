@@ -17,8 +17,10 @@ enum class WidgetFont(
     val latinOnly: Boolean = false,
 ) {
     DEFAULT(null, "系统默认"),
-    SOURCE_HAN_SANS("fonts/SourceHanSansCN-Regular.otf", "思源黑体"),
-    SOURCE_HAN_SERIF("fonts/SourceHanSerifCN-Regular.otf", "思源宋体"),
+    // 文件名沿用原名（Assets 路径与老存档无关，但没必要为改名动资源）；
+    // 字体内部的 family name 已按 OFL 第 3 条改成「句阁黑体 / 句阁宋体」。
+    SOURCE_HAN_SANS("fonts/SourceHanSansCN-Regular.otf", "句阁黑体"),
+    SOURCE_HAN_SERIF("fonts/SourceHanSerifCN-Regular.otf", "句阁宋体"),
     LXGW_NEO_ZHISONG("fonts/LXGWNeoZhiSong.ttf", "霞鹜新致宋"),
     LXGW_NEO_XIHEI_SCREEN("fonts/LXGWNeoXiHeiScreen.ttf", "霞鹜新晰黑 Screen"),
     // 枚举名保持 LXGW_WENKAI 不变：旧存档按 name 序列化，改名会让老用户字体选择回退为默认

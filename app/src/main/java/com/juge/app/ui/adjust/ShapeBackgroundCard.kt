@@ -1,6 +1,5 @@
 package com.juge.app.ui.adjust
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -9,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.ImageScaleMode
 import com.juge.app.data.WidgetShape
@@ -40,8 +38,9 @@ internal fun ShapeBackgroundCard(
     onPickImage: () -> Unit,
     /** 第二张图（卡面里有两块图片容器的风格才需要，见 [WidgetStyle.hasSecondaryImageSlot]） */
     onPickSecondaryImage: () -> Unit = {},
+    /** 「上传自定义背景图」为 PRO 专属：非会员点击时拉起付费墙，而不是只弹一句 Toast */
+    onRequestPro: () -> Unit = {},
 ) {
-    val context = LocalContext.current
     val hasImage = !selectedStyle.backgroundImagePath.isNullOrEmpty()
     val hasSecondaryImage = !selectedStyle.secondaryImagePath.isNullOrEmpty()
     // 有两块图片容器的形状（目前只有双栏杂志）要出两个独立入口，
@@ -97,6 +96,7 @@ internal fun ShapeBackgroundCard(
                 clearText = "清除左侧图片",
                 isActivated = isActivated,
                 onPick = onPickImage,
+                onRequestPro = onRequestPro,
                 onClear = {
                     val newStyle = selectedStyle.copy(backgroundImagePath = null)
                     onStyleStateChange(newStyle)
@@ -111,6 +111,7 @@ internal fun ShapeBackgroundCard(
                 clearText = "清除右侧图片",
                 isActivated = isActivated,
                 onPick = onPickSecondaryImage,
+                onRequestPro = onRequestPro,
                 onClear = {
                     // 清掉路径后右窗回退到设计稿那条线稿，外观与「没选过图」一致
                     val newStyle = selectedStyle.copy(secondaryImagePath = null)
@@ -125,7 +126,9 @@ internal fun ShapeBackgroundCard(
                     text = "+ 选择本地图片",
                     onClick = {
                         if (!isActivated) {
-                            Toast.makeText(context, "👑 上传自定义背景图为 PRO 专属功能，请先激活！", Toast.LENGTH_SHORT).show()
+                            // 只弹 Toast 等于把付费墙藏起来：用户知道「要钱」，
+                            // 但没有任何按钮通向能付钱的地方。这里直接把付费墙拉起来。
+                            onRequestPro()
                         } else {
                             onPickImage()
                         }
@@ -172,16 +175,16 @@ private fun ColumnScope.ImageSlotBlock(
     clearText: String,
     isActivated: Boolean,
     onPick: () -> Unit,
+    onRequestPro: () -> Unit,
     onClear: () -> Unit,
 ) {
-    val context = LocalContext.current
     AppSectionLabel(title)
     if (!hasImage) {
         AppSecondaryButton(
             text = pickText,
             onClick = {
                 if (!isActivated) {
-                    Toast.makeText(context, "👑 上传自定义背景图为 PRO 专属功能，请先激活！", Toast.LENGTH_SHORT).show()
+                    onRequestPro()
                 } else {
                     onPick()
                 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -184,6 +185,13 @@ internal fun ReminderList(
                             } else {
                                 Modifier
                                     .semantics(mergeDescendants = true) {
+                                        // 卡片的「单击应用」走裸 pointerInput（要同时分辨
+                                        // 长按 / 拖拽），TalkBack 的点按会直接落到语义层，
+                                        // 不补这个 onClick 就等于读屏用户完全用不了主操作。
+                                        onClick(label = "应用这句金句") {
+                                            onReminderClick(reminder)
+                                            true
+                                        }
                                         customActions = listOf(
                                             CustomAccessibilityAction("编辑金句") {
                                                 onEditRequest(reminder)

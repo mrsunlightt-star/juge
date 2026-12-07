@@ -8,6 +8,7 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -86,7 +87,12 @@ internal const val TICK_AMPLITUDE = 1
 /**
  * 刻度振动效果：把「最轻的一记」定义在一个地方，测试直接断言它的时长与振幅，
  * 不必去反解 `Vibrator` 收到的对象。
+ *
+ * [VibrationEffect] 与 `createOneShot` 都是 API 26 才有的：minSdk 是 24，所以这里
+ * 必须标注 [RequiresApi]，由调用方（[SystemAppHaptics.tick]）负责 SDK_INT 判断——
+ * 不标的话 lintDebug 直接报 NewApi 错误，CI 的 Android 任务会红。
  */
+@RequiresApi(Build.VERSION_CODES.O)
 internal fun minTickEffect(): VibrationEffect =
     VibrationEffect.createOneShot(TICK_DURATION_MS, TICK_AMPLITUDE)
 

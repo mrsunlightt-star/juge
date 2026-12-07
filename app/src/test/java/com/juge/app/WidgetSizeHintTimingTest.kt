@@ -55,6 +55,7 @@ class WidgetSizeHintTimingTest {
                     onSelectPreset = { _, _, style -> selectedStyle = style },
                     onStyleChange = { _, _, _, _ -> SaveOutcome.SAVED },
                     onApplyToDesktop = { _, _, _, _ -> SaveOutcome.SAVED },
+                    onRequestPro = {},
                     onOpenDoc = {},
                     onSwipeBack = {},
                     pagerState = rememberPagerState(pageCount = { 2 })

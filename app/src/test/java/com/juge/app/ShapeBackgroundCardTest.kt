@@ -3,10 +3,12 @@ package com.juge.app
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.adjust.ShapeBackgroundCard
 import com.juge.app.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -124,5 +126,33 @@ class ShapeBackgroundCardTest {
         compose.onNodeWithText("清除右侧图片").assertIsDisplayed()
         // 左窗仍是未选状态，入口不能被右窗的状态带偏
         compose.onNodeWithText("+ 选择左侧图片").assertIsDisplayed()
+    }
+
+    @Test
+    fun `非会员点选择本地图片直接拉起付费墙`() {
+        var proRequested = 0
+        var pickRequested = 0
+        compose.setContent {
+            MyApplicationTheme {
+                ShapeBackgroundCard(
+                    isActivated = false,
+                    selectedStyle = WidgetStyle.DEFAULT,
+                    selectedContent = "",
+                    selectedWidgetId = 1,
+                    selectedReminderId = 1,
+                    onStyleStateChange = {},
+                    onStyleChange = { _, _, _, _ -> SaveOutcome.SAVED },
+                    onPickImage = { pickRequested += 1 },
+                    onRequestPro = { proRequested += 1 },
+                )
+            }
+        }
+
+        compose.onNodeWithText("+ 选择本地图片").performClick()
+
+        compose.runOnIdle {
+            assertEquals("非会员点击应拉起付费墙", 1, proRequested)
+            assertEquals("非会员不应进入选图流程", 0, pickRequested)
+        }
     }
 }

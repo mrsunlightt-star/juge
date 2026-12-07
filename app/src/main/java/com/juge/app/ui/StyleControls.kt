@@ -24,6 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.juge.app.ui.theme.AppMotion
@@ -32,6 +36,7 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.appFontWeight
 import com.juge.app.ui.theme.chipTextInk
+import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
 
@@ -80,6 +85,13 @@ fun CheckChip(
             .bouncyPress(interaction)
             .clip(AppShape.chip)
             .background(background)
+            // 开关类胶囊（加粗 / 倾斜 / 阴影 / 对齐 / 字体）只靠底色表达状态，
+            // TalkBack 读不出「已选中」；补上选中语义，读屏才会报「已选中 / 未选中」。
+            // 带勾选框的是多选开关（复选框），不带的是互斥单选（字体），语义要分开。
+            .semantics {
+                role = if (showCheckBox) Role.Checkbox else Role.RadioButton
+                this.selected = checked
+            }
             .clickable(
                 interactionSource = interaction,
                 // 点按回执只由 bouncyPress 的缩放承担：水波纹会在按下的同一时刻
@@ -97,7 +109,10 @@ fun CheckChip(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(AppShape.check)
-                    .background(if (checked) Color.Transparent else Color.White)
+                    // 未选中用卡片底色而不是纯白：日间卡片是白，观感与原来一致；
+                    // 夜里卡片是深灰，用 White 会画出一块与「选中时的白框」同色的实心方块，
+                    // 看起来像已经勾上了。cardBg 恰好两个模式下都是「和卡面一样」。
+                    .background(if (checked) Color.Transparent else cardBg)
                     .border(2.dp, borderColor, AppShape.check)
             ) {
                 if (checked) {

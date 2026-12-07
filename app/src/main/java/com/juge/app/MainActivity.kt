@@ -33,6 +33,9 @@ class MainActivity : ComponentActivity() {
 
         /** 桌面快捷方式（长按图标弹出）的 Intent action */
         const val ACTION_ADD_WIDGET = "com.juge.app.action.ADD_WIDGET"
+
+        /** 重建时带回来的「待固定组件」类型，避免把启动 Intent 再消费一遍 */
+        private const val STATE_PENDING_PIN_KIND = "pending_pin_widget_kind"
     }
 
     /** 来自桌面快捷方式的待固定组件类型（big/compact），在 onResume 中消费 */
@@ -68,12 +71,19 @@ class MainActivity : ComponentActivity() {
         val goToActivate = intent.getBooleanExtra("go_to_activate", false)
         val editConfigId = intent.getLongExtra("config_id", -1L)
 
-        // 网页付款完成后浏览器跳 juge://activate?token=…，冷启动时从这里取
-        pendingWebToken = WebCheckout.extractToken(intent)
+        // 网页付款完成后浏览器跳 juge://activate?token=…，冷启动时从这里取。
+        // 只在首次创建时读 Intent：重建时系统会把同一个 Intent 原样再送进来，
+        // 照读就会把上一轮兑换过的 token 再提交一遍（见 WebCheckout.pendingToken）。
+        // 还没兑换完的那一枚靠 onSaveInstanceState 带过来。
+        pendingWebToken = WebCheckout.pendingToken(intent, savedInstanceState)
 
         // 桌面长按图标的「添加组件」快捷方式入口：记下待固定组件，等 onResume 后再拉起系统确认框
         // （部分桌面在 Activity 尚未恢复时会忽略 requestPinAppWidget）
-        pendingPinWidgetKind = intent?.takeIf { it.action == ACTION_ADD_WIDGET }?.getStringExtra("widget_kind")
+        // 同样只在首次创建时读：重建时系统会把同一个 Intent 再送进来，
+        // 照读就会把已经消费过一次的「添加组件」再拉起一遍。
+        // 尚未消费的那一条靠 onSaveInstanceState 带过来（见 onSaveInstanceState）。
+        pendingPinWidgetKind = savedInstanceState?.getString(STATE_PENDING_PIN_KIND)
+            ?: intent?.takeIf { it.action == ACTION_ADD_WIDGET }?.getStringExtra("widget_kind")
 
         setContent {
             // 夜色模式：纯手动两态，点顶栏图标切换，偏好落 user_prefs（与 isPrivacyAccepted 同套路：
@@ -118,7 +128,7 @@ class MainActivity : ComponentActivity() {
                         startOnActivate = goToActivate,
                         targetEditConfigId = editConfigId,
                         // 网页付款后浏览器唤起的 token。兑换完立即清空：
-                        // 不清的话每次重组都会再发一次兑换请求，而这个接口有 10 次/分钟限流。
+                        // 不清的话每次重组都会再发一次兑换请求，而这个接口按来源 IP 限流。
                         webToken = pendingWebToken,
                         onWebTokenConsumed = { pendingWebToken = null },
                         startOnAdjust = startOnAdjustTutorial,
@@ -138,6 +148,15 @@ class MainActivity : ComponentActivity() {
         )
         WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = !dark
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // 还没兑换完的 token 跨重建保留：进程在兑换途中被杀，回来时能接着兑换。
+        // 兑换一结束（无论成败）pendingWebToken 就被清空，存进去的是 null，
+        // 重建后不会再把用过的 token 提交一遍。
+        outState.putString(WebCheckout.STATE_PENDING_TOKEN, pendingWebToken)
+        outState.putString(STATE_PENDING_PIN_KIND, pendingPinWidgetKind)
     }
 
     /**

@@ -690,9 +690,13 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             var currentConfigId = -1L
+            // 桌面组件本体是一张位图，读屏只能读到布局里写死的 contentDescription
+            // （此前固定为应用名）。把实际展示的金句一起报出来，读屏用户才听得到内容。
+            var contentDescription = context.getString(R.string.app_name)
 
             val bitmap = if (!isPrivacyAccepted) {
                 // 未同意隐私政策：渲染合规兜底文本，不读取本地数据库
+                contentDescription = "句阁：请先打开应用同意隐私政策与用户协议"
                 WidgetCanvasRenderer.renderForWidget(
                     context = context,
                     widthDp = minWidthDp,
@@ -708,6 +712,7 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                 val config = ensureIndependentConfig(context, appWidgetId)
                 if (config == null) {
                     if (synchronized(bindingLock) { hasPendingRestore(context) }) return
+                    contentDescription = "句阁：打开应用添加你的第一条金句"
                     val fallback = WidgetCanvasRenderer.renderForWidget(
                         context = context,
                         widthDp = minWidthDp,
@@ -730,6 +735,7 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
 
                 // 获取绑定的样式配置
                 val style = getWidgetStyle(context, appWidgetId, config.styleJson)
+                contentDescription = config.content.ifBlank { context.getString(R.string.app_name) }
 
                 // 使用 Canvas 渲染生成 Bitmap
                 WidgetCanvasRenderer.renderForWidget(
@@ -742,6 +748,7 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
             }
 
             views.setImageViewBitmap(R.id.widget_image_view, bitmap)
+            views.setContentDescription(R.id.widget_image_view, contentDescription)
 
             views.setOnClickPendingIntent(
                 R.id.widget_image_view,

@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -59,7 +60,15 @@ private suspend fun saveLibraryEntry(block: suspend () -> Unit): String? = try {
     throw cancelled
 } catch (error: Exception) {
     Timber.e(error, "Library save failed")
-    "保存失败，请重试，输入内容已保留"
+    // 分类重名这类「用户能自己改」的失败，直接把原因说出来；
+    // 其余（磁盘满、数据库坏了、SQLite 原始报错）一律走通用文案 ——
+    // 把 "write failed" 这类内部信息显示给用户既看不懂，也没有下一步。
+    error.message
+        ?.takeIf { msg ->
+            msg.isNotBlank() && msg.length <= 40 &&
+                listOf("同名", "不能为空", "过长", "最多").any { msg.contains(it) }
+        }
+        ?: "保存失败，请重试，输入内容已保留"
 }
 
 // --- 子Tab：我的文库内容 ---
@@ -101,23 +110,33 @@ fun LibraryTabContent(
     var editSaveError by remember { mutableStateOf<String?>(null) }
     var renameSaving by remember { mutableStateOf(false) }
     var renameSaveError by remember { mutableStateOf<String?>(null) }
-    var showAddCategoryDialog by remember { mutableStateOf(false) }
-    var showAddReminderDialog by remember { mutableStateOf(false) }
+    // 弹窗的开关同样要跨重建：旋转后弹窗凭空消失，用户会以为操作被取消了。
+    var showAddCategoryDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddReminderDialog by rememberSaveable { mutableStateOf(false) }
     // 输入草稿用 rememberSaveable：旋转/折叠屏/改字号会重建 Activity，
     // 用 remember 的话用户打到一半的分类名、金句、重命名会当场清空。
     var newCategoryName by rememberSaveable { mutableStateOf("") }
     var newReminderContent by rememberSaveable { mutableStateOf("") }
-    var selectedCatForReminder by remember { mutableStateOf<Category?>(categories.firstOrNull()) }
+    // 候选分类只存 id：重建后 categories 是重新读库的新实例，存对象会丢选中。
+    // 首次进入默认选第一个分类，与改造前一致。
+    var selectedCatForReminderId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val selectedCatForReminder: Category? = selectedCatForReminderId
+        ?.let { id -> categories.find { it.id == id } }
+        ?: if (selectedCatForReminderId == null) categories.firstOrNull() else null
 
     // 纯文本及分类修改对话框的控制状态
     var editContentField by rememberSaveable { mutableStateOf("") }
-    var deletingCategory by remember { mutableStateOf<Category?>(null) }
-    var deletingReminder by remember { mutableStateOf<Reminder?>(null) }
-    var editCategorySelection by remember { mutableStateOf<Category?>(null) }
+    var deletingCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val deletingCategory = deletingCategoryId?.let { id -> categories.find { it.id == id } }
+    var deletingReminderId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val deletingReminder = deletingReminderId?.let { id -> reminders.find { it.id == id } }
+    var editCategorySelectionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editCategorySelection = editCategorySelectionId?.let { id -> categories.find { it.id == id } }
 
     // 分类管理中心对话框控制状态
-    var showCategoryManagerDialog by remember { mutableStateOf(false) }
-    var renamingCategory by remember { mutableStateOf<Category?>(null) }
+    var showCategoryManagerDialog by rememberSaveable { mutableStateOf(false) }
+    var renamingCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val renamingCategory = renamingCategoryId?.let { id -> categories.find { it.id == id } }
     var renameCategoryNewName by rememberSaveable { mutableStateOf("") }
 
     // 长按上下文菜单：金句卡片与分类 chip 共用一个浮层（编辑/删除、重命名/删除）
@@ -125,10 +144,22 @@ fun LibraryTabContent(
     var categoryMenuFor by remember { mutableStateOf<Category?>(null) }
     var menuAnchor by remember { mutableStateOf(Offset.Zero) }
     // 多选：分类条右侧的清单按钮进入（长按菜单里的「选择」是同一入口的快捷路径），
-    // 工具条顶替分类筛选条
-    val selection = remember { SelectionState() }
-    var showMoveToCategoryDialog by remember { mutableStateOf(false) }
-    var showDeleteSelectedDialog by remember { mutableStateOf(false) }
+    // 工具条顶替分类筛选条。
+    //
+    // 用 rememberSaveable 而不是 remember：旋转/改字号会重建 Activity，
+    // 已勾选的条目不能跟着一起消失——用户往往刚勾完十几条准备归类。
+    val selection = rememberSaveable(
+        saver = Saver<SelectionState, String>(
+            save = { it.saveSnapshot() },
+            restore = { snapshot -> SelectionState().apply { restore(snapshot) } },
+        )
+    ) { SelectionState() }
+    var showMoveToCategoryDialog by rememberSaveable { mutableStateOf(false) }
+    // 批量归类的目标目录与「新增金句」的候选目录分开存：共用一个 id 时，
+    // 归类弹窗的「不预选」会把新增弹窗的默认分类一起清掉。
+    var moveTargetCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val moveTargetCategory = moveTargetCategoryId?.let { id -> categories.find { it.id == id } }
+    var showDeleteSelectedDialog by rememberSaveable { mutableStateOf(false) }
     var batchSaving by remember { mutableStateOf(false) }
     val closeMenu = {
         quoteMenuFor = null
@@ -136,19 +167,37 @@ fun LibraryTabContent(
     }
 
     // 选择模式下返回键先退出选择，而不是直接翻页/退出 App
+    // 返回键逐层收：先关长按菜单，再退多选，最后才交给系统
+    BackHandler(enabled = quoteMenuFor != null || categoryMenuFor != null) { closeMenu() }
     BackHandler(enabled = selection.active) { selection.exit() }
 
     LaunchedEffect(editingReminder?.id) {
         editSaveError = null
         if (editingReminder != null) {
             editContentField = editingReminder.content
-            editCategorySelection = categories.find { it.id == editingReminder.categoryId }
+            editCategorySelectionId = editingReminder.categoryId
+        }
+    }
+
+    // 选中的分类被删掉/换库之后，候选分类会查成 null：回到「第一个」，
+    // 否则新增金句弹窗里的分类显示为空，点保存直接被 `category != null` 拦下。
+    LaunchedEffect(categories) {
+        if (categories.isNotEmpty() &&
+            categories.none { it.id == selectedCatForReminderId }
+        ) {
+            selectedCatForReminderId = categories.first().id
         }
     }
 
     // 列表更新（删除/移动/外部刷新）后把已经不存在的 id 从选中集里摘掉，
-    // 否则「已选择 N 条」会与实际能操作的内容对不上
-    LaunchedEffect(reminders) {
+    // 否则「已选择 N 条」会与实际能操作的内容对不上。
+    //
+    // 必须等 isLoaded 之后再对账：旋转/改字号会重建 Activity，rememberSaveable
+    // 先把选择集恢复出来，而 reminders 要等异步读库完成才非空。首帧就拿空列表
+    // 去 retainExisting，会把刚恢复的勾选全部清掉（2026-12-07 真机复现：
+    // 勾一条→横屏→勾选丢失）。空库时确实没有可保留项，跳过也对。
+    LaunchedEffect(reminders, isLoaded) {
+        if (!isLoaded) return@LaunchedEffect
         selection.retainExisting(reminders.map { it.id })
     }
 
@@ -161,8 +210,8 @@ fun LibraryTabContent(
                 categorySaveError = saveLibraryEntry {
                     val category = onAddCategory(newCategoryName)
                     when (categoryOrigin) {
-                        CategoryDialogOrigin.AddReminder -> selectedCatForReminder = category
-                        CategoryDialogOrigin.EditReminder -> editCategorySelection = category
+                        CategoryDialogOrigin.AddReminder -> selectedCatForReminderId = category.id
+                        CategoryDialogOrigin.EditReminder -> editCategorySelectionId = category.id
                         CategoryDialogOrigin.Manager -> Unit
                     }
                     newCategoryName = ""
@@ -192,7 +241,7 @@ fun LibraryTabContent(
                     onToggleAll = { selection.toggleAll(filteredReminders.map { it.id }) },
                     onMove = {
                         // 不预选任何目录：预选会让人一路点确认，却把条目移回原处
-                        selectedCatForReminder = null
+                        moveTargetCategoryId = null
                         showMoveToCategoryDialog = true
                     },
                     onDelete = { showDeleteSelectedDialog = true },
@@ -203,10 +252,10 @@ fun LibraryTabContent(
                     selectedCategory = selectedCategory,
                     onCategorySelect = onCategorySelect,
                     onRenameRequest = { cat ->
-                        renamingCategory = cat
+                        renamingCategoryId = cat.id
                         renameCategoryNewName = cat.name
                     },
-                    onDeleteRequest = { deletingCategory = it },
+                    onDeleteRequest = { deletingCategoryId = it?.id },
                     onMenuRequest = { cat, anchor ->
                         categoryMenuFor = cat
                         menuAnchor = anchor
@@ -230,7 +279,7 @@ fun LibraryTabContent(
                 selectedCategoryId = selectedCategory?.id,
                 onReminderClick = onReminderClick,
                 onEditRequest = onEditReminderRequest,
-                onDeleteRequest = { deletingReminder = it },
+                onDeleteRequest = { deletingReminderId = it?.id },
                 onMenuRequest = { reminder, anchor ->
                     quoteMenuFor = reminder
                     menuAnchor = anchor
@@ -275,7 +324,7 @@ fun LibraryTabContent(
                         if (categories.isEmpty()) {
                             Toast.makeText(context, "请先创建一个分类目录", Toast.LENGTH_SHORT).show()
                         } else {
-                            selectedCatForReminder = categories.first()
+                            selectedCatForReminderId = categories.firstOrNull()?.id
                             showAddReminderDialog = true
                         }
                     }
@@ -307,7 +356,7 @@ fun LibraryTabContent(
                 AppMenuItem(R.drawable.ic_symbol_delete, "删除金句", dangerRed, dangerRed) {
                     val target = quoteMenuFor
                     closeMenu()
-                    if (target != null) deletingReminder = target
+                    if (target != null) deletingReminderId = target.id
                 },
             )
             categoryMenuFor != null -> listOf(
@@ -315,14 +364,14 @@ fun LibraryTabContent(
                     val target = categoryMenuFor
                     closeMenu()
                     if (target != null) {
-                        renamingCategory = target
+                        renamingCategoryId = target.id
                         renameCategoryNewName = target.name
                     }
                 },
                 AppMenuItem(R.drawable.ic_symbol_delete, "删除", dangerRed, dangerRed) {
                     val target = categoryMenuFor
                     closeMenu()
-                    if (target != null) deletingCategory = target
+                    if (target != null) deletingCategoryId = target.id
                 },
             )
             else -> null
@@ -362,7 +411,7 @@ fun LibraryTabContent(
         },
         categories = categories,
         selectedCategory = selectedCatForReminder,
-        onSelectCategory = { selectedCatForReminder = it },
+        onSelectCategory = { selectedCatForReminderId = it?.id },
         onRequestNewCategory = {
             categoryOrigin = CategoryDialogOrigin.AddReminder
             categorySaveError = null
@@ -401,7 +450,7 @@ fun LibraryTabContent(
         },
         categories = categories,
         selectedCategory = editCategorySelection,
-        onSelectCategory = { editCategorySelection = it },
+        onSelectCategory = { editCategorySelectionId = it?.id },
         onRequestNewCategory = {
             categoryOrigin = CategoryDialogOrigin.EditReminder
             categorySaveError = null
@@ -435,11 +484,11 @@ fun LibraryTabContent(
         show = showCategoryManagerDialog && !showAddCategoryDialog && renamingCategory == null,
         categories = categories,
         onRenameRequest = { cat ->
-            renamingCategory = cat
+            renamingCategoryId = cat.id
             renameCategoryNewName = cat.name
             renameSaveError = null
         },
-        onDeleteRequest = { deletingCategory = it },
+        onDeleteRequest = { deletingCategoryId = it?.id },
         onAddCategory = { name ->
             newCategoryName = name
             categoryOrigin = CategoryDialogOrigin.Manager
@@ -469,7 +518,7 @@ fun LibraryTabContent(
                     try {
                         renameSaveError = saveLibraryEntry {
                             onRenameCategory(category.id, renameCategoryNewName)
-                            renamingCategory = null
+                            renamingCategoryId = null
                         }
                     } finally {
                         renameSaving = false
@@ -478,7 +527,7 @@ fun LibraryTabContent(
             }
         },
         onDismiss = {
-            renamingCategory = null
+            renamingCategoryId = null
             renameSaveError = null
         },
         isSaving = renameSaving,
@@ -493,11 +542,12 @@ fun LibraryTabContent(
     DeleteCategoryDialog(
         show = delCat != null,
         category = delCat,
+        quoteCount = delCat?.let { cat -> reminders.count { it.categoryId == cat.id } },
         onConfirm = {
             if (delCat != null) onDeleteCategory(delCat.id)
-            deletingCategory = null
+            deletingCategoryId = null
         },
-        onDismiss = { deletingCategory = null }
+        onDismiss = { deletingCategoryId = null }
     )
 
     // 7. 二次确认删除金句：与分类删除保持一致，避免小热区误触直接删库
@@ -507,9 +557,9 @@ fun LibraryTabContent(
         reminder = delReminder,
         onConfirm = {
             if (delReminder != null) onDeleteReminder(delReminder.id)
-            deletingReminder = null
+            deletingReminderId = null
         },
-        onDismiss = { deletingReminder = null }
+        onDismiss = { deletingReminderId = null }
     )
 
     // 8. 多选批量删除
@@ -546,11 +596,11 @@ fun LibraryTabContent(
         show = showMoveToCategoryDialog,
         count = selection.selectedIds.size,
         categories = categories,
-        selectedCategory = selectedCatForReminder,
-        onSelectCategory = { selectedCatForReminder = it },
+        selectedCategory = moveTargetCategory,
+        onSelectCategory = { moveTargetCategoryId = it.id },
         isSaving = batchSaving,
         onConfirm = {
-            val target = selectedCatForReminder
+            val target = moveTargetCategory
             if (!batchSaving && target != null) {
                 val ids = selection.selectedIds.toList()
                 batchSaving = true

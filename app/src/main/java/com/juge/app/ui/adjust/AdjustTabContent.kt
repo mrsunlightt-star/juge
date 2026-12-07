@@ -3,6 +3,7 @@ package com.juge.app.ui.adjust
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.PagerState
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +84,8 @@ fun AdjustTabContent(
     onSelectPreset: (Int, Long, WidgetStyle) -> Unit,
     onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
     onApplyToDesktop: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    /** 非会员点「选择本地图片」时拉起付费墙（自定义背景图为 PRO 专属） */
+    onRequestPro: () -> Unit,
     onOpenDoc: (String) -> Unit,
     /** 页面级右滑返回「跃然纸上」：普通区域与所有横向行统一由手势层接管 */
     onSwipeBack: () -> Unit,
@@ -92,30 +96,38 @@ fun AdjustTabContent(
     val context = LocalContext.current
     val widgetCount = appWidgetIds.size
 
-    var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
+    // 待裁剪图片也要跨重建：去相册选完图、回来时若 Activity 被系统回收，
+    // 用 remember 的话裁剪弹窗会凭空消失，用户得重新选一次。
+    var pendingCropUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    val pendingCropUri: Uri? = pendingCropUriString?.let(Uri::parse)
     // 第二张图（只有双栏杂志用得上）：它走同一条裁剪链路，但结果写进 secondaryImagePath，
     // 所以「这次裁剪是给哪一窗选的」必须和 uri 一起记住——两个 launcher 共用一个弹窗状态时，
     // 只留一个 pendingCropUri 会把右侧选的图写进左侧。
-    var pendingCropSlot by remember { mutableStateOf(ImageSlot.PRIMARY) }
+    var pendingCropSlotName by rememberSaveable { mutableStateOf(ImageSlot.PRIMARY.name) }
+    val pendingCropSlot: ImageSlot = runCatching { ImageSlot.valueOf(pendingCropSlotName) }
+        .getOrDefault(ImageSlot.PRIMARY)
     val selectImageLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        // 优先走系统 Photo Picker：用户只交出选中的那一张，不必先授予整个相册的读取权限；
+        // 低版本 Android 上 ActivityResultContracts 会自动回退到系统的文档选择器。
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            pendingCropSlot = ImageSlot.PRIMARY
-            pendingCropUri = uri
+            pendingCropSlotName = ImageSlot.PRIMARY.name
+            pendingCropUriString = uri.toString()
         }
     }
     val selectSecondaryImageLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            pendingCropSlot = ImageSlot.SECONDARY
-            pendingCropUri = uri
+            pendingCropSlotName = ImageSlot.SECONDARY.name
+            pendingCropUriString = uri.toString()
         }
     }
 
     // 折叠控制（从桌面快捷方式进入时默认展开，配合一键添加不可用时的引导）
-    var isTutorialExpanded by remember { mutableStateOf(initiallyTutorialExpanded) }
+    // 折叠状态跨重建保留：用户把教程收起来后转个屏又弹开，会以为没收住
+    var isTutorialExpanded by rememberSaveable { mutableStateOf(initiallyTutorialExpanded) }
 
     // 颜色预设：内置色 + 用户自添加色，长按均可删除
     var fontColorPresets by remember { mutableStateOf(UserColorPresets.fontColors(context)) }
@@ -238,8 +250,21 @@ fun AdjustTabContent(
                 selectedReminderId = selectedReminderId,
                 onStyleStateChange = onStyleStateChange,
                 onStyleChange = onStyleChange,
-                onPickImage = { selectImageLauncher.launch("image/*") },
-                onPickSecondaryImage = { selectSecondaryImageLauncher.launch("image/*") },
+                onPickImage = {
+                    selectImageLauncher.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                        )
+                    )
+                },
+                onPickSecondaryImage = {
+                    selectSecondaryImageLauncher.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                        )
+                    )
+                },
+                onRequestPro = onRequestPro,
             )
         }
 
@@ -283,7 +308,7 @@ fun AdjustTabContent(
         // 画中世界的图片只铺进卡面里的图片容器，裁切按容器宽高比出图
         imageAspectShape = selectedStyle.shape,
         onDismiss = {
-            pendingCropUri = null
+            pendingCropUriString = null
         },
         onCropped = { path ->
             // 旧背景图不在这里删：延后到新图真正落库时再删，避免用户中途取消后原图已丢
@@ -294,7 +319,7 @@ fun AdjustTabContent(
             }
             onStyleStateChange(newStyle)
             onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
-            pendingCropUri = null
+            pendingCropUriString = null
         }
     )
 

@@ -21,6 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AddColorPresetButton
@@ -211,6 +216,13 @@ private fun ColorSwatch(
         modifier = Modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(AppShape.swatch)
+            // 色块本身只有颜色，TalkBack 读不出它是什么。给出十六进制值 + 选中态，
+            // 读屏用户才能分辨「我现在选的是哪一个」。
+            .semantics {
+                contentDescription = "颜色 #%06X".format(0xFFFFFF and color)
+                role = Role.RadioButton
+                this.selected = selected
+            }
             .combinedClickable(
                 onClick = {
                     onClick()

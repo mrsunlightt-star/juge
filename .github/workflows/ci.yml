@@ -63,10 +63,14 @@ jobs:
       - name: 安装 compileSdk 37 平台
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@v4
+      # --continue：lint 与单测失败一个也要把另一个跑完，否则修完 lint 才发现单测也红，一轮只能看到一类问题。
+      # Robolectric 的 android-all-instrumented 运行时 jar 由 app/build.gradle.kts 里的
+      # robolectricRuntime 声明、Gradle 下载（会被上面 setup-gradle 的缓存命中），
+      # 不再由 Robolectric 在测试进程里自己联网拉——那一步没有重试，CI 上卡死过多次。
       - name: lint + 单测（排除像素基线）
         run: |
           chmod +x gradlew
-          ./gradlew :app:lintDebug :app:testDebugUnitTest -PciSkipPixelBaselines --stacktrace
+          ./gradlew :app:lintDebug :app:testDebugUnitTest -PciSkipPixelBaselines --continue --stacktrace
       - name: 上传测试报告
         if: failure()
         uses: actions/upload-artifact@v4
@@ -94,6 +98,10 @@ jobs:
           packages: 'platform-tools'
       - name: 安装 compileSdk 37 平台
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+      # apksigner / aapt2 装在 build-tools/<版本>/ 下，setup-android 不会把这个目录加进 PATH，
+      # 后面「校验 APK」那一步会以 `apksigner: command not found` 失败。
+      - name: 把 build-tools 加入 PATH
+        run: echo "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4
 
       # keystore.properties 不在仓库里（.gitignore），所以 CI 上本来就没有正式签名。

@@ -90,8 +90,14 @@ internal data class AppMenuItem(
 /** 菜单卡片宽度：与长按菜单同一档，短标签（重命名/删除）不撑成一整条 */
 internal val AppMenuWidth: Dp = 176.dp
 
-/** 菜单行高：iOS 菜单惯例，比 48dp 触控热区小一档（设计规范 §4.0 有菜单例外说明） */
-private val MenuItemHeight: Dp = 44.dp
+/**
+ * 菜单行高。
+ *
+ * 2026-12 从 44dp 提到 48dp：审查报告把「菜单行 44dp」列为触控目标偏小的一项。
+ * 设计规范 §4.0 原先给浮层菜单留了 44dp 的例外，但那条例外的理由是「不贴边、
+ * 不易误触」；实际使用里删金句这种破坏性动作就在菜单第一屏，还是按 48dp 走。
+ */
+private val MenuItemHeight: Dp = 48.dp
 
 /** 卡片上下内边距：让首末行不顶着圆角 */
 private val MenuCardVerticalPadding: Dp = 4.dp

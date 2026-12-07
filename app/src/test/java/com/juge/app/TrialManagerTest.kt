@@ -121,6 +121,13 @@ class TrialManagerTest {
         prefs.edit().putBoolean(trueKey!!, false).commit()
 
         assertFalse("三键不一致必须判为未激活", tm.isActivated())
+        // 读路径只判定、不清库：界面切换风格时会反复调用 isActivated()，
+        // 顺手清库会让每次切换都多一次同步写盘，也会把可诊断的现场擦掉。
+        assertEquals(
+            "读路径不应清掉不一致的记录",
+            false,
+            prefs.getBoolean(trueKey, true),
+        )
     }
 
     @Test

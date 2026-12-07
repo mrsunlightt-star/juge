@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+import org.gradle.api.file.RelativePath
 import java.util.Properties
 
 val keystoreProperties = Properties().apply {
@@ -54,8 +55,12 @@ android {
         // 1.1.0 是「只走手机网站支付」那一版；
         // 1.2.0（2026-11-29）是「一台设备授权」这一版 —— 老凭证会失效一次，
         // 用户重走一次支付宝找回即可，故仍可平滑升级。
-        versionCode = 3
-        versionName = "1.2.0"
+        // 1.3.0 是风格扩充版（36 → 54 款风格、9 → 12 款字体，新增多选与数值触感），
+        // 并带上 2026-12-06 上线前审查的修复（隐私政策修订、回跳防重放等）。
+        // 版本号必须在每次发版前递增：商店按 versionCode 判断新包，官网的
+        // 「风格 / 形状 / 字体」数量文案也要与这一版安装包同步。
+        versionCode = 4
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -86,6 +91,52 @@ android {
         unitTests.isReturnDefaultValues = true
         // Robolectric 渲染预览图时要能读到 res/ 下的 drawable 与 assets/ 下的字体
         unitTests.isIncludeAndroidResources = true
+    }
+}
+
+// ===== Robolectric 运行时 jar（android-all-instrumented）=====
+//
+// Robolectric 不自带 Android 框架：每个 SDK 等级对应一个 android-all-instrumented jar
+// （约 100~200MB），默认由它在第一次用到该 SDK 时自己从 Maven Central 单线程下载到本地
+// Maven 仓库，没有重试也没有超时。CI 的 runner 连 Maven Central 不稳，测试任务就卡死/
+// 失败在这一步，而其他依赖（同样来自 Maven Central）从来没出过事——因为 Gradle 的
+// 依赖解析有重试、有校验，还能被 setup-gradle 的缓存命中。
+//
+// 所以把这些 jar 声明成普通依赖，让 Gradle 来下载和缓存；seedRobolectricRuntime 再把它们
+// 摆成 Maven 仓库的目录布局，测试任务通过 maven.repo.local 指过去——Robolectric 发现
+// jar 已在本地仓库里就直接用，不再联网。
+//
+// 只列测试实际用到的 SDK（各测试类 @Config(sdk = [...]) 的取值）。以后新增 SDK 等级时
+// 在这里补一行：坐标看当前 Robolectric 版本的 DefaultSdkProvider，或直接看
+// ~/.m2/repository/org/robolectric/android-all-instrumented/ 下它自己下载出来的目录名。
+// 漏补不会坏，只是那个 SDK 退回 Robolectric 联网下载。
+val robolectricRuntimeSdks = listOf(
+    "15-robolectric-13954326-i7", // API 35
+    "8.1.0-robolectric-4611349-i7", // API 27
+)
+
+// 这些 jar 由 Robolectric 自己的类加载器加载，不能进任何测试 classpath，所以单独建 configuration。
+// **每个 SDK 一个**：同一个 configuration 里同 group:name 的两个版本会被 Gradle 的冲突解析
+// 合并成一个（"15-…" 排在 "8.1.0-…" 之后、被视为更高版本），API 27 的 jar 就被悄悄丢掉了。
+val robolectricRuntime = robolectricRuntimeSdks.associateWith { sdkVersion ->
+    configurations.create("robolectricRuntime_${sdkVersion.substringBefore("-robolectric")}") {
+        description = "Robolectric 的 android-all-instrumented 运行时 jar，仅供 seedRobolectricRuntime 摆盘"
+        isCanBeConsumed = false
+        isTransitive = false
+        defaultDependencies { add(project.dependencies.create("org.robolectric:android-all-instrumented:$sdkVersion")) }
+    }
+}
+
+val robolectricM2Repo = layout.buildDirectory.dir("robolectric-m2")
+
+val seedRobolectricRuntime by tasks.registering(Sync::class) {
+    description = "把 android-all-instrumented jar 摆成 Maven 仓库布局，供 Robolectric 不联网读取"
+    from(robolectricRuntime.values)
+    into(robolectricM2Repo)
+    eachFile {
+        // android-all-instrumented-<version>.jar → org/robolectric/android-all-instrumented/<version>/
+        val version = name.removePrefix("android-all-instrumented-").removeSuffix(".jar")
+        relativePath = RelativePath(true, "org", "robolectric", "android-all-instrumented", version, name)
     }
 }
 
@@ -129,6 +180,9 @@ dependencies {
 // 换台机器就会假红。这类基线保留在本地手动跑；CI 仍跑其余全部单测。
 // 用法：./gradlew :app:testDebugUnitTest -PciSkipPixelBaselines
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Robolectric 直接读 seedRobolectricRuntime 摆好的本地仓库，不再自己联网下载
+    systemProperty("maven.repo.local", robolectricM2Repo.get().asFile.absolutePath)
+    inputs.files(seedRobolectricRuntime).withPropertyName("robolectricRuntimeM2")
     if (project.hasProperty("ciSkipPixelBaselines")) {
         listOf(
             "*WidgetRenderBaselineTest*",

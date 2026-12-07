@@ -45,6 +45,8 @@ fun MainOverlays(
     onStatusDismiss: () -> Unit,
     legalDoc: String?,
     onLegalDismiss: () -> Unit,
+    /** 从付费墙里打开协议 / 隐私 / 客服（客服走系统邮件应用） */
+    onOpenLegal: (String) -> Unit,
 ) {
     val context = LocalContext.current
     // collectAsStateWithLifecycle：界面不可见时停止收集。这里订阅的虽是进程级
@@ -59,6 +61,9 @@ fun MainOverlays(
     var showRedeemDialog by rememberSaveable { mutableStateOf(false) }
     var redeemCode by rememberSaveable { mutableStateOf("") }
     var redeemError by rememberSaveable { mutableStateOf<String?>(null) }
+    // 找回/兑换失败的常驻提示：刚付完钱的人常常错过 Toast，
+    // 带客服邮箱的那句话必须留在付费墙里，不能几秒后消失。
+    var payNotice by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 结果事件只投递一次；旋转期间完成的那一笔会在重建后被补投到这里。
     LaunchedEffect(Unit) {
@@ -68,12 +73,21 @@ fun MainOverlays(
                     onActivatedChange(true)
                     onProDialogDismiss()
                     onStatusDismiss()
+                    payNotice = null
                     // 桌面组件上未激活时的提示位图需要重绘
                     ReminderWidgetProvider.triggerUpdateAllWidgets(context)
                     Toast.makeText(context, event.text, Toast.LENGTH_SHORT).show()
                 }
-                is PayFlow.Event.Notice ->
+                is PayFlow.Event.Notice -> {
+                    // 两处都要给：Toast 保证用户在**任何**入口（付费墙、会员状态卡）
+                    // 发起找回时都立刻看到结果；常驻提示保证他不会几秒后回来找不着
+                    // 那句带客服邮箱的说明。只留 Toast 是原来的问题，只留常驻
+                    // 则从会员状态卡发起时付费墙没开，等于什么都没显示。
                     Toast.makeText(context, event.text, Toast.LENGTH_LONG).show()
+                    if (event.text.contains(LegalDocs.EMAIL) || event.text.contains("找回")) {
+                        payNotice = event.text
+                    }
+                }
 
                 is PayFlow.Event.RedeemFailed -> {
                     // 弹窗留着，错误写在输入框下方：用户改一位就能再点「激活」，
@@ -91,8 +105,19 @@ fun MainOverlays(
         // App 内支付已下线（`alipay.trade.app.pay` 要求 App 已上架 + 商户额度），
         // 唯一购买路径是手机网站支付：跳浏览器付款 → 回 App 自动激活。
         onActivate = { PayFlow.startWebCheckout(activity) },
-        onRecover = { PayFlow.startRecovery(activity) },
-        onDismiss = { if (!isRecovering) onProDialogDismiss() },
+        onRecover = {
+            payNotice = null
+            PayFlow.startRecovery(activity)
+        },
+        onDismiss = {
+            if (!isRecovering) {
+                // 关掉即认为这条失败提示已读，避免下次打开付费墙时还挂着旧错误
+                payNotice = null
+                onProDialogDismiss()
+            }
+        },
+        notice = payNotice,
+        onOpenLegal = onOpenLegal,
         // 官网购买后回 App 激活的入口。放在付费墙里（而不是设置页），
         // 因为用户此刻正是在「想买但点不动收银台」的情境里，这是唯一想到它的时机。
         onOpenRedeem = {

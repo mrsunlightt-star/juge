@@ -62,7 +62,7 @@ internal fun StylePresetCard(
                     if (isSelected || !isPro) accentBlue else textGray
                 },
                 contentScale = ContentScale.Fit,
-                imageContentDescription = { index, _ -> "Preset Style ${index + 1}" }
+                imageContentDescription = { _, name -> name }
             )
 
             // 2. 萌宠风格（位于经典与明信片之间）
@@ -83,7 +83,7 @@ internal fun StylePresetCard(
                     if (isSelected || !isPro) accentBlue else textGray
                 },
                 contentScale = ContentScale.Fit,
-                imageContentDescription = { index, _ -> "Preset Style ${index + 1}" }
+                imageContentDescription = { _, name -> name }
             )
 
             // 3. 明信片风格（精选卡片插画）

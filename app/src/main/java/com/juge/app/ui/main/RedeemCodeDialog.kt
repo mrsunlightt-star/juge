@@ -14,6 +14,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.juge.app.ui.AppDialog
 import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppPrimaryButton
@@ -64,9 +65,14 @@ fun RedeemCodeDialog(
 ) {
     AppDialog(
         visible = show,
-        onDismissRequest = { if (!isSubmitting) onDismiss() }
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
+        // 与付费墙一致：平台默认宽度在手机上只有约 280dp，激活码一行放不下，
+        // 键盘弹出后可用高度还会再少一截。
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        AppDialogSurface {
+        // 小屏 + 系统放大字号时，标题、说明、输入框、错误、两颗按钮会超出一屏；
+        // 不开滚动，底部「激活」按钮会顶到屏幕外，用户只能盲点。
+        AppDialogSurface(scrollable = true) {
             androidx.compose.foundation.layout.Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -123,7 +129,7 @@ fun RedeemCodeDialog(
             )
 
             AppText(
-                text = "激活码一次有效，激活后绑定本机（一份授权仅限一台设备）；换机时用付款的支付宝账号找回即可迁移。",
+                text = "激活码一次有效，激活后与当前设备绑定；换机时用付款的支付宝账号「找回」即可迁移。",
                 role = AppTextRole.micro
             )
         }

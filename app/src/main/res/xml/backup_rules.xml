@@ -24,6 +24,10 @@
     <!-- 旧版合并文件：可能残留 privacy_accepted，一并排除 -->
     <exclude domain="sharedpref" path="app_settings.xml"/>
 
+    <!-- 设备标识：备份恢复会让新旧两台设备拿到同一个标识，服务端的「授权与设备绑定」
+         就等于失效（两台机器都能用同一份凭证）。换机后重新生成、走「找回」迁移授权 -->
+    <exclude domain="sharedpref" path="juge_device_identity.xml"/>
+
     <!-- user_prefs.xml（用户自定义颜色等）不排除：属于用户资产，应随备份恢复 -->
 
     <!-- 说明：本应用没有账号体系，曾经排除的 account_prefs.xml 已随账号功能一起删除 -->

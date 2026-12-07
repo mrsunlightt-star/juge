@@ -61,18 +61,24 @@ private val LEGAL_ENTRIES = listOf(
 private val SUMMARY_ITEMS = listOf(
     "您的金句内容、分类、样式与背景图片全部保存在设备本地，本应用不收集、不上传，也未接入广告或统计分析 SDK。",
     "自定义背景图通过系统图片选择器挑选，仅在您主动选择确认后才会导入，未经选择不会读取相册中的任何内容。",
-    "本应用不设账号：不需要注册、不登录、不收集手机号。为支持换机找回已购权益，仅当您主动点击「找回」时才会向我们的服务器发送一段支付宝授权码，服务器据此查询订单归属，不保存任何口令或登录令牌。",
-    "支付由支付宝完成，本应用不接触您的银行卡号、支付密码或支付宝账号；支付宝 SDK 仅在您主动点击支付时启动，详见《隐私政策》第六节第 3 项。",
+    "本应用不设账号：不需要注册、不登录、不收集手机号，也不读取 IMEI 等系统设备标识。",
+    "会员激活：付款在浏览器内由支付宝完成，本应用不接触您的银行卡号或支付密码。激活时会上传一个随机设备标识的哈希值，" +
+        "以及订单号、金额、支付宝交易号与买家标识（OpenID），仅用于对账与权益找回。",
+    "换机找回：仅当您主动点击「找回」时才会启动支付宝 SDK 拉起授权页，由您确认是否授权；授权码只用于向支付宝换取买家标识以核对订单归属，" +
+        "详见《隐私政策》第五节与第六节第 3 项。",
     "撤回同意：随时在系统设置中清除应用数据或卸载本应用即可，撤回后需重新同意才能继续使用。",
 )
 
 /**
  * 首启隐私弹窗：先告知、后同意。
  *
- * 正文摘要必须如实覆盖**全部**个人信息处理场景（本地存储 / 相册选择 / 支付宝身份核验 /
- * 支付宝支付 / 撤回同意），不能只说「纯本地」——支付与找回确实会把信息交给
+ * 正文摘要必须如实覆盖**全部**个人信息处理场景（本地存储 / 相册选择 / 设备绑定与订单信息 /
+ * 支付宝身份核验 / 撤回同意），不能只说「纯本地」——激活与找回确实会把信息交给
  * 我们的服务器与支付宝 SDK，摘要里不写就等于没告知。改代码里的数据实践时，
  * 这里与 [LegalDocs.PRIVACY_POLICY] 必须同步更新。
+ *
+ * 改动摘要会让本地 UI 基线（app/src/test/resources/ui-baseline/privacy.*）失效：
+ * 按 UiBaseline 的提示删除基线重跑，并人工确认 build/ui-shots/ 里的弹窗没有把按钮挤出屏幕。
  *
  * 本应用**没有账号体系**（不注册、不登录、不收集手机号），因此摘要里不再有
  * 「账号（可选）」这一条——旧版留着它，与正文「不设账号」自相矛盾。
@@ -86,7 +92,9 @@ fun PrivacyPolicyDialog(show: Boolean, onAgree: () -> Unit, onReject: () -> Unit
     // 合并成一个限高滚动区，滚动上限约为屏幕 45%——全文可完整读（合规要求），
     // 但弹窗不再撑到接近全屏。用比例而不是写死 dp：小屏叠上系统放大字号也不会
     // 把按钮顶出屏幕，按钮恰恰是这个弹窗唯一不能藏起来的东西。
-    val contentMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    // 0.52 而不是 0.45：摘要条目在 2026-12 补全后变长，45% 会把第 4 条截在按钮上沿，
+    // 看起来像文案被吃掉。高度下限仍由「标题 + 按钮」所占空间保证，小屏照样可滚。
+    val contentMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.52f).dp
     val scrollState = rememberScrollState()
 
     AppDialog(
@@ -106,6 +114,9 @@ fun PrivacyPolicyDialog(show: Boolean, onAgree: () -> Unit, onReject: () -> Unit
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .widthIn(max = 420.dp)
+                // 卡片最高占屏幕 86%：搭配下面滚动区的 weight(1f)，
+                // 内容再长也只是滚动，不会把按钮推出屏幕或被卡片裁掉。
+                .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.86f).dp)
                 .padding(vertical = 16.dp)
                 .shadow(
                     elevation = AppShadows.dialog,
@@ -130,7 +141,17 @@ fun PrivacyPolicyDialog(show: Boolean, onAgree: () -> Unit, onReject: () -> Unit
                 // 中间滚动区：简介、协议入口、摘要、备案信息一起滚。
                 // 滚动条是独立覆盖层（AppScrollbar）：不随内容滚动、不压文字，
                 // 右缘 24dp 触摸带可直接按住拖动滚动内容。
-                Box(modifier = Modifier.heightIn(max = contentMaxHeight)) {
+                //
+                // 用 weight(1f, fill = false) 而不是 heightIn(max = …)：
+                // 固定上限时，内容恰好超过上限会**直接截断**（2026-12 摘要变长后
+                // 第 4、5 条压在按钮下面），而 weight 会把「卡片剩余高度」全部拿满，
+                // 能显示多少显示多少，剩下的靠滚动。fill=false 保证内容不满时卡片不被撑满。
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .heightIn(max = contentMaxHeight)
+                        .padding(bottom = 8.dp)
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
