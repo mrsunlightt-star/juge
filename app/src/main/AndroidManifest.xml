@@ -72,7 +72,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="juge" android:host="activate" />
+                <!-- scheme 由构建类型注入：正式包 juge / 设计实验包 jugelab（见 build.gradle.kts） -->
+                <data android:scheme="${deepLinkScheme}" android:host="activate" />
             </intent-filter>
 
             <!-- 桌面长按图标弹出的快捷方式：一键添加 4×4 / 4×2 组件 -->
@@ -85,7 +86,7 @@
         <receiver
             android:name=".ReminderWidgetProvider"
             android:exported="true"
-            android:label="句阁 4×4">
+            android:label="@string/widget_label_big">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
@@ -109,7 +110,7 @@
         <receiver
             android:name=".ReminderWidgetProviderCompact"
             android:exported="true"
-            android:label="句阁 4×2">
+            android:label="@string/widget_label_compact">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />

@@ -9,7 +9,7 @@
         android:shortcutLongLabel="@string/shortcut_add_big_long">
         <intent
             android:action="com.juge.app.action.ADD_WIDGET"
-            android:targetPackage="com.juge.app"
+            android:targetPackage="@string/shortcut_target_package"
             android:targetClass="com.juge.app.MainActivity">
             <extra
                 android:name="widget_kind"
@@ -25,7 +25,7 @@
         android:shortcutLongLabel="@string/shortcut_add_compact_long">
         <intent
             android:action="com.juge.app.action.ADD_WIDGET"
-            android:targetPackage="com.juge.app"
+            android:targetPackage="@string/shortcut_target_package"
             android:targetClass="com.juge.app.MainActivity">
             <extra
                 android:name="widget_kind"

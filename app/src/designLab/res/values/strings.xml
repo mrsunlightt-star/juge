@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 同机共存时桌面上的区分点：正式版「句阁」，实验版「句阁 Lab」 -->
+    <string name="app_name">句阁 Lab</string>
+
+    <!-- 桌面组件在组件选择器里的名字必须带 Lab，否则两套组件混在一起分不清 -->
+    <string name="widget_label_big">句阁 Lab 4×4</string>
+    <string name="widget_label_compact">句阁 Lab 4×2</string>
+
+    <string name="shortcut_add_big_short">添加 4×4 组件</string>
+    <string name="shortcut_add_big_long">添加句阁 Lab 4×4 组件（方卡）</string>
+    <string name="shortcut_add_compact_short">添加 4×2 组件</string>
+    <string name="shortcut_add_compact_long">添加句阁 Lab 4×2 组件（扁卡）</string>
+</resources>

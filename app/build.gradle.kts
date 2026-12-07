@@ -63,6 +63,17 @@ android {
         versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // 深链 scheme 由构建类型决定：正式包用 `juge`，设计实验包用 `jugelab`。
+        // 两个版本可以同时装在一台手机上，但回跳不能落到对方的 App 上。
+        manifestPlaceholders["deepLinkScheme"] = "juge"
+        buildConfigField("String", "DEEP_LINK_SCHEME", "\"juge\"")
+        // 设计实验包关掉「付款后自动唤起 App」：官网结果页回跳的是正式包的
+        // `juge://activate`，实验包抢不到也不该抢。改为展示激活码手动兑换。
+        buildConfigField("boolean", "DESIGN_LAB", "false")
+        // 桌面快捷方式里的 targetPackage。资源 XML 不认 manifestPlaceholders，
+        // 只能走 resValue；实验包在下面覆盖成 .lab 包名。
+        resValue("string", "shortcut_target_package", "com.juge.app")
     }
 
     buildTypes {
@@ -75,6 +86,28 @@ android {
             )
             signingConfig = signingConfigs.getByName("release")
         }
+
+        /**
+         * 设计实验包（juge Design Lab）：与正式包同机共存，互不干扰。
+         *
+         * 继承 debug 的一切（可调试、不混淆、开发开关可用），再加一个 `.lab` 包名后缀。
+         * 包名不同意味着：应用私有目录、SQLite、SharedPreferences、桌面组件
+         * （RemoteViews 按包名找布局）、系统备份全都天然隔离，不需要额外改存储层。
+         *
+         * 刻意用 **buildType 而不是 productFlavor**：flavor 会把任务名改成
+         * `assembleProductionDebug` 之类，`assembleDebug` / `testDebugUnitTest` /
+         * `lintDebug` 与 `juge-website/release.sh` 的产物路径都会失效。
+         * buildType 只是多出 `assembleDesignLab` 这一条独立任务，正式链路零改动。
+         */
+        create("designLab") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".lab"
+            versionNameSuffix = "-lab"
+            manifestPlaceholders["deepLinkScheme"] = "jugelab"
+            buildConfigField("String", "DEEP_LINK_SCHEME", "\"jugelab\"")
+            buildConfigField("boolean", "DESIGN_LAB", "true")
+            resValue("string", "shortcut_target_package", "com.juge.app.lab")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -84,6 +117,8 @@ android {
         compose = true
         // BuildConfig.DEBUG 用于把 DevProToggle 圈进 debug 构建（release 无偿失去该开关）
         buildConfig = true
+        // designLab 用 resValue 覆盖快捷方式的 targetPackage（资源 XML 不认 manifestPlaceholders）
+        resValues = true
     }
     testOptions {
         // WidgetStyle 默认值与 PRESETS 使用 android.graphics.Color.parseColor，

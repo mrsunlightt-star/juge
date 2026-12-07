@@ -49,9 +49,17 @@ import timber.log.Timber
  */
 object WebCheckout {
 
-    /** 购买页地址。`from=app` 会让结果页自动唤起本 App 而不是展示激活码。 */
+    /**
+     * 购买页地址。
+     *
+     * `from=app` 会让服务端把 `fromApp=1` 拼进回跳地址，结果页据此自动唤起本 App
+     * 而不是展示激活码 —— 但那唤的是 `juge://activate`，正式包的身份。
+     * 设计实验包（`jugelab://`）收不到，所以**不带**这个参数：结果页会正常展示
+     * 16 位激活码，用户回实验包手动兑换。宁可不自动，也不要让用户对着
+     * 「回到句阁激活」的提示等一个永远不会到的跳转。
+     */
     fun checkoutUrl(siteBase: String = DEFAULT_SITE): String =
-        "$siteBase/buy.html?from=app"
+        if (isDesignLab) "$siteBase/buy.html" else "$siteBase/buy.html?from=app"
 
     /**
      * 在 Custom Tabs 里打开付款页。
@@ -81,8 +89,21 @@ object WebCheckout {
 
     // ==================== 深度链接回跳 ====================
 
-    /** 深度链接的 scheme，必须与 AndroidManifest 的 intent-filter 一致 */
-    const val SCHEME = "juge"
+    /**
+     * 深度链接的 scheme，必须与 AndroidManifest 的 intent-filter 一致。
+     *
+     * 由构建类型注入（见 build.gradle.kts）：正式包 `juge`，设计实验包 `jugelab`。
+     * 两版同机共存时，各自只认自己的 scheme，不会互相抢回跳。
+     */
+    val SCHEME: String = com.juge.app.BuildConfig.DEEP_LINK_SCHEME
+
+    /**
+     * 本构建类型是否是设计实验包。
+     *
+     * 实验包不参与官网付款回跳（官网只会唤起 `juge://activate`，那是正式包的身份），
+     * 所以付款后不展示「正在等浏览器自动回来」那套状态，直接给激活码兑换入口。
+     */
+    val isDesignLab: Boolean = com.juge.app.BuildConfig.DESIGN_LAB
 
     /** 深度链接的 host */
     const val HOST = "activate"

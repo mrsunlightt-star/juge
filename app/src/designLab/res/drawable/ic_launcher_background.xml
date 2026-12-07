@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设计实验包图标底色：深墨紫 #241F33（正式版是晴空蓝 #42B8EC），
+     与琥珀色字形一起构成「同一符号、另一套视觉语言」的辨识度。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF241F33"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>

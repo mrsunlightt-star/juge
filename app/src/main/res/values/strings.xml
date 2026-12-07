@@ -7,4 +7,8 @@
     <string name="shortcut_add_big_long">添加句阁 4×4 组件（方卡）</string>
     <string name="shortcut_add_compact_short">添加 4×2 组件</string>
     <string name="shortcut_add_compact_long">添加句阁 4×2 组件（扁卡）</string>
+
+    <!-- 桌面组件在组件选择器里的名字。设计实验包在 app/src/designLab/res 里覆盖为「句阁 Lab ×××」 -->
+    <string name="widget_label_big">句阁 4×4</string>
+    <string name="widget_label_compact">句阁 4×2</string>
 </resources>

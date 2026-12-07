@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 实验版首屏底板与正式版一致：冷启动退场时不会闪一帧异色。
+         真正的实验性配色都在 Compose 里改，这里只保证系统窗口层不突兀。 -->
+    <color name="splash_background">#FAFBFD</color>
+    <color name="app_background">#FAFBFD</color>
+</resources>
