@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit
 @Component
 class OrderMaintenanceTask(
     private val payOrderService: PayOrderService,
+    private val webPayTokenService: WebPayTokenService,
+    private val redeemCodeService: RedeemCodeService,
     private val props: MaintenanceProperties,
 ) {
 
@@ -40,6 +42,11 @@ class OrderMaintenanceTask(
     fun cleanup() {
         runCatching {
             payOrderService.cleanupStaleCreated(props.staleOrderRetentionHours * 60 * 60 * 1000)
+            // 结果页令牌与兑换码都带过期时间，但此前只有 cleanupExpired() 的实现、
+            // 没有任何调用方（2026-12 审查发现）。不清理的话这两张表会随每一笔订单
+            // 单调增长，而它们本来只活几十分钟到七天。
+            webPayTokenService.cleanupExpired()
+            redeemCodeService.cleanupExpired()
         }.onFailure {
             // 清理失败不能影响服务：下一轮再来。但要留日志，否则永远发现不了
             log.error("僵尸订单清理失败，下一轮重试", it)

@@ -36,3 +36,8 @@ ALERT_WEBHOOK=
 # 留空 = /api/alipay/auth-info 恒返回 503 RECOVERY_UNAVAILABLE，
 # 即「换机找回 PRO」100% 不可用，且下单/查单不受影响、不会被自测发现。
 ALIPAY_PID=2088xxxxxxxxxxxx
+
+# 网页收款通道开关。应用默认按「关闭」启动（签约前该关），
+# 生产要靠这一行覆盖；漏配时启动自检会打出醒目提示，收款接口也会 503
+# —— 不会静默失败，但「为什么用户点支付没反应」的排查会很绕。
+WEBPAY_ENABLED=true

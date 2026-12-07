@@ -19,6 +19,7 @@
 #
 # 环境变量：
 #   BACKUP_URL   管理端点地址，默认 http://127.0.0.1:8081/api/admin/backup
+#                （2026-12-07 起 nginx 对公网 /api/admin/ 一律 404，只能走本机回环）
 #   BACKUP_DIR   备份目录，默认 /opt/juge/data/backups（与 application.yml 的 juge.backup.dir 一致）
 #   MAX_AGE_MIN  判定「新鲜」的最大分钟数，默认 90（一天一次备份，留足余量）
 #   ADMIN_TOKEN  管理端点令牌，与 setenv 里的同名变量一致。
@@ -54,7 +55,7 @@ verify_fresh() {
   if [[ "$age_min" -gt "$MAX_AGE_MIN" ]]; then
     die "最新备份已有 ${age_min} 分钟未更新（阈值 ${MAX_AGE_MIN}）：$newest"
   fi
-  log "备份新鲜 OK：$newest（${size} 字节，${age_min} 分钟前）"
+  log "备份新鲜 OK：${newest}（${size} 字节，${age_min} 分钟前）"
 }
 
 if [[ "$MODE" == "--check-only" ]]; then
@@ -79,7 +80,7 @@ body="$(cat /tmp/juge-backup-resp.$$ 2>/dev/null || true)"
 rm -f /tmp/juge-backup-resp.$$
 
 if [[ "$http_code" != "200" ]]; then
-  die "备份端点返回 HTTP $http_code：$body"
+  die "备份端点返回 HTTP ${http_code}：${body}"
 fi
 log "端点响应：$body"
 

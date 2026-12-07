@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.nio.file.Path
+import java.security.MessageDigest
 
 /**
  * 运维端点：健康检查与手动备份。
@@ -72,7 +73,7 @@ class AdminController(
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(mapOf("success" to false, "message" to "管理令牌未配置，端点不可用"))
         }
-        if (token != adminToken) {
+        if (!constantTimeEquals(token ?: "", adminToken)) {
             log.warn("拒绝详细健康检查：管理令牌不匹配")
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(mapOf("success" to false, "message" to "forbidden"))
@@ -113,7 +114,7 @@ class AdminController(
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(mapOf("success" to false, "message" to "管理令牌未配置，端点不可用"))
         }
-        if (token != adminToken) {
+        if (!constantTimeEquals(token ?: "", adminToken)) {
             log.warn("拒绝备份请求：管理令牌不匹配")
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(mapOf("success" to false, "message" to "forbidden"))
@@ -136,4 +137,17 @@ class AdminController(
                 .body(mapOf("success" to false, "message" to "备份失败，详见服务端日志"))
         }
     }
+
+    /**
+     * 定长比较管理令牌。
+     *
+     * `token != adminToken` 会在第一个不同的字符处短路返回，响应时间的细微差别
+     * 理论上可以被逐字节试出来（对 32 位以上随机令牌实际不可行，但这种比较本来
+     * 就不该出现在鉴权分支里）。先各自 SHA-256 再用常量时间比较，顺带解决长度不等。
+     */
+    private fun constantTimeEquals(candidate: String, expected: String): Boolean =
+        MessageDigest.isEqual(
+            MessageDigest.getInstance("SHA-256").digest(candidate.toByteArray()),
+            MessageDigest.getInstance("SHA-256").digest(expected.toByteArray()),
+        )
 }
