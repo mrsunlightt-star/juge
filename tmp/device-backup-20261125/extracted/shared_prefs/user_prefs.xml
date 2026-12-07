@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <string name="user_background_color_presets">-40607,-10968215</string>
-    <boolean name="ui_theme_dark" value="true" />
-    <string name="ui_app_background">sea</string>
-    <string name="user_font_color_presets">-12280284,-2512510,-2529894,-2331635,-1</string>
-</map>

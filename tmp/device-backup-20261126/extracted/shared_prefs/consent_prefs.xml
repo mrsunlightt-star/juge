@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="had_legacy_app_settings" value="false" />
-    <boolean name="legacy_split_done" value="true" />
-    <string name="privacy_accepted_version">2026-10-01</string>
-    <boolean name="legacy_migration_done" value="true" />
-</map>
