@@ -81,5 +81,24 @@ for asset in "${ASSETS[@]}"; do
   echo "  ✅ ${asset} → $(basename "$stamped")"
 done
 
+# 4) 清掉不再被任何 HTML 引用的旧指纹副本。
+#    2026-12 审查时站上还留着 3 份旧 pay-result 的指纹文件（每份内容都含早已
+#    修掉的漏洞代码），没有任何页面引用它们，却照样能被直接请求到。
+#    只删「带指纹且无人引用」的：无指纹的源文件与历史无指纹副本不在删除范围，
+#    避免把仍被缓存中旧 HTML 引用的备份删掉造成白屏。
+echo ""
+echo "── 清理无引用的旧指纹副本 ──"
+for asset in "${ASSETS[@]}"; do
+  [[ -f "$asset" ]] || continue
+  base="${asset%.js}"
+  for f in "${base}".*."js"; do
+    [[ -f "$f" ]] || continue
+    if ! grep -qF "$(basename "$f")" ./*.html 2>/dev/null; then
+      rm -f "$f"
+      echo "  🧹 已删除 $(basename "$f")（无页面引用）"
+    fi
+  done
+done
+
 echo ""
 echo "完成。HTML 现在引用的是带内容指纹的文件名，发版后不会命中旧缓存。"

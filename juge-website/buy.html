@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>购买 PRO 会员 · 句阁 DeskQuotes</title>
-<meta name="description" content="句阁 PRO 会员：一次性买断 ¥2.99，永久有效。支付宝付款后即时获得会员授权凭证，回到 App 输入即可解锁 36 款风格、31 种形状、11 款字体与 Markdown 导出。">
+<meta name="description" content="句阁 PRO 会员：一次性买断 ¥2.99，永久有效。支付宝付款后即时获得激活码，回到 App 输入即可解锁 54 款风格、54 种形状、12 款字体与 Markdown 导出。">
 <meta name="theme-color" content="#FFFBF3">
 <!--
   form-action 必须放行支付宝网关：
@@ -188,11 +188,11 @@ h1{margin:0;font-family:var(--kai);font-size:clamp(30px,4.6vw,44px);line-height:
     <span class="sep"></span>
     <span class="st"><b>2</b>支付宝付款</span>
     <span class="sep"></span>
-    <span class="st"><b>3</b>获得授权凭证</span>
+    <span class="st"><b>3</b>获得激活码</span>
   </div>
 
   <h1>购买 PRO 会员</h1>
-  <p class="sub" id="subLine">一次性买断，永久有效。付款后即时发放会员授权凭证，无需注册账号。</p>
+  <p class="sub" id="subLine">一次性买断，永久有效。付款后即时发放激活码，无需注册账号。</p>
 
   <!-- 从 App 内跳过来时（?from=app），这里换成「付款后自动回到句阁」，
        因为那种情况下不需要让用户操心激活码 —— 结果页会直接唤起 App。 -->
@@ -207,7 +207,7 @@ h1{margin:0;font-family:var(--kai);font-size:clamp(30px,4.6vw,44px);line-height:
       <div class="goods-main">
         <h2>句阁 PRO 会员</h2>
         <span class="tagline">永久买断 · ANDROID 7.0+</span>
-        <p>解锁 36 款卡片风格、31 种形状、11 款字体，支持自定义本地背景图与多组件独立配置，并可将全部金句按分类导出为 Markdown 文件。后续新增风格，已购用户免费获得。</p>
+        <p>解锁 54 款卡片风格、54 种形状、12 款字体，支持自定义本地背景图与多组件独立配置，并可将全部金句按分类导出为 Markdown 文件。后续新增风格，已购用户免费获得。</p>
       </div>
       <div class="price-now">
         <span class="amt">¥2.99</span>
@@ -216,7 +216,7 @@ h1{margin:0;font-family:var(--kai);font-size:clamp(30px,4.6vw,44px);line-height:
     </div>
 
     <ul class="benefits">
-      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>36 款风格、31 种形状、11 款字体全部解锁</li>
+      <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>54 款风格、54 种形状、12 款字体全部解锁</li>
       <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>自定义背景图（本地照片）不限数量</li>
       <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>导出全部金句为 Markdown 文件</li>
       <li><i><svg viewBox="0 0 16 16" fill="none"><path d="M4 8.5L6.8 11L12 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>后续新增风格免费获得，无订阅费用</li>
@@ -251,7 +251,7 @@ h1{margin:0;font-family:var(--kai);font-size:clamp(30px,4.6vw,44px);line-height:
 
     <div class="alert" id="payAlert"></div>
 
-    <p class="hint">点击后跳转支付宝完成付款，付款成功后进入结果页查看会员授权凭证。<br>若在微信内打开，请点右上角「⋯」→「在浏览器打开」。</p>
+    <p class="hint">点击后跳转支付宝完成付款，付款成功后进入结果页查看激活码。<br>若在微信内打开，请点右上角「⋯」→「在浏览器打开」。</p>
 
     <!-- 支付宝 wap.pay 返回的自动提交表单挂载点（由 buy.js 填充，不写 innerHTML） -->
     <div id="payFormHolder" hidden></div>
@@ -262,8 +262,8 @@ h1{margin:0;font-family:var(--kai);font-size:clamp(30px,4.6vw,44px);line-height:
     <h3>购买说明</h3>
     <ul>
       <li>本页面销售的是本工作室自研 Android 应用「句阁」的会员授权，属数字内容服务，不涉及实物发货。</li>
-      <li>一次购买绑定一台设备。换机后可在 App 内点「已购买过？用支付宝找回」，把授权迁移到新设备，无需账号密码。</li>
-      <li>付款后凭证即时发放；若页面未自动显示，请凭支付宝交易记录联系客服补发。</li>
+      <li>一份授权与激活时的设备绑定，不能在多台设备上重复激活。换机后可在 App 内点「已购买过？用支付宝找回」，把授权迁移到新设备，无需账号密码。</li>
+      <li>付款后激活码即时发放；若页面未自动显示，请凭支付宝交易记录联系客服补发。</li>
       <li>退款规则见 <a href="terms.html#refund">用户协议第 3 条</a>。</li>
     </ul>
   </section>

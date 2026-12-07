@@ -51,6 +51,56 @@ fi
 echo "📦 源文件：$APK_SRC"
 echo "🏷  版本：$VERSION_NAME ($VERSION_CODE)"
 
+# ---------- 2b. 校验安装包本身 ----------
+#
+# 以前这里只按文件名复制：APK 是不是真的签名过、里面的版本号与 build.gradle.kts
+# 是否一致，都没人看。发错包（debug 包拼成 release、旧产物没重建）时页面照常显示
+# 新版本号，用户装上去还是旧的。
+#
+# 优先用 aapt / apksigner（装了 build-tools 才有）；没有就明确提示跳过，
+# 而不是静默当作通过。
+SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+BUILD_TOOLS=$(ls -d "$SDK_ROOT"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)
+if [[ -n "$BUILD_TOOLS" && -x "$BUILD_TOOLS/aapt2" ]]; then
+  APK_BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK_SRC" 2>/dev/null || true)
+  APK_VERSION_CODE=$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$APK_BADGING")
+  APK_VERSION_NAME=$(sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" <<<"$APK_BADGING")
+  if [[ "$APK_VERSION_CODE" != "$VERSION_CODE" || "$APK_VERSION_NAME" != "$VERSION_NAME" ]]; then
+    echo "❌ APK 里的版本是 $APK_VERSION_NAME ($APK_VERSION_CODE)，与 build.gradle.kts 的 $VERSION_NAME ($VERSION_CODE) 不一致" >&2
+    echo "   先重新构建：cd .. && ./gradlew :app:assembleRelease" >&2
+    exit 1
+  fi
+  echo "  ✅ APK 版本与构建配置一致"
+else
+  echo "  ⚠️  未找到 aapt2（ANDROID_HOME=${SDK_ROOT}），跳过 APK 版本校验" >&2
+fi
+
+if [[ -n "$BUILD_TOOLS" && -x "$BUILD_TOOLS/apksigner" ]]; then
+  if "$BUILD_TOOLS/apksigner" verify "$APK_SRC" >/dev/null 2>&1; then
+    echo "  ✅ APK 签名校验通过"
+  else
+    echo "❌ APK 未签名或签名损坏，拒绝发布" >&2
+    exit 1
+  fi
+else
+  echo "  ⚠️  未找到 apksigner，跳过签名校验" >&2
+fi
+
+# 混淆映射表：没有它，线上崩溃栈只能看到 a.a.a，等于放弃了排查能力。
+# 按版本归档到 app/build/outputs/mapping/，并在控制台指出路径。
+MAPPING_SRC="../app/build/outputs/mapping/release/mapping.txt"
+# 归档到 build/ 而不是 download/：download/ 是站点公开发布目录，
+# 把映射表放进去等于把混淆后的真实类名/行号坐标一起公开，给逆向省了最大一步。
+# build/ 已被 .gitignore 忽略，需要时从本地取、或另行加密留存。
+MAPPING_DIR="../app/build/outputs/mapping/archive"
+if [[ -f "$MAPPING_SRC" ]]; then
+  mkdir -p "$MAPPING_DIR"
+  cp "$MAPPING_SRC" "$MAPPING_DIR/mapping-$VERSION_NAME.txt"
+  echo "  ✅ 混淆映射表已归档（不随站点发布）：$MAPPING_DIR/mapping-$VERSION_NAME.txt"
+else
+  echo "  ⚠️  未找到 ${MAPPING_SRC}（可能是 minify 关闭或尚未构建），未归档映射表" >&2
+fi
+
 # ---------- 3. 复制 ----------
 mkdir -p "$DL_DIR"
 
@@ -83,7 +133,9 @@ MB=$(awk -v b="$BYTES" 'BEGIN { printf "%.1f", b/1048576 }')
 #   bytes / sizeText          —— 展示体积（"27.6 MB"）
 #   sha256                    —— 客服核对「用户下的是不是我们发的这版」
 #   releasedAt                —— ISO 8601，带时区
-cat > "$DL_DIR/$VERSION_FILE" <<JSON
+# 只写站点根的一份：download/ 下的 location 会把所有文件都按 APK 的 MIME 返回，
+# 多放一份 version.json 反而会被当成安装包下载（2026-12 审查发现）。
+cat > "$VERSION_FILE" <<JSON
 {
   "app": "句阁 DeskQuotes",
   "packageName": "com.juge.app",
@@ -97,9 +149,6 @@ cat > "$DL_DIR/$VERSION_FILE" <<JSON
   "releasedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
 JSON
-
-# 顶层也放一份（前端从根路径取，避免相对路径在不同子页面下解析不一致）
-cp "$DL_DIR/$VERSION_FILE" "$VERSION_FILE"
 
 echo ""
 echo "✅ 发版完成"
