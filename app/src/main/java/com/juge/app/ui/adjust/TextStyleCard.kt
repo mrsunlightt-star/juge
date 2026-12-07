@@ -50,7 +50,8 @@ internal fun TextStyleCard(
         AppSectionHeader(title = "文本内容与字形定制")
 
         // 金句输入（最多 500 字）。
-        // minLines = 3、maxLines 不设上限：框高随文本自然增长，长文本在框内既不滚动也不截断
+        // minLines = 5、maxLines 不设上限：默认就能看到五行文本，框高还会随内容继续增长，
+        // 长文本在框内既不滚动也不截断
         // （外层 LazyColumn 负责整页滚动，卡片自身的 animateContentSize 让长高过程平滑）。
         // 原来的「展开 / 收起 12 行」箭头与 textExpanded 状态已删掉——高度自适应后不再需要折叠。
         AppTextField(
@@ -65,7 +66,7 @@ internal fun TextStyleCard(
             modifier = Modifier.fillMaxWidth(),
             textStyle = AppType.body,
             singleLine = false,
-            minLines = 3,
+            minLines = 5,
             maxLines = Int.MAX_VALUE,
             supportingText = {
                 // 只显示「已输入多少字」，不再露出 500 字上限（上限仍由 onValueChange 硬截断）

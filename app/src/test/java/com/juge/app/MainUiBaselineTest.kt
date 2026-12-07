@@ -96,7 +96,9 @@ class MainUiBaselineTest {
         // 数值步进器必须单独入基线：上面几个场景都停在字号/行距/字间距三行上方。
         // 滚到字间距这一行，让「标签 …… − 当前值 +」整行进画面，防止步进器
         // 被样式改动挤掉、端点禁用态画错或单位文案丢失。
-        adjustList.performScrollToNode(hasText("字间距", substring = true))
+        // 滚到**后一行**再回看：金句框默认高度变大后，仅滚到「字间距」标签会贴着屏幕下沿，
+        // 那一行的 − / + 按钮仍留在视口外（语义摘要只收完全可见的节点）。
+        adjustList.performScrollToNode(hasText("长按 − / + 可连续调整", substring = true))
         scenes["main-adjust-stepper"] = snapshot("main-adjust-stepper")
 
         // 滚回顶部再展开教程：上一步把列表滚下去了，「桌面组件添加教程」在视口之外点不到
