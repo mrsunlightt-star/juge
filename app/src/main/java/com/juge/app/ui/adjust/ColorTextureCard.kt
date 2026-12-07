@@ -4,7 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,14 +18,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -37,12 +51,19 @@ import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.cardBg
+import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.surfaceSubtle
 
 /**
  * 色彩与质感艺术卡片：字体颜色 / 背景颜色预设。
  *
  * 预设的增删状态由调用方持有，这里只负责渲染与请求回调。
+ *
+ * 删除交互（2026-12 用户定档）：长按任意色块 → **同一栏**所有色块右上角出现删除符号，
+ * 点符号直接删除，点空白处退出。替代原先「长按一个、弹窗确认一个」的单删流程，
+ * 让用户能连续清理多个颜色。删除模式的状态由页面持有（见 AdjustTabContent），
+ * 这样点击本卡片以外的页面空白也能退出。
  */
 @Composable
 internal fun ColorTextureCard(
@@ -56,71 +77,121 @@ internal fun ColorTextureCard(
     onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
     onRequestAddFontColor: () -> Unit,
     onRequestAddBackgroundColor: () -> Unit,
-    onRequestDeleteFontColor: (Int) -> Unit,
-    onRequestDeleteBackgroundColor: (Int) -> Unit,
-    onBackgroundColorBlocked: () -> Unit
+    onDeleteFontColor: (Int) -> Unit,
+    onDeleteBackgroundColor: (Int) -> Unit,
+    onBackgroundColorBlocked: () -> Unit,
+    /** 当前处于删除模式的色板栏；null = 普通浏览模式 */
+    deleteSection: ColorSection?,
+    onDeleteSectionChange: (ColorSection?) -> Unit,
 ) {
-    AppSectionCard(modifier = Modifier.fillMaxWidth()) {
-        AppSectionHeader(title = "色彩与质感艺术")
-
-        // 4.1. 字体颜色设置
-        AppSectionLabel("字体颜色")
-        // 色板按行自动排列：一行放不下就换到下一行，新添加的颜色不会被裁在可视区外
-        ColorPresetFlow(
-            presets = fontColorPresets,
-            selectedColor = selectedStyle.fontColor,
-            onPick = { parsedColor ->
-                val newStyle = selectedStyle.copy(fontColor = parsedColor)
-                onStyleStateChange(newStyle)
-                onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
-            },
-            onLongClick = onRequestDeleteFontColor,
-            onAdd = onRequestAddFontColor,
-            addDescription = "添加字体颜色",
-        )
-
-        // 4.2. 卡片背景颜色设置
-        // 主体四周透明且没有代码承托区的形状不支持背景色：控件常驻置灰，点击弹窗说明原因
-        // 中华田园犬的中央窗口例外——背景色只作用于文本显示区，
-        // 文案随之改称「文本显示区背景颜色」。
-        // （与"外框圆角（此形状无需调整）"保持同一套处理方式）
-        val canSetBackgroundColor = WidgetStyle.supportsBackgroundColor(selectedStyle.shape)
-        val backgroundColorLabel = when {
-            WidgetStyle.hasTextAreaBackground(selectedStyle.shape) -> "文本显示区背景颜色"
-            canSetBackgroundColor -> "小组件背景颜色"
-            else -> "小组件背景颜色（此形状无法设置）"
-        }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.alpha(if (canSetBackgroundColor) 1f else 0.45f),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)
-            ) {
-                AppSectionLabel(backgroundColorLabel)
-
-                // 预设背景色彩：与字体颜色同一套流式布局，颜色多了自动换行
-                ColorPresetFlow(
-                    presets = backgroundColorPresets,
-                    selectedColor = selectedStyle.backgroundColor,
-                    onPick = { colorInt ->
-                        val newStyle = selectedStyle.copy(backgroundColor = colorInt)
-                        onStyleStateChange(newStyle)
-                        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
-                    },
-                    onLongClick = onRequestDeleteBackgroundColor,
-                    onAdd = onRequestAddBackgroundColor,
-                    addDescription = "添加背景颜色",
-                )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            // 删除模式下点卡片内的空白（标题、标签、卡片内边距）也退出。
+            // 色块与删除符号的点击会被各自的 clickable 消费，不会冒泡到这里。
+            // 与页面级一样只观察不消费，否则会在删除模式下吃掉列表滚动。
+            .pointerInput(deleteSection) {
+                if (deleteSection != null) awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val slop = viewConfiguration.touchSlop
+                    var traveled = 0f
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        traveled += change.positionChange().getDistance()
+                        if (change.changedToUpIgnoreConsumed()) {
+                            if (traveled <= slop) onDeleteSectionChange(null)
+                            break
+                        }
+                    }
+                }
             }
-            if (!canSetBackgroundColor) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .combinedClickable(onClick = onBackgroundColorBlocked)
-                )
+    ) {
+        AppSectionCard(modifier = Modifier.fillMaxWidth()) {
+            AppSectionHeader(title = "色彩与质感艺术")
+
+            // 4.1. 字体颜色设置
+            AppSectionLabel("字体颜色")
+            // 色板按行自动排列：一行放不下就换到下一行，新添加的颜色不会被裁在可视区外
+            ColorPresetFlow(
+                presets = fontColorPresets,
+                selectedColor = selectedStyle.fontColor,
+                deleteMode = deleteSection == ColorSection.FONT,
+                onPick = { parsedColor ->
+                    val newStyle = selectedStyle.copy(fontColor = parsedColor)
+                    onStyleStateChange(newStyle)
+                    onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                },
+                onLongClick = {
+                    onDeleteSectionChange(ColorSection.FONT)
+                },
+                onDelete = onDeleteFontColor,
+                onExitDeleteMode = {
+                    if (deleteSection == ColorSection.FONT) onDeleteSectionChange(null)
+                },
+                onAdd = {
+                    onDeleteSectionChange(null)
+                    onRequestAddFontColor()
+                },
+                addDescription = "添加字体颜色",
+            )
+
+            // 4.2. 卡片背景颜色设置
+            // 主体四周透明且没有代码承托区的形状不支持背景色：控件常驻置灰，点击弹窗说明原因
+            // 中华田园犬的中央窗口例外——背景色只作用于文本显示区，
+            // 文案随之改称「文本显示区背景颜色」。
+            // （与"外框圆角（此形状无需调整）"保持同一套处理方式）
+            val canSetBackgroundColor = WidgetStyle.supportsBackgroundColor(selectedStyle.shape)
+            val backgroundColorLabel = when {
+                WidgetStyle.hasTextAreaBackground(selectedStyle.shape) -> "文本显示区背景颜色"
+                canSetBackgroundColor -> "小组件背景颜色"
+                else -> "小组件背景颜色（此形状无法设置）"
+            }
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.alpha(if (canSetBackgroundColor) 1f else 0.45f),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)
+                ) {
+                    AppSectionLabel(backgroundColorLabel)
+
+                    // 预设背景色彩：与字体颜色同一套流式布局，颜色多了自动换行
+                    ColorPresetFlow(
+                        presets = backgroundColorPresets,
+                        selectedColor = selectedStyle.backgroundColor,
+                        deleteMode = deleteSection == ColorSection.BACKGROUND,
+                        onPick = { colorInt ->
+                            val newStyle = selectedStyle.copy(backgroundColor = colorInt)
+                            onStyleStateChange(newStyle)
+                            onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                        },
+                        onLongClick = {
+                            if (canSetBackgroundColor) onDeleteSectionChange(ColorSection.BACKGROUND)
+                        },
+                        onDelete = onDeleteBackgroundColor,
+                        onExitDeleteMode = {
+                            if (deleteSection == ColorSection.BACKGROUND) onDeleteSectionChange(null)
+                        },
+                        onAdd = {
+                            onDeleteSectionChange(null)
+                            onRequestAddBackgroundColor()
+                        },
+                        addDescription = "添加背景颜色",
+                    )
+                }
+                if (!canSetBackgroundColor) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .combinedClickable(onClick = onBackgroundColorBlocked)
+                    )
+                }
             }
         }
     }
 }
+
+/** 删除模式作用的色板栏：字体颜色 / 背景颜色各自独立 */
+internal enum class ColorSection { FONT, BACKGROUND }
 
 /**
  * 色板流式布局：色块自左向右排列，**一行放不下就换到下一行**（不横向滚动、不裁剪）。
@@ -136,8 +207,11 @@ internal fun ColorTextureCard(
 private fun ColorPresetFlow(
     presets: List<Int>,
     selectedColor: Int,
+    deleteMode: Boolean,
     onPick: (Int) -> Unit,
-    onLongClick: (Int) -> Unit,
+    onLongClick: () -> Unit,
+    onDelete: (Int) -> Unit,
+    onExitDeleteMode: () -> Unit,
     onAdd: () -> Unit,
     addDescription: String,
 ) {
@@ -158,8 +232,12 @@ private fun ColorPresetFlow(
                 ColorSwatch(
                     color = color,
                     selected = selectedColor == color,
-                    onClick = { onPick(color) },
-                    onLongClick = { onLongClick(color) }
+                    deleteMode = deleteMode,
+                    // 删除模式下点色块本身不换色，只退出删除模式：
+                    // 此时的点击意图是「退出」，误触不应该顺带改掉当前样式。
+                    onClick = { if (deleteMode) onExitDeleteMode() else onPick(color) },
+                    onLongClick = { if (!deleteMode) onLongClick() },
+                    onDelete = { onDelete(color) },
                 )
             }
         }
@@ -194,8 +272,10 @@ private fun AddColorPresetButtonFlushEnd(onClick: () -> Unit, contentDescription
 private fun ColorSwatch(
     color: Int,
     selected: Boolean,
+    deleteMode: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val borderWidth by animateDpAsState(
         targetValue = if (selected || needsContrastBorder(color)) 3.dp else 0.dp,
@@ -212,34 +292,74 @@ private fun ColorSwatch(
         label = "swatchBorderColor"
     )
     // 视觉仍是 34dp 色块，外层 48dp 补足触控热区；相邻色块的热区不重叠
+    //
+    // 删除符号必须是色块的**兄弟节点**而不是子节点：子节点会被
+    // `combinedClickable` 的可点击语义合并成一个节点，读屏和测试都只能命中
+    // 外层「颜色 #xxxxxx」，删除符号既读不到、点下去也会命中色块。
     Box(
-        modifier = Modifier
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(AppShape.swatch)
-            // 色块本身只有颜色，TalkBack 读不出它是什么。给出十六进制值 + 选中态，
-            // 读屏用户才能分辨「我现在选的是哪一个」。
-            .semantics {
-                contentDescription = "颜色 #%06X".format(0xFFFFFF and color)
-                role = Role.RadioButton
-                this.selected = selected
-            }
-            .combinedClickable(
-                onClick = {
-                    onClick()
-                },
-                onLongClick = {
-                    onLongClick()
-                },
-            ),
-        contentAlignment = Alignment.Center
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+        contentAlignment = Alignment.Center,
     ) {
+        // 点击层：铺满 48dp 热区但不画任何东西，避免把灰层画在色块上
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .semantics {
+                    // 色块本身只有颜色，TalkBack 读不出它是什么。给出十六进制值 + 选中态，
+                    // 读屏用户才能分辨「我现在选的是哪一个」。
+                    contentDescription = "颜色 #%06X".format(0xFFFFFF and color)
+                    role = Role.RadioButton
+                    this.selected = selected
+                }
+                .combinedClickable(
+                    // 色块不画水波纹：按下反馈由选中描边的颜色过渡承担，避免 48dp 热区上
+                    // 出现一块矩形灰色按压层（与页脚链接同一类问题）。
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {
+                        onClick()
+                    },
+                    onLongClick = {
+                        onLongClick()
+                    },
+                )
+        )
         Box(
             modifier = Modifier
                 .size(34.dp)
                 .clip(AppShape.swatch)
                 .background(Color(color))
                 .border(width = borderWidth, color = borderColor, shape = AppShape.swatch)
+                // 视觉色块不参与点击：命中由上面的 48dp 点击层负责
+                .clearAndSetSemantics { }
         )
+        // 删除符号压在 34dp 色块的右上角；24dp 命中区比图形大一圈，仍落在本格 48dp 内
+        if (deleteMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    // 22dp 圆压在 34dp 色块的右上角。右移满格缘、下移 2dp：
+                    // 命中区不覆盖 48dp 格的中心（用户点色块中心是「退出」，
+                    // 不能被删除符号抢走），也不跨到相邻色块。
+                    .offset(y = 2.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(dangerRed)
+                    .border(1.5.dp, cardBg, CircleShape)
+                    .clickable(onClick = onDelete)
+                    .semantics {
+                        contentDescription = "删除颜色 #%06X".format(0xFFFFFF and color)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+        }
     }
 }
 

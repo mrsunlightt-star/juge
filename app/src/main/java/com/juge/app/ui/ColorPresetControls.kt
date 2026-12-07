@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,10 +39,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.juge.app.ui.AppDialog
@@ -53,7 +58,6 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
-import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.rememberAppHaptics
@@ -111,53 +115,6 @@ fun AddColorPresetButton(
     }
 }
 
-/** 长按自定义色板后的删除确认弹窗 */
-@Composable
-fun DeleteColorPresetDialog(
-    show: Boolean,
-    color: Int?,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    // 调用方 dismiss 即置 null；退出动画还在播，留住最后一次非空的色值继续渲染
-    var lastColor by remember { mutableStateOf(color) }
-    if (color != null) lastColor = color
-    val bound = lastColor ?: return
-    AppDialog(
-        visible = show,
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        AppDialogSurface {
-            AppDialogTitle("删除这个预设颜色？")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(AppShape.badge)
-                        .background(Color(bound))
-                        // 去 1dp 描边：白色/浅色块在白卡上会消失，改用 2dp surfaceSubtle
-                        // 明度台阶兜住边界（属于「台阶」，不是 1dp 线）
-                        .border(2.dp, surfaceSubtle, AppShape.badge)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                AppText(
-                    text = "删除后该颜色会从预设栏移除，不影响已应用的颜色。",
-                    role = AppTextRole.bodySecondary
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AppTextButton(text = "取消", onClick = onDismiss)
-                AppTextButton(text = "删除", onClick = onConfirm, color = dangerRed)
-            }
-        }
-    }
-}
-
 /** 主体四周透明的形状（信纸/撕纸/牛皮/书架/萌宠花框）无法设置背景色时的说明弹窗 */
 @Composable
 fun BackgroundColorBlockedDialog(show: Boolean, onDismiss: () -> Unit) {
@@ -199,6 +156,11 @@ private val HueGradient = listOf(
  * - 取色板：横向饱和度、纵向明度，200dp 高，点哪取哪；
  * - 色相条：24dp 胶囊轨道（原 5dp 看不清），白色滑块内嵌当前色相；
  * - 颜色编码保留，便于精确输入与复用已有色值。
+ *
+ * 2026-12 再调整（用户反馈「选色时视线被手指挡住，还要低头找预览」）：
+ * 弹窗重排为「顶部固定预览 + 下方可滚动取色区」。预览是整块 88dp 色面 + 十六进制值，
+ * 手指在下方拖动时颜色变化始终在同一视线高度；取色区限高独立滚动，
+ * 因此预览和底部「取消 / 添加」永远不会被面板顶出屏幕。
  */
 @Composable
 fun ColorPickerDialog(
@@ -218,6 +180,10 @@ fun ColorPickerDialog(
     var value by rememberSaveable { mutableStateOf(initialHsv[2]) }
     var hexInput by rememberSaveable { mutableStateOf(toHexColor(initialColor)) }
     val picked = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value))
+    // 取色区限高独立滚动：小屏 + 系统放大字号时，预览与底部动作仍固定可见
+    val pickerMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.42f).dp
+    val dialogMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
+    val pickerScrollState = rememberScrollState()
 
     // 面板、色相条、编码输入三个入口都从这里改色，hex 与三通道不会各走各的。
     // syncHex=false 只用于「输入框自己触发的改色」：边打字边把输入框重写成 #RRGGBB，
@@ -246,69 +212,73 @@ fun ColorPickerDialog(
         // 交给 AppDialogSurface 撑到 420dp 上限，阴影 / 圆角 / 毛玻璃底板全部一致
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        AppDialogSurface(scrollable = true) {
+        AppDialogSurface(modifier = Modifier.heightIn(max = dialogMaxHeight)) {
             AppDialogHeader(title = title, onClose = onDismiss)
 
-            SaturationValuePanel(
-                hue = hue,
-                saturation = saturation,
-                value = value,
-                onPick = { newSaturation, newValue ->
-                    applyHsv(newSaturation = newSaturation, newValue = newValue)
-                },
-            )
+            // 顶部固定预览：不参与下方滚动，选色时始终在同一视线高度
+            ColorPreview(color = picked, hex = toHexColor(picked))
 
-            HueBar(
-                hue = hue,
-                onHueChange = { newHue -> applyHsv(newHue = newHue) },
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.iconGap)) {
-                AppSectionLabel("颜色编码")
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
+            // 取色区：面板 / 色相条 / 颜色编码。限高独立滚动，预览不会跟着滚走。
+            // weight(fill = false)：内容不满时卡片不被撑满，内容超高时只滚这一块，
+            // 预览与底部「取消 / 添加」始终固定。
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .heightIn(max = pickerMaxHeight)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(pickerScrollState),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap),
                 ) {
-                    // 当前色实时预览：拖面板、拖色相、改编码都会同步
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(AppShape.swatch)
-                            .background(Color(picked))
-                            // 2dp 明度台阶衬边，纯白颜色也能看出方块边界
-                            .border(2.dp, surfaceSubtle, AppShape.swatch)
-                    )
-                    // 全 App 统一输入框：容器描边由 AppTextField 内部用明度台阶表达，
-                    // 这里只保留「比卡片浅一档」的底色指定
-                    AppTextField(
-                        value = hexInput,
-                        onValueChange = { raw ->
-                            // 只接受 # 与十六进制字符，最长 #RRGGBB
-                            val filtered = raw.filter { it == '#' || it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
-                            val capped = filtered.take(7)
-                            hexInput = capped
-                            parseHexColor(capped)?.let { parsed ->
-                                val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }
-                                applyHsv(hsv[0], hsv[1], hsv[2], syncHex = false)
-                            }
+                    SaturationValuePanel(
+                        hue = hue,
+                        saturation = saturation,
+                        value = value,
+                        onPick = { newSaturation, newValue ->
+                            applyHsv(newSaturation = newSaturation, newValue = newValue)
                         },
-                        singleLine = true,
-                        // 十六进制含字母，指定 ASCII 键盘并关闭联想，避免输入法把字母吞进候选词
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Ascii,
-                            autoCorrect = false,
-                            capitalization = KeyboardCapitalization.Characters
-                        ),
-                        textStyle = AppType.body,
-                        modifier = Modifier.weight(1f),
-                        containerColor = surfaceSubtle
                     )
+
+                    HueBar(
+                        hue = hue,
+                        onHueChange = { newHue -> applyHsv(newHue = newHue) },
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.iconGap)) {
+                        AppSectionLabel("颜色编码")
+                        // 全 App 统一输入框：容器描边由 AppTextField 内部用明度台阶表达，
+                        // 这里只保留「比卡片浅一档」的底色指定
+                        AppTextField(
+                            value = hexInput,
+                            onValueChange = { raw ->
+                                // 只接受 # 与十六进制字符，最长 #RRGGBB
+                                val filtered = raw.filter { it == '#' || it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+                                val capped = filtered.take(7)
+                                hexInput = capped
+                                parseHexColor(capped)?.let { parsed ->
+                                    val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }
+                                    applyHsv(hsv[0], hsv[1], hsv[2], syncHex = false)
+                                }
+                            },
+                            singleLine = true,
+                            // 十六进制含字母，指定 ASCII 键盘并关闭联想，避免输入法把字母吞进候选词
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Ascii,
+                                autoCorrect = false,
+                                capitalization = KeyboardCapitalization.Characters
+                            ),
+                            textStyle = AppType.body,
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = surfaceSubtle
+                        )
+                        AppText(
+                            text = "H ${hue.roundToInt()}°    S ${(saturation * 100).roundToInt()}%    V ${(value * 100).roundToInt()}%",
+                            role = AppTextRole.caption,
+                        )
+                    }
                 }
-                AppText(
-                    text = "H ${hue.roundToInt()}°    S ${(saturation * 100).roundToInt()}%    V ${(value * 100).roundToInt()}%",
-                    role = AppTextRole.caption,
-                )
             }
 
             // 与新增/编辑/删除等弹窗同一套收口：右下角「取消 + 主操作」，不再左右等分的两颗实心按钮
@@ -325,6 +295,36 @@ fun ColorPickerDialog(
                 )
             }
         }
+    }
+}
+
+/**
+ * 顶部固定预览：整块色面 + 当前十六进制值。
+ *
+ * 文字按底色亮度自动取深墨或白色，浅黄、纯白、深蓝上都能直接读出编码；
+ * 2dp `surfaceSubtle` 衬边只为让纯白与卡片白底分得开，与取色板滑块同一套处理。
+ */
+@Composable
+private fun ColorPreview(color: Int, hex: String) {
+    val luminance =
+        0.299f * Color(color).red + 0.587f * Color(color).green + 0.114f * Color(color).blue
+    val ink = if (luminance > 0.6f) Color(0xFF2B2B2B) else Color.White
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(88.dp)
+            .clip(AppShape.card)
+            .background(Color(color))
+            .border(2.dp, surfaceSubtle, AppShape.card)
+            .semantics { contentDescription = "当前颜色 $hex" },
+        contentAlignment = Alignment.Center,
+    ) {
+        AppText(
+            text = hex,
+            role = AppTextRole.bodyStrong,
+            color = ink,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

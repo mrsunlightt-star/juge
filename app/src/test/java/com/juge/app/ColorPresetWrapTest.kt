@@ -64,9 +64,11 @@ class ColorPresetWrapTest {
                         onStyleChange = { _, _, _, _ -> SaveOutcome.SAVED },
                         onRequestAddFontColor = {},
                         onRequestAddBackgroundColor = {},
-                        onRequestDeleteFontColor = {},
-                        onRequestDeleteBackgroundColor = {},
-                        onBackgroundColorBlocked = {}
+                        onDeleteFontColor = {},
+                        onDeleteBackgroundColor = {},
+                        onBackgroundColorBlocked = {},
+                        deleteSection = null,
+                        onDeleteSectionChange = {},
                     )
                 }
             }

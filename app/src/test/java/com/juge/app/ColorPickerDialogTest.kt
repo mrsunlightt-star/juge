@@ -1,6 +1,7 @@
 package com.juge.app
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -85,7 +86,9 @@ class ColorPickerDialogTest {
             field.performTextInput(ch.toString())
             compose.waitForIdle()
         }
-        compose.onNodeWithText("#FF8800").assertExists()
+        // 顶部固定预览也会显示同一个色值，所以要直接断言输入框本身，
+        // 不能用 onNodeWithText（会同时命中预览与输入框两个节点）。
+        field.assertTextContains("#FF8800")
 
         compose.onNodeWithText("添加").performClick()
         compose.waitForIdle()

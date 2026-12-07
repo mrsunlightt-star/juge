@@ -2,10 +2,13 @@ package com.juge.app.ui.adjust
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +35,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -43,7 +50,6 @@ import com.juge.app.ui.AppText
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.BackgroundColorBlockedDialog
 import com.juge.app.ui.ColorPickerDialog
-import com.juge.app.ui.DeleteColorPresetDialog
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.legal.LegalFooter
 import com.juge.app.ui.main.WidgetSizeHint
@@ -129,14 +135,16 @@ fun AdjustTabContent(
     // 折叠状态跨重建保留：用户把教程收起来后转个屏又弹开，会以为没收住
     var isTutorialExpanded by rememberSaveable { mutableStateOf(initiallyTutorialExpanded) }
 
-    // 颜色预设：内置色 + 用户自添加色，长按均可删除
+    // 颜色预设：内置色 + 用户自添加色；长按进入该栏的批量删除模式
     var fontColorPresets by remember { mutableStateOf(UserColorPresets.fontColors(context)) }
     var backgroundColorPresets by remember { mutableStateOf(UserColorPresets.backgroundColors(context)) }
     var showFontColorPicker by remember { mutableStateOf(false) }
     var showBackgroundColorPicker by remember { mutableStateOf(false) }
-    var pendingDeleteFontColor by remember { mutableStateOf<Int?>(null) }
-    var pendingDeleteBackgroundColor by remember { mutableStateOf<Int?>(null) }
     var showBackgroundColorBlockedTip by remember { mutableStateOf(false) }
+    // 色板删除模式：长按任一色块进入；点页面任意空白处退出（见下方 LazyColumn 的 pointerInput）
+    var deleteColorSection by remember { mutableStateOf<ColorSection?>(null) }
+    // 删除模式是一次临时操作态：系统返回键先退模式，而不是直接退出页面
+    BackHandler(enabled = deleteColorSection != null) { deleteColorSection = null }
     var sizeHint by remember { mutableStateOf<WidgetSizeHint?>(null) }
 
     // 首屏入场编排：每张分区卡只在前 3 个里各播一次（滚走再滚回不重播）。
@@ -147,6 +155,29 @@ fun AdjustTabContent(
         modifier = Modifier
             .fillMaxSize()
             .testTag("adjust_list")
+            // 删除模式下点页面空白（卡片外的列表背景、卡片内非色块区域）都退出。
+            // 色块与删除符号的点击由子节点消费，不会冒泡到这里。
+            //
+            // 必须自己走指针循环、**只观察不消费**：`detectTapGestures` 会在 down 事件上
+            // 抢占指针，挂到 LazyColumn 的父节点上会把整页滚动一起吃掉（只有删除模式下
+            // 页面滚不动，退出模式后又正常）。这里只在「抬起时几乎没移动」时判定为轻触，
+            // 拖动超过 touch slop 一律放行给列表。
+            .pointerInput(deleteColorSection) {
+                if (deleteColorSection != null) awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val slop = viewConfiguration.touchSlop
+                    var traveled = 0f
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        traveled += change.positionChange().getDistance()
+                        if (change.changedToUpIgnoreConsumed()) {
+                            if (traveled <= slop) deleteColorSection = null
+                            break
+                        }
+                    }
+                }
+            }
             // 页面级右滑返回：只观察、不消费；普通区域与横向行（含行到边界后的
             // 继续右滑）统一判定。放在 padding 之前，左右留白里的右滑也能响应。
             .swipeBackToPage(pagerState, onSwipeBack)
@@ -234,9 +265,11 @@ fun AdjustTabContent(
                 onStyleChange = onStyleChange,
                 onRequestAddFontColor = { showFontColorPicker = true },
                 onRequestAddBackgroundColor = { showBackgroundColorPicker = true },
-                onRequestDeleteFontColor = { pendingDeleteFontColor = it },
-                onRequestDeleteBackgroundColor = { pendingDeleteBackgroundColor = it },
-                onBackgroundColorBlocked = { showBackgroundColorBlockedTip = true }
+                onDeleteFontColor = { fontColorPresets = UserColorPresets.deleteFontColor(context, it) },
+                onDeleteBackgroundColor = { backgroundColorPresets = UserColorPresets.deleteBackgroundColor(context, it) },
+                onBackgroundColorBlocked = { showBackgroundColorBlockedTip = true },
+                deleteSection = deleteColorSection,
+                onDeleteSectionChange = { deleteColorSection = it },
             )
         }
 
@@ -349,28 +382,6 @@ fun AdjustTabContent(
     // 只在用户最终点击「保存并应用到桌面小组件」后提示尺寸偏差，风格切换不打断。
     WidgetSizeHintDialog(show = sizeHint != null, hint = sizeHint) { sizeHint = null }
 
-    // 删除确认：dismiss 即把色值置 null，组件内部用末次快照保退出动画
-    val delFontColor = pendingDeleteFontColor
-    DeleteColorPresetDialog(
-        show = delFontColor != null,
-        color = delFontColor,
-        onDismiss = { pendingDeleteFontColor = null },
-        onConfirm = {
-            if (delFontColor != null) fontColorPresets = UserColorPresets.deleteFontColor(context, delFontColor)
-            pendingDeleteFontColor = null
-        }
-    )
-
-    val delBgColor = pendingDeleteBackgroundColor
-    DeleteColorPresetDialog(
-        show = delBgColor != null,
-        color = delBgColor,
-        onDismiss = { pendingDeleteBackgroundColor = null },
-        onConfirm = {
-            if (delBgColor != null) backgroundColorPresets = UserColorPresets.deleteBackgroundColor(context, delBgColor)
-            pendingDeleteBackgroundColor = null
-        }
-    )
 }
 
 /**
