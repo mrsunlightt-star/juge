@@ -17,6 +17,14 @@ python3 tools/fonts/subset_fonts.py --dir <目录>  # 处理指定目录（默�
 
 依赖 `fonttools`（`pyftsubset`）。原字体已入库，可用 `git checkout -- app/src/main/assets/fonts` 还原。
 脚本同时处理 `.ttf` 与 `.otf`（思源黑体、思源宋体为 CFF/OTF，输出扩展名与源保持一致）。
+
+## OFL 保留字体名
+
+思源黑体与思源宋体的版权声明里声明了 Reserved Font Name `Source`。OFL 1.1 第 3 条要求
+修改版（子集化即修改）不得使用保留名，因此这两款在入库前已把字体内部的 family / full /
+PostScript name 改成「句阁黑体 Juge Hei CN」「句阁宋体 Juge Song CN」，**版权与授权声明原样保留**。
+`LegalDocs.kt` 的开源许可页与 App 内的字体选项名同步使用「句阁黑体 / 句阁宋体」。
+以后重新下载原字体再做子集时，必须重复这一步改名，否则就违反了授权。
 对已裁剪过的字体重复执行是幂等的（覆盖数与体积不再变化）。
 
 ## 字符覆盖
@@ -42,8 +50,8 @@ python3 tools/fonts/subset_fonts.py --dir <目录>  # 处理指定目录（默�
 
 | 字体 | 文件 | 来源 |
 |---|---|---|
-| 思源黑体 Source Han Sans | `SourceHanSansCN-Regular.otf` | [adobe-fonts/source-han-sans](https://github.com/adobe-fonts/source-han-sans) `SubsetOTF/CN` |
-| 思源宋体 Source Han Serif | `SourceHanSerifCN-Regular.otf` | [adobe-fonts/source-han-serif](https://github.com/adobe-fonts/source-han-serif) `SubsetOTF/CN` |
+| 句阁黑体（思源黑体子集） | `SourceHanSansCN-Regular.otf` | [adobe-fonts/source-han-sans](https://github.com/adobe-fonts/source-han-sans) `SubsetOTF/CN` |
+| 句阁宋体（思源宋体子集） | `SourceHanSerifCN-Regular.otf` | [adobe-fonts/source-han-serif](https://github.com/adobe-fonts/source-han-serif) `SubsetOTF/CN` |
 | 霞鹜新致宋 | `LXGWNeoZhiSong.ttf` | [lxgw/LxgwNeoZhiSong](https://github.com/lxgw/LxgwNeoZhiSong) v1.067 |
 | 霞鹜新晰黑 Screen | `LXGWNeoXiHeiScreen.ttf` | [lxgw/LxgwNeoXiZhi-Screen](https://github.com/lxgw/LxgwNeoXiZhi-Screen) 26.08.21 |
 | 霞鹜文楷 | `LXGWWenKai-Regular.ttf` | [lxgw/LxgwWenKaiGB](https://github.com/lxgw/LxgwWenkaiGB)（GB 大陆字形，PostScript 名 `LXGWWenKaiGB-Regular`） |
