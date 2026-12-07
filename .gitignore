@@ -40,6 +40,11 @@ _backup_*
 # 数据库与 shared_prefs 备份。历史提交里的旧文件不重写——仓库照旧公开。
 tmp/
 
+# 排查用截图（真机 / 模拟器 / 浏览器）：一次性产物，不进版本库。
+# 与 tmp/ 同理：历史提交里的旧图不重写，只是从现在起不再跟踪；
+# UI 基线截图另有去处（app/build/ui-shots/，由测试生成、已被 /build 忽略）。
+shots/
+
 # 签名证书与密码（绝不入库）
 keystore.properties
 /keystore/
