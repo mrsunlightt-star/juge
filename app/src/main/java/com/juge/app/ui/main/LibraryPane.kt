@@ -30,6 +30,8 @@ fun LibraryPane(
     scope: CoroutineScope,
     categories: List<Category>,
     reminders: List<Reminder>,
+    /** 全部配置行：书库条目要标注「哪个组件在用」（补丁 6）；调用方未提供时只显示分类 */
+    widgetConfigs: List<WidgetConfig> = emptyList(),
     isLoaded: Boolean,
     selectedCategory: Category?,
     editingReminder: Reminder?,
@@ -43,7 +45,9 @@ fun LibraryPane(
     currentStyle: WidgetStyle,
     onContentChanged: (String) -> Unit,
     onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
-    onOpenDoc: (String) -> Unit
+    onOpenDoc: (String) -> Unit,
+    onPullToSync: (() -> Unit)? = null,
+    isSyncing: Boolean = false,
 ) {
     val context = LocalContext.current
     fun launchLibraryChange(block: suspend () -> Unit) {
@@ -61,6 +65,7 @@ fun LibraryPane(
     LibraryTabContent(
         categories = categories,
         reminders = reminders,
+        widgetConfigs = widgetConfigs,
         isLoaded = isLoaded,
         selectedCategory = selectedCategory,
         editingReminder = editingReminder,
@@ -102,6 +107,15 @@ fun LibraryPane(
         onReorderReminders = { orderedIds ->
             launchLibraryChange {
                 dbHelper.updateReminderSortOrders(orderedIds)
+                val rems = dbHelper.getAllReminders()
+                withContext(Dispatchers.Main) {
+                    onRemindersChanged(rems)
+                }
+            }
+        },
+        onPinReminder = { id ->
+            launchLibraryChange {
+                dbHelper.pinReminderToTop(id)
                 val rems = dbHelper.getAllReminders()
                 withContext(Dispatchers.Main) {
                     onRemindersChanged(rems)
@@ -182,6 +196,8 @@ fun LibraryPane(
                 onStyleChange(selectedWidgetId, selectedConfigId, reminder.content, currentStyle)
             }
         },
-        onOpenDoc = onOpenDoc
+        onOpenDoc = onOpenDoc,
+        onPullToSync = onPullToSync,
+        isSyncing = isSyncing,
     )
 }

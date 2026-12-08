@@ -127,7 +127,7 @@ class MainUiBaselineTest {
                 advanceEventTime(1_000)
                 up()
             }
-        compose.onNodeWithText("删除金句").assertIsDisplayed().performClick()
+        compose.onNodeWithText("删除").assertIsDisplayed().performClick()
         compose.onNodeWithText("删除这条金句？").assertIsDisplayed()
         compose.onNodeWithText("取消").performClick()
         compose.onAllNodesWithText("删除这条金句？").assertCountEquals(0)

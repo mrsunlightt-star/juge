@@ -1,10 +1,10 @@
 package com.juge.app.ui.main
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,43 +13,51 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.juge.app.ui.AppText
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
-import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
-import com.juge.app.ui.theme.selectBlue
+import com.juge.app.ui.theme.panelTrack
+import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textGray
 
 /**
- * 苹果风分段控制器：「跃然纸上 / 个性定制」。
+ * 苹果风分段控制器：「跃然纸上 / 个性定制 / 我的」。
  *
  * 视觉底板仍是 42dp 高，但外层留 48dp：整块页签的上下 3dp 也属于点击热区，
  * 满足移动端最小触控目标。指示器跟手 Pager 的实时位移；点击翻页由 [onSelectTab] 交回调用方。
+ *
+ * 2026-12（B 方案）：顶栏整行让给预览后，页签行一度被塞进「PRO 徽章 + 刷新 + 日夜」
+ * 三种临时控件，右侧只剩 140dp。最终定案把这些功能各自归位：激活与日夜进「我的」页，
+ * 同步进预览区右下角，页签行恢复为纯导航——**三段等宽**，不再有右侧槽位。
  */
 @Composable
 fun SubTabSwitcher(
     pagerState: PagerState,
-    onSelectTab: (Int) -> Unit
+    onSelectTab: (Int) -> Unit,
+    /**
+     * 页签内容。默认是「跃然纸上 / 个性定制」两段；主界面会传入带「我的」的三段版本。
+     * 顺序即 pager 页序，最后一段的 index 决定指示器右端位置。
+     */
+    tabs: List<SubTab> = DefaultSubTabs,
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -58,29 +66,36 @@ fun SubTabSwitcher(
             .height(48.dp)
     ) {
         val width = maxWidth
-        val indicatorWidth = (width - 6.dp) / 2
+        val lastIndex = (tabs.size - 1).coerceAtLeast(1)
+        val indicatorWidth = (width - 6.dp) / tabs.size
 
         // 指示器与文字颜色都直接读 pager 的实时位移：
         // 左滑到一半时两颗页签各占 50% 的选中色，不会出现“块已经滑过去、字还全灰”的割裂感。
         val position = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-            .coerceIn(0f, 1f)
+            .coerceIn(0f, lastIndex.toFloat())
         val selectedOffset = 3.dp + indicatorWidth * position
 
         // 视觉底板：42dp 高，居中；上下各 3dp 留给触控热区。
-        // 整条控制是「白轨道 + 滑块」：轨道用 cardBg 纯白（2026-12 用户定档：要和文本栏一样白），
-        // 再描 1dp borderBlue 发丝边——白轨道贴在近白毛玻璃上会融成一片，靠这条细边交代控件的
-        // 外轮廓，比槽底填灰更干净，也不引入投影。滑块用全 App 统一的浅蓝选中填充 selectBlue，
-        // 和筛选胶囊、主按钮保持一致，自身仍带 3dp 软影。
+        //
+        // 方案 B：选中块改为**白底 + 墨字 + 轻阴影**，主色只留给真正的操作按钮——
+        // 导航不再用实心靛蓝把注意力从内容上抢走。轨道随之退成灰纸色（panelTrack），
+        // 否则白滑块落在白轨道上看不出选中位置。
+        //
+        // 轨道圆角 12dp、滑块 9dp（滑块四周内缩 3dp 后同心）：
+        // 这是设计稿 new-seg 的比例，也是「保存并应用」按钮的 12dp 圆角语言，
+        // 不再用全胶囊，避免与页面里的主按钮各用一套圆角。
+        val trackShape = RoundedCornerShape(12.dp)
+        val sliderShape = RoundedCornerShape(9.dp)
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .width(width)
+                .height(48.dp)
                 .padding(vertical = 3.dp)
-                .background(cardBg, AppShape.pill)
-                .border(1.dp, borderBlue, AppShape.pill)
+                .background(panelTrack, trackShape)
         )
 
-        // 背景滑块：36dp 高，落在轨道内侧。选中态沿用全局浅蓝填充 + 白色字图标，
-        // 不再用白滑块配深色文字，避免和页面里其他选中按钮形成两套视觉语言。
+        // 背景滑块：36dp 高，落在轨道内侧。白底 + 3dp 软影，在纸色轨道上「浮」起来；
+        // 文字走墨色，蓝色只表示可点时才是真正可点的入口。
         Box(
             modifier = Modifier
                 .offset(x = selectedOffset, y = 6.dp)
@@ -88,30 +103,27 @@ fun SubTabSwitcher(
                 .height(36.dp)
                 .shadow(
                     elevation = AppShadows.control,
-                    shape = AppShape.chip,
+                    shape = sliderShape,
                     clip = false,
                     ambientColor = AppShadows.ambientShadow,
                     spotColor = AppShadows.spotShadow,
                 )
-                .background(selectBlue, AppShape.chip)
+                .background(cardBg, sliderShape)
         )
 
         // Tab 按钮：扁平线性图标 + 文字，整高 48dp 都是热区
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .width(width)
+                .height(48.dp)
                 .padding(horizontal = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf(
-                Triple("跃然纸上", Icons.AutoMirrored.Filled.MenuBook, 0),
-                Triple("个性定制", Icons.Filled.Tune, 1)
-            ).forEach { (label, icon, index) ->
+            tabs.forEachIndexed { index, tab ->
                 val selectedFraction =
                     (1f - kotlin.math.abs(position - index)).coerceIn(0f, 1f)
-                // 文字/图标颜色直接跟滑块位移插值：滑块是浅蓝，选中侧用白字，
-                // 未选中侧保持 textGray。
-                val tabTint = lerp(textGray, Color.White, selectedFraction)
+                // 文字/图标颜色直接跟滑块位移插值：白滑块配墨字
+                val tabTint = lerp(textGray, textPrimary, selectedFraction)
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -131,15 +143,15 @@ fun SubTabSwitcher(
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = icon,
+                        AppIcon(
+                            res = tab.icon,
                             contentDescription = null,
                             tint = tabTint,
-                            modifier = Modifier.size(16.dp)
+                            size = 16.dp,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         AppText(
-                            text = label,
+                            text = tab.label,
                             role = AppTextRole.chip,
                             color = tabTint,
                             maxLines = 1
@@ -150,3 +162,17 @@ fun SubTabSwitcher(
         }
     }
 }
+
+/**
+ * 分段页签的一项：文案 + 线性图标 + 对应 pager 页序（由列表下标决定）。
+ *
+ * [icon] 是 IconPark 转换后的 drawable 资源 id（见 [com.juge.app.ui.AppIcons]）：
+ * 页签需要跟着滑块位移插值染色，`Icon` 的 tint 对 VectorDrawable 同样生效。
+ */
+data class SubTab(val label: String, @DrawableRes val icon: Int)
+
+/** 两段默认值：测试与其他调用方不传 [SubTabSwitcher.tabs] 时保持原样 */
+internal val DefaultSubTabs = listOf(
+    SubTab("跃然纸上", AppIcons.book),
+    SubTab("个性定制", AppIcons.tune),
+)

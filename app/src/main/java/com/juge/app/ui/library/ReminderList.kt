@@ -3,6 +3,7 @@ package com.juge.app.ui.library
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +20,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +31,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -50,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.AppText
 import com.juge.app.ui.legal.LegalFooter
@@ -60,6 +64,8 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textTertiary
+import com.juge.app.ui.theme.borderBlue
+import com.juge.app.ui.theme.surfaceSubtle
 
 /**
  * 金句列表：逐条卡片 + 空态 + 页脚。
@@ -71,12 +77,18 @@ import com.juge.app.ui.theme.textTertiary
  * - 选择模式（[selectionMode]）= 单击切换勾选；排序与长按菜单让位给批量操作。
  * 编辑/删除不再放在卡面上：两个 40dp 图标按钮挤占卡面高度，且 iOS 惯例就是收进长按菜单。
  */
+
+/** 列表末尾的页脚相关 item key：不参与「正文底部」测量 */
+private val footerItemKeys = setOf("footer", "footer_gap", "footer_clearance")
+
 @Composable
 internal fun ReminderList(
     reminders: List<Reminder>,
     categories: List<Category>,
     isLoaded: Boolean,
     selectedCategoryId: Long?,
+    /** 金句 id → 正在使用它的组件编号（1 起）。补丁 6：条目底部标注「哪个组件在用」 */
+    widgetUsageByReminderId: Map<Long, List<Int>> = emptyMap(),
     onReminderClick: (Reminder) -> Unit,
     onEditRequest: (Reminder) -> Unit,
     onDeleteRequest: (Reminder) -> Unit,
@@ -109,12 +121,78 @@ internal fun ReminderList(
 
     DragAutoScrollEffect(state = dragState, listState = listState)
 
+    // 数据是异步到的：第一帧列表里只有页脚，LazyColumn 会把「页脚」当成当前可见内容
+    // 并把滚动位置**锚定在底部**；金句随后插到页脚上方，列表就停在底部、首屏直接
+    // 露出协议页脚（真机复现）。数据到位后强制回到顶部，锚点才会落在第一条金句上。
+    // 这也保证「换分类」「重新加载」后从列表头开始看。
+    LaunchedEffect(isLoaded, displayList.size) {
+        if (isLoaded && displayList.isNotEmpty() &&
+            (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0)
+        ) {
+            listState.scrollToItem(0)
+        }
+    }
+    // 页脚与正文的距离（用户定档）：
+    // - 基准 96dp 是「固定距离」，长列表滚到底时页脚与最后一条金句始终隔这么远；
+    // - 内容不足一屏时，首屏会露出页脚，此时按实际缺口补足，把它整体推到首屏之外。
+    // 缺口按「正文底部距视口下沿还差多少」计算并直接赋给补足量（不是累加），
+    // 且不读页脚自身位置——否则补偿量会与页脚位置互为因果，逐帧来回振荡。
+    val footerBaseGap = 96.dp
+    var footerExtraPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val footerBaseGapPx = with(density) { footerBaseGap.toPx() }
+    // 内容变化（换分类 / 增删金句）后重新计算缺口
+    var measuredForContent by remember { mutableStateOf(-1) }
+    LaunchedEffect(displayList.size, isLoaded) {
+        if (measuredForContent != displayList.size) {
+            footerExtraPx = 0
+            measuredForContent = displayList.size
+        }
+    }
+    LaunchedEffect(listState, isLoaded, displayList.size) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val atTop = listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset == 0
+            // 缺口只能由「正文底部」推出，**绝不能**读页脚当前位置：
+            // 页脚位置 = 正文底部 + footerGap，而 footerGap 又由补偿量决定。
+            // 旧实现用 footer.offset 算缺口，补偿量刚把页脚推下去，下一帧缺口就变小、
+            // 补偿量跟着缩回去，两个值每帧互相抵消——页脚就在两个位置间持续跳动
+            // （用户反馈的「诗歌 / 激励页页脚一直闪」）。改算正文底部后，
+            // 补偿量与页脚位置解耦，同一份内容永远收敛到同一个值。
+            //
+            // 最后一条正文还在布局里，才谈得上「内容不足一屏」；长列表滚到顶部时
+            // 末条根本不在布局里，这时不需要补缺口（返回 0）。
+            val lastContentVisible = if (displayList.isEmpty()) {
+                info.visibleItemsInfo.any { it.key == "empty_state" }
+            } else {
+                info.visibleItemsInfo.any { it.key == displayList.last().id }
+            }
+            if (!isLoaded || !atTop || !lastContentVisible) {
+                0
+            } else {
+                // 只统计正文项，页脚自己的三个 item 不参与
+                val contentBottom = info.visibleItemsInfo
+                    .filterNot { it.key in footerItemKeys }
+                    .maxOfOrNull { it.offset + it.size } ?: 0
+                // 目标：页脚顶端落在视口下沿之外，多留 16px 余量避免边界抖动
+                (info.viewportSize.height - contentBottom - footerBaseGapPx + 16)
+                    .coerceAtLeast(0f)
+                    .toInt()
+            }
+        }.collect { deficit ->
+            if (deficit != footerExtraPx) footerExtraPx = deficit
+        }
+    }
+    val footerGap = footerBaseGap + with(density) { footerExtraPx.toDp() }
+
     LazyColumn(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = AppSpacing.screen),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
+        // 补丁 6：条目之间改由条目自带的发丝线分隔，不再留 12dp 卡缝。
+        verticalArrangement = Arrangement.spacedBy(0.dp),
         flingBehavior = AppMotion.rememberAppFlingBehavior(),
     ) {
         if (isLoaded && displayList.isEmpty()) {
@@ -154,7 +232,7 @@ internal fun ReminderList(
                 // 同类写法在 AppTextField 的光标定位那处也踩过。
                 var cardRootPos by remember { mutableStateOf(Offset.Zero) }
                 var pressOffset by remember { mutableStateOf(Offset.Zero) }
-                AppSectionCard(
+                ReminderEntry(
                     modifier = Modifier
                         .fillMaxWidth()
                         // 卡片正文直接参与布局，绝不能藏在可跳过的入场可见性动画里。
@@ -281,53 +359,57 @@ internal fun ReminderList(
                             // 有数值时画，落回 0 时与卡片自身的弥散阴影并存无冲突
                             shadowElevation = if (lifted) 16.dp.toPx() else 0f
                         },
-                    contentPadding = PaddingValues(
-                        horizontal = AppSpacing.cardPadding,
-                        vertical = 12.dp
-                    ),
-                    animateSize = false,
-                    // 选中不染整卡底色：浅蓝阴影条会盖住金句本身的墨色层次，
-                    // 且与「只是一个勾」的语义不符。回执只放在右上角复选框上。
-                    containerColor = cardBg,
+                    // 补丁 6：去卡片化——条目不再是「白卡 + 圆角 + 阴影」的容器，
+                    // 改为纸面条目（发丝线分隔）。选中仍不染底色，回执只放在右上角复选框上。
+                    selected = isSelected,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Surface(
-                            shape = AppShape.badge,
-                            color = selectBlue
-                        ) {
-                            AppText(
-                                text = catName,
-                                role = AppTextRole.badgeOnFill,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
+                        AppText(
+                            text = catName,
+                            // 分类名不是可点元素，用次级灰——蓝色只表示「能点」
+                            role = AppTextRole.listSectionLabel,
+                        )
                         if (selectionMode) {
                             SelectionCheck(selected = isSelected)
                         }
                     }
+                    Spacer(modifier = Modifier.height(4.dp))
                     AppText(
                         text = reminder.content,
-                        role = AppTextRole.bodyLarge
+                        role = AppTextRole.quoteSerif
                     )
+                    // 「哪个组件在用它」：现状每条只显示分类，用户不知道这句是否已经上桌面。
+                    val usedBy = widgetUsageByReminderId[reminder.id].orEmpty()
+                    if (usedBy.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        AppText(
+                            text = "组件 " + usedBy.joinToString("、") + " 在用",
+                            role = AppTextRole.micro,
+                        )
+                    }
                 }
             }
         }
-        item {
-            // 页脚与最后一张卡片之间留出空间：首屏不露出页脚，滚到底时再完整出现
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-        item {
-            // 页脚放在按钮上方：滚到底时《字体许可》不会被浮动按钮遮住
-            LegalFooter(onOpenDoc)
-        }
-        item {
-            // 底部留白让页脚滚到「录入新句」按钮（含 16dp 扩散阴影）上方。
-            // 高度从按钮几何推导，改按钮尺寸/边距/阴影时不会漏改这里。
-            Spacer(modifier = Modifier.height(LibraryFabMetrics.listBottomClearance))
+        // 数据到达前不挂页脚：否则页脚会先占住首屏，内容插入后列表还停在底部锚点。
+        if (isLoaded) {
+            item(key = "footer_gap") {
+                // 页脚与最后一张卡片之间留出空间：首屏不露出页脚，滚到底时再完整出现。
+                // 间距按内容高度计算（见上方 footerGap），保证与最后一条金句保持固定距离。
+                Spacer(modifier = Modifier.height(footerGap))
+            }
+            item(key = "footer") {
+                // 页脚放在按钮上方：滚到底时《字体许可》不会被浮动按钮遮住
+                LegalFooter(onOpenDoc)
+            }
+            item(key = "footer_clearance") {
+                // 底部留白让页脚滚到「录入新句」按钮（含 16dp 扩散阴影）上方。
+                // 高度从按钮几何推导，改按钮尺寸/边距/阴影时不会漏改这里。
+                Spacer(modifier = Modifier.height(LibraryFabMetrics.listBottomClearance))
+            }
         }
     }
 }
@@ -342,6 +424,31 @@ internal fun ReminderList(
  * 不用 Material `Checkbox`：后者的方形圆角框与整卡 16dp 圆角的语言不同，
  * 而且自带 48dp 触控热区会撑高卡头一行。整张卡片本身就是热区，这里只需要一个视觉回执。
  */
+/**
+ * 金句条目（补丁 6 的去卡片化容器）。
+ *
+ * 与 [AppSectionCard] 的区别只在「壳」：不发阴影、不铺整块白底、不给 16dp 圆角，
+ * 只在条目底部画一条发丝线。列表因此读起来是「纸面上的一组引文」，而不是
+ * 「堆在页面上的组件卡」。内容排布、语义合并、拖拽手势全部由调用方传入的
+ * modifier / content 承担，这一层不做任何逻辑。
+ */
+@Composable
+private fun ReminderEntry(
+    modifier: Modifier = Modifier,
+    selected: Boolean,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .background(if (selected) surfaceSubtle.copy(alpha = 0.6f) else Color.Transparent)
+            .padding(horizontal = 2.dp, vertical = 14.dp),
+    ) {
+        content()
+        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(color = borderBlue, thickness = 1.dp)
+    }
+}
+
 @Composable
 private fun SelectionCheck(selected: Boolean) {
     if (selected) {
@@ -350,11 +457,13 @@ private fun SelectionCheck(selected: Boolean) {
             color = selectBlue,
             modifier = Modifier.size(20.dp),
         ) {
-            Icon(
-                imageVector = Icons.Filled.Check,
+            // 20dp 方框内留 3dp 内边距后只剩 14dp：图标自身要按 14dp 画，
+            // 否则默认 24dp 会被裁掉一圈笔画。
+            AppIcon(
+                res = AppIcons.checkSmall,
                 contentDescription = "已选择",
                 tint = Color.White,
-                modifier = Modifier.padding(3.dp),
+                size = 14.dp,
             )
         }
     } else {
@@ -375,11 +484,11 @@ private fun EmptyReminderState(hasCategories: Boolean) {
             .padding(top = 56.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.MenuBook,
+        AppIcon(
+            res = AppIcons.book,
             contentDescription = null,
             tint = textTertiary,
-            modifier = Modifier.size(34.dp)
+            size = 34.dp,
         )
         Spacer(modifier = Modifier.height(AppSpacing.itemGap))
         AppText(

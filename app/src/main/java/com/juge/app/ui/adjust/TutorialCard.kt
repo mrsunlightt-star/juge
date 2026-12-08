@@ -18,10 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +30,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppSectionCard
@@ -97,13 +95,12 @@ internal fun TutorialCard(
                         text = if (isExpanded) "收起" else "展开",
                         role = AppTextRole.captionAccent
                     )
-                    Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
+                    AppIcon(
+                        res = AppIcons.chevronDown,
                         contentDescription = null,
                         tint = accentBlue,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .rotate(chevronRotation)
+                        size = 16.dp,
+                        modifier = Modifier.rotate(chevronRotation),
                     )
                 }
             }
@@ -140,11 +137,11 @@ internal fun TutorialCard(
                     // 两个内容组之间只留 Column 的 spacedBy 间距，不再画 1dp 线。
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Lightbulb,
+                        AppIcon(
+                            res = AppIcons.tips,
                             contentDescription = null,
                             tint = textWhite,
-                            modifier = Modifier.size(16.dp)
+                            size = 16.dp,
                         )
                         Spacer(modifier = Modifier.width(AppSpacing.iconGap))
                         AppText(

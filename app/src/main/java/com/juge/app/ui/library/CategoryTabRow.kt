@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -39,9 +37,12 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.juge.app.R
 import com.juge.app.data.Category
 import com.juge.app.ui.AppFilterChip
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
@@ -49,6 +50,7 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.selectBlue
+import com.juge.app.ui.theme.cardBg
 
 /**
  * 文库顶部分类筛选条：一个胶囊轨道，收进「全部 + 各分类 + 多选 + 分类管理」。
@@ -82,9 +84,8 @@ internal fun CategoryTabRow(
     onReorder: (List<Category>) -> Unit,
     onDragStart: () -> Unit,
     onOpenManager: () -> Unit,
-    /** 当前筛选下是否有可批处理的金句：无则多选入口置灰但保留位置 */
-    canSelect: Boolean,
-    onSelectionEntry: () -> Unit,
+    /** 「→」：打开全部金句库页 */
+    onOpenAllQuotes: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -99,6 +100,10 @@ internal fun CategoryTabRow(
 
     DragAutoScrollEffect(state = dragState, listState = listState)
 
+    // 轨道 12dp / 选项 9dp：与顶部分段器、主按钮同一套圆角语言
+    val trackShape = RoundedCornerShape(12.dp)
+    val sliderShape = RoundedCornerShape(9.dp)
+
     // horizontalControlUsage 必须挂在横向滚动容器上：它负责在 Initial 阶段
     // 记录「这次右滑用掉了横向位移」，SwipeBackGesture 据此决定是让位还是翻页。
     // 漏挂的表现是这一行右滑永远不返回上一页——行把事件吃掉了，页面手势层收不到。
@@ -108,8 +113,10 @@ internal fun CategoryTabRow(
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screen)
             .height(48.dp)
-            .clip(AppShape.pill)
-            .background(panelTrack),
+            // 与顶部分段器同一套控件语言：纯白控件底 + 12dp 圆角，不描边。
+            // 面板换成 #F7F8FA 后，白控件靠明度差就已浮起，不需要灰槽或描边。
+            .clip(trackShape)
+            .background(cardBg),
     ) {
         Row(
             modifier = Modifier
@@ -133,6 +140,7 @@ internal fun CategoryTabRow(
                         onClick = { onCategorySelect(null) },
                         label = "全部",
                         containerColor = Color.Transparent,
+                        shape = sliderShape,
                     )
                 }
                 itemsIndexed(displayList, key = { _, cat -> cat.id }) { index, cat ->
@@ -155,6 +163,7 @@ internal fun CategoryTabRow(
                             onClick = { onCategorySelect(cat) },
                             label = cat.name,
                             containerColor = Color.Transparent,
+                            shape = sliderShape,
                             modifier = Modifier
                                 .graphicsLayer {
                                     translationX = if (dragState.committed) {
@@ -239,22 +248,23 @@ internal fun CategoryTabRow(
                     }
                 }
             }
-            // 多选放在「分类管理」齿轮前面：两者都是对整库的操作，同一排、同样的 48dp 热区。
-            // 当前筛选没有金句时置灰而不是隐藏——按钮位置固定，空目录不会把它「吃掉」。
-            IconButton(
-                onClick = onSelectionEntry,
-                enabled = canSelect,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_symbol_checklist),
-                    contentDescription = "多选",
-                    tint = if (canSelect) selectBlue else disabledGray,
-                    modifier = Modifier.size(22.dp),
+            // 2026-12 用户定档：右侧只留两颗按钮
+            // - 「+」：原来的分类管理 / 新增入口（设置页内容收进这里）
+            // - 「→」：进入全部金句库页
+            // 多选不再占位，改为长按金句菜单里的「多选」。
+            IconButton(onClick = onOpenManager) {
+                AppIcon(
+                    res = AppIcons.add,
+                    contentDescription = "管理分类与新增",
+                    tint = selectBlue,
                 )
             }
-            // 不覆写尺寸：IconButton 自带 48dp 触控热区
-            IconButton(onClick = onOpenManager) {
-                Icon(Icons.Default.Settings, contentDescription = "管理分类", tint = selectBlue)
+            IconButton(onClick = onOpenAllQuotes) {
+                AppIcon(
+                    res = AppIcons.arrowForward,
+                    contentDescription = "全部金句",
+                    tint = selectBlue,
+                )
             }
         }
     }

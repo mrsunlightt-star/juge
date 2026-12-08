@@ -2,17 +2,23 @@ package com.juge.app.ui.adjust
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.ContentScale
 import com.juge.app.data.WidgetStyle
-import com.juge.app.ui.AppSectionCard
-import com.juge.app.ui.AppSectionHeader
+import com.juge.app.ui.AppSectionGroupPlain
+import com.juge.app.ui.AppText
 import com.juge.app.ui.PresetRow
 import com.juge.app.ui.SaveOutcome
+import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.textGray
@@ -22,6 +28,9 @@ import com.juge.app.ui.theme.textGray
  *
  * 行内双向滚动；右滑返回「跃然纸上」由页面级手势层统一处理（见
  * [com.juge.app.ui.swipeBackToPage]），行本身不再各自挂手势。
+ *
+ * 补丁 4：标题行右侧新增「全部 54 款」入口 → 全屏网格页（可搜索 / 按分类与免费筛选）。
+ * 横滑行本身一行不改，继续作为直觉入口；网格页解决的是「找得到」。
  */
 @Composable
 internal fun StylePresetCard(
@@ -32,10 +41,29 @@ internal fun StylePresetCard(
     selectedReminderId: Long,
     onSelectPreset: (Int, Long, WidgetStyle) -> Unit,
     onStyleStateChange: (WidgetStyle) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome
+    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    onOpenStyleLibrary: () -> Unit = {},
 ) {
-    AppSectionCard(modifier = Modifier.fillMaxWidth()) {
-        AppSectionHeader(title = "组件风格")
+    // 2026-12 定档：「组件风格」与「全部 N 款」并排同一行、同一字号同一颜色。
+    // 标题走墨色，入口可点——蓝色只表示「可点」，标题不再染色。
+    AppSectionGroupPlain {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppText(
+                text = "组件风格",
+                role = AppTextRole.sectionTitle,
+                modifier = Modifier.weight(1f),
+            )
+            AppText(
+                text = "全部 ${WidgetStyle.PRESETS.size} 款 ›",
+                role = AppTextRole.sectionTitle,
+                modifier = Modifier
+                    .clickable(onClickLabel = "浏览全部风格") { onOpenStyleLibrary() }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+            )
+        }
 
         // 风格预设区：按分类展示（经典风格 → 萌宠风格 → 明信片风格）
         // 间距统一交给外层 Column 的 spacedBy，这里不再叠加 Spacer/分割线

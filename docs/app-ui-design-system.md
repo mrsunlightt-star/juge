@@ -11,13 +11,18 @@
 ```
 ui/theme/AppColors.kt   颜色语义令牌
 ui/theme/AppType.kt     字体阶梯（同时映射进 MaterialTheme.typography）
+ui/theme/AppTextRole.kt 语义文字角色（字号 + 字重 + 颜色三位一体）
 ui/theme/AppDimens.kt   圆角 / 间距令牌
+ui/theme/AppShadows.kt  弥散阴影令牌（卡片 / 弹窗 / 控件三档）
 ui/theme/AppMotion.kt   动效时长与曲线
 ui/AppComponents.kt     共用组件（卡片、标题、按钮、胶囊、弹窗底板、输入框配色）
 ```
 
 界面代码只引用令牌，不再写 `fontSize = 13.sp`、`Color(0xFF64748B)`、`RoundedCornerShape(8.dp)`、
 `tween(durationMillis = 400)` 这类字面量。
+
+文字优先用 `AppText(text, role = AppTextRole.xxx)`：角色自带字号、字重与语义色，
+同一层级只有一个出处。`AppType` 只在需要临时覆写颜色（动态色、填充上的白字）时直接引用。
 
 ## 2. 字体
 
@@ -28,16 +33,18 @@ App 界面统一使用**系统中文无衬线字体**。`assets/fonts/` 下的 1
 
 | 令牌 | 字号 / 行高 | 字重 | 用途 |
 | --- | --- | --- | --- |
-| `AppType.brand` | 24 / 30 | Black，字距 -0.3 | 顶部品牌「句阁」 |
+| `AppType.brand` | 24 / 30 | Black，字距 -0.3 | 品牌字（主界面顶栏已撤，保留给营销页/分享图） |
+| `AppType.brandSerif` | 22 / 26 | Bold，字距 -0.2，系统衬线 | 「纸面引文」语境的品牌字 |
 | `AppType.brandSub` | 12 / 16 | SemiBold，字距 0.8 | 「DeskQuotes」 |
 | `AppType.hero` | 20 / 26 | Bold，字距 -0.2 | PRO 弹窗的强调标题 |
 | `AppType.dialogTitle` | 18 / 24 | SemiBold | 普通弹窗标题 |
 | `AppType.title` | 16 / 22 | SemiBold | 卡片级标题（预留） |
 | `AppType.sectionTitle` | 14 / 20 | SemiBold，字距 0.1 | 定制页区块标题、预设行标题 |
-| `AppType.label` | 12 / 16 | SemiBold，字距 0.1 | 控件标签、小按钮、页签角标 |
+| `AppType.label` | 12 / 16 | SemiBold，字距 0.1 | 徽章类小字；控件标签走 `AppTextRole.label`（14sp） |
 | `AppType.body` | 14 / 21 | Normal | 标准正文与说明 |
 | `AppType.bodyStrong` | 14 / 21 | SemiBold | 需要强调的正文 |
 | `AppType.bodyLarge` | 16 / 24 | Normal | 金句内容 |
+| `AppType.quoteSerif` | 15 / 24 | Normal，系统衬线 | 书库条目的金句引文 |
 | `AppType.caption` | 12 / 16 | Regular | 次要说明、空态、页脚 |
 | `AppType.micro` | 11 / 16 | Regular | 备案号、支付说明等最小可读文字 |
 | `AppType.badge` | 11 / 14 | SemiBold | 免费 / PRO / 分类角标 |
@@ -45,8 +52,14 @@ App 界面统一使用**系统中文无衬线字体**。`assets/fonts/` 下的 1
 | `AppType.chip` | 14 / 20 | Medium | 筛选胶囊、分段页签 |
 | `AppType.link` | 14 / 20 | Medium | 文字按钮、协议链接 |
 
+八档字号（11/12/14/15/16/18/20/22/24）覆盖全部界面文字：再想加一档之前，先确认现有档位
+真的表达不了这个层级。
+
 逐行操作弹窗的正文用 `AppTextRole.dialogBody`（16/24、Medium，比 `AppType.body` 大一档），
 它不是独立字级，而是 `AppType.body` 的「设置页放大版」，只在 §6.1.4 允许的场景使用。
+
+控件标签的实际字号是 **14sp**（`AppTextRole.label` 在 `AppType.label` 基础上放大一档）：
+标签比它下面的选项还小会读成层级倒挂。`AppType.label` 的 12sp 只留给徽章。
 
 **暗色模式字重整体 -40%**：`AppType` 的所有字级都是 `@Composable get()`，字重经
 `LocalAppFontWeightScale`（日间 1f、暗色 0.6f）缩放后吸附到最近的 100 档——
@@ -59,44 +72,57 @@ Material 组件也会落在同一套阶梯上。
 
 ## 3. 颜色
 
-`ui/theme/AppColors.kt` 分两层：
+`ui/theme/AppColors.kt` 是一个纯数据 `AppPalette`，日/夜两套实例（`Light` / `Dark`），
+运行期经 `LocalAppPalette` 下发。2026-12「纸 / 墨 / 靛」方案：
 
-- **品牌色**：`accentBlue`（薄荷青，区块标题/链接）、`selectBlue`（明亮浅蓝填充，按用户偏好搭配白色文字/图标；
-  协议链接与它同色相，历史上的 `accentLightBlue` 三蓝并存已合并至此）、`premiumGold` / `premiumGoldEnd`
-  （PRO 金色渐变填充）、`premiumGoldDeep`（白底上的金色图标/文字）、`premiumGoldInk`（金色底上的深棕文字）。
-- **语义色**：`textPrimary` / `textSecondary` / `textTertiary`、`borderBlue`、`surfaceSubtle`、
-  `surfaceMuted`、`dangerRed`、`disabledGray`、`warning*`、`successGreen`、`brandInk*`。
+- **纸**：页面 `darkBg` `#F4F1EA`、抽屉面板 `sheetBg` `#FAF8F4`、凹槽 `panelTrack` `#EFECE6`；
+  卡片是纯白 `cardBg`，靠「比页面亮 + 软阴影」浮起来；
+- **墨**：正文与分组标题 `textWhite` `#1F2933`。蓝色**不再兼任标题色**；
+- **靛**：`accentBlue` = `selectBlue` = `#2B5B84`，**唯一交互主色**（按钮、选中态、FAB、链接、开关）。
+  白字 7.16:1、白底 7.16:1、纸底 6.35:1；
+- **琥珀**：`premiumGold` / `premiumGoldDeep` `#B45309`，只表示付费；
+- **朱**：`dangerRed` `#C0392B`，只表示错误/删除；
+- **绿**：`successGreen` `#047857`，只表示「已激活」这类完成态。
+
+夜空不是夜色模式的配色。夜间是中性深灰阶梯：页面 `#1A1A1A` → 卡片 `#252525` → 控件面
+`#303030`，主色提亮到 `#3D7BA8`（白字 4.57:1）。任何带蓝紫偏的底色都会被
+`AppColorContrastTest` 的通道差断言挡下。
+
+语义色：`textPrimary` / `textSecondary` / `textTertiary`（由 `textWhite` / `textGray` /
+`textTertiary` 派生）、`borderBlue`、`surfaceSubtle`、`surfaceMuted`、`dangerRed`、
+`disabledGray`、`warning*`、`successGreen`、`brandInk*`。
 
 规则：
 
 1. 文字只用 `textPrimary` / `textSecondary` / `textTertiary` 三档，不再出现 #1F2937、#6B7280、
    #9CA3AF 等近似灰；
-2. **App 内部页面不再画 1dp 边框/分割线**（2026-10 改版，用户明确要求）：页面、卡片、控件之间的
-   层次全部由微明度色阶表达，配合软阴影与留白。日间台阶是 页面 `darkBg`(#F2F5F9) → 卡片 `cardBg`(#FFF)
-   → 控件面 `surfaceSubtle`(#EDF1F7)；夜间是 页面 `darkBg`(#1A1A1A) → 卡片 `cardBg`(#252525)
+2. **App 内部页面不再画 1dp 结构性边框**（2026-10 改版，用户明确要求）：页面、卡片、
+   控件之间的层次全部由微明度色阶表达，配合软阴影与留白。日间台阶是 页面 `darkBg`(#F4F1EA)
+   → 卡片 `cardBg`(#FFF) → 控件面 `surfaceSubtle`(#EFECE6)；夜间是 页面 `darkBg`(#1A1A1A)
+   → 卡片 `cardBg`(#252525)
    → 控件面 `surfaceSubtle`(#303030)。输入框用 `fieldBg` / `fieldBgFocused` 表达静息与聚焦，
    不再用聚焦描边。`borderBlue` 只留给「必须勾边才成立」的功能性场景（如图片上的白色控件、
    裁剪框），不作为默认分层手段；**例外**：组件风格缩略图未选中态保留 0.5dp 发丝描边
    `borderBlue`（用户要求：分类缩略图需要一圈细边框勾出素材边界），选中态仍是 3dp 状态环；
-   **另一处例外（2026-12 用户定档）**：主界面顶部的分段页签轨道用 `cardBg` 纯白（与金句卡片
-   文本栏同色），再描 1dp `borderBlue` 发丝边——白轨道贴在近白毛玻璃上会融成一片，这条细边只
-   交代控件外轮廓，不做结构性分割；轨道不给落影，滑块仍是 `selectBlue` + `AppShadows.control`；
+   另一类功能性细线是 `AppSectionGroup` / `AppSectionGroupPlain` 分组末尾的
+   `HorizontalDivider(borderBlue, 1dp)`——它分隔「纸面上的一组设置」，不算卡片外框。
+   **另一处例外（2026-12 用户定档）**：抽屉顶部的分段页签轨道用 `panelTrack` 灰纸凹槽，
+   白滑块 `cardBg` + `AppShadows.control` 落在槽里；轨道本身不描边、不落影。
+   曾经的「纯白轨道 + 1dp 发丝边」已随方案 B 下线；
    「全部/文学/诗歌/激励」分类条继续用 `panelTrack` 凹槽轨道，未选中 chip 透明让槽底透出来，
    两排控件因此仍是同一套「白面 + 槽」语言，而不是两套；
-3. 选中态与主按钮使用明亮浅蓝填充 `selectBlue`，其上的文字/图标按用户偏好使用白色；
+3. 选中态与主按钮使用靛填充 `selectBlue`，其上文字/图标一律白色（不再按偏好切换）；
    **状态环**（选中预设/色板的 3dp `accentBlue`、勾选框的 2dp）保留——这是状态而不是分层描边；
    危险操作统一 `dangerRed`；
-4. **暗色模式是中性深灰，不再使用蓝紫夜空**：`AppPalette.Dark` 的所有底色/极光/抽屉玻璃令牌
+4. **暗色模式是中性深灰，不再使用蓝紫夜空**：`AppPalette.Dark` 的所有底色/抽屉玻璃令牌
    三通道近似相等；页面底 `#1A1A1A`、卡片 `#252525`、控件面 `#303030`、浮起控件 `#313131`
    （2026-10 二次反馈：不做接近纯黑的底，中性色阶整体上移一档；再往上会被
    `textTertiary` 在卡片上的 4.5:1 卡住）。不要往暗色调色板里加带蓝/紫偏色的底；
    夜间英雄图压暗也用页面底做 veil，而不是纯黑。`AppColorContrastTest` 锁定中性色与明度台阶；
 5. 新增颜色先加进 `AppColors.kt` 并写清语义，不在界面里直接 `Color(0x…)`；
-6. **对比度是硬门槛**：正文/标题/链接在其背景上 ≥ 4.5:1，图标、状态描边、开关等非文字元素 ≥ 3:1。
-   常规文字/背景组合必须满足 AA 对比度要求。但用户明确偏好 `selectBlue`（日间 `#42B8EC`）配白字，
-   该组合约为 2.26:1，低于 4.5:1，是有意保留的产品例外；**夜间这份亮蓝要压暗 20%**
-   （`#3593BD`，白字约 3.5:1，夜间不再全屏最扎眼），日间保持原值。
-   `AppColorContrastTest` 锁定两个色值和例外说明。请勿将此例外扩展到长正文或大段说明文字。
+6. **对比度是硬门槛，没有例外**：正文/标题/链接在其背景上 ≥ 4.5:1，图标、状态描边、
+   开关等非文字元素 ≥ 3:1。靛主色白字日 7.16:1、夜 4.57:1；历史上 `#42B8EC` 配白字
+   2.26:1 的「产品例外」已随方案 B 下线，不要再加回来。`AppColorContrastTest` 逐对锁定。
 
 ## 4. 形状与间距
 
@@ -109,13 +135,18 @@ Material 组件也会落在同一套阶梯上。
 | `AppShape.thumbnail` | 10dp | 预设缩略图 |
 | `AppShape.badge` | 6dp | 免费/分类角标 |
 | `AppShape.dialog` | 20dp | 弹窗底板 |
+| `AppShape.menu` | 14dp | 长按/溢出菜单底板 |
 | `AppShape.sheet` | 顶部 32dp | 主界面底部抽屉 |
-| `AppShape.pill` | 50% | 浮动「录入新句」按钮、开发开关 |
+| `AppShape.pill` | 50% | 浮动「录入新句」按钮、选中勾选角标 |
 | `AppShape.check` | 5dp | 勾选框 |
 | `AppShape.handle` | 2dp | 抽屉把手 |
 
 间距：`AppSpacing.screen`(20) / `cardPadding`(16) / `sectionGap`(16) / `itemGap`(12) /
 `controlGap`(12) / `iconGap`(8) / `tight`(4)。
+
+阴影只有三档（`ui/theme/AppShadows.kt`）：`card` 10dp（区块卡片贴在页面上）、
+`dialog` 16dp（弹窗与浮层）、`control` 3dp（页签滑块等小控件）。基色是中性黑
+（ambient 10% / spot 18%），圆角外围必须 `clip = false`，否则阴影会被自己的容器裁掉。
 
 ### 4.0 触控热区
 
@@ -133,77 +164,34 @@ Material 组件也会落在同一套阶梯上。
 
 ## 4.1 顶部主视觉
 
-主界面顶部（状态栏 → 顶栏 → 组件预览 → 预览提示）固定铺一张本地森林草地插画：
+主界面顶部（状态栏 → 页签行 → 组件预览 → 预览信息行）固定铺一张本地森林草地插画。
+**顶栏整行已撤掉**（2026-12）：品牌字、刷新、会员入口都不再常驻插画顶部，
+插画从状态栏直接开始。
 
 - 素材：`app/src/main/res/drawable-nodpi/meadow_preview_background.webp`（1536×1536，WebP q90，约 421KB）。
-  App 背景选择模块已移除，主界面不再提供背景切换；
+  App 背景选择模块已移除，主界面不提供背景切换；
 - 布局：`MainScreenBackground(heroHeight = 实测抽屉上沿)`，图片从屏幕最顶端开始，
   运行时 `ContentScale.Crop` + `TopCenter` 保留左侧树冠、月亮和天空留白；绘制盒比可见 hero 多一个
-  32dp 抽屉圆角，保证圆角缺口露出的是图而不是页面底色；图片下缘在抽屉上沿以下渐隐一个圆角高度，
-  避免硬边透过毛玻璃显出直线截断；
-- 可读性：图片顶部是亮蓝天空，顶栏品牌字使用白色 + 文字阴影，图片顶部再加
-  38%→20%→透明 的黑色渐变暗压；预览提示使用白色文字 + 30% 黑色胶囊；
-- **顶栏刷新 / 主题切换按钮：用户提供的两枚 SVG 图标**（`MainTopBar.HeroIconButton`）：
-  - 演变史（七次反馈，读这里能少走回头路）：
-    - 2026-11：38dp 实心白底圆压在天空插画上「很突兀」→ 去掉填充底圆与投影；
-    - 2026-12 其一：去掉实心圆后只剩一个白图形，看不出可点 → 沿轮廓加一圈弧；
-    - 2026-12 其二：1.5dp / 90% + 深色晕那版日夜都太显眼 → 收到 0.75dp / 30%；
-    - 2026-12 其三：图标纯白、比弧线亮太多 → 图标与弧线共用一套墨色；
-    - 2026-12 其四：图标夜里太刺眼 → 夜间压暗成 #909699；
-    - 2026-12 其五：亮色模式整体过于灰 → 墨色两端对翻；
-    - 2026-12 其六：**删掉弧线环与描边晕**，改手写线性矢量（自绘月亮 / 太阳 / 显示屏）；
-  - **2026-12 其七（当前口径）**：用户直接给了两个 SVG（Material Symbols
-    `refresh` 与 `routine`，24dp / wght400 / FILL0），要求**用这两个替换**。
-    这一版的处理原则与上一版相反——**不再是「照参考图重画」，而是原样导入**：
-    - path 数据一字不改地用 `addPathNodes` 解析，不手抄成 `moveTo` / `arcTo`：
-      这两条路径里有相对指令（`q` / `t`）和隐式重复参数，手抄必然走样；
-      `addPathNodes` 走的就是 Compose 自己解析 SVG path 的那条通路，零失真；
-    - **是实心填充，不是描边**：上一版为「线性语言」调的笔画宽度、圆头端点等常量
-      不再用于这两枚图标（文件里已无 `stroke` 设置）；
-    - **形状不再随模式互换**：`routine` 本身就是「半明半暗圆盘 + 一圈光芒」，
-      一枚就表达了双向切换，日夜共用同一枚（上一版是月亮 ↔ 太阳互换）；
-    - 保留的是**结构**：48dp 热区、按下微缩、无底圆无描边晕；
-  - **2026-12 其八（当前口径）**：亮色模式下图标也改为**纯白**，与「句阁」品牌字同色。
-    此前亮色用深灰 #2A3136，压在饱和度很高的天空上仍不够醒目，和白色品牌字并排时
-    更像禁用态。现在两种模式都走亮端墨色，按 `LocalAppDarkThemeProgress`
-    连续插值（日 #FFFFFF / 夜 #F2F4F5）；白色压在天空采样 #3888C5 上约 3.8:1，
-    仍满足图标 3:1 的可读性下限；
-  - 源文件：`refresh_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg` 与
-    `routine_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg`，
-    路径常量在 `ui/main/TopBarGlyphs.kt` 的 `REFRESH_PATH` / `THEME_PATH`，
-    注释里保留完整原始字符串便于回查；
-  - **光学尺寸按原始比例，不做补偿**：`refresh` 的墨迹在 24 网格里占 16 单位、
-    `routine` 占满 24，两者天然差一档——这是 Material 原生的光学尺寸差异
-    （圆环类图形需要留呼吸，方形/外张类可以顶格），不是 bug。
-    实测渲染 44px vs 54px，与源文件同比例；
-  - 语义标签：刷新 = 「刷新数据」，主题 = 「切换为日间模式」/「切换为夜间模式」（按当前模式翻）；
-  - 回归：`TopBarIconTest` 十条断言，按模式成对出现——
-    **环真的没了**（17~19dp 一圈必须是纯背景）、**没有描边晕**（笔画外侧不能有反色边）、
-    亮色与深色图标都比背景亮（亮色保持白色档）、**主题图标是 routine 不是空心月亮**
-    （用外缘「角向段数」区分：光芒切成多段 vs 环带一整段）、热区没被吃掉。
-    人眼判断看 `TopBarGlyphPreviewTest` 导出的
-    `build/ui-shots/topbar-light.png` / `topbar-dark.png`。
-    ⚠️ Robolectric compose rule 每个测试只能 `setContent` 一次，两种模式必须拆成两个测试。
-    整屏像素由 `MainUiBaselineTest` 兜底。
-- **顶栏会员入口按激活状态两态**（`MainTopBar`）：
-  - 未激活：金色渐变「激活PRO ￥3.99」胶囊（`premiumGold`→`premiumGoldEnd` 底 + `premiumGoldInk` 深棕字），
-    可视高度 38dp，与同排圆钮一致；点击直接拉起付费墙；
-  - 已激活：收成 38×38dp 金色圆钮（20dp 线性 `WorkspacePremium` 图标），
-    `contentDescription = "PRO 会员"`，点开会员状态卡；
-- 页面其余部分保留薄荷极光渐变，抽屉照旧压在最上层。方格网只画在抽屉上沿以上
-  24dp / 12%（`gridLine`，基本被顶图盖住，仅首帧兜底），**暗色模式不画网格**（`gridLine` 带蓝调，
-  会破坏中性纯黑底）；**上沿以下不再画网格**——
-  面板是毛玻璃，网格会从卡片缝隙里透成方格纹理。抽屉背后垫**平坦的页面底色**：
-  斜向渐变在面板后残留的浅尾巴会被 8-bit 抖动成一层细颗粒（透过毛玻璃显脏），
-  平坦底色没有渐变可抖；面板的「透」由顶边模糊的插画带提供。
-- 抽屉毛玻璃：`hazeSource` 挂在背景层，必须与抽屉**平级**——source 作为抽屉的祖先时，
-  Haze 会过滤掉它自己的区域，`hazeEffect` 会静默失效（不模糊、也不上 tint）。
-  材质是自定义 `HazeStyle`：白色 35% tint（比 `HazeMaterials.thin` 的 60% 更透两档）、
-  抽屉底色 `#F3F6F9`，让白色卡片仍保持一档明度差；
-  24dp 模糊、`noiseFactor = 0`。模糊输入用 `HazeInputScale.Fixed(0.5f)`：采样像素量
-  降到 1/4，Haze 会按同一比例换算模糊半径，观感与 1× 基本一致。
-- 抽屉面板**不画外描边、顶部高光、内阴影，也不给 elevation 落影**（Card 默认的 1dp
-  也要显式归零）：面板与背景的边界只靠毛玻璃的白色 tint 区分，上沿保持干净的圆角轮廓。
+  32dp 抽屉圆角，保证圆角缺口露出的是图而不是页面底色；图片最后约 10% 高度压暗，
+  下缘比画面整体更深、抽屉比它更亮，接缝处靠明暗落差成立，不做渐隐到同色；
+- 可读性：图片顶部是亮蓝天空，页面再叠 38%→20%→透明的黑色暗压；
+  预览信息行落在插画下缘的浅色带上，因此使用 `textPrimary` 墨色而不是白字；
+- **预览信息行**：左侧「组件 N · 4×2/4×4 · 风格名 · 仅预览」，右侧一个按
+  `SaveBarMode` 判定的尾注——`已生效`（三级灰）/ `待保存` / `待升级`（琥珀）。
+  它和底部保存条读同一个状态函数，**不允许一处说已同步、另一处说未保存**；
+- **极光渐变已删除**（2026-12）：插画以下只有平坦的页面底色 `darkBg`。
+  斜向渐变透过面板会抖成细颗粒，纯色没有渐变可抖；
+- **方格网**：只画在日间、且只在抽屉上沿以上 24dp / 12%（`gridLine`），基本被插画盖住，
+  仅首帧兜底；夜间不画（`gridLine` 带蓝调，会破坏中性深灰底）；
+- **抽屉是实底**：正式包恒用 `sheetBg` 不透明面板（`solidSheet` 恒为 true），
+  `AppShape.sheet` 顶部 32dp 圆角，不画外描边、顶部高光、内阴影，也不给 elevation 落影。
+  毛玻璃路径（`hazeEffect` + `HazeStyle`，24dp 模糊、`noiseFactor = 0`、
+  `HazeInputScale.Fixed(0.5f)`）只保留在 Design Lab 包里做对照，不要按正式包描述它；
+- 抽屉里的控件位置：
+  - 同步数据：预览盒右下角的 36dp 白色圆钮（`SheetGlyphButton`，48dp 热区），
+    转圈叠在同一颗按钮上；
+  - 激活 / 主题：都在「我的」页（会员卡第一块、外观分组里的三档主题），不再占顶栏；
+- 主界面固定使用「上方是天空、下方是草地」的森林构图，中间不放主体细节——组件预览卡会盖住画面中部。
 - 主界面固定使用「上方是天空、下方是草地」的森林构图，中间不放主体细节——组件预览卡会盖住画面中部。
 
 ## 5. 动效
@@ -214,11 +202,14 @@ Material 组件也会落在同一套阶梯上。
 | --- | --- | --- |
 | `FastMs` | 140ms | 退出/淡出 |
 | `StandardMs` | 220ms | 颜色、边框、按压缩放、预览 Crossfade |
-| `EmphasizedMs` | 320ms | 展开/收起 |
-| `EntranceMs` | 360ms | 列表进场 |
+| `ThemeMs` | 420ms | 全屏日夜切换（大块明暗变化要比控件颜色过渡更从容） |
 | `easing` | FastOutSlowIn | 大多数状态切换 |
 | `decelerate` | LinearOutSlowIn | 进场 |
 | `PressedScale` | 0.97 | 按压反馈（步进器圆钮用 0.90，见 `AppNumberStepperRow`） |
+
+位移类动效不走固定时长，走四档弹簧：`standard()`（临界阻尼、380 刚度，选中态与指示器）、
+`emphasized()`（低刚度，展开/收起这类大块内容）、`entrance()`（带一点柔和过冲的入场）、
+`reorder()`（900 刚度、不回弹，拖拽让位专用）。颜色与透明度才用 tween。
 
 **点击回弹（`Modifier.bouncyPress`）**：按下缩到 0.97，松手先弹到 1.03 再落回 1，
 给「这一下已经触发」一个可读的收尾动作。与只做按压缩放的 `pressScale` 并存：
@@ -232,13 +223,18 @@ Material 组件也会落在同一套阶梯上。
 
 已统一的交互：
 
-- **分段页签**：指示器跟手位移；文字/图标颜色按 pager 实时位移在灰与白之间插值，
-  不再“块滑到一半、字还是全灰”；胶囊轨道用 `cardBg` 纯白 + 1dp `borderBlue` 发丝边
-  （2026-12 用户定档：白轨道怕融进面板就勾一条细边，不换成灰槽、不落影），
-  选中滑块与筛选胶囊、主按钮统一使用 `selectBlue` 浅蓝填充并配白色字图标；
-- **筛选胶囊 / 勾选胶囊**：底色、文字色、描边色平滑过渡；`AppFilterChip` 未选中态同样改为
-  `cardBg` 亮白（与金句卡片同色），选中态仍是 `selectBlue` 蓝底白字；
+- **分段页签**：指示器跟手位移；文字/图标颜色按 pager 实时位移在 `textGray` 与 `textPrimary`
+  之间插值，不再“块滑到一半、字还是全灰”；轨道是 `panelTrack` 灰纸凹槽（12dp 圆角、48dp 高、
+  上下各留 3dp 热区），滑块是 36dp `cardBg` 白底 + `AppShadows.control` 3dp 软影（9dp 圆角、
+  与轨道同心）。导航不再用实心靛把注意力从内容上抢走——主色只留给真正的操作按钮；
+- **筛选胶囊 / 勾选胶囊**：底色与文字色平滑过渡；`AppFilterChip` 在分类条里未选中填
+  `Color.Transparent`，让 `panelTrack` 凹槽透出来（不要填 `cardBg`：白胶囊与白卡片同色，
+  日/夜都会糊成一片）；选中是 `selectBlue` 靛底白字；
 - **预设缩略图 / 色板**：选中描边宽度与颜色平滑过渡；
+  **预设选中态不能只换描边颜色**（WCAG 1.4.1）：`PresetRow` 与全屏风格库
+  （`StyleLibraryScreen`）在缩略图右上角再叠一颗 20dp `selectBlue` 实心圆 + 白色勾，
+  描边仍是 3dp（网格页 2dp）状态环。读屏侧用 `onClickLabel = "已选中"` 补语义。
+  角标固定在右上角、与左下角「免费」角标分居两角；
   色板的 2dp `surfaceSubtle` 衬底只留给接近白卡的浅色：深色/中色块直接落在白卡上，
   再垫灰会被读成一圈阴影。选中态只画 3dp `accentBlue` 状态环，内外都不垫灰；
   色块本身不画水波纹（`indication = null`），按压不再铺出矩形灰层；
@@ -256,6 +252,21 @@ Material 组件也会落在同一套阶梯上。
   取舍与强度见 §6 组件条目；
 - **颜色预设添加按钮**：字体颜色 / 背景颜色两行的「+」与主按钮一致——按下回弹
   （`bouncyPress`），点击给一记最轻档触感。这是步进器之外唯一给触感的入口（用户定档）。
+- **个性定制页吸底保存条（`AdjustSaveBar`）**：悬浮圆角卡片，不铺整宽矩形。
+  `AppShape.card` 16dp 圆角 + `AppShadows.card` 弥散阴影、`cardBg` 白底，
+  左右与底部按 `AppSpacing.screen` 留边；内部是「28dp 圆形状态图标 + 两行状态 + 可选主按钮」，
+  与「录入新句」FAB、内容卡片同一套纸面语言。
+  **状态文案必须与真实落库行为一致**（`SaveBarMode`）：
+  - `SYNCED`（已防抖落库、桌面已刷新）：`已同步到桌面` + 对勾，安静三级灰；没有待办按钮，
+    除非组件尺寸与风格不匹配，这时才出现「调整尺寸」；
+  - `SAVED_NO_WIDGET`（有配置行、但桌上还没有组件）：`已保存`，副文案说明放上组件即可显示；
+  - `PREVIEW_UNBOUND`（尚未绑定任何配置行）：`预览中`，说明要先录入金句；
+  - `PREVIEW_PRO`（会员风格/自定义图片未激活）：`预览中，保存后生效` + 「保存并应用」，
+    点击才走付费拦截。
+  禁止出现「已保存」与「保存并应用」同屏——那会让人以为改动只有点了按钮才生效。
+  原先的整宽白底 + 1dp 发丝线是结构性分隔的旧语言，已下线；
+  **键盘弹起时整条隐藏**（`AdjustSaveBarHost` 读 `WindowInsets.isImeVisible`），
+  键盘高度仍由外层 `imePadding` 占位，输入区因此能完整露出；收起键盘后随即恢复。
 - **风格预设行**：缩略图统一 180×96dp 卡片盒（`PresetThumbnailBox`，旧版 150×80 的 1.2 倍），内容按
   `WidgetStyle.bestDisplaySize` 等比渲染（4×2 → 180×79、4×4 → 96×96），方形风格不再被压扁。
   行内可双向滚动；右滑返回「跃然纸上」不再由行自己判断（旧版 `pageBackAtRowStart` 已删除），
@@ -327,12 +338,11 @@ Material 组件也会落在同一套阶梯上。
 - **分类筛选条**：整条收进一个 48dp 高的胶囊轨道（`CategoryTabRow`），轨道底色用
   `panelTrack` 凹槽（**不要**用 `cardBg`：选中 chip 与亮白卡片同色，日/夜都会糊成一片）。
   轨道左段是横向滚动的 chip（未选中 chip 填 `Color.Transparent`，让凹槽本色透出来），
-  右段固定「多选 + 分类管理」两颗 48dp 图标，不参与滚动——分类再多、名字再长，
-  这两颗按钮也不会被挤出屏。2026-12 用户反馈「新增空目录后多选按钮被吃掉」，
-  真因不是 chip 挤压，而是入口按「当前筛选有没有金句」整颗隐藏；现在改为**始终占位、无金句置灰**
-  （回归见 `SelectionFlowTest` 的置灰用例与长分类名用例）。
-- **多选批处理**：入口是分类筛选条轨道右段、分类管理齿轮左边的一颗清单图标（48dp 热区，
-  不再用底部浮动按钮，列表底部只留「录入新句」）。长按菜单里的「选择」是同一入口的快捷路径。
+  右段固定「+（管理分类与新增）」和「→（全部金句）」两颗 48dp 图标按钮，不参与滚动——
+  分类再多、名字再长也挤不掉。图标本身不带文字，语义由 `contentDescription`
+  （「管理分类与新增」/「全部金句」）承担；**这两颗是导航，不是第二条录入路径**，
+  录入金句只有右下角 FAB 一个入口。
+- **多选批处理**：入口是金句长按菜单里的「多选」（不再占用分类条右段，也不再用底部浮动按钮）。
   进入后筛选条原地换成工具条（取消 / 已选择 N 条 / 全选，下排「移到目录 / 删除」），
   「录入新句」收起。
   - 「录入新句」浮在右下角，高度/边距/阴影集中在 `LibraryFabMetrics`（`ui/library/LibraryFab.kt`）；
@@ -359,13 +369,16 @@ Material 组件也会落在同一套阶梯上。
 - `AppSectionCard`：白色圆角卡片 + 16dp 内边距 + 12dp 行距，默认高度变化自动动画；嵌套展开控件可关闭尺寸动画以避免叠加。跃然纸上的金句卡片同样走它
   （左右 16 / 上下 12 的瘦身内边距 + 整卡可点，卡面法律只有这一个出处）。**不画 1dp 描边**：
   卡片与页面的层次靠页面/卡片明度台阶 + 软阴影；
-- `AppSectionHeader`：强调色区块标题（图标已按产品要求去掉）；
-- `AppSectionLabel`：`label` 色 `textSecondary`；
+- `AppSectionHeader`：**墨色**区块标题（图标已按产品要求去掉）。2026-12 方案 B 起分组标题
+  不再用蓝色——蓝色只表示「可点」，否则"能点"的语义被稀释；
+- `AppSectionGroup` / `AppSectionGroupPlain`：去卡片化的设置分组（标题行 + 内容 + 16dp 留白 +
+  1dp `borderBlue` 分隔线），内容排布与 `AppSectionCard` 一致但不发阴影、不铺白底；
+- `AppSectionLabel`：控件标签，走 `AppTextRole.label`（14sp、`textSecondary`）；
 - `AppPrimaryButton` / `AppSecondaryButton` / `AppDangerButton` / `AppTextButton`：
   统一 48dp 最小高度、12dp 圆角、14sp 按钮字、按压缩放（`AppMotion.PressedScale`）。
   **不震**——全 App 只有数值步进器给触感；
-- `AppFilterChip`：统一筛选胶囊；未选中底为 `cardBg` 亮白（与金句卡片同色，2026-12 用户定档），
-  选中为 `selectBlue` 蓝底白字，不画描边；
+- `AppFilterChip`：统一筛选胶囊，**外层 48dp 热区、内层 32dp 可视胶囊**；分类条里未选中填
+  `Color.Transparent`（让 `panelTrack` 凹槽透出来），选中为 `selectBlue` 靛底白字，不画描边；
 - `CheckChip`：带勾选框的胶囊选项（加粗/倾斜/文字阴影/对齐方式）。金句字体选择复用
   `showCheckBox = false` 的单选变体——同尺寸、同配色，只去掉勾选框，保证「字体选项」与
   「加粗/对齐」两排选项视觉一致（用户反馈字体选项小一档）；
@@ -463,6 +476,11 @@ Material 组件也会落在同一套阶梯上。
 
 - 底板用 `darkBg` 页面底 + `AppSectionCard` 白卡 + `AppSectionLabel` 分组标题——
   与「个性定制」页同一套「页面 → 卡片 → 控件面」的明度台阶，不另造颜色；
+- **主题切换在「外观」组内，用右侧三档分段控件**（系统 / 浅色 / 深色），不回到开关形态：
+  `panelTrack` 凹槽 + `surfaceRaised` 浮起滑块、12dp/9dp 同心圆角，整块 48dp 触控热区、
+  可见高度 36dp；三档各有单选语义（`Role.RadioButton`），滑块随状态 220ms 弹簧位移。
+  偏好存 `user_prefs.ui_theme_mode`；旧 `ui_theme_dark` 布尔键读取时迁移为浅色/深色，
+  **默认仍是浅色**而不是跟随系统，避免深色设备上的老用户升级后突然变黑；
 - 头部：左上角返回（48dp 热区、`contentDescription = "返回"`）+ 居中标题（`AppDialogTitle` 同档 18sp），
   右侧留同宽占位让标题真正居中；不用 `AppDialogHeader`（那是弹窗的 X 收口）；
 - **协议入口不在页面内重复**：各页底部 `LegalFooter` 是协议的唯一入口；

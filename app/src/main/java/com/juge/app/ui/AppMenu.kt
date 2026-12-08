@@ -81,6 +81,8 @@ internal data class AppMenuItem(
     val labelColor: Color? = null,
     /** 字级角色：null = [AppTextRole.body]；放大字号的设置页（分类管理）传 [AppTextRole.dialogBody] */
     val labelRole: TextRole? = null,
+    /** false = 纯文字菜单项（2026-12 用户要求长按菜单不要图标） */
+    val showIcon: Boolean = true,
     val onClick: () -> Unit,
 ) {
     // 注意：onClick 是 lambda，自动生成的 equals 恒不相等——不要拿 AppMenuItem 或
@@ -179,13 +181,15 @@ internal fun AppMenuItemRow(
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(item.iconRes),
-            contentDescription = null,
-            tint = item.iconTint,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(AppSpacing.iconGap))
+        if (item.showIcon) {
+            Icon(
+                painter = painterResource(item.iconRes),
+                contentDescription = null,
+                tint = item.iconTint,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(AppSpacing.iconGap))
+        }
         AppText(
             text = item.label,
             role = item.labelRole ?: AppTextRole.body,

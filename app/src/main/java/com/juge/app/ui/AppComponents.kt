@@ -45,10 +45,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.IconButton
 import com.juge.app.ui.theme.textTertiary
 import androidx.compose.material3.Surface
@@ -76,6 +74,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -108,6 +107,7 @@ import com.juge.app.ui.theme.TextRole
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
@@ -135,12 +135,13 @@ fun AppSectionCard(
     containerColor: Color = cardBg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val shape = AppShape.card
     Card(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
                 elevation = AppShadows.card,
-                shape = AppShape.card,
+                shape = shape,
                 clip = false,
                 ambientColor = AppShadows.ambientShadow,
                 spotColor = AppShadows.spotShadow,
@@ -153,7 +154,7 @@ fun AppSectionCard(
                 }
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = AppShape.card,
+        shape = shape,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
@@ -164,10 +165,66 @@ fun AppSectionCard(
     }
 }
 
-/** 区块标题：强调色文案（图标已按产品要求去掉，只留文字层级） */
+/**
+ * 区块标题：**墨色文案**（图标已按产品要求去掉，只留文字层级）。
+ * 2026-12 方案 B：蓝色只表示「可点」，分组标题不再用蓝色——否则"能点"的语义被稀释。
+ */
 @Composable
 fun AppSectionHeader(title: String) {
-    AppText(text = title, role = AppTextRole.sectionTitleAccent)
+    AppText(text = title, role = AppTextRole.sectionTitle)
+}
+
+/**
+ * 设置分组（补丁 6 的去卡片化容器）。
+ *
+ * 与 [AppSectionCard] 的关系：内容排布完全一致（16dp 内边距 + 12dp 行距），
+ * 区别只在「壳」——不发弥散阴影、不铺整块白底与 16dp 圆角，改为一条
+ * 由分组标题引出的发丝线。目的不是省 4dp 像素，而是把「组件库式卡片堆砌」
+ * 换成「纸面上的一组设置」：布局开销从每卡 32dp 内边距降到 28dp 标题行 + 线条，
+ * 同样内容占得更矮，首屏能多看到一组控件。
+ *
+ * 触控热区与内部控件一律不变（48dp 约定照旧），只换外层容器。
+ */
+@Composable
+fun AppSectionGroup(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // 不自己加左右边距：调用方（AdjustTabContent 的 LazyColumn）已经按 [AppSpacing.screen]
+    // 对齐过页面安全区，这里再补一次会把分组挤窄，也和风格行、金句条目的左缘对不上。
+    Column(modifier = modifier.fillMaxWidth()) {
+        AppText(text = title, role = AppTextRole.sectionTitle)
+        Spacer(modifier = Modifier.height(AppSpacing.itemGap))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap),
+            content = content,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(color = borderBlue, thickness = 1.dp)
+    }
+}
+
+/**
+ * 无标题分组：只保留内容与底部发丝线。
+ *
+ * 定制页精简后（2026-12）去掉了「文本内容与字形定制 / 色彩与质感艺术 /
+ * 物理形状与背景材质」三个标题——它们对用户没有信息量，只占高度。
+ * 内容与分隔线必须与 [AppSectionGroup] 完全一致，否则去掉标题后间距会变。
+ */
+@Composable
+fun AppSectionGroupPlain(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap),
+            content = content,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(color = borderBlue, thickness = 1.dp)
+    }
 }
 
 /** 控件标签：12sp 半粗、板岩灰 */
@@ -327,6 +384,8 @@ fun AppFilterChip(
     modifier: Modifier = Modifier,
     textStyle: TextStyle = AppType.chip,
     containerColor: Color = cardBg,
+    /** 选中底色块的圆角：分类条用 9dp，与顶部分段器的滑块同心 */
+    shape: Shape = AppShape.chip,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val background by animateColorAsState(
@@ -367,7 +426,7 @@ fun AppFilterChip(
             modifier = Modifier
                 // 缩放要在 clip/background 外层：否则只缩文字，胶囊底色不动
                 .bouncyPress(interaction)
-                .clip(AppShape.chip)
+                .clip(shape)
                 .background(background)
                 // 原 Material FilterChip 是 32dp 高：固定 32dp、内边距压到 5dp，
                 // 让换实现后整排分类胶囊与下方列表完全不动。
@@ -412,11 +471,11 @@ fun AppDialogHeader(title: String, onClose: (() -> Unit)? = null) {
         AppDialogTitle(title)
         if (onClose != null) {
             IconButton(onClick = onClose) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
+                AppIcon(
+                    res = AppIcons.close,
                     contentDescription = "关闭",
                     tint = textTertiary,
-                    modifier = Modifier.size(20.dp),
+                    size = 20.dp,
                 )
             }
         }
@@ -783,11 +842,11 @@ fun AppFormRow(
             )
             if (selected) {
                 Spacer(modifier = Modifier.width(AppSpacing.iconGap))
-                Icon(
-                    imageVector = Icons.Filled.Check,
+                AppIcon(
+                    res = AppIcons.check,
                     contentDescription = "已选择",
                     tint = accentBlue,
-                    modifier = Modifier.size(20.dp),
+                    size = 20.dp,
                 )
             }
             trailing()

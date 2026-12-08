@@ -513,6 +513,27 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                 .getLong(KEY_WIDGET_CONFIG_ID + appWidgetId, -1L)
         }
 
+        /**
+         * 当前所有组件的绑定快照：**配置 id → 使用它的组件编号列表**（编号 1 起，升序）。
+         *
+         * 只读、无副作用。书库条目要标注「哪个组件在用它」时，拿这份映射与
+         * 全部配置行（[com.juge.app.data.DbHelper.getAllWidgetConfigs]）按正文对上车即可；
+         * 不需要额外做一份反向索引，也不会在渲染线程上反复拿锁。
+         */
+        fun widgetNumbersByConfigId(context: Context): Map<Long, List<Int>> = synchronized(bindingLock) {
+            context.getSharedPreferences(PREFS_WIDGET_BINDINGS, Context.MODE_PRIVATE)
+                .all
+                .mapNotNull { (key, value) ->
+                    if (!key.startsWith(KEY_WIDGET_CONFIG_ID)) return@mapNotNull null
+                    val widgetId = key.removePrefix(KEY_WIDGET_CONFIG_ID).toIntOrNull()
+                    val configId = value as? Long
+                    if (widgetId == null || configId == null || configId <= 0L) null
+                    else widgetId to configId
+                }
+                .sortedBy { it.first }
+                .groupBy({ it.second }, { it.first + 1 })
+        }
+
         fun saveWidgetStyle(context: Context, appWidgetId: Int, style: WidgetStyle) {
             synchronized(bindingLock) {
                 if (appWidgetId <= 0 || hasPendingRestore(context)) return

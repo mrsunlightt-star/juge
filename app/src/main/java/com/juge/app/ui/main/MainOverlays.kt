@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.LegalDocs
-import com.juge.app.data.TrialManager
 import com.juge.app.pay.PayFlow
 import com.juge.app.ui.legal.LegalDocDialog
 
@@ -37,12 +36,6 @@ fun MainOverlays(
     activity: ComponentActivity,
     onActivatedChange: (Boolean) -> Unit,
     onProDialogDismiss: () -> Unit,
-    onRequestOpenPro: () -> Unit,
-    showStatusDialog: Boolean,
-    activationRecord: TrialManager.ActivationRecord?,
-    isExportingQuotes: Boolean,
-    onExportQuotes: () -> Unit,
-    onStatusDismiss: () -> Unit,
     legalDoc: String?,
     onLegalDismiss: () -> Unit,
     /** 从付费墙里打开协议 / 隐私 / 客服（客服走系统邮件应用） */
@@ -72,7 +65,6 @@ fun MainOverlays(
                 is PayFlow.Event.Activated -> {
                     onActivatedChange(true)
                     onProDialogDismiss()
-                    onStatusDismiss()
                     payNotice = null
                     // 桌面组件上未激活时的提示位图需要重绘
                     ReminderWidgetProvider.triggerUpdateAllWidgets(context)
@@ -143,22 +135,6 @@ fun MainOverlays(
                 redeemError = null
             }
         }
-    )
-
-    // 会员状态卡：只在用户点顶栏 PRO 徽章时出现，纯本地读取，不触网。
-    ProStatusDialog(
-        show = showStatusDialog,
-        isActivated = isActivated,
-        record = activationRecord,
-        isRecovering = isRecovering,
-        isExportingQuotes = isExportingQuotes,
-        onRecover = { PayFlow.startRecovery(activity) },
-        onExportQuotes = onExportQuotes,
-        onOpenPro = {
-            onStatusDismiss()
-            onRequestOpenPro()
-        },
-        onDismiss = onStatusDismiss,
     )
 
     val doc = legalDoc

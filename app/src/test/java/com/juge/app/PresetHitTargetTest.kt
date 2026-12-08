@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -95,6 +97,49 @@ class PresetHitTargetTest {
 
         compose.runOnIdle {
             assertEquals(weatherBox.presetId, selected.presetId)
+        }
+    }
+
+    /**
+     * 选中不能只靠描边换色（WCAG 1.4.1）：视觉上加了勾选角标，
+     * 读屏侧则由点击标签「已选中」承担同一信息。这里钉住标签随选中态切换。
+     */
+    @Test
+    fun `选中态带上已选中的无障碍标签`() {
+        val pureRound = WidgetStyle.PRESETS.first { it.presetId == "p_pure_round" }
+        val tornPaper = WidgetStyle.PRESETS.first { it.presetId == "p_torn_paper" }
+        var selected by mutableStateOf(pureRound)
+
+        compose.setContent {
+            MyApplicationTheme {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    PresetRow(
+                        presets = listOf(
+                            "纯色圆角" to pureRound,
+                            "拟物撕纸" to tornPaper,
+                        ),
+                        isSelected = { it.presetId == selected.presetId },
+                        onPresetClick = { _, preset -> selected = preset },
+                    )
+                }
+            }
+        }
+
+        fun clickLabel(): String? = compose.onNodeWithText("纯色圆角")
+            .fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].label
+
+        compose.runOnIdle {
+            assertEquals("已选中", clickLabel())
+        }
+
+        compose.onNodeWithText("拟物撕纸").performClick()
+        compose.waitForIdle()
+
+        compose.runOnIdle {
+            assertEquals(tornPaper.presetId, selected.presetId)
+            // 选中转移后，原来的条目标签要退回普通点击语义
+            assertEquals(null, clickLabel())
         }
     }
 }

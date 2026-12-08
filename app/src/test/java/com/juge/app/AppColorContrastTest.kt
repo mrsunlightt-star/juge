@@ -14,8 +14,8 @@ import kotlin.math.pow
  * 直接卡住：正文 4.5:1、图标/状态描边 3:1。比肉眼和截图基线更早失败。
  * 日/夜两套 [AppPalette] 都是纯数据，这里直接断言实例，不经过组合。
  *
- * 选中态浅蓝 selectBlue 的白字搭配是用户明确选择的品牌例外：
- * 对比度约 2.26:1，低于普通文字的 4.5:1；单独锁定色值与预期对比度，不冒充 AA 合规。
+ * 2026-12 方案 B（纸/墨/靛）：主色是唯一交互色，白字必须过 AA；
+ * 分组标题走墨色，蓝色不再兼任标题色。
  */
 class AppColorContrastTest {
 
@@ -37,9 +37,6 @@ class AppColorContrastTest {
         return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
     }
 
-
-    /** 英雄图顶部天空的实测采样色（meadow_preview_background 顶栏区域）：顶栏图标的新底色 */
-    private val HeroSkySample = Color(0xFF3888C5)
 
     private fun assertContrast(name: String, fg: Color, bg: Color, min: Double) {
         val actual = contrast(fg, bg)
@@ -76,31 +73,34 @@ class AppColorContrastTest {
         palettes.forEach { (label, p) ->
             assertContrast("$label accentBlue 状态描边 on cardBg", p.accentBlue, p.cardBg, 3.0)
             assertContrast("$label accentFillStrong 填充 on cardBg", p.accentFillStrong, p.cardBg, 3.0)
-            // 顶栏刷新/日夜按钮已去掉 38dp 底圆，图标直接压在英雄图上（见 MainTopBar.HeroGlyph）：
-            // 底不再是 panelTrack，而是插画天空的采样色，白色图标 + 35% 黑描边的组合对它满足 3:1。
-            assertContrast("$label 顶栏白图标 on 英雄图天空采样", Color.White, HeroSkySample, 3.0)
             assertContrast("$label premiumGoldDeep 图标 on cardBg", p.premiumGoldDeep, p.cardBg, 3.0)
             assertContrast("$label dangerRed 图标 on cardBg", p.dangerRed, p.cardBg, 3.0)
             assertContrast("$label textTertiary 图标 on cardBg", p.textTertiary, p.cardBg, 3.0)
         }
     }
 
-    /**
-     * selectBlue 是用户指定保留的明亮浅蓝底白字搭配。
-     * 对比度低于 AA 标准，作为产品偏好明确记录，不纳入常规 AA 断言。
-     *
-     * 2026-10 二次反馈：夜间不允许沿用同一块亮蓝天（夜里仍是全屏最扎眼的面），
-     * 夜间值压暗到日间的 80%（#42B8EC → #3593BD），白字对比度从 2.26:1 提到约 3.5:1。
-     * 这里同时锁住「日间原值」和「夜间 = 日间 × 0.8」的换算，避免两边各改各的。
-     */
+    /** 方案 B：靛蓝是唯一交互色，按钮/页签/选中块全部白字，白字必须过 AA */
     @Test
-    fun `选中态浅蓝保持用户指定色值`() {
-        assertEquals(Color(0xFF42B8EC), AppPalette.Light.selectBlue)
-        assertEquals(Color(0xFF3593BD), AppPalette.Dark.selectBlue)
-        assertEquals(2.26, contrast(Color.White, AppPalette.Light.selectBlue), 0.03)
-        assertEquals(3.46, contrast(Color.White, AppPalette.Dark.selectBlue), 0.03)
+    fun `主色靛蓝白字满足 AA`() {
+        palettes.forEach { (label, p) ->
+            assertContrast("$label 白字 on selectBlue", Color.White, p.selectBlue, 4.5)
+            // selectBlue 也直接给图标上色（分类条 + / →），按非文字元素 3:1 卡
+            assertContrast("$label selectBlue 图标 on cardBg", p.selectBlue, p.cardBg, 3.0)
+        }
+        // 日间强调色与主色同一支靛；夜间强调色提亮成文字档，故不在此比较
+        assertEquals(AppPalette.Light.accentBlue, AppPalette.Light.selectBlue)
+        assertEquals(Color(0xFF2B5B84), AppPalette.Light.selectBlue)
     }
 
+    /** 方案 B 定稿：日间面板底色必须成对满足「正文/次级灰/强调蓝/朱红」四项 AA */
+    @Test
+    fun `日间纸面色板满足 AA`() {
+        val p = AppPalette.Light
+        assertContrast("textPrimary on sheetBg", p.textPrimary, p.sheetBg, 4.5)
+        assertContrast("textSecondary on sheetBg", p.textSecondary, p.sheetBg, 4.5)
+        assertContrast("accentBlue on sheetBg", p.accentBlue, p.sheetBg, 4.5)
+        assertContrast("dangerRed on cardBg", p.dangerRed, p.cardBg, 4.5)
+    }
     /** 夜间色板锁底色：页面底与卡片底的明度关系（卡片必须比页面亮一档）是深色分层的根基 */
     @Test
     fun `夜间页面底比卡片底更深`() {
@@ -112,7 +112,7 @@ class AppColorContrastTest {
 
     /**
      * 暗色模式改版（2026-10）：用户明确要求「不再使用紫色背景，而是真的暗黑背景」。
-     * 底色/卡片/极光全部锁成中性色：三通道近似相等（通道差 ≤ 4%）。
+     * 底色/卡片/控件面全部锁成中性色：三通道近似相等（通道差 ≤ 4%）。
      * 二次反馈后页面底从 #0A0A0A 上移到 #1A1A1A（不做接近纯黑的底），
      * 但仍必须够深（亮度 < 0.02），不能一路提亮成浅灰主题。
      * 一旦有人把蓝紫夜空色改回来，这里会先失败。
@@ -127,9 +127,6 @@ class AppColorContrastTest {
             "surfaceSubtle" to dark.surfaceSubtle,
             "surfaceMuted" to dark.surfaceMuted,
             "surfaceRaised" to dark.surfaceRaised,
-            "auroraMint" to dark.auroraMint,
-            "auroraSky" to dark.auroraSky,
-            "auroraMist" to dark.auroraMist,
             "drawerGlassBg" to dark.drawerGlassBg,
         ).forEach { (name, c) ->
             val max = maxOf(c.red, c.green, c.blue)

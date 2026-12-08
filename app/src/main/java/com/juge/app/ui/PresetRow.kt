@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
@@ -196,6 +197,8 @@ fun PresetRow(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
+                            // 选中态不只靠描边颜色：读屏也要听得出「已选中」。
+                            onClickLabel = if (selected) "已选中" else null,
                         ) {
                             onPresetClick(presetName, preset)
                         },
@@ -255,6 +258,27 @@ fun PresetRow(
                                     .padding(horizontal = 4.dp, vertical = 1.dp)
                             ) {
                                 AppText("免费", role = AppTextRole.badgeOnFill)
+                            }
+                        }
+
+                        // 选中角标：浅色缩略图上单靠 3dp 描边不够读（WCAG 1.4.1 要求不能只靠颜色），
+                        // 右上角再给一颗实心勾。与左下角「免费」角标分居两角，互不遮挡。
+                        if (showSelectionBorder && selected) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp)
+                                    .size(20.dp)
+                                    .clip(AppShape.pill)
+                                    .background(selectBlue),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AppIcon(
+                                    res = AppIcons.check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    size = 13.dp,
+                                )
                             }
                         }
                     }

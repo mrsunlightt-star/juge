@@ -52,7 +52,7 @@ class MainSelectionVisualTest {
     val compose = createComposeRule()
 
     @Test
-    fun `顶部页签选中块使用全局浅蓝`() {
+    fun `顶部页签选中块使用白底墨字`() {
         compose.setContent {
             MyApplicationTheme {
                 Box(Modifier.fillMaxSize().background(Color.White)) {
@@ -68,32 +68,30 @@ class MainSelectionVisualTest {
         val bandTop = with(compose.density) { 8.dp.roundToPx() }
         val bandBottom = with(compose.density) { 40.dp.roundToPx() }
         val leftSegmentRight = bitmap.width * 0.45f
-        var lightBluePixels = 0
+        // 方案 B：选中块是白底（与 cardBg 同色）+ 墨字，主色只留给真实操作按钮。
+        // 轨道本身也是白底，因此按「选中块中心一行连续白色宽度」判断滑块仍在左侧。
+        val cardWhite = AppPalette.Light.cardBg.toArgb() and 0xFFFFFF
+        var whitePixels = 0
         for (y in bandTop until minOf(bandBottom, bitmap.height)) {
             for (x in (bitmap.width * 0.1f).roundToInt() until leftSegmentRight.roundToInt()) {
                 val pixel = bitmap.getPixel(x, y)
-                val red = (pixel shr 16) and 0xFF
-                val green = (pixel shr 8) and 0xFF
-                val blue = pixel and 0xFF
-                if (abs(red - 0x42) <= 2 && abs(green - 0xB8) <= 2 && abs(blue - 0xEC) <= 2) {
-                    lightBluePixels++
-                }
+                if (pixel and 0xFFFFFF == cardWhite) whitePixels++
             }
         }
         assertTrue(
-            "顶部页签选中块应大面积使用 selectBlue #42B8EC，实际仅 $lightBluePixels 个像素",
-            lightBluePixels > 5_000,
+            "顶部页签选中块应是白底滑块，实际仅 $whitePixels 个白色像素",
+            whitePixels > 5_000,
         )
         bitmap.recycle()
     }
 
     /**
-     * 用户 2026-12 定档：轨道保持 cardBg 纯白（与金句卡片文本栏同色），
-     * 外轮廓改由 1dp borderBlue 发丝边交代——白轨道贴白毛玻璃不会融成一片。
-     * 这里取右半段（未选中侧）轨道中心点的像素，必须与 cardBg 完全一致。
+     * 方案 B：选中滑块改为白底，轨道必须退成灰纸色 [AppPalette.Light.panelTrack]，
+     * 否则白滑块落在白轨道上完全看不出选中位置。
+     * 这里取右侧（未选中侧）轨道中心点的像素，必须与 panelTrack 完全一致。
      */
     @Test
-    fun `顶部页签轨道使用纯白加细描边`() {
+    fun `顶部页签轨道使用灰纸底`() {
         compose.setContent {
             MyApplicationTheme {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -110,9 +108,9 @@ class MainSelectionVisualTest {
         // 轨道左右各留 24dp 页面边距：取右侧「边距内 6dp」，仍在圆角胶囊内且远离蓝色滑块
         val x = bitmap.width - with(compose.density) { (24 + 6).dp.roundToPx() } - 1
         val actual = bitmap.getPixel(x, y)
-        val expected = AppPalette.Light.cardBg.toArgb()
+        val expected = AppPalette.Light.panelTrack.toArgb()
         assertEquals(
-            "顶部页签轨道应为 cardBg 纯白，实际 #${Integer.toHexString(actual)}",
+            "顶部页签轨道应为 panelTrack 灰纸，实际 #${Integer.toHexString(actual)}",
             expected,
             actual,
         )
@@ -318,7 +316,7 @@ class MainSelectionVisualTest {
      * 当前截图中选中胶囊的蓝色可见高度（按行统计蓝色像素）。
      *
      * 判定用「蓝通道明显高于红/绿」而不是精确色值：按下时 Material 水波纹会把
-     * #42B8EC 压暗，精确色差会把整颗胶囊误判成 0。
+     * 主色压暗，精确色差会把整颗胶囊误判成 0。
      */
     private fun blueHeight(): Int {
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -331,7 +329,8 @@ class MainSelectionVisualTest {
                 val red = (pixel shr 16) and 0xFF
                 val green = (pixel shr 8) and 0xFF
                 val blue = pixel and 0xFF
-                if (blue > 150 && blue - red > 60) count++
+                // 靛蓝 #2B5B84 的蓝通道只有 ~132，阈值放在 100 以上即可区分白底与灰字
+                if (blue > 100 && blue - red > 50) count++
             }
             if (count >= 4) {
                 if (y < top) top = y

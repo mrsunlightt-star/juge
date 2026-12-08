@@ -12,19 +12,17 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,8 +44,9 @@ import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.UserColorPresets
 import com.juge.app.data.WidgetStyle
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppText
-import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.BackgroundColorBlockedDialog
 import com.juge.app.ui.ColorPickerDialog
 import com.juge.app.ui.SaveOutcome
@@ -95,6 +94,11 @@ fun AdjustTabContent(
     onOpenDoc: (String) -> Unit,
     /** 页面级右滑返回「跃然纸上」：普通区域与所有横向行统一由手势层接管 */
     onSwipeBack: () -> Unit,
+    /** 未确认的修改组数（补丁 2）：顶部信息行用它如实提示「改完没」 */
+    onDirtyGroupsChange: (Int) -> Unit = {},
+    /** 下拉同步（B 方案：顶栏刷新搬进抽屉后保留的同链路入口） */
+    onPullToSync: (() -> Unit)? = null,
+    isSyncing: Boolean = false,
     /** 外层分段 pager：手势层用它的实时位移判断“这次拖动是否真的把页面推走了” */
     pagerState: PagerState,
     initiallyTutorialExpanded: Boolean = false
@@ -146,13 +150,36 @@ fun AdjustTabContent(
     // 删除模式是一次临时操作态：系统返回键先退模式，而不是直接退出页面
     BackHandler(enabled = deleteColorSection != null) { deleteColorSection = null }
     var sizeHint by remember { mutableStateOf<WidgetSizeHint?>(null) }
+    // 全部风格页（补丁 4）：全屏网格，点选后回填并退出；落库仍走 onSelectPreset。
+    var showStyleLibrary by rememberSaveable { mutableStateOf(false) }
+
+    // 吸底保存条的状态源（补丁 2）：以「进入本页时的样式/正文」为基线，
+    // 与当前值比较得出未确认的修改。保存成功后基线跟上，状态行回到「已保存」。
+    // 刻意不新建一份「草稿」状态：现状每次微调都会落库并刷新桌面，草稿制反而增加
+    // 「忘了应用」的风险（方案 §03 明确不做）。
+    var savedStyle by remember(selectedWidgetId, selectedReminderId) { mutableStateOf(selectedStyle) }
+    var savedContent by remember(selectedWidgetId, selectedReminderId) { mutableStateOf(selectedContent) }
+    val unsavedChanges = remember(selectedStyle, selectedContent, savedStyle, savedContent) {
+        countChangedGroups(savedStyle, selectedStyle, savedContent, selectedContent)
+    }
+    LaunchedEffect(unsavedChanges) { onDirtyGroupsChange(unsavedChanges) }
 
     // 首屏入场编排：每张分区卡只在前 3 个里各播一次（滚走再滚回不重播）。
     // 只在首帧触发、滚动进入视口不触发——避免"滚动时条目不断弹入"的噪声。
     val enteredSections = remember { mutableSetOf<String>() }
 
+    // 补齐缩进：整页主体放进 Box，风格库作为同级的全屏覆盖层——
+    // 若和列表放进同一个 Column，它会按剩余空间被压缩成 0 高（点进去像没反应）。
+    Box(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = isSyncing,
+        onRefresh = { onPullToSync?.invoke() },
+        modifier = Modifier.weight(1f),
+    ) {
     LazyColumn(
         modifier = Modifier
+            .fillMaxWidth()
             .fillMaxSize()
             .testTag("adjust_list")
             // 删除模式下点页面空白（卡片外的列表背景、卡片内非色块区域）都退出。
@@ -181,8 +208,7 @@ fun AdjustTabContent(
             // 页面级右滑返回：只观察、不消费；普通区域与横向行（含行到边界后的
             // 继续右滑）统一判定。放在 padding 之前，左右留白里的右滑也能响应。
             .swipeBackToPage(pagerState, onSwipeBack)
-            .padding(horizontal = AppSpacing.screen)
-            .imePadding(),
+            .padding(horizontal = AppSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
         flingBehavior = AppMotion.rememberAppFlingBehavior(),
     ) {
@@ -209,7 +235,12 @@ fun AdjustTabContent(
                         .padding(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Warning, contentDescription = null, tint = premiumGoldDeep, modifier = Modifier.size(16.dp))
+                        AppIcon(
+                            res = AppIcons.warning,
+                            contentDescription = null,
+                            tint = premiumGoldDeep,
+                            size = 16.dp,
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
                         AppText(
                             text = "未检测到已放置桌面小组件。您可在下方进行“模拟预览设计”，添加后将自动应用！",
@@ -232,7 +263,8 @@ fun AdjustTabContent(
                     selectedReminderId = selectedReminderId,
                     onSelectPreset = onSelectPreset,
                     onStyleStateChange = onStyleStateChange,
-                    onStyleChange = onStyleChange
+                    onStyleChange = onStyleChange,
+                    onOpenStyleLibrary = { showStyleLibrary = true },
                 )
             }
         }
@@ -301,28 +333,6 @@ fun AdjustTabContent(
             )
         }
 
-        // 6. 保存修改并同步按钮
-        item {
-            AppPrimaryButton(
-                text = "保存并应用到桌面小组件",
-                onClick = {
-                    val outcome = onApplyToDesktop(selectedWidgetId, selectedReminderId, selectedContent, selectedStyle)
-                    if (outcome == SaveOutcome.SAVED) {
-                        if (selectedWidgetId != -1) {
-                            val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
-                            widgetSizeHintFor(
-                                selectedStyle,
-                                widthDp,
-                                heightDp,
-                            )?.let { sizeHint = it }
-                        }
-                        Toast.makeText(context, "✨ 样式已成功保存并同步至手机桌面！", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
         item {
             LegalFooter(onOpenDoc)
         }
@@ -330,6 +340,98 @@ fun AdjustTabContent(
         item {
             Spacer(modifier = Modifier.height(40.dp))
         }
+    }
+    }
+
+    // 6. 保存修改并同步：键盘弹起时由宿主隐藏，让出正文输入区（见 AdjustSaveBarHost）
+    // 状态文案必须与真实落库行为一致：未绑定桌面 / 会员风格未激活时改动并不落库，
+    // 不能和「已同步到桌面」共用一句话（见 SaveBarMode）。
+    val saveBarState = saveBarMode(
+        style = selectedStyle,
+        isActivated = isActivated,
+        widgetId = selectedWidgetId,
+        configId = selectedReminderId,
+    )
+    // 桌面组件尺寸和当前风格对不上时，「已同步」旁边唯一还值得点的动作是看调整建议。
+    // 只在有真实桌面组件时计算：预览态没有可比较的宿主尺寸。
+    val sizeMismatch = remember(selectedWidgetId, selectedStyle) {
+        if (selectedWidgetId == -1) {
+            false
+        } else {
+            val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
+            widgetSizeHintFor(selectedStyle, widthDp, heightDp) != null
+        }
+    }
+    AdjustSaveBarHost(
+        unsavedChanges = unsavedChanges,
+        mode = saveBarState,
+        showSizeHintAction = sizeMismatch,
+        onSave = {
+            // 已同步时这颗按钮只负责「看调整建议」：改动早就落库了，不再重复写一次。
+            // 只有预览态（会员风格 / 未绑定）才走真正的保存链路。
+            if (saveBarState == SaveBarMode.SYNCED) {
+                if (selectedWidgetId != -1) {
+                    val (widthDp, heightDp) =
+                        ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
+                    widgetSizeHintFor(selectedStyle, widthDp, heightDp)?.let { sizeHint = it }
+                }
+                return@AdjustSaveBarHost
+            }
+            val outcome = onApplyToDesktop(selectedWidgetId, selectedReminderId, selectedContent, selectedStyle)
+            when (outcome) {
+                SaveOutcome.SAVED -> {
+                    savedStyle = selectedStyle
+                    savedContent = selectedContent
+                    if (selectedWidgetId != -1) {
+                        val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
+                        widgetSizeHintFor(
+                            selectedStyle,
+                            widthDp,
+                            heightDp,
+                        )?.let { sizeHint = it }
+                    }
+                    val toast = if (saveBarState == SaveBarMode.SYNCED) {
+                        "✨ 样式已成功保存并同步至手机桌面！"
+                    } else {
+                        "已保存，放上桌面小组件后自动生效"
+                    }
+                    Toast.makeText(context, toast, Toast.LENGTH_SHORT).show()
+                }
+                // 付费拦截：付费墙已由上层弹出，基线保持不动，状态仍是「未确认」
+                SaveOutcome.REQUIRES_PRO -> Unit
+                // 预览态点了保存但没能落库（如尚未创建配置行）：给一次明确回执，不做假成功
+                SaveOutcome.PREVIEW_ONLY -> {
+                    Toast.makeText(context, "当前只能预览，请先录入一句金句", Toast.LENGTH_SHORT).show()
+                }
+            }
+        },
+    )
+    }
+    if (showStyleLibrary) {
+        // 全屏页：用全屏 Dialog 而不是同层 Box——本组件活在页签 pager 里，
+        // 同层绘制只能盖住抽屉，顶部插画与页签仍会露在外面（设计稿是全屏改版）。
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showStyleLibrary = false },
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            StyleLibraryScreen(
+                selectedStyle = selectedStyle,
+                onApply = { preset ->
+                    val withTuning = preset.withInheritedUserTuningFrom(selectedStyle)
+                    previewOrApplyPreset(withTuning, isActivated, onStyleStateChange) {
+                        onSelectPreset(selectedWidgetId, selectedReminderId, it)
+                    }
+                    showStyleLibrary = false
+                },
+                onDismiss = { showStyleLibrary = false },
+            )
+        }
+        // 覆盖期间拦截系统返回键：先退出风格页，而不是直接退出定制页
+        BackHandler { showStyleLibrary = false }
+    }
     }
 
     // 背景图裁剪 + 颜色预设弹窗（状态留在本页，弹窗实现见 AdjustDialogs.kt）。
@@ -413,4 +515,66 @@ private fun SectionEntrance(
     ) {
         content()
     }
+}
+
+/**
+ * 保存条状态（补丁 2）：把「改了哪些设置」按用户能理解的组界数一数。
+ *
+ * 只报组数而不是字段数：一次拖动不透明度步进器会触发几十次字段变化，报「37 项未保存」
+ * 只会让人以为坏了。组与界面上设置卡的划分一致——
+ * 文字内容 / 字形 / 颜色与质感 / 形状 / 风格 / 背景图，一处改到就计 1。
+ * 纯函数，便于单测。
+ */
+internal fun countChangedGroups(
+    savedStyle: WidgetStyle,
+    currentStyle: WidgetStyle,
+    savedContent: String,
+    currentContent: String,
+): Int {
+    var groups = 0
+    if (savedContent != currentContent) groups++
+    if (savedStyle.font != currentStyle.font ||
+        savedStyle.fontSizeSp != currentStyle.fontSizeSp ||
+        savedStyle.fontBold != currentStyle.fontBold ||
+        savedStyle.fontItalic != currentStyle.fontItalic ||
+        savedStyle.textAlign != currentStyle.textAlign ||
+        savedStyle.verticalAlign != currentStyle.verticalAlign ||
+        savedStyle.lineSpacingMultiplier != currentStyle.lineSpacingMultiplier ||
+        savedStyle.letterSpacing != currentStyle.letterSpacing ||
+        savedStyle.shadow != currentStyle.shadow
+    ) {
+        groups++
+    }
+    if (savedStyle.fontColor != currentStyle.fontColor ||
+        savedStyle.backgroundColor != currentStyle.backgroundColor ||
+        savedStyle.backgroundOpacity != currentStyle.backgroundOpacity ||
+        savedStyle.gradientColors != currentStyle.gradientColors ||
+        savedStyle.gradientAngle != currentStyle.gradientAngle ||
+        savedStyle.bgBlurRadius != currentStyle.bgBlurRadius ||
+        savedStyle.bgScrimAlpha != currentStyle.bgScrimAlpha ||
+        savedStyle.textureType != currentStyle.textureType
+    ) {
+        groups++
+    }
+    if (savedStyle.shape != currentStyle.shape ||
+        savedStyle.cornerRadiusDp != currentStyle.cornerRadiusDp ||
+        savedStyle.showCardShadow != currentStyle.showCardShadow ||
+        savedStyle.cardBorderWidthDp != currentStyle.cardBorderWidthDp ||
+        savedStyle.cardBorderColor != currentStyle.cardBorderColor
+    ) {
+        groups++
+    }
+    if (savedStyle.presetId != currentStyle.presetId ||
+        savedStyle.presetImageResName != currentStyle.presetImageResName ||
+        savedStyle.presetImageResNameSquare != currentStyle.presetImageResNameSquare
+    ) {
+        groups++
+    }
+    if (savedStyle.backgroundImagePath != currentStyle.backgroundImagePath ||
+        savedStyle.secondaryImagePath != currentStyle.secondaryImagePath ||
+        savedStyle.bgImageScaleMode != currentStyle.bgImageScaleMode
+    ) {
+        groups++
+    }
+    return groups
 }

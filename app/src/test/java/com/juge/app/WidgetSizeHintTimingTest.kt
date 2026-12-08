@@ -71,15 +71,20 @@ class WidgetSizeHintTimingTest {
         compose.waitForIdle()
         compose.onAllNodes(hasText("建议把组件调整到", substring = true)).assertCountEquals(0)
 
-        // 最终点击保存并应用后才提示；测试里的 920 没有桌面 options，按 4×2 兜底。
-        compose.onNodeWithTag("adjust_list")
-            .performScrollToNode(hasText("保存并应用到桌面小组件"))
-        compose.onNodeWithText("保存并应用到桌面小组件").performClick()
+        // 免费风格改动已经实时落库，保存条不会再摆一颗「保存并应用」。
+        // 尺寸不一致时，唯一还需要用户做的动作是看调整建议——保存条会给出「调整尺寸」。
+        // 测试里的 920 没有桌面 options，按 4×2 兜底。
+        compose.onNodeWithText("调整尺寸").performClick()
         compose.waitForIdle()
 
         // 标题带上目标尺寸：天气盒子是 4×4 款，4×2 的组件要被提示拉高到 4 行
         compose.onNodeWithText("建议把组件调整到 4×4").assertIsDisplayed()
-        // 正文指名道姓：风格名取自 presetId，不再退化成形状名「矩形」
-        compose.onNode(hasText("天气盒子", substring = true)).assertIsDisplayed()
+        // 正文指名道姓：风格名取自 presetId，不再退化成形状名「矩形」。
+        // 补丁 1 起顶部信息行也会写「组件 1 · 4×4 · 天气盒子」，所以先确认确实有两处提到它，
+        // 再按弹窗正文独有的一句（widgetSizeHintText 的「这款风格的画面是按…」
+        // 与「「天气盒子」」前缀）锁定弹窗正文，验证正文指名道姓而不是退化成形状名。
+        compose.onAllNodes(hasText("天气盒子", substring = true)).assertCountEquals(2)
+        compose.onNode(hasText("「天气盒子」这款风格的画面是按 4×4", substring = true))
+            .assertIsDisplayed()
     }
 }

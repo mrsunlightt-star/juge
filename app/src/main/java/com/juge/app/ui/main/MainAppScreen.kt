@@ -29,11 +29,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.juge.app.CropImageHelper
+import com.juge.app.BuildConfig
 import com.juge.app.JugeApplication
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.AppPrefs
@@ -41,12 +44,15 @@ import com.juge.app.data.Category
 import com.juge.app.data.DbHelper
 import com.juge.app.data.QuoteMarkdownExporter
 import com.juge.app.data.Reminder
+import com.juge.app.data.ThemeMode
 import com.juge.app.data.TrialManager
 import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetStyle
 import com.juge.app.pay.ProProduct
+import com.juge.app.pay.PayFlow
 import com.juge.app.pay.WebCheckout
 import com.juge.app.ui.AppText
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.PreviewMetrics
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.animateToPageOnUserInput
@@ -54,6 +60,8 @@ import com.juge.app.ui.requiresProForDesktop
 import com.juge.app.ui.swipeBackChrome
 import com.juge.app.ui.swipeBackToPage
 import com.juge.app.ui.adjust.AdjustTabContent
+import com.juge.app.ui.adjust.SaveBarMode
+import com.juge.app.ui.adjust.saveBarMode
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
@@ -66,7 +74,12 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.hazeEffect
 import com.juge.app.ui.theme.drawerGlassBg
 import com.juge.app.ui.theme.drawerGlassTint
+import com.juge.app.ui.theme.premiumGold
+import com.juge.app.ui.theme.cardBg
+import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.sheetHandle
+import com.juge.app.ui.theme.textTertiary
+import com.juge.app.ui.theme.textPrimary
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -108,13 +121,13 @@ fun MainAppScreen(
     onWebTokenConsumed: () -> Unit = {},
     startOnAdjust: Boolean = false,
     startTutorialExpanded: Boolean = false,
-    isDarkTheme: Boolean,
-    onToggleDarkTheme: () -> Unit
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit
 ) {
     val context: Context = activity
     // 「跃然纸上 / 个性定制」翻页状态：页签点击、预览卡片点击与内容区左右滑动共用。
     // 指示器与文字颜色都直接读 pager（currentPage 越过一半即切换），避免等落定才变色
-    val subTabPagerState = rememberPagerState(initialPage = if (startOnAdjust) 1 else 0, pageCount = { 2 })
+    val subTabPagerState = rememberPagerState(initialPage = if (startOnAdjust) 1 else 0, pageCount = { 3 })
     // 半页兜底吸附：pager 不允许静止在非整页位置。
     // 风格行的手势被横向 scrollable 截住，pager 只能被嵌套滚动 dispatchRawDelta 推着走，
     // 松手时没有 fling 帮它 settle；和页签翻页动画叠在一起时就会停在两页正中间（实测卡死）。
@@ -147,6 +160,7 @@ fun MainAppScreen(
         }
     }
     var isActivatedState by remember { mutableStateOf(trialManager.isActivated()) }
+    val payState by PayFlow.state.collectAsStateWithLifecycle()
     // 会员状态的进程内快照：切换风格等热路径要反复判权限，每次都读 prefs + 验签
     // 没必要。激活是单向的（激活后不会自己变回未激活），所以缓存成 true 即安全；
     // 缓存 false 时仍走一次 trialManager（这样另一条路径刚激活时能立刻生效）。
@@ -164,12 +178,9 @@ fun MainAppScreen(
     }
     // 支付 / 找回的「进行中」不在这里保存：那是进程级状态（见 PayFlow），
     // 存在 composition 里的话，旋转重建会让按钮在两个流程都还在跑的时候重新可点。
-    // 会员状态卡：点顶栏 PRO 徽章打开。激活记录只在打开时读一次 prefs，不在组合期反复读
-    // 这几个浮层同样要跨重建存活：旋转时把会员状态卡/协议全文/付费墙关掉，
-    // 用户会以为自己误触了。
-    var showStatusDialog by rememberSaveable { mutableStateOf(false) }
-    val activationRecord = remember(showStatusDialog, isActivatedState) {
-        if (showStatusDialog && isActivatedState) trialManager.activationRecord() else null
+    // 「我的」页的激活记录：只在已激活时读一次 prefs，切换主题/重组不重复验签。
+    val activationRecord = remember(isActivatedState) {
+        if (isActivatedState) trialManager.activationRecord() else null
     }
     // 协议行打开的协议全文：null / "user" / "privacy" / "license"
     var showLegalDoc by rememberSaveable { mutableStateOf<String?>(null) }
@@ -390,8 +401,10 @@ fun MainAppScreen(
         mutableStateOf(WidgetStyle.fromJsonString(currentStyleJson))
     }
     fun updateCurrentStyle(newStyle: WidgetStyle) {
+        val t0 = android.os.SystemClock.uptimeMillis()
         currentStyle = newStyle
         currentStyleJson = newStyle.toJsonString()
+        timber.log.Timber.d("PERF updateCurrentStyle total=%dms", android.os.SystemClock.uptimeMillis() - t0)
     }
 
     // 预览区高度随**当前风格的最佳显示尺寸**自适应：4×2 的卡片矮，盒内下方自然留白；
@@ -414,9 +427,9 @@ fun MainAppScreen(
             .coerceAtMost(PreviewMetrics.PREVIEW_BOX_BASE_DP)
     }
     // 放在 currentStyle 与 previewHeightForPage 声明之后，保证内部引用均已初始化
-    // 显示盒高度固定 244dp（用户确认的视觉高度）：预览位图按真实比例等比渲染后
-    // 以 ContentScale.Fit 贴顶显示在盒内，4×2 时卡片约 155dp 高、下方自然留白。
-    // 渲染比例正确的前提下，盒子只提供"预览区域"的视觉高度，不影响卡片形状。
+    // 显示盒高度固定（现值见 PreviewMetrics.PREVIEW_BOX_BASE_DP，渐进改造补丁 1 后为 150dp）：
+    // 预览位图按真实比例等比渲染后以 ContentScale.Fit 贴顶显示在盒内，4×2 铺满宽度、
+    // 4×4 缩到盒高。渲染比例正确的前提下，盒子只提供"预览区域"的视觉高度，不影响卡片形状。
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     // 横屏可用高度只有竖屏的一半左右（约 423dp），把「顶栏 + 预览 + 标签」
@@ -442,7 +455,8 @@ fun MainAppScreen(
     } else if (drawerTopPx > 0) {
         with(density) { drawerTopPx.toDp() }
     } else {
-        previewBoxHeightDp.dp + 140.dp
+        // 首帧兜底估算：顶栏 + 预览盒 + 信息行 + 抽屉上沿留白
+        previewBoxHeightDp.dp + 96.dp
     }
 
     // rememberSaveable 而不是 remember：Manifest 里没有 android:configChanges，
@@ -475,6 +489,26 @@ fun MainAppScreen(
     val selectedReminder = selectedConfig
 
     var showProDialog by rememberSaveable { mutableStateOf(startOnActivate) }
+    // 顶栏刷新搬进抽屉后，刷新状态与重读回调都提到这里（页签行的快捷区要用）
+    var isRefreshing by remember { mutableStateOf(false) }
+    val reloadAll: () -> Unit = {
+        if (!isRefreshing) {
+            isRefreshing = true
+            scope.installPullToSync(
+                context = context,
+                dbHelper = dbHelper,
+                onReloaded = { rems, cats, configs ->
+                    reminders = rems
+                    categories = cats
+                    widgetConfigs = configs
+                },
+                onSettled = { isRefreshing = false },
+            )
+        }
+    }
+    // 个性定制页「未确认的修改组数」（补丁 2）：保存条与顶部信息行共用。
+    // 状态仍归 AdjustTabContent 自己所有，这里只接收一个计数，用于顶部如实提示「改完没」。
+    var adjustDirtyGroups by remember { mutableStateOf(0) }
     var isExportingQuotes by rememberSaveable { mutableStateOf(false) }
     val quoteExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(QuoteMarkdownExporter.MIME_TYPE),
@@ -503,10 +537,34 @@ fun MainAppScreen(
             }
         }
     }
+    // 「我的」页的导出与付费墙共用同一个文件选择器；先确认库里有金句，避免让用户
+    // 先选完保存位置才被告知「没有可导出的内容」。
+    val startExportQuotes: () -> Unit = {
+        if (!isExportingQuotes) {
+            scope.launch {
+                try {
+                    val hasQuotes = withContext(Dispatchers.IO) {
+                        dbHelper.getAllReminders().any { it.content.isNotBlank() }
+                    }
+                    if (hasQuotes) {
+                        isExportingQuotes = true
+                        quoteExportLauncher.launch(QuoteMarkdownExporter.SUGGESTED_FILE_NAME)
+                    } else {
+                        Toast.makeText(context, "还没有金句可导出", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (error: Exception) {
+                    isExportingQuotes = false
+                    Timber.e(error, "prepare quotes markdown export failed")
+                    Toast.makeText(context, "导出失败，请重试", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     // 编辑/预览期真正落库。调用前已经判断过付费权限。
     // 尺寸提示不放这里：风格切换也会走这条保存路径，提前弹窗会打断用户比较风格。
     val persistStyle: (Int, Long, String, WidgetStyle) -> SaveOutcome = persist@{ widgetId, configId, newContent, style ->
+        val tStart = android.os.SystemClock.uptimeMillis()
         val target = try {
             if (widgetId != -1) {
                 ReminderWidgetProvider.ensureIndependentConfig(context, widgetId, configId)
@@ -518,6 +576,8 @@ fun MainAppScreen(
             Toast.makeText(context, "保存失败，请重试", Toast.LENGTH_SHORT).show()
             null
         } ?: return@persist SaveOutcome.PREVIEW_ONLY
+        timber.log.Timber.d("PERF persist ensure=%dms", android.os.SystemClock.uptimeMillis() - tStart)
+        val tCommit = android.os.SystemClock.uptimeMillis()
         // 编辑期背景图先落在 bg_tmp；走到这里说明用户确实在保存，提交为正式资源（可重复调用）。
         // 两张图各提交一次：双栏杂志左右两窗是两条独立路径，漏掉第二张会让右窗在
         // 下次清理临时文件（24h）之后变回内置线稿——用户以为自己的照片丢了。
@@ -527,6 +587,8 @@ fun MainAppScreen(
             backgroundImagePath = committedPath,
             secondaryImagePath = committedSecondaryPath,
         )
+        timber.log.Timber.d("PERF persist commitBg=%dms", android.os.SystemClock.uptimeMillis() - tCommit)
+        val tSave = android.os.SystemClock.uptimeMillis()
         if ((committedPath != style.backgroundImagePath ||
                 committedSecondaryPath != style.secondaryImagePath) &&
             widgetId == selectedWidgetId
@@ -537,6 +599,7 @@ fun MainAppScreen(
         if (widgetId != -1) {
             ReminderWidgetProvider.saveWidgetStyle(context, widgetId, finalStyle)
         }
+        timber.log.Timber.d("PERF persist saveWidgetStyle=%dms", android.os.SystemClock.uptimeMillis() - tSave)
         // 防抖写库：同一配置的连续编辑只保留末次（取消一个正在等待中的任务重新排期）；
         // **不同配置之间不能互相取消**——快速切到另一个组件再改动时，上一个组件的
         // 末次编辑说不定还没等到 400ms，被取消就永远丢了
@@ -621,32 +684,6 @@ fun MainAppScreen(
             if (it) activatedSnapshot = true
         },
         onProDialogDismiss = { showProDialog = false },
-        onRequestOpenPro = { showProDialog = true },
-        showStatusDialog = showStatusDialog,
-        activationRecord = activationRecord,
-        isExportingQuotes = isExportingQuotes,
-        onExportQuotes = {
-            if (!isExportingQuotes) {
-                scope.launch {
-                    try {
-                        val hasQuotes = withContext(Dispatchers.IO) {
-                            dbHelper.getAllReminders().any { it.content.isNotBlank() }
-                        }
-                        if (hasQuotes) {
-                            isExportingQuotes = true
-                            quoteExportLauncher.launch(QuoteMarkdownExporter.SUGGESTED_FILE_NAME)
-                        } else {
-                            Toast.makeText(context, "还没有金句可导出", Toast.LENGTH_SHORT).show()
-                        }
-                    } catch (error: Exception) {
-                        isExportingQuotes = false
-                        Timber.e(error, "prepare quotes markdown export failed")
-                        Toast.makeText(context, "导出失败，请重试", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        },
-        onStatusDismiss = { showStatusDialog = false },
         legalDoc = showLegalDoc,
         onLegalDismiss = { showLegalDoc = null },
         onOpenLegal = { key ->
@@ -662,15 +699,17 @@ fun MainAppScreen(
         }
     )
 
-    // 抽屉毛玻璃：背景源在 MainScreenBackground（极光/森林草地插画），
-    // 面板本体在这里做实时模糊采样。
-    val hazeState = remember { HazeState() }
-    // 软件渲染下 Haze 会退回 RenderScript，而 Robolectric 的软件画布拿不到输入 Surface（NPE）。
-    // 测试环境没有真实模糊能力，直接关掉 blur、走 Haze 自带的 tint 回退。
+    // 抽屉材质（补丁 5）：默认实底。毛玻璃每帧要实时模糊整屏，低端机可感；
+    // 插画饱和度高时还会从卡片缝隙透出来干扰文字。灰度开关写进 AppPrefs，
+    // 在 Design Lab 包里可随时切回毛玻璃做对照；正式包不暴露该开关，恒为实底。
+    // 灰度开关只进 Design Lab 包：正式包恒为实底（毛玻璃令牌随后下线）。
+    val solidSheet = !com.juge.app.BuildConfig.DESIGN_LAB ||
+        AppPrefs.isSolidAdjustSheet(context)
+    // 只有退回毛玻璃时才需要背景模糊源与状态；实底时传 null，背景层完全不做模糊相关绘制。
+    val hazeState: HazeState? = if (solidSheet) null else remember { HazeState() }
     val composeView = LocalView.current
     SideEffect {
-        hazeState.blurEnabled =
-            composeView.isHardwareAccelerated && Build.FINGERPRINT != "robolectric"
+        hazeState?.blurEnabled = composeView.isHardwareAccelerated && Build.FINGERPRINT != "robolectric"
     }
 
     // 「我的」页是全屏页面（不是弹窗）：作为同一窗口里的上层页面盖在主界面之上，
@@ -679,6 +718,7 @@ fun MainAppScreen(
         MainScreenBackground(
             heroHeight = heroHeight,
             hazeState = hazeState,
+            solidSheet = solidSheet,
         ) {
             // 顶部区域（顶栏 + 预览轮播 + 组件标签）不在抽屉里，也纳入右滑返回：
             // 预览轮播还能往右翻时让轮播自己翻；单个组件/已在第一个预览时右滑返回。
@@ -693,25 +733,10 @@ fun MainAppScreen(
                         requirePagerMovement = false
                     )
             ) {
-                MainTopBar(
-                    isActivated = isActivatedState,
-                    dbHelper = dbHelper,
-                    trialManager = trialManager,
-                    scope = scope,
-                    onReloaded = { rems, cats, configs ->
-                        reminders = rems
-                        categories = cats
-                        widgetConfigs = configs
-                    },
-                    onActivatedChange = {
-                        isActivatedState = it
-                        if (it) activatedSnapshot = true
-                    },
-                    onOpenPro = { showProDialog = true },
-                    onOpenStatus = { showStatusDialog = true },
-                    isDarkTheme = isDarkTheme,
-                    onToggleDarkTheme = onToggleDarkTheme
-                )
+                // 顶栏整行（含品牌字）已撤掉：插画从状态栏直接开始。
+                // 页签行现在只有三段导航；激活与日夜在「我的」，同步在预览区右下角。
+                // 只在状态栏下留 6dp：否则预览卡片的白色圆角会贴着状态栏图标。
+                Spacer(modifier = Modifier.height(6.dp))
                 if (showHeroPreview) {
                     WidgetPreviewPager(
                         pagerState = pagerState,
@@ -723,35 +748,96 @@ fun MainAppScreen(
                         textContentState = textContentState,
                         previewBoxHeightDp = previewBoxHeightDp,
                         previewHeightForPage = ::previewHeightForPage,
-                        onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } }
+                        onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } },
+                        isSyncing = isRefreshing,
+                        onSync = reloadAll,
                     )
-                    // 组件标签：位于预览卡片与下方抽屉之间的空白区域，随 Pager 翻页同步
-                    Box(
+                    // 预览信息行（补丁 1）：原先占 30dp 的胶囊提示并入这一行——
+                    // 左侧「组件 N · 尺寸 · 风格名 · 仅预览」，右侧「N 项未保存」。
+                    // 文字落在插画底部渐隐出的浅色带上，因此改用墨色而不是白字。
+                    val infoPage = pagerState.currentPage
+                    val infoStyle = widgetPages.getOrNull(infoPage)?.style ?: currentStyle
+                    val infoSize = if (infoStyle.bestDisplaySize.widthDp == infoStyle.bestDisplaySize.heightDp) {
+                        "4×4"
+                    } else {
+                        "4×2"
+                    }
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        contentAlignment = Alignment.Center
+                            .padding(horizontal = 18.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         AppText(
-                            text = "小组件#${pagerState.currentPage + 1} 仅为预览·以桌面组件显示为准",
-                            role = AppTextRole.label,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .background(Color.Black.copy(alpha = 0.30f), AppShape.pill)
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                            text = "组件 ${infoPage + 1} · $infoSize · " +
+                                "${WidgetStyle.presetDisplayName(infoStyle)} · 仅预览",
+                            role = AppTextRole.caption,
+                            color = textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        if (adjustDirtyGroups > 0) {
+                            // 顶部提示必须和底部保存条说同一件事：改动在免费风格下是实时落库的，
+                            // 只有会员风格/未绑定时才真的「未保存」。否则一屏里会出现
+                            // 「N 项修改未保存」压着「已同步到桌面」的自相矛盾。
+                            val infoMode = saveBarMode(
+                                style = infoStyle,
+                                isActivated = isActivatedState,
+                                widgetId = appWidgetIds.getOrNull(infoPage) ?: -1,
+                                configId = widgetPages.getOrNull(infoPage)?.configId ?: -1L,
+                            )
+                            AppText(
+                                // 方案 B：待确认 ≠ 错误，用琥珀而不是红色；文案与底部保存条统一
+                                text = when (infoMode) {
+                                    SaveBarMode.SYNCED -> "$adjustDirtyGroups 项修改已生效"
+                                    SaveBarMode.SAVED_NO_WIDGET -> "$adjustDirtyGroups 项修改已保存"
+                                    SaveBarMode.PREVIEW_UNBOUND -> "$adjustDirtyGroups 项修改待保存"
+                                    SaveBarMode.PREVIEW_PRO -> "$adjustDirtyGroups 项修改待升级"
+                                },
+                                role = AppTextRole.caption,
+                                color = if (
+                                    infoMode == SaveBarMode.SYNCED ||
+                                    infoMode == SaveBarMode.SAVED_NO_WIDGET
+                                ) {
+                                    textTertiary
+                                } else {
+                                    premiumGold
+                                },
+                                maxLines = 1
+                            )
+                        }
                     }
-
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
             }
 
             // 下 2/3 面板容器 (苹果风格大抽屉)
+            val sheetModifier = if (solidSheet) {
+                // 实底（补丁 5）：不透明卡片底由 Card 的 containerColor 负责，
+                // 与背景的底部渐隐一起交代边界，这里不需要再叠一层绘制
+                Modifier
+            } else {
+                // 灰度回退：保留原毛玻璃路径（hazeEffect 自带 tint）
+                Modifier.hazeEffect(
+                    state = hazeState!!,
+                    style = HazeStyle(
+                        backgroundColor = drawerGlassBg,
+                        tint = HazeTint(drawerGlassTint),
+                        blurRadius = 24.dp,
+                        noiseFactor = 0f,
+                    ),
+                ) {
+                    inputScale = HazeInputScale.Fixed(0.5f)
+                    blurredEdgeTreatment = BlurredEdgeTreatment(AppShape.sheet)
+                }
+            }
             Card(
                 colors = CardDefaults.cardColors(
-                    // 面板本体透明，材质（白色半透明底 + 背景实时模糊）由 hazeEffect 绘制
-                    containerColor = Color.Transparent
+                    // 面板底色用户指定 #F7F8FA（见 sheetBg）：比白卡深半档，
+                    // 白卡与白底控件才能从面板上浮起来。
+                    containerColor = if (solidSheet) sheetBg else Color.Transparent
                 ),
                 shape = AppShape.sheet,
                 modifier = Modifier
@@ -760,24 +846,7 @@ fun MainAppScreen(
                     // 先裁剪再模糊：haze 的模糊层默认是矩形，不裁的话会从抽屉圆角
                     // 外面露出一圈方角（用户反馈的「矩形渲染层」）
                     .clip(AppShape.sheet)
-                    .hazeEffect(
-                        state = hazeState,
-                        // 日间白 35% / 夜间深底 55% tint（比 HazeMaterials.thin 的 60% 更透两档）：
-                        // 面板顶边透出模糊的插画带，玻璃质感由它提供；噪点保持 0
-                        style = HazeStyle(
-                            backgroundColor = drawerGlassBg,
-                            tint = HazeTint(drawerGlassTint),
-                            blurRadius = 24.dp,
-                            noiseFactor = 0f,
-                        ),
-                    ) {
-                        // 模糊输入按 0.5× 采样：模糊前的像素量降到 1/4，Haze 会把模糊半径
-                        // 按同一比例换算，观感基本不变。抽屉是静态毛玻璃，不值得为它全分辨率采样。
-                        inputScale = HazeInputScale.Fixed(0.5f)
-                        // 模糊层的边缘默认是矩形：不指定形状的话，磨砂会从抽屉圆角
-                        // 外面露出方形的一块（用户反馈的「矩形渲染」）。与抽屉同圆角。
-                        blurredEdgeTreatment = BlurredEdgeTreatment(AppShape.sheet)
-                    }
+                    .then(sheetModifier)
                     .onGloballyPositioned { coordinates ->
                         // 取抽屉上沿的绝对位置交给背景图收边；只在变化时写回，避免无谓重组
                         val top = coordinates.positionInRoot().y.roundToInt()
@@ -800,7 +869,11 @@ fun MainAppScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .swipeBackChrome {
-                                scope.launch { subTabPagerState.animateToPageOnUserInput(0) }
+                                scope.launch {
+                                    subTabPagerState.animateToPageOnUserInput(
+                                        (subTabPagerState.currentPage - 1).coerceAtLeast(0)
+                                    )
+                                }
                             }
                     ) {
                         Box(
@@ -817,14 +890,19 @@ fun MainAppScreen(
                         // 苹果风分段控制器 Segmented Control (全动态测量)
                         SubTabSwitcher(
                             pagerState = subTabPagerState,
-                            onSelectTab = { scope.launch { subTabPagerState.animateToPageOnUserInput(it) } }
+                            onSelectTab = { scope.launch { subTabPagerState.animateToPageOnUserInput(it) } },
+                            tabs = listOf(
+                                SubTab("跃然纸上", AppIcons.book),
+                                SubTab("个性定制", AppIcons.tune),
+                                SubTab("我的", AppIcons.person),
+                            ),
                         )
 
                         Spacer(modifier = Modifier.height(AppSpacing.sectionGap))
                     }
 
-                    // 内容区：左右滑动即可切换「跃然纸上 / 个性定制」。
-                    // beyondViewportPageCount=1 让两页常驻组合，保住各自的滚动位置与内部状态
+                    // 内容区：左右滑动即可切换「跃然纸上 / 个性定制 / 我的」。
+                    // beyondViewportPageCount=1 让相邻页常驻组合，保住各自的滚动位置与内部状态
                     HorizontalPager(
                         state = subTabPagerState,
                         modifier = Modifier
@@ -842,12 +920,14 @@ fun MainAppScreen(
                             },
                         beyondViewportPageCount = 1
                     ) { page ->
-                        if (page == 0) {
+                        when (page) {
+                            0 -> {
                             LibraryPane(
                                 dbHelper = dbHelper,
                                 scope = scope,
                                 categories = categories,
                                 reminders = reminders,
+                                widgetConfigs = widgetConfigs,
                                 isLoaded = isLibraryLoaded,
                                 selectedCategory = selectedCategory,
                                 editingReminder = editingReminderForContent,
@@ -869,9 +949,12 @@ fun MainAppScreen(
                                 currentStyle = currentStyle,
                                 onContentChanged = { textContentState = it },
                                 onStyleChange = onStyleChange,
-                                onOpenDoc = { showLegalDoc = it }
+                                onOpenDoc = { showLegalDoc = it },
+                                onPullToSync = reloadAll,
+                                isSyncing = isRefreshing,
                             )
-                        } else {
+                            }
+                            1 -> {
                             AdjustTabContent(
                                 isActivated = isActivatedState,
                                 appWidgetIds = appWidgetIds,
@@ -897,8 +980,48 @@ fun MainAppScreen(
                                 onSwipeBack = {
                                     scope.launch { subTabPagerState.animateToPageOnUserInput(0) }
                                 },
+                                onDirtyGroupsChange = { adjustDirtyGroups = it },
+                                onPullToSync = reloadAll,
+                                isSyncing = isRefreshing,
                                 pagerState = subTabPagerState,
                                 initiallyTutorialExpanded = startTutorialExpanded
+                            )
+                            }
+                            else -> MineTabContent(
+                                isActivated = isActivatedState,
+                                themeMode = themeMode,
+                                activationRecord = activationRecord,
+                                isRecovering = payState == PayFlow.State.Recovering,
+                                isExportingQuotes = isExportingQuotes,
+                                onThemeModeChange = onThemeModeChange,
+                                onActivate = { showProDialog = true },
+                                onRecover = { PayFlow.startRecovery(activity) },
+                                onExportQuotes = { startExportQuotes() },
+                                onOpenDoc = { showLegalDoc = it },
+                                onSwipeBack = {
+                                    scope.launch {
+                                        subTabPagerState.animateToPageOnUserInput(
+                                            (subTabPagerState.currentPage - 1).coerceAtLeast(0)
+                                        )
+                                    }
+                                },
+                                onDebugToggle = if (BuildConfig.DEBUG) {
+                                    { enabled ->
+                                        val changed = if (enabled) {
+                                            trialManager.activateDebug()
+                                        } else {
+                                            trialManager.resetActivation()
+                                            true
+                                        }
+                                        if (changed) {
+                                            isActivatedState = trialManager.isActivated()
+                                            activatedSnapshot = isActivatedState
+                                            ReminderWidgetProvider.triggerUpdateAllWidgets(context)
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
                             )
                         }
                     }

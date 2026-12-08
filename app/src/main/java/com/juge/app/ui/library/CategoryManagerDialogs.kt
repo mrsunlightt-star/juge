@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -36,6 +34,8 @@ import androidx.compose.ui.zIndex
 import com.juge.app.R
 import com.juge.app.data.Category
 import com.juge.app.ui.AppDangerButton
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppDialog
 import com.juge.app.ui.AppDialogHeader
 import com.juge.app.ui.AppDialogSurface
@@ -199,11 +199,11 @@ internal fun CategoryManagerDialog(
                                         Box {
                                             var menuExpanded by remember { mutableStateOf(false) }
                                             IconButton(onClick = { menuExpanded = true }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.MoreVert,
+                                                AppIcon(
+                                                    res = AppIcons.moreVertical,
                                                     contentDescription = "更多分类操作",
                                                     tint = textPrimary,
-                                                    modifier = Modifier.size(20.dp)
+                                                    size = 20.dp,
                                                 )
                                             }
                                             // 与长按上下文菜单同一颗卡片/同一套行（AppMenu.kt）。

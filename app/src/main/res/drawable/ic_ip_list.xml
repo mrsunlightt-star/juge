@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 tools/svg_to_vectordrawable.py 从设计稿 SVG 导出，请勿手改：
+     源文件 ic_list.svg，viewport 24×24，整体平移 (0, 0)。
+     设计稿的投影与裁剪不带过来：投影由 ShapeTraits.cardShadow 按 dp 绘制。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:scaleX="0.5" android:scaleY="0.5"
+        android:pivotX="0" android:pivotY="0">
+        <path
+            android:pathData="M5 10L8 13L14 7"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#000000"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M5 24L8 27L14 21"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#000000"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M5 38L8 41L14 35"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#000000"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M21 24H43"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#000000"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M21 38H43"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#000000"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+        <path
+            android:pathData="M21 10H43"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#000000"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+    </group>
+</vector>

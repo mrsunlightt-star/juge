@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>句阁 App 渐进改造方案 · 现状 + 六个补丁</title>
+<style>
+:root{
+  /* 现状配色（保持不动） */
+  --cur-bg:#F2F5F9; --cur-card:#FFFFFF; --cur-sub:#EDF1F7; --cur-line:#E2E8F0;
+  --cur-ink:#0F172A; --cur-ink2:#52627A; --cur-ink3:#64748B;
+  --cur-blue:#42B8EC; --cur-blue-deep:#0369A1; --cur-gold:#F59E0B; --cur-gold-end:#D97706; --cur-gold-ink:#431407;
+  /* 改造后：沿用现状配色，只调结构与降噪 */
+  --new-bg:#F7F8FA; --new-card:#FFFFFF; --new-sub:#EFF2F6; --new-line:#E3E8EF;
+  --new-ink:#0F172A; --new-ink2:#4A586E; --new-ink3:#6B7A90;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#FBFCFD;color:#0F172A;font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1380px;margin:0 auto;padding:0 28px 110px}
+a{color:var(--cur-blue-deep)}
+
+/* 骨架 */
+header.cover{padding:88px 0 56px;border-bottom:1px solid var(--cur-line)}
+.eyebrow{font-size:13px;letter-spacing:.24em;color:var(--cur-blue-deep);font-weight:600}
+h1{font-family:var(--serif);font-size:54px;line-height:1.15;margin:16px 0 18px;font-weight:700}
+h1 small{display:block;font-size:21px;color:var(--cur-ink2);font-weight:400;margin-top:12px;font-family:var(--sans)}
+.lede{font-size:17.5px;color:var(--cur-ink2);max-width:820px}
+.facts{display:flex;flex-wrap:wrap;gap:38px;margin-top:40px}
+.fact b{display:block;font-family:var(--serif);font-size:32px;line-height:1.1}
+.fact span{font-size:13px;color:var(--cur-ink3)}
+nav.toc{display:flex;flex-wrap:wrap;margin-top:36px}
+nav.toc a{text-decoration:none;font-size:13px;color:var(--cur-ink2);border-bottom:1px solid var(--cur-line);padding:5px 0;margin-right:24px}
+nav.toc a:hover{color:var(--cur-blue-deep);border-bottom-color:var(--cur-blue-deep)}
+section{padding:68px 0 8px}
+h2{font-family:var(--serif);font-size:30px;margin-bottom:8px}
+h2 .no{font-family:var(--sans);font-size:13px;letter-spacing:.2em;color:var(--cur-blue-deep);display:block;margin-bottom:10px;font-weight:600}
+.sub{color:var(--cur-ink2);max-width:860px;margin-bottom:28px}
+h3{font-size:17px;margin:30px 0 10px}
+.note{font-size:13px;color:var(--cur-ink3);margin-top:10px}
+
+/* 纠错块 */
+.correct{border-left:3px solid #C8452F;padding:4px 0 4px 22px;margin:22px 0 32px}
+.correct b{display:block;font-size:16px;margin-bottom:8px;color:#C8452F}
+.correct p{font-size:14.5px;color:var(--cur-ink2);margin-bottom:8px}
+.correct code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--cur-sub);padding:1px 6px;border-radius:5px}
+
+/* 数据条 */
+.bars{display:grid;gap:14px;margin:20px 0 30px}
+.bar{display:grid;grid-template-columns:150px 1fr 62px;gap:14px;align-items:center;font-size:13.5px}
+.bar .track{height:34px;background:var(--cur-sub);border-radius:8px;overflow:hidden;display:flex}
+.bar .seg{display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#fff;white-space:nowrap}
+.bar .v{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+
+/* 补丁 */
+.patches{display:grid;gap:0}
+.patch{display:grid;grid-template-columns:86px 1fr;gap:22px;padding:26px 0;border-top:1px solid var(--cur-line)}
+.patch:last-child{border-bottom:1px solid var(--cur-line)}
+.patch .lv{font-family:var(--serif);font-size:15px;font-weight:700}
+.patch .lv small{display:block;font-family:var(--sans);font-size:11.5px;font-weight:600;color:#fff;background:var(--cur-ink3);border-radius:5px;padding:2px 7px;margin-top:6px;width:fit-content}
+.patch .lv small.p0{background:#C8452F}
+.patch .lv small.p1{background:var(--cur-blue-deep)}
+.patch .lv small.p2{background:#64748B}
+.patch h4{font-size:16.5px;margin-bottom:8px}
+.patch .row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.patch .col{font-size:13.5px;color:var(--cur-ink2)}
+.patch .col b{display:block;font-size:12px;letter-spacing:.06em;color:var(--cur-ink3);margin-bottom:4px;font-weight:600}
+.patch .gain{font-size:13.5px;margin-top:12px;padding-left:14px;border-left:2px solid var(--cur-blue)}
+.patch .files{font-size:12px;color:var(--cur-ink3);margin-top:10px;font-family:ui-monospace,Menlo,monospace}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:14px;border-top:1.5px solid var(--cur-ink)}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--cur-line);vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;color:var(--cur-ink3);font-weight:600;border-bottom:1px solid var(--cur-ink)}
+td code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--cur-blue-deep)}
+.keep{color:#047857;font-weight:600}
+.drop{color:#B45309;font-weight:600}
+
+/* 对照屏 */
+.pairs{display:grid;gap:44px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+.pair.one{grid-template-columns:1fr}
+.pair h4{font-size:16px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.pair h4 em{font-style:normal;font-size:11px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--cur-sub);color:var(--cur-ink3)}
+.pair h4 em.new{background:#E3F3FB;color:var(--cur-blue-deep)}
+.pair .desc{font-size:13.5px;color:var(--cur-ink2);margin-bottom:14px}
+.phone{width:372px;height:800px;border-radius:50px;background:#111;padding:11px;box-shadow:0 26px 60px rgba(15,23,42,.22);position:relative}
+.phone::after{content:"";position:absolute;left:50%;top:21px;width:92px;height:25px;background:#111;border-radius:99px;transform:translateX(-50%);z-index:6}
+.screen{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:13px;background:var(--cur-bg);color:var(--cur-ink)}
+.sbar{height:46px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 5px;font-size:12px;font-weight:600;position:relative;z-index:3}
+.body{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+
+/* —— 现状部件 —— */
+.cur-hero{flex:none;height:41%;position:relative;background:#8CCBF0 url(assets/_meadow.webp) center/cover no-repeat}
+.cur-hero::before{content:"";position:absolute;inset:0 0 auto 0;height:86px;background:linear-gradient(rgba(0,0,0,.34),transparent)}
+.cur-top{position:absolute;top:44px;left:18px;right:14px;display:flex;justify-content:space-between;align-items:flex-start}
+.cur-brand{color:#fff;font-family:var(--serif);font-size:23px;font-weight:700;line-height:1.1;text-shadow:0 1.5px 7px rgba(0,0,0,.45)}
+.cur-brand small{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;opacity:.85;font-weight:500;margin-top:2px}
+.cur-icons{display:flex;gap:2px;align-items:center}
+.cur-ic{width:34px;height:34px;display:grid;place-items:center;color:#fff}
+.cur-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round}
+.cur-pro{height:34px;border-radius:99px;background:linear-gradient(90deg,var(--cur-gold),var(--cur-gold-end));color:var(--cur-gold-ink);font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:5px;padding:0 12px;box-shadow:0 2px 6px rgba(180,83,9,.3)}
+.cur-prev{position:absolute;left:0;right:0;top:92px;height:214px;display:grid;place-items:center}
+.cur-prev img{max-width:250px;max-height:206px}
+.cur-tip{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);font-size:10.5px;color:#fff;background:rgba(0,0,0,.3);border-radius:99px;padding:3px 11px;white-space:nowrap}
+.cur-drawer{flex:1;background:rgba(243,246,249,.9);border-radius:32px 32px 0 0;margin-top:-22px;position:relative;z-index:2;display:flex;flex-direction:column;box-shadow:0 -6px 20px rgba(15,23,42,.06)}
+.cur-handle{width:40px;height:4px;border-radius:99px;background:#94A3B8;margin:8px auto 10px}
+.seg{margin:0 16px 14px;height:44px;border-radius:14px;background:#fff;border:1px solid var(--cur-line);display:grid;grid-template-columns:1fr 1fr;padding:3px;position:relative}
+.seg span{display:grid;place-items:center;font-size:13.5px;color:var(--cur-ink2);position:relative;z-index:2}
+.seg span.on{color:#fff;font-weight:600}
+.seg i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:var(--cur-blue);border-radius:11px;box-shadow:0 2px 6px rgba(66,184,236,.35)}
+.seg i.r{left:50%}
+.cur-list{flex:1;overflow:hidden;padding:0 16px}
+.cur-card{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.cur-card h6{font-size:13px;color:var(--cur-blue-deep);font-weight:600;margin-bottom:10px}
+.cur-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px}
+.cur-row .n{flex:1}
+.cur-rb{width:32px;height:32px;border-radius:50%;background:#fff;border:.5px solid var(--cur-line);display:grid;place-items:center;color:var(--cur-blue);font-weight:600}
+.cur-v{min-width:54px;text-align:center;font-weight:600}
+.cur-sw{display:flex;gap:9px;padding:2px 0 8px}
+.cur-sw i{width:34px;height:34px;border-radius:10px;display:block;border:1px solid rgba(0,0,0,.06)}
+.cur-sw i.sel{box-shadow:0 0 0 3px var(--cur-blue)}
+.cur-btn{background:var(--cur-blue);color:#fff;border-radius:12px;padding:13px;text-align:center;font-weight:600;font-size:13.5px;margin:4px 0 12px}
+.cur-legal{text-align:center;font-size:12px;color:var(--cur-blue-deep);padding:6px 0 2px}
+.cur-icp{text-align:center;font-size:11px;color:var(--cur-ink3);padding-bottom:14px}
+
+/* —— 改造后部件 —— */
+/* 改造后顶部：保留插画作为预览背景，压缩高度，抽屉改实底 + 插画底部渐隐 */
+.new-hero{flex:none;position:relative;background:#8CCBF0 url(assets/_meadow.webp) top center/cover no-repeat;padding-bottom:22px}
+.new-hero::before{content:"";position:absolute;inset:0 0 auto 0;height:74px;background:linear-gradient(rgba(0,0,0,.3),transparent)}
+.new-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(transparent,rgba(255,255,255,.55))}
+.new-top{position:relative;z-index:2;padding:2px 16px 4px;display:flex;justify-content:space-between;align-items:center;color:#fff}
+.new-brand-w{font-family:var(--serif);font-size:22px;font-weight:700;line-height:1.1;text-shadow:0 1.5px 7px rgba(0,0,0,.4)}
+.new-brand-w small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.16em;opacity:.86;font-weight:500;margin-top:1px}
+.new-prev{position:relative;z-index:2;height:150px;display:grid;place-items:center}
+.new-prev img{max-width:230px;max-height:146px;filter:drop-shadow(0 8px 16px rgba(15,23,42,.24))}
+.new-meta-w{position:relative;z-index:2;display:flex;align-items:center;gap:8px;font-size:11px;color:#0F172A;padding:2px 16px 0}
+.new-meta-w .info{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.new-meta-w .dirty{font-weight:600;white-space:nowrap;color:#C8452F}
+.new-brand{font-family:var(--serif);font-size:22px;font-weight:700;line-height:1.1}
+.new-brand small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.16em;color:var(--new-ink3);font-weight:500;margin-top:1px}
+.new-icons{display:flex;gap:2px;align-items:center}
+.new-ic{width:36px;height:36px;display:grid;place-items:center;color:var(--new-ink2)}
+.new-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.new-pro{height:32px;border-radius:99px;background:linear-gradient(90deg,var(--cur-gold),var(--cur-gold-end));color:var(--cur-gold-ink);font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:5px;padding:0 12px}
+.new-stage{flex:none;margin:0 14px;border-radius:16px;background:linear-gradient(150deg,#E4EAF0,#EEF1F4);padding:12px 14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.new-stage img{max-width:210px;max-height:150px;filter:drop-shadow(0 6px 12px rgba(15,23,42,.14))}
+.new-meta{width:100%;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--new-ink2)}
+.new-meta .info{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.new-meta .dirty{color:#C8452F;font-weight:600;white-space:nowrap}
+.new-apply{background:var(--cur-blue);color:#fff;border-radius:10px;padding:6px 13px;font-size:12px;font-weight:600;white-space:nowrap;flex:none}
+.new-apply.off{background:transparent;color:var(--new-ink3);border:1px solid rgba(100,116,139,.45)}
+.new-drawer{flex:1;margin-top:-22px;background:var(--new-card);border-radius:32px 32px 0 0;position:relative;z-index:3;display:flex;flex-direction:column;overflow:hidden}
+.new-seg{margin:10px 16px 10px;height:40px;border-radius:12px;background:var(--new-sub);display:grid;grid-template-columns:1fr 1fr;padding:3px;position:relative}
+.new-seg span{display:grid;place-items:center;font-size:13px;color:var(--new-ink2);position:relative;z-index:2}
+.new-seg span.on{color:var(--new-ink);font-weight:600}
+.new-seg i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:#fff;border-radius:9px;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.new-seg i.r{left:50%}
+.new-list{flex:1;overflow:hidden}
+.new-sec{padding:12px 18px 6px;font-size:11.5px;letter-spacing:.06em;color:var(--new-ink3)}
+.new-row{display:flex;align-items:center;gap:10px;padding:9px 18px;font-size:13px;border-bottom:1px solid var(--new-line)}
+.new-row .n{flex:1}
+.new-rb{width:32px;height:32px;border-radius:50%;background:var(--new-sub);display:grid;place-items:center;color:var(--cur-blue);font-weight:600}
+.new-v{min-width:54px;text-align:center;font-weight:600}
+.new-sw{display:flex;gap:9px;padding:2px 18px 12px}
+.new-sw i{width:30px;height:30px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.08)}
+.new-sw i.sel{box-shadow:0 0 0 2.5px #fff,0 0 0 4px var(--cur-blue)}
+.new-chips{display:flex;gap:8px;padding:0 18px 12px;overflow:hidden}
+.new-chip{font-size:12.5px;padding:6px 13px;border-radius:99px;border:1px solid var(--new-line);color:var(--new-ink2);white-space:nowrap}
+.new-chip.on{background:var(--cur-blue);border-color:var(--cur-blue);color:#fff;font-weight:600}
+.new-q{padding:13px 18px;border-bottom:1px solid var(--new-line)}
+.new-q p{font-family:var(--serif);font-size:14.5px;line-height:1.6}
+.new-q .foot{display:flex;gap:8px;margin-top:7px;font-size:11px;color:var(--new-ink3)}
+.new-q .foot .cat{color:var(--cur-blue-deep);font-weight:600}
+.new-save{flex:none;border-top:1px solid var(--new-line);background:#fff;padding:10px 16px 14px;display:flex;align-items:center;gap:12px}
+.new-save .st{flex:1;font-size:11.5px;color:var(--new-ink2);line-height:1.4}
+.new-save .st b{color:#C8452F}
+.new-save .go{background:var(--cur-blue);color:#fff;border-radius:11px;padding:10px 18px;font-size:13px;font-weight:600;white-space:nowrap}
+.new-fab{position:absolute;right:16px;bottom:14px;background:var(--cur-blue);color:#fff;border-radius:99px;padding:12px 17px;font-size:13px;font-weight:600;box-shadow:0 6px 18px rgba(66,184,236,.4);z-index:4}
+.new-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;padding:0 16px 16px}
+.new-g{position:relative}
+.new-g .th{height:76px;display:grid;place-items:center;padding:3px 3px 8px;border-bottom:2px solid transparent}
+.new-g .th img{max-width:100%;max-height:100%;object-fit:contain}
+.new-g.sel .th{border-bottom-color:var(--cur-blue)}
+.new-g .nm{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:12px;padding-right:32px}
+.new-g .nm b{font-weight:500}
+.new-g.sel .nm b{color:var(--cur-blue-deep);font-weight:600}
+.new-g .sz{font-size:10px;color:var(--new-ink3)}
+.new-g .pro{position:absolute;bottom:1px;right:0;font-size:9.5px;font-weight:700;color:#B45309}
+.new-g .free{position:absolute;bottom:1px;right:0;font-size:9.5px;font-weight:700;color:var(--cur-blue-deep)}
+.new-search{margin:0 16px 10px;background:var(--new-sub);border-radius:11px;padding:10px 13px;font-size:12.5px;color:var(--new-ink3)}
+.new-tabbar{flex:none;height:0}
+.mark{position:absolute;z-index:7;background:#C8452F;color:#fff;font-size:10.5px;font-weight:600;border-radius:6px;padding:3px 7px;box-shadow:0 3px 10px rgba(200,69,47,.35)}
+.mark.b{background:var(--cur-blue-deep);box-shadow:0 3px 10px rgba(3,105,161,.35)}
+
+.phase{border-top:1px solid var(--cur-line);padding:22px 0;display:grid;grid-template-columns:96px 1fr;gap:20px}
+.phase .tag{font-family:var(--serif);font-size:19px;color:var(--cur-blue-deep)}
+.phase h4{font-size:15px;margin-bottom:6px}
+.phase p{font-size:13.5px;color:var(--cur-ink2)}
+.phase .files{font-size:12px;color:var(--cur-ink3);margin-top:8px;font-family:ui-monospace,Menlo,monospace}
+.risk{border-left:3px solid #C8452F;padding:2px 0 2px 22px;margin-top:24px}
+.risk h4{font-size:15px;margin-bottom:10px;color:#C8452F}
+.risk li{font-size:13.5px;color:var(--cur-ink2);margin-left:18px;margin-bottom:6px}
+footer{margin-top:72px;padding-top:26px;border-top:1px solid var(--cur-line);font-size:12.5px;color:var(--cur-ink3)}
+@media(max-width:900px){.pair{grid-template-columns:1fr}.patch{grid-template-columns:1fr}.phase{grid-template-columns:1fr}h1{font-size:40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <div class="eyebrow">INCREMENTAL REDESIGN · 2026-12</div>
+  <h1>现状 + 六个补丁<small>句阁 App 渐进改造方案：不推翻现有结构，只修真实瓶颈（不动源码、不写生产代码）</small></h1>
+  <p class="lede">上一版「全新方案」把操作拆成了跳页，你指出反而不如现状直接。这一版换思路：<b>保留现状的抽屉 + 长列表 + 预览常驻结构</b>，只吸收新方案里真正有价值的部分——把顶部 42% 的屏高压回 25%，让控件区从 58% 涨到 75%，并把保存按钮从列表末尾提到吸底常驻。</p>
+  <div class="facts">
+    <div class="fact"><b>42% → 25%</b><span>顶部区占屏高（插画+预览+提示）</span></div>
+    <div class="fact"><b>58% → 75%</b><span>控件可视区</span></div>
+    <div class="fact"><b>6</b><span>个补丁，分 3 期落地</span></div>
+    <div class="fact"><b>0</b><span>改动导航结构与成熟交互</span></div>
+  </div>
+  <nav class="toc">
+    <a href="#correct">01 先纠正一个误判</a><a href="#bottleneck">02 真实瓶颈</a><a href="#principle">03 改造原则</a>
+    <a href="#patches">04 六个补丁</a><a href="#screens">05 界面对照</a><a href="#plan">06 分期计划</a>
+  </nav>
+</header>
+
+<!-- ============ 01 纠错 ============ -->
+<section id="correct">
+  <h2><span class="no">01</span>先纠正我自己一个错误诊断</h2>
+  <p class="sub">上一版方案里我把「预览与调参被长列表劈开」列为第一条问题。<b>这是错的</b>——我核对了代码与真机截图后确认：现状的预览本来就常驻在顶部，滚动列表时不会滚走。</p>
+  <div class="correct">
+    <b>现状真实布局（竖屏 384×832dp 实测）</b>
+    <p>页面是一个 <code>Column</code>：顶部区（插画背景 + 顶栏 + <code>WidgetPreviewPager</code> 预览 + 提示胶囊）高度固定；下方抽屉 <code>Card</code> 用 <code>weight(1f)</code> 占满剩余空间，<b>内容在抽屉内部滚动</b>。</p>
+    <p>证据：<code>MainAppScreen.kt:715-748</code>（顶部区固定）、<code>751-789</code>（抽屉 <code>weight(1f)</code> + <code>hazeEffect</code>）、<code>828-844</code>（<code>HorizontalPager</code> 内容区）。真机截图：定制页滚到最底时，预览仍完整显示在上方。</p>
+    <p>所以「预览滚走」这个问题<b>不存在</b>，方案里为它设计的「舞台 + 页签面板」也就失去了主要动机——这是上一版把操作拆散却没换来收益的根因。</p>
+  </div>
+</section>
+
+<!-- ============ 02 瓶颈 ============ -->
+<section id="bottleneck">
+  <h2><span class="no">02</span>现状的真实瓶颈</h2>
+  <p class="sub">既然预览常驻、滚动可达，那「操作不直接」到底来自哪里？把屏高拆开看就清楚了。</p>
+  <div class="bars">
+    <div class="bar"><span>现状</span><div class="track">
+      <div class="seg" style="width:42%;background:#94A3B8">顶部 42% · 插画 + 预览 + 提示</div>
+      <div class="seg" style="width:58%;background:var(--cur-blue)">控件区 58%</div>
+    </div><span class="v">100%</span></div>
+    <div class="bar"><span>改造后</span><div class="track">
+      <div class="seg" style="width:25%;background:#94A3B8">顶部 25%</div>
+      <div class="seg" style="width:75%;background:var(--cur-blue)">控件区 75%</div>
+    </div><span class="v">100%</span></div>
+  </div>
+  <p class="note">按 832dp 屏高折算：控件区从约 483dp 涨到约 624dp，<b>多出 141dp ≈ 多显示 1.5 张设置卡</b>。这就是「直接」与「不直接」的差别——不在跳页，在于一屏能看到几个控件。</p>
+
+  <h3>除屏高外的三个真实问题</h3>
+  <table>
+    <tr><th>问题</th><th>证据</th><th>影响</th></tr>
+    <tr><td>保存按钮埋在列表最末</td><td><code>AdjustTabContent.kt:305-324</code>，第 6 个 item；前面还有教程卡、风格卡、文字卡、色彩卡、形状卡</td><td>每次保存都要滚到底；用户看不到「改完了没」的状态</td></tr>
+    <tr><td>54 款风格只能横向滑动找</td><td><code>WidgetStyleCatalog.kt:1313-1400</code> 四组横滑行；<code>StylePresetCard.kt</code></td><td>找一款风格靠记忆它在第几行第几位；也看不出「共 54 款、2 款免费」</td></tr>
+    <tr><td>插画与组件预览抢注意力</td><td>顶部铺满高饱和森林插画（<code>meadow_preview_background.webp</code>），预览直接压在草地上无投影；抽屉用毛玻璃把插画透进内容区</td><td>浅色/绿色风格压在草地上边界模糊（实测截图可见）；毛玻璃每帧实时模糊有性能开销，且插画从卡片缝隙透出干扰文字</td></tr>
+  </table>
+
+  <h3>三条装饰层的叠加账</h3>
+  <p class="note" style="margin-bottom:16px">「预览占比过大 / 毛玻璃 / 卡片」这三条<b>不是三个独立问题，而是同一件事的三个侧面</b>：界面的装饰层在挤压内容。单独改任何一条收益都有限，一起改才有意义。</p>
+
+  <table>
+    <tr><th>装饰层</th><th>现状开销</th><th>它挤压了什么</th></tr>
+    <tr>
+      <td><b>预览区</b><br>（补丁 1）</td>
+      <td>244dp 预览盒 + 30dp 提示胶囊 + 76dp 顶栏与插画留白 = <b>350dp，占屏高 42%</b></td>
+      <td>直接吃掉垂直空间：列表可视区只剩 418dp。<b>实现陷阱</b>：244dp 是<code>previewBoxHeightDp()</code> 故意固定的常量（动态高度会让切换风格时抽屉上下跳，用户反馈过"页面跟着晃"），压缩时只能改数值、不能改成按尺寸动态。</td>
+    </tr>
+    <tr>
+      <td><b>毛玻璃</b><br>（补丁 5）</td>
+      <td><code>hazeEffect</code> 24dp 模糊 + 0.5× 采样，<b>每帧实时模糊</b>；tint 是白 35%（刻意比 thin 的 60% 更透）</td>
+      <td>不占垂直空间，占<b>渲染预算</b>与<b>视觉注意力</b>：插画饱和度高，会从卡片缝隙透出来干扰文字阅读。</td>
+    </tr>
+    <tr>
+      <td><b>卡片</b><br>（补丁 6）</td>
+      <td>5 张卡 × 32dp 内边距（上下各 16）+ 8 处 16dp 间距 = <b>288dp 纯容器开销</b></td>
+      <td>最被低估的一条。容器开销占内容总高约 25%，让每组控件的「包装」比「内容」还重。<b>问题不在圆角或阴影</b>，在于每个分组都要花 32 + 16dp。</td>
+    </tr>
+  </table>
+
+  <table style="margin-top:18px">
+    <tr><th>方案</th><th>顶部区</th><th>列表可视</th><th>首屏可见控件组</th><th>滚到保存按钮</th></tr>
+    <tr><td>现状</td><td>42% · 350dp</td><td>418dp</td><td>2.35 组</td><td>约 2.4 屏</td></tr>
+    <tr><td>只压缩预览（补丁 1）</td><td>31% · 256dp</td><td>470dp</td><td>2.64 组</td><td>约 2.2 屏</td></tr>
+    <tr><td>只去卡片（补丁 6）</td><td>42% · 350dp</td><td>418dp</td><td>2.64 组</td><td>约 2.2 屏</td></tr>
+    <tr><td><b>三条一起</b></td><td><b>31% · 256dp</b></td><td><b>470dp</b></td><td><b>2.97 组</b></td><td><b>约 1.85 屏</b></td></tr>
+  </table>
+  <p class="note">口径说明：每组控件按「内容 130dp」估算；现状每组 = 130 + 32（内边距）+ 16（间距）= 178dp，改造后 = 130 + 28（分组标题）+ 0（发丝线）= 158dp。<b>收益是双份的</b>：可视区变大 + 同样内容占得更矮。毛玻璃不占垂直空间，它的收益体现在渲染开销与文字可读性上，不在这张表里。</p>
+
+  <div class="correct" style="border-left-color:#0369A1">
+    <b style="color:#0369A1">三条之间有一个耦合关系</b>
+    <p>去掉毛玻璃后，现状靠「白色 35% tint」区分的抽屉边界就没了——<b>插画和抽屉之间会变成一条生硬的直边</b>。所以补丁 5 必须配合补丁 3 的「插画底部渐隐」一起做：白底从 55% 不透明度线性过渡到实底，边界才不会突兀。</p>
+    <p>这也是「保留预览背景」这个决定带来的连带影响：插画在，它与抽屉的交界就需要一个过渡层来替代毛玻璃。</p>
+  </div>
+</section>
+
+<!-- ============ 03 原则 ============ -->
+<section id="principle">
+  <h2><span class="no">03</span>改造原则</h2>
+  <p class="sub">这一版与「全新方案」最大的区别：<b>明确列出不改什么</b>。现状里已经好用的东西，一行都不动。</p>
+  <table>
+    <tr><th>保留（现状已好用）</th><th>吸收（来自新方案）</th><th>明确不做</th></tr>
+    <tr>
+      <td>
+        <span class="keep">抽屉 + 长列表</span>：一屏滚动可达所有控件，这是现状最大的优点<br>
+        <span class="keep">预览常驻顶部</span>：已经是对的，不需要「舞台 + 页签」改造<br>
+        <span class="keep">两页签 + 抽屉结构</span>：不引入底部三栏<br>
+        <span class="keep">成熟交互</span>：长按菜单、拖拽排序、多选批处理、色板长按批量删除、步进器触感、流式输入晕开<br>
+        <span class="keep">配色体系</span>：薄荷蓝 + 白卡 + 金色 PRO，不换肤
+      </td>
+      <td>
+        <span class="drop">压缩顶部</span>：把屏高还给控件（补丁 1）<br>
+        <span class="drop">保存吸底 + 状态可见</span>：不用滚到底（补丁 2）<br>
+        <span class="drop">插画压缩 + 预览加投影</span>：保留品牌资产，同时让组件从背景里浮出来（补丁 3）<br>
+        <span class="drop">风格网格 + 筛选</span>：解决 54 款难找（补丁 4）<br>
+        <span class="drop">毛玻璃改实底</span>：性能 + 干净（补丁 5）<br>
+        <span class="drop">去卡片化 + 衬线标题</span>：降 AI 味（补丁 6）
+      </td>
+      <td>
+        <b>不做</b>页签面板（会把滚动可达变成点击切换）<br>
+        <b>不做</b>底部三栏导航（现状两页签够用）<br>
+        <b>不做</b>换肤（纸墨色板留作后续可选）<br>
+        <b>不做</b>「应用才落库」（现状每次微调落库 + 桌面实时刷新，用户能立刻在桌面看到效果，这是优点；改草稿制反而增加「忘了应用」的风险）
+      </td>
+    </tr>
+  </table>
+  <p class="note">特别说明「应用才落库」这条：新方案为了省桌面重绘次数，把落库推迟到点按钮。放回现状语境里，<b>现状每次微调都能在桌面立刻看到效果，这个即时反馈是有价值的</b>；而现状真正的问题只是「保存按钮找不到」。所以只做补丁 2，不改落库时机。</p>
+</section>
+
+<!-- ============ 04 补丁 ============ -->
+<section id="patches">
+  <h2><span class="no">04</span>六个补丁</h2>
+  <p class="sub">按「收益 / 风险」排序。每个补丁都能独立发版、独立回退，互不依赖。</p>
+  <div class="patches">
+
+    <div class="patch"><div class="lv">补丁 1<small class="p0">P0</small></div><div>
+      <h4>压缩顶部区：42% → 25%</h4>
+      <div class="row">
+        <div class="col"><b>现状</b>插画背景 + 顶栏 + 244dp 预览盒 + 提示胶囊「小组件#1 仅为预览·以桌面组件显示为准」，合计约 350dp。</div>
+        <div class="col"><b>改法</b>预览盒 244dp → <b>150dp</b>（4×2 组件实际 110dp 高，够显示；4×4 用现有 <code>ContentScale.Fit</code> 缩放）；提示胶囊并入预览下方一行信息；顶栏去掉开发开关占位。插画在补丁 3 单独处理。</div>
+      </div>
+      <div class="gain"><b>收益</b>：控件区 58% → 75%，一屏多显示约 1.5 张设置卡。<b>风险</b>：预览变小后细节（尤其是小字号正文）不如现在清楚——建议保留「长按预览放大到 244dp」的手势作为兜底。</div>
+      <div class="files">ui/PreviewMetrics.kt（PREVIEW_BOX_BASE_DP / previewBoxHeightCapDp） · ui/main/MainAppScreen.kt:715-748 · ui/main/WidgetPreviewPager.kt</div>
+    </div></div>
+
+    <div class="patch"><div class="lv">补丁 2<small class="p0">P0</small></div><div>
+      <h4>保存按钮吸底 + 状态可见</h4>
+      <div class="row">
+        <div class="col"><b>现状</b>「保存并应用到桌面小组件」是 <code>LazyColumn</code> 第 6 个 item，要滚过教程卡 + 4 张设置卡才看得到；且没有任何「改完没」的提示。</div>
+        <div class="col"><b>改法</b>把按钮从列表移出，作为<b>抽屉底部固定栏</b>（不随内容滚动）。左侧加一行状态：「有 3 项修改未保存」/「已保存并同步」。按钮文案缩短为「保存并应用」。</div>
+      </div>
+      <div class="gain"><b>收益</b>：保存不再需要滚动；状态一眼可见。<b>注意</b>：底部栏会占掉抽屉约 56dp，需与补丁 1 一起算高度（净收益仍为正）；<code>imePadding</code> 要挂在底部栏上，避免键盘顶起时遮挡输入框。协议页脚（用户协议/隐私政策/备案号）仍留在列表末尾——合规入口不能藏。</div>
+      <div class="files">ui/adjust/AdjustTabContent.kt:305-324（移出 item） · 新增 ui/adjust/AdjustSaveBar.kt · ui/main/MainAppScreen.kt（抽屉底部挂载）</div>
+    </div></div>
+
+    <div class="patch"><div class="lv">补丁 3<small class="p1">P1</small></div><div>
+      <h4>插画保留，但只服务预览区（压缩 + 投影 + 底部渐隐）</h4>
+      <div class="row">
+        <div class="col"><b>现状</b>插画铺满整个顶部 42%（<code>meadow_preview_background.webp</code>，1536×1536），「背景插画」和「组件预览」视觉权重几乎一样——绿色风格压在绿色草地上边界模糊。</div>
+        <div class="col"><b>改法</b><b>插画保留</b>，但只铺在压缩后的预览区（约 31% 屏高），并做三件事：① 预览位图加 <code>drop-shadow</code>，让组件从插画上「浮起来」，解决边界模糊；② 插画底部 44dp 渐隐到白色，为抽屉实底做过渡（补丁 5 不再需要毛玻璃）；③ 插画按 <code>TopCenter Crop</code> 只保留天空与树冠——正是压缩后露出的部分，不需要重新出图。</div>
+      </div>
+      <div class="gain"><b>收益</b>：品牌资产完整保留，同时解决「插画与风格抢戏」——投影把预览从背景里分出来。<b>注意</b>：顶栏图标仍需白色压天空（对比度 3.8:1，已满足图标 3:1 下限），这一条不变。</div>
+      <div class="files">ui/main/MainScreenBackground.kt（heroHeight 跟随预览盒） · ui/main/WidgetPreviewPager.kt（加投影） · ui/main/MainTopBar.kt（墨色常量不变）</div>
+    </div></div>
+
+    <div class="patch"><div class="lv">补丁 4<small class="p1">P1</small></div><div>
+      <h4>风格区增加网格视图 + 全部风格页</h4>
+      <div class="row">
+        <div class="col"><b>现状</b>四组横向滚动行（经典 20 / 萌宠 11 / 明信片 23），无搜索、无筛选、看不出总数与免费款。</div>
+        <div class="col"><b>改法</b>横滑行<b>保持不变</b>（它是直觉入口），在风格卡标题行右侧加「全部 54 款」入口 → 打开全屏网格页：2 列网格 + 分类筛选 + 搜索 + 免费/PRO 角标 + 尺寸标注。选中后回到定制页，<b>不改变现有落库路径</b>。</div>
+      </div>
+      <div class="gain"><b>收益</b>：解决「找风格靠记忆」，且主路径零改动。<b>风险</b>：新增一个页面，需要处理从全屏页返回后的选中态同步（用现有 <code>selectedStyle</code> 即可）。缩略图渲染要走现有缓存入口 <code>renderThumbnail()</code>，避免列表卡顿。</div>
+      <div class="files">新增 ui/adjust/StyleLibraryScreen.kt · ui/adjust/StylePresetCard.kt（加入口） · 复用 WidgetStyle.PRESETS / CLASSIC_PRESETS / PET_PRESETS / POSTCARD_*</div>
+    </div></div>
+
+    <div class="patch"><div class="lv">补丁 5<small class="p2">P2</small></div><div>
+      <h4>抽屉毛玻璃改实底 + 插画渐隐过渡</h4>
+      <div class="row">
+        <div class="col"><b>现状</b>抽屉用 <code>hazeEffect</code>（24dp 模糊 + 0.5× 采样）实时模糊背后的插画，tint 是白 35%（刻意比 thin 的 60% 更透）。每帧有模糊开销；插画饱和度高，会从卡片缝隙透出来干扰文字。</div>
+        <div class="col"><b>改法</b>抽屉改<b>实底</b> <code>cardBg</code>，删掉 <code>hazeEffect</code> / <code>hazeSource</code>。失去毛玻璃后「抽屉与插画的边界」由补丁 3 的<b>插画底部渐隐</b>接手——白底从 55% 不透明度线性过渡到实底，边界不再是生硬直边。</div>
+      </div>
+      <div class="gain"><b>收益</b>：省掉整屏实时模糊（低端机可感）；内容区文字不再被插画透色干扰。<b>注意</b>：<code>hazeSource</code> 必须与抽屉<b>平级</b>的现有约定要删干净（它是 source 的祖先时 Haze 会静默失效）；<code>drawerGlassBg</code> / <code>drawerGlassTint</code> 两个令牌可下线。</div>
+      <div class="files">ui/main/MainAppScreen.kt:751-789 · ui/theme/AppColors.kt（drawerGlass* 下线） · 与补丁 3 的渐隐一起改</div>
+    </div></div>
+
+    <div class="patch"><div class="lv">补丁 6<small class="p2">P2</small></div><div>
+      <h4>视觉降噪：去卡片化 + 衬线标题 + 选中态改下划线</h4>
+      <div class="row">
+        <div class="col"><b>现状</b>每张设置卡都是「白底 + 16dp 圆角 + 软阴影」的容器；选中态靠底色块（<code>selectBlue</code> 填充）。</div>
+        <div class="col"><b>改法</b>设置卡改<b>分组标题 + 发丝线分隔</b>（去掉卡片容器）；品牌字与金句正文改系统衬线；选中态从「加底色块」改为 2dp 下划线 / 状态环 / 字重。</div>
+      </div>
+      <div class="gain"><b>收益</b>：去掉组件库式的卡片堆砌，界面更贴近「纸面」；选中态更克制。<b>风险</b>：低，但会改动大量基线截图（<code>MainUiBaselineTest</code> 等需重录）；触控热区不得因此缩小（现状 48dp 约定要守住）。</div>
+      <div class="files">ui/theme/AppType.kt（衬线字级） · ui/AppComponents.kt（AppSectionCard → AppSectionGroup） · ui/adjust/*.kt（选中态）</div>
+    </div></div>
+
+  </div>
+</section>
+
+<!-- ============ 05 界面对照 ============ -->
+<section id="screens">
+  <h2><span class="no">05</span>界面对照</h2>
+  <p class="sub">左为现状（按真机截图 1:1 复刻），右为改造后。改造后<b>沿用现状配色</b>，只改结构与降噪。风格缩略图均为项目真实渲染产物。</p>
+  <div class="pairs">
+
+    <!-- 对照 1：定制页首屏 -->
+    <div class="pair">
+      <div>
+        <h4>现状 · 个性定制<em>顶部 42%</em></h4>
+        <p class="desc">插画 + 244dp 预览 + 提示胶囊占掉 42% 屏高，控件区只剩 58%，首屏只能看到一张半设置卡。保存按钮在列表最末。</p>
+        <div class="phone"><div class="screen">
+          <div class="cur-hero">
+            <div class="sbar" style="color:#fff"><span>11:07</span><span class="r">5G ▮▮▮</span></div>
+            <div class="cur-top">
+              <div class="cur-brand">句阁<small>DeskQuotes</small></div>
+              <div class="cur-icons">
+                <span class="cur-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></span>
+                <span class="cur-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg></span>
+                <span class="cur-pro">激活PRO ¥2.99</span>
+              </div>
+            </div>
+            <div class="cur-prev"><img src="assets/p_weather_box.webp" alt=""></div>
+            <div class="cur-tip">小组件#1 仅为预览·以桌面组件显示为准</div>
+          </div>
+          <div class="cur-drawer">
+            <div class="cur-handle"></div>
+            <div class="seg"><i class="r"></i><span>跃然纸上</span><span class="on">个性定制</span></div>
+            <div class="cur-list">
+              <div class="cur-card">
+                <h6>色彩与质感</h6>
+                <div style="font-size:12px;color:#52627A;margin-bottom:6px">字体颜色</div>
+                <div class="cur-sw"><i style="background:#1F2937"></i><i style="background:#2563EB"></i><i style="background:#2DD4BF"></i><i style="background:#FBBF24"></i><i style="background:#7C3AED"></i><i class="sel" style="background:#fff"></i></div>
+                <div style="font-size:12px;color:#52627A;margin:8px 0 6px">小组件背景颜色</div>
+                <div class="cur-sw"><i style="background:#fff"></i><i style="background:#FEF3C7"></i><i style="background:#DBEAFE"></i><i class="sel" style="background:#D1FAE5"></i><i style="background:#1F2937"></i><i style="background:#FCA5A5"></i></div>
+              </div>
+              <div class="cur-card">
+                <h6>物理形状与背景材质</h6>
+                <div class="cur-row"><span class="n">外框圆角大小</span><span class="cur-rb">−</span><span class="cur-v">12 dp</span><span class="cur-rb">+</span></div>
+                <div class="cur-row"><span class="n">背景不透明度</span><span class="cur-rb">−</span><span class="cur-v">100%</span><span class="cur-rb">+</span></div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <h4>改造后 · 个性定制<em class="new">顶部 31%</em></h4>
+        <p class="desc">插画保留为预览背景、预览压到 150dp 并加投影、提示并入信息行、抽屉改实底。控件区约 69%，首屏能看到两组完整控件 + 第三组开头。保存按钮吸底常驻。</p>
+        <div class="phone"><div class="screen" style="background:var(--new-bg)">
+          <div class="body">
+            <div class="new-hero">
+              <div class="sbar" style="color:#fff;height:40px"><span>11:07</span><span class="r">5G ▮▮▮</span></div>
+              <div class="new-top">
+                <div class="new-brand-w">句阁<small>DESKQUOTES</small></div>
+                <div class="new-icons" style="color:#fff">
+                  <span class="new-ic" style="color:#fff"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></span>
+                  <span class="new-ic" style="color:#fff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg></span>
+                  <span class="new-pro">激活 PRO</span>
+                </div>
+              </div>
+              <div class="new-prev"><img src="assets/p_weather_box.webp" style="max-height:146px" alt=""></div>
+              <div class="new-meta-w"><div class="info">组件 1 · 4×4 · 天气盒子</div><span class="dirty">3 项未保存</span></div>
+            </div>
+            <div class="new-drawer">
+              <div class="new-seg"><i class="r"></i><span>跃然纸上</span><span class="on">个性定制</span></div>
+              <div class="new-list">
+                <div class="new-sec">色彩与质感</div>
+                <div class="new-row" style="border:0;padding-bottom:2px"><span class="n">字体颜色</span></div>
+                <div class="new-sw"><i style="background:#1F2937"></i><i style="background:#2563EB"></i><i style="background:#2DD4BF"></i><i style="background:#FBBF24"></i><i style="background:#7C3AED"></i><i class="sel" style="background:#fff"></i></div>
+                <div class="new-row" style="border:0;padding-bottom:2px"><span class="n">组件背景颜色</span></div>
+                <div class="new-sw"><i style="background:#fff"></i><i style="background:#FEF3C7"></i><i style="background:#DBEAFE"></i><i class="sel" style="background:#D1FAE5"></i><i style="background:#1F2937"></i><i style="background:#FCA5A5"></i></div>
+                <div class="new-sec" style="border-top:1px solid var(--new-line)">物理形状与背景材质</div>
+                <div class="new-row"><span class="n">外框圆角大小</span><span class="new-rb">−</span><span class="new-v">12 dp</span><span class="new-rb">+</span></div>
+                <div class="new-row"><span class="n">背景不透明度</span><span class="new-rb">−</span><span class="new-v">100%</span><span class="new-rb">+</span></div>
+                <div class="new-row" style="border:0"><span class="n">自定义背景图</span><span style="color:var(--cur-blue-deep);font-size:12.5px">选择本地图片 ›</span></div>
+              </div>
+              <div class="new-save">
+                <div class="st"><b>3 项修改未保存</b><br>桌面已实时同步预览</div>
+                <span class="go">保存并应用</span>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 对照 2：滚动到底 -->
+    <div class="pair">
+      <div>
+        <h4>现状 · 滚到列表最底<em>才看到保存</em></h4>
+        <p class="desc">滚过 5 张卡才到「保存并应用到桌面小组件」，下面还有协议链接与备案号。全程没有任何「已保存」的状态反馈。</p>
+        <div class="phone"><div class="screen">
+          <div class="cur-hero">
+            <div class="sbar" style="color:#fff"><span>14:00</span><span class="r">5G ▮▮▮</span></div>
+            <div class="cur-top">
+              <div class="cur-brand">句阁<small>DeskQuotes</small></div>
+              <div class="cur-icons"><span class="cur-pro">激活PRO ¥2.99</span></div>
+            </div>
+            <div class="cur-prev"><img src="assets/p_weather_box.webp" alt=""></div>
+            <div class="cur-tip">小组件#1 仅为预览·以桌面组件显示为准</div>
+          </div>
+          <div class="cur-drawer">
+            <div class="cur-handle"></div>
+            <div class="seg"><i class="r"></i><span>跃然纸上</span><span class="on">个性定制</span></div>
+            <div class="cur-list">
+              <div class="cur-card">
+                <div class="cur-row"><span class="n">背景不透明度</span><span class="cur-rb">−</span><span class="cur-v">100%</span><span class="cur-rb">+</span></div>
+                <div style="font-size:13px;padding:6px 0 8px">自定义背景图</div>
+                <div style="background:#EDF1F7;border-radius:12px;padding:13px;text-align:center;color:var(--cur-blue-deep);font-size:13px">+ 选择本地图片</div>
+              </div>
+              <div class="cur-btn">保存并应用到桌面小组件</div>
+              <div class="cur-legal">《用户协议》　《隐私政策》　《字体许可》</div>
+              <div class="cur-icp">赣ICP备2026021624号-2A</div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <h4>改造后 · 任意位置<em class="new">保存条常驻</em></h4>
+        <p class="desc">保存条固定在抽屉底部，滚到哪里都在。状态文字说明「桌面已实时同步预览」（现状每次微调都落库，桌面即时更新——这个优点保留），按钮只负责「确认保存 + 付费拦截」。</p>
+        <div class="phone"><div class="screen" style="background:var(--new-bg)">
+          <div class="body">
+            <div class="new-hero">
+              <div class="sbar" style="color:#fff;height:40px"><span>14:00</span><span class="r">5G ▮▮▮</span></div>
+              <div class="new-top">
+                <div class="new-brand-w">句阁<small>DESKQUOTES</small></div>
+                <div class="new-icons" style="color:#fff">
+                  <span class="new-ic" style="color:#fff"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></span>
+                  <span class="new-ic" style="color:#fff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg></span>
+                  <span class="new-pro">激活 PRO</span>
+                </div>
+              </div>
+              <div class="new-prev"><img src="assets/p_weather_box.webp" style="max-height:146px" alt=""></div>
+              <div class="new-meta-w"><div class="info">组件 1 · 4×4 · 天气盒子</div></div>
+            </div>
+            <div class="new-drawer">
+              <div class="new-seg"><i class="r"></i><span>跃然纸上</span><span class="on">个性定制</span></div>
+              <div class="new-list">
+                <div class="new-sec">物理形状与背景材质</div>
+                <div class="new-row"><span class="n">外框圆角大小</span><span class="new-rb">−</span><span class="new-v">12 dp</span><span class="new-rb">+</span></div>
+                <div class="new-row"><span class="n">背景不透明度</span><span class="new-rb">−</span><span class="new-v">100%</span><span class="new-rb">+</span></div>
+                <div class="new-sec" style="border-top:1px solid var(--new-line)">自定义背景图 · PRO</div>
+                <div class="new-row" style="border:0"><span class="n">左侧图片</span><span style="color:var(--cur-blue-deep);font-size:12.5px">选择本地图片 ›</span></div>
+                <div class="new-row"><span class="n">右侧图片</span><span style="color:var(--new-ink3);font-size:12.5px">仅双栏杂志可用</span></div>
+                <div class="new-row" style="border:0"><span class="n">显示方式</span><span style="color:var(--new-ink2);font-size:12.5px">裁剪 ›</span></div>
+                <div style="padding:18px;text-align:center;font-size:12px;color:var(--cur-blue-deep)">《用户协议》　《隐私政策》　《字体许可》</div>
+                <div style="text-align:center;font-size:11px;color:var(--new-ink3);padding-bottom:10px">赣ICP备2026021624号-2A</div>
+              </div>
+              <div class="new-save">
+                <div class="st">全部修改已保存<br>桌面已实时同步</div>
+                <span class="go" style="background:var(--new-sub);color:var(--new-ink3)">已是最新</span>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 对照 3：文库页 -->
+    <div class="pair">
+      <div>
+        <h4>现状 · 跃然纸上<em>卡片列表</em></h4>
+        <p class="desc">每条金句一张白卡（16dp 圆角 + 阴影）；分类条是凹槽轨道；底部有「录入新句」浮动按钮。结构没问题，只是卡片容器偏多。</p>
+        <div class="phone"><div class="screen">
+          <div class="cur-hero" style="height:36%">
+            <div class="sbar" style="color:#fff"><span>14:00</span><span class="r">5G ▮▮▮</span></div>
+            <div class="cur-top">
+              <div class="cur-brand">句阁<small>DeskQuotes</small></div>
+              <div class="cur-icons"><span class="cur-pro">激活PRO ¥2.99</span></div>
+            </div>
+            <div class="cur-prev" style="height:200px;top:88px"><img src="assets/p_blue_note.webp" alt=""></div>
+            <div class="cur-tip">小组件#1 仅为预览·以桌面组件显示为准</div>
+          </div>
+          <div class="cur-drawer">
+            <div class="cur-handle"></div>
+            <div class="seg"><i></i><span class="on">跃然纸上</span><span>个性定制</span></div>
+            <div style="display:flex;gap:8px;padding:0 16px 12px">
+              <span style="font-size:12.5px;padding:7px 14px;border-radius:99px;background:#42B8EC;color:#fff;font-weight:600">全部</span>
+              <span style="font-size:12.5px;padding:7px 14px;border-radius:99px;background:#fff;color:#52627A">文学</span>
+              <span style="font-size:12.5px;padding:7px 14px;border-radius:99px;background:#fff;color:#52627A">诗歌</span>
+              <span style="font-size:12.5px;padding:7px 14px;border-radius:99px;background:#fff;color:#52627A">激励</span>
+            </div>
+            <div class="cur-list">
+              <div class="cur-card"><div style="font-size:14.5px;line-height:1.6">弱小和无知不是生存的障碍，傲慢才是。</div></div>
+              <div class="cur-card"><div style="font-size:14.5px;line-height:1.6">你站在桥上看风景，看风景人在楼上看你。</div></div>
+              <div class="cur-card"><div style="font-size:14.5px;line-height:1.6">生活不止眼前的苟且，还有诗和远方的田野。</div></div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <h4>改造后 · 跃然纸上<em class="new">条目列表</em></h4>
+        <p class="desc">金句改条目式（发丝线分隔，去掉卡片容器），正文改衬线体，每条标注「哪个组件在用它」。分类条与浮动按钮保持现状交互（长按拖拽排序、多选批处理入口不变）。</p>
+        <div class="phone"><div class="screen" style="background:var(--new-bg)">
+          <div class="body">
+            <div class="new-hero">
+              <div class="sbar" style="color:#fff;height:40px"><span>14:00</span><span class="r">5G ▮▮▮</span></div>
+              <div class="new-top">
+                <div class="new-brand-w">句阁<small>DESKQUOTES</small></div>
+                <div class="new-icons" style="color:#fff">
+                  <span class="new-ic" style="color:#fff"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></span>
+                  <span class="new-ic" style="color:#fff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg></span>
+                  <span class="new-pro">激活 PRO</span>
+                </div>
+              </div>
+              <div class="new-prev"><img src="assets/p_blue_note.webp" style="max-height:110px" alt=""></div>
+              <div class="new-meta-w"><div class="info">组件 1 · 4×2 · 蓝色便签</div></div>
+            </div>
+            <div class="new-drawer">
+              <div class="new-seg"><i></i><span class="on">跃然纸上</span><span>个性定制</span></div>
+              <div class="new-chips"><span class="new-chip on">全部 128</span><span class="new-chip">文学</span><span class="new-chip">诗歌</span><span class="new-chip">激励</span></div>
+              <div class="new-list">
+                <div class="new-q"><p>弱小和无知不是生存的障碍，傲慢才是。</p><div class="foot"><span class="cat">文学</span>刘慈欣《三体》 · 组件 1 在用</div></div>
+                <div class="new-q"><p>你站在桥上看风景，看风景人在楼上看你。明月装饰了你的窗子，你装饰了别人的梦。</p><div class="foot"><span class="cat">诗歌</span>卞之琳《断章》</div></div>
+                <div class="new-q"><p>生活不止眼前的苟且，还有诗和远方的田野。</p><div class="foot"><span class="cat">文学</span>组件 2 在用</div></div>
+                <div class="new-q"><p>Life is hard, always.</p><div class="foot"><span class="cat">激励</span></div></div>
+              </div>
+              <div class="new-fab">+ 录入新句</div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 单屏：风格全屏页（新增） -->
+    <div class="pair one">
+      <div>
+        <h4>新增 · 全部风格页<em class="new">补丁 4 的产物</em></h4>
+        <p class="desc">从定制页风格卡标题行的「全部 54 款」进入。横滑行保持原样，这个页面只是多给一个「找得到」的能力。选中后回到定制页，落库路径与现状一致。</p>
+        <div class="phone"><div class="screen" style="background:var(--new-bg)">
+          <div class="sbar"><span>14:00</span><span class="r">5G ▮▮▮</span></div>
+          <div class="body">
+            <div class="new-top">
+              <span class="new-ic" style="margin-left:-8px"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>
+              <div style="font-size:16.5px;font-weight:600">全部风格</div>
+              <span class="new-ic" style="margin-right:-8px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+            </div>
+            <div class="new-search">搜索风格名，如「书架」「企鹅」</div>
+            <div class="new-chips"><span class="new-chip on">全部 54</span><span class="new-chip">经典 20</span><span class="new-chip">明信片 23</span><span class="new-chip">萌宠 11</span><span class="new-chip">免费 2</span></div>
+            <div class="new-list">
+              <div class="new-grid">
+                <div class="new-g sel"><span class="pro">PRO</span><div class="th"><img src="assets/p_bookshelf.webp" alt=""></div><div class="nm"><b>书香书架</b><span class="sz">4×4</span></div></div>
+                <div class="new-g"><span class="free">免费</span><div class="th"><img src="assets/p_weather_box.webp" alt=""></div><div class="nm"><b>天气盒子</b><span class="sz">4×4</span></div></div>
+                <div class="new-g"><span class="pro">PRO</span><div class="th"><img src="assets/p_deep_sea.webp" alt=""></div><div class="nm"><b>深海鲸歌</b><span class="sz">4×4</span></div></div>
+                <div class="new-g"><span class="pro">PRO</span><div class="th"><img src="assets/p_feather_letter.webp" alt=""></div><div class="nm"><b>羽毛信纸</b><span class="sz">4×2</span></div></div>
+                <div class="new-g"><span class="pro">PRO</span><div class="th"><img src="assets/p_hello_penguin.webp" alt=""></div><div class="nm"><b>你好企鹅</b><span class="sz">4×4</span></div></div>
+                <div class="new-g"><span class="pro">PRO</span><div class="th"><img src="assets/p_retro_paper.webp" alt=""></div><div class="nm"><b>复古纸张</b><span class="sz">4×2</span></div></div>
+                <div class="new-g"><span class="pro">PRO</span><div class="th"><img src="assets/p_winter_palace.webp" alt=""></div><div class="nm"><b>雪落宫墙</b><span class="sz">4×4</span></div></div>
+                <div class="new-g"><span class="free">免费</span><div class="th"><img src="assets/p_pure_round.webp" alt=""></div><div class="nm"><b>纯色圆角</b><span class="sz">4×2</span></div></div>
+              </div>
+            </div>
+            <div class="new-save">
+              <div class="st"><b>书香书架</b><br>4×4 · 会员专属</div>
+              <span class="go">套用风格</span>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 06 分期 ============ -->
+<section id="plan">
+  <h2><span class="no">06</span>分期计划</h2>
+  <p class="sub">按「先加法、后减法」排序：补丁 1/2/4 是纯加法，风险低、收益明确，先上；补丁 3/5 会改变抽屉质感，单独验证并保留回退开关；补丁 6 改动面广但风险低，放最后避免与结构改动混在一起。</p>
+  <div class="phases">
+    <div class="phase"><div class="tag">第 1 期</div><div>
+      <h4>补丁 1 + 2：压缩顶部 + 保存吸底（1~2 天）</h4>
+      <p>两个都是纯结构改动，不动任何交互逻辑与配色。发版后可立刻量化验证：设置页首屏可见控件数、滚动到保存按钮的平均距离、<code>onApplyToDesktop</code> 的触发频次。</p>
+      <div class="files">ui/PreviewMetrics.kt · ui/adjust/AdjustTabContent.kt · ui/main/MainAppScreen.kt</div>
+    </div></div>
+    <div class="phase"><div class="tag">第 2 期</div><div>
+      <h4>补丁 4：全部风格页（2~3 天）</h4>
+      <p>新增一个页面，不改现有横滑行。缩略图必须走现有缓存入口 <code>renderThumbnail()</code>，否则 54 张图会把列表拖卡（项目里已有这条教训）。</p>
+      <div class="files">新增 ui/adjust/StyleLibraryScreen.kt · ui/adjust/StylePresetCard.kt</div>
+    </div></div>
+    <div class="phase"><div class="tag">第 3 期</div><div>
+      <h4>补丁 3 + 5：插画压缩 + 抽屉实底（2 天）</h4>
+      <p>插画保留，所以这两个不再是「减法」——风险比原计划低。唯一会变的是抽屉质感（毛玻璃 → 实底），建议加一个内部开关（<code>AppPrefs</code> 存布尔）灰度确认；插画压缩与预览投影可以先上，抽屉实底放后面单独验证。</p>
+      <div class="files">ui/main/MainScreenBackground.kt · ui/main/MainAppScreen.kt:751-789 · ui/main/MainTopBar.kt</div>
+    </div></div>
+    <div class="phase"><div class="tag">第 4 期</div><div>
+      <h4>补丁 6：视觉降噪（2~3 天，需重录基线）</h4>
+      <p>去卡片化、衬线标题、选中态改下划线。改动面广但风险低，唯一麻烦是 <code>MainUiBaselineTest</code> 等截图基线要重录。建议放在最后，避免与前三期的结构改动混在一起不好定位问题。</p>
+      <div class="files">ui/theme/AppType.kt · ui/AppComponents.kt · ui/adjust/*.kt · app/src/test/resources/ui-baseline/</div>
+    </div></div>
+  </div>
+
+  <div class="risk">
+    <h4>需要提前确认的三件事</h4>
+    <ul>
+      <li><b>预览能不能压到 150dp</b>：4×2 组件实际 110dp 高没问题，但 4×4（250dp 高）要缩到 60% 显示，正文会明显变小。建议先做真机验证，不行就退到 180dp（顶部 30%、控件区 70%，仍比现状好）。</li>
+      <li><b>插画压缩后只剩天空与树冠</b>：已确认保留插画。压缩到 31% 屏高后，草地基本看不见——需要确认这个构图可接受（若想保留草地，顶部区至少要 40%，控件区收益会从 69% 掉回 60%，几乎等于没改）。</li>
+      <li><b>保存条的付费拦截语义</b>：现状「保存并应用到桌面小组件」是唯一付费拦截点（<code>onApplyToDesktop</code>）。改成吸底后按钮更容易被点到，付费墙曝光会增加——这是好事，但要确认埋点与文案准备好了。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  句阁 App 渐进改造方案 · 2026-12-07 · 纯设计方案，未修改任何项目源码，未写生产代码。<br>
+  现状屏按真机截图（<code>shots/1207-verify-05-adjust-bottom.webp</code>、<code>1207-fix-77-scrollup.webp</code>）1:1 复刻；风格缩略图取自 <code>app/build/widget-previews/</code>。
+</footer>
+
+</div>
+</body>
+</html>

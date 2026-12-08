@@ -4,6 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
@@ -64,11 +65,13 @@ object AppType {
         lineHeight: TextUnit,
         fontWeight: FontWeight,
         letterSpacing: TextUnit = TextUnit.Unspecified,
+        fontFamily: FontFamily? = null,
     ): TextStyle = TextStyle(
         fontSize = fontSize,
         lineHeight = lineHeight,
         fontWeight = appFontWeight(fontWeight),
         letterSpacing = letterSpacing,
+        fontFamily = fontFamily,
     )
 
     /** 品牌标题「句阁」 */
@@ -77,6 +80,19 @@ object AppType {
         lineHeight = 30.sp,
         fontWeight = FontWeight.Black,
         letterSpacing = (-0.3).sp,
+    )
+
+    /**
+     * 品牌标题（衬线）：补丁 6 的降噪口径——「句阁」与金句正文改用系统衬线，
+     * 与白卡、发丝线的纸面语言一致。系统衬线在 Android 上回落 Noto Serif CJK，
+     * 不会像自定义字体那样为首帧付出加载成本。
+     */
+    val brandSerif: TextStyle @Composable get() = type(
+        fontSize = 22.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.2).sp,
+        fontFamily = FontFamily.Serif,
     )
 
     /** 品牌副标题「DeskQuotes」 */
@@ -143,6 +159,17 @@ object AppType {
         fontSize = 16.sp,
         lineHeight = 24.sp,
         fontWeight = FontWeight.Normal,
+    )
+
+    /**
+     * 金句正文（衬线）：补丁 6 让书库条目从「卡片里的无衬线正文」变成「纸面上的引文」。
+     * 字号与行高与 [bodyLarge] 一致，只换字体族，行距略放以补偿衬线的视觉密度。
+     */
+    val quoteSerif: TextStyle @Composable get() = type(
+        fontSize = 15.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.Normal,
+        fontFamily = FontFamily.Serif,
     )
 
     /** 次要说明、空态、页脚 */

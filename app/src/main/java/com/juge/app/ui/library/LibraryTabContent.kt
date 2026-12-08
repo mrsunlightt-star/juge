@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -37,8 +35,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.juge.app.R
+import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
+import com.juge.app.data.WidgetConfig
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppMenuItem
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
@@ -48,7 +50,9 @@ import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.selectBlue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 private enum class CategoryDialogOrigin { AddReminder, EditReminder, Manager }
@@ -77,6 +81,8 @@ private suspend fun saveLibraryEntry(block: suspend () -> Unit): String? = try {
 fun LibraryTabContent(
     categories: List<Category>,
     reminders: List<Reminder>,
+    /** 全部配置行：用于把「组件 → 配置」对上「金句」并标注谁在用（补丁 6） */
+    widgetConfigs: List<WidgetConfig> = emptyList(),
     isLoaded: Boolean,
     selectedCategory: Category?,
     editingReminder: Reminder?,
@@ -92,12 +98,17 @@ fun LibraryTabContent(
     onAddReminder: suspend (String, Long) -> Unit,
     onEditReminderSave: suspend (Long, String, Long) -> Unit,
     onDeleteReminder: (Long) -> Unit,
+    /** 置顶：把这条金句排到列表最前（与拖拽排序同一列） */
+    onPinReminder: (Long) -> Unit = {},
     /** 多选批量归类：参数为金句 id 与目标分类 id */
     onMoveRemindersToCategory: suspend (List<Long>, Long) -> Unit,
     /** 多选批量删除 */
     onDeleteReminders: suspend (List<Long>) -> Unit,
     onReminderClick: (Reminder) -> Unit,
-    onOpenDoc: (String) -> Unit
+    onOpenDoc: (String) -> Unit,
+    /** 下拉同步（B 方案：顶栏刷新搬进抽屉后，列表顶部保留一个同链路入口） */
+    onPullToSync: (() -> Unit)? = null,
+    isSyncing: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -108,6 +119,26 @@ fun LibraryTabContent(
     var reminderSaveError by remember { mutableStateOf<String?>(null) }
     var editSaving by remember { mutableStateOf(false) }
     var editSaveError by remember { mutableStateOf<String?>(null) }
+
+    // 补丁 6：「哪个组件在用它」。绑定表里只有组件 id → 配置 id，金句 id 只在
+    // 配置行的正文里，所以按「配置正文 == 金句正文」对上——这也是现状真正决定
+    // 桌面上显示什么的那份数据。随配置/金句变化刷新，不额外做持久化索引。
+    var widgetUsageByReminderId by remember { mutableStateOf<Map<Long, List<Int>>>(emptyMap()) }
+    LaunchedEffect(reminders, widgetConfigs) {
+        widgetUsageByReminderId = withContext(Dispatchers.IO) {
+            val widgetsByConfig = ReminderWidgetProvider.widgetNumbersByConfigId(context)
+            reminders.associate { reminder ->
+                val usedBy = widgetsByConfig
+                    .filterKeys { configId ->
+                        widgetConfigs.firstOrNull { it.id == configId }?.content == reminder.content
+                    }
+                    .values
+                    .flatten()
+                    .sorted()
+                reminder.id to usedBy
+            }.filterValues { it.isNotEmpty() }
+        }
+    }
     var renameSaving by remember { mutableStateOf(false) }
     var renameSaveError by remember { mutableStateOf<String?>(null) }
     // 弹窗的开关同样要跨重建：旋转后弹窗凭空消失，用户会以为操作被取消了。
@@ -135,6 +166,8 @@ fun LibraryTabContent(
 
     // 分类管理中心对话框控制状态
     var showCategoryManagerDialog by rememberSaveable { mutableStateOf(false) }
+    // 全部金句库页（「→」）：全屏覆盖层，与个性定制页「全部 54 款」同一形态
+    var showAllQuotes by rememberSaveable { mutableStateOf(false) }
     var renamingCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val renamingCategory = renamingCategoryId?.let { id -> categories.find { it.id == id } }
     var renameCategoryNewName by rememberSaveable { mutableStateOf("") }
@@ -263,43 +296,49 @@ fun LibraryTabContent(
                     onReorder = { ordered -> onReorderCategories(ordered.map { it.id }) },
                     onDragStart = { closeMenu() },
                     onOpenManager = { showCategoryManagerDialog = true },
-                    // 多选入口始终占位，空分类只置灰：隐藏会让「新增了一个空目录」
-                    // 看起来像是把多选按钮吃掉了。
-                    canSelect = filteredReminders.isNotEmpty(),
-                    onSelectionEntry = { selection.enter() },
+                    onOpenAllQuotes = { showAllQuotes = true },
                 )
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.itemGap))
 
-            ReminderList(
-                reminders = filteredReminders,
-                categories = categories,
-                isLoaded = isLoaded,
-                selectedCategoryId = selectedCategory?.id,
-                onReminderClick = onReminderClick,
-                onEditRequest = onEditReminderRequest,
-                onDeleteRequest = { deletingReminderId = it?.id },
-                onMenuRequest = { reminder, anchor ->
-                    quoteMenuFor = reminder
-                    menuAnchor = anchor
-                },
-                onReorder = { reordered ->
-                    // 目录内排序只换该目录成员在全局序列里的相对位置，其他分类原位不动
-                    val reorderedIds = reordered.map { it.id }.toSet()
-                    val merged = reminders.toMutableList()
-                    var next = 0
-                    for (i in merged.indices) {
-                        if (merged[i].id in reorderedIds) merged[i] = reordered[next++]
-                    }
-                    onReorderReminders(merged.map { it.id })
-                },
-                onDragStart = { closeMenu() },
-                selectionMode = selection.active,
-                selectedIds = selection.selectedIds,
-                onToggleSelection = { selection.toggle(it.id) },
-                onOpenDoc = onOpenDoc
-            )
+            // 下拉同步（B 方案）：顶栏刷新收进抽屉后，这里保留「下拉一下就同步」。
+            // 只在目录内下拉生效；分类条是横向滚动，不受影响。
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = isSyncing,
+                onRefresh = { onPullToSync?.invoke() },
+                modifier = Modifier.weight(1f),
+            ) {
+                ReminderList(
+                    reminders = filteredReminders,
+                    categories = categories,
+                    isLoaded = isLoaded,
+                    selectedCategoryId = selectedCategory?.id,
+                    widgetUsageByReminderId = widgetUsageByReminderId,
+                    onReminderClick = onReminderClick,
+                    onEditRequest = onEditReminderRequest,
+                    onDeleteRequest = { deletingReminderId = it?.id },
+                    onMenuRequest = { reminder, anchor ->
+                        quoteMenuFor = reminder
+                        menuAnchor = anchor
+                    },
+                    onReorder = { reordered ->
+                        // 目录内排序只换该目录成员在全局序列里的相对位置，其他分类原位不动
+                        val reorderedIds = reordered.map { it.id }.toSet()
+                        val merged = reminders.toMutableList()
+                        var next = 0
+                        for (i in merged.indices) {
+                            if (merged[i].id in reorderedIds) merged[i] = reordered[next++]
+                        }
+                        onReorderReminders(merged.map { it.id })
+                    },
+                    onDragStart = { closeMenu() },
+                    selectionMode = selection.active,
+                    selectedIds = selection.selectedIds,
+                    onToggleSelection = { selection.toggle(it.id) },
+                    onOpenDoc = onOpenDoc,
+                )
+            }
         }
 
         // 选择模式下收起「录入新句」：此时页面的动作是批量处理已选内容，
@@ -332,7 +371,7 @@ fun LibraryTabContent(
                 contentAlignment = Alignment.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+                    AppIcon(res = AppIcons.add, contentDescription = null, tint = Color.White)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("录入新句", style = AppType.button, color = Color.White)
                 }
@@ -343,24 +382,30 @@ fun LibraryTabContent(
         // 复用既有弹窗链路：编辑走 EditReminderDialog，删除走各自的二次确认弹窗。
         val contextMenuItems = when {
             quoteMenuFor != null -> listOf(
-                AppMenuItem(R.drawable.ic_symbol_edit_square, "编辑金句", accentBlue) {
+                // 用户 2026-12 定档：长按菜单固定四项、**不带图标**
+                AppMenuItem(R.drawable.ic_symbol_edit_square, "编辑", accentBlue, showIcon = false) {
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) onEditReminderRequest(target)
                 },
-                AppMenuItem(R.drawable.ic_symbol_checklist, "选择", accentBlue) {
+                AppMenuItem(R.drawable.ic_symbol_edit_square, "置顶", accentBlue, showIcon = false) {
+                    val target = quoteMenuFor
+                    closeMenu()
+                    if (target != null) onPinReminder(target.id)
+                },
+                AppMenuItem(R.drawable.ic_symbol_checklist, "多选", accentBlue, showIcon = false) {
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) selection.enter(target.id)
                 },
-                AppMenuItem(R.drawable.ic_symbol_delete, "删除金句", dangerRed, dangerRed) {
+                AppMenuItem(R.drawable.ic_symbol_delete, "删除", dangerRed, dangerRed, showIcon = false) {
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) deletingReminderId = target.id
                 },
             )
             categoryMenuFor != null -> listOf(
-                AppMenuItem(R.drawable.ic_symbol_edit_square, "重命名", accentBlue) {
+                AppMenuItem(R.drawable.ic_symbol_edit_square, "重命名", accentBlue, showIcon = false) {
                     val target = categoryMenuFor
                     closeMenu()
                     if (target != null) {
@@ -368,7 +413,7 @@ fun LibraryTabContent(
                         renameCategoryNewName = target.name
                     }
                 },
-                AppMenuItem(R.drawable.ic_symbol_delete, "删除", dangerRed, dangerRed) {
+                AppMenuItem(R.drawable.ic_symbol_delete, "删除", dangerRed, dangerRed, showIcon = false) {
                     val target = categoryMenuFor
                     closeMenu()
                     if (target != null) deletingCategoryId = target.id
@@ -622,4 +667,26 @@ fun LibraryTabContent(
         },
         onDismiss = { if (!batchSaving) showMoveToCategoryDialog = false }
     )
+
+    // 7. 全部金句库页（「→」）：同窗口全屏覆盖，返回键先关它
+    if (showAllQuotes) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showAllQuotes = false },
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            AllQuotesScreen(
+                reminders = reminders,
+                categories = categories,
+                onPick = { reminder ->
+                    onReminderClick(reminder)
+                    showAllQuotes = false
+                },
+                onDismiss = { showAllQuotes = false },
+            )
+        }
+        BackHandler { showAllQuotes = false }
+    }
 }

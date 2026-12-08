@@ -255,8 +255,7 @@ private fun StepButton(
     }
 
     // 视觉圆钮：静息态 cardBg 纯白底 + 0.5dp borderBlue 发丝描边。
-    // 纯白圆钮压在白色卡片上会与卡片融成一片、读不出「圆形」，这条细边只勾轮廓，
-    // 与分类缩略图未选中态同一条发丝级辅助线；按下态铺浅蓝、禁用态整体降透明度并配 disabledGray 图标。
+    // 「＋」「−」两颗同款白圆 + 主色号：步进是微调动作，不抢主按钮的注意力。
     val background by animateColorAsState(
         targetValue = when {
             !enabled -> cardBg.copy(alpha = 0.45f)

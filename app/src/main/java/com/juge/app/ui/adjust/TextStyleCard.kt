@@ -17,9 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetStyle
 import com.juge.app.data.WidgetShape
+import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AppNumberStepperRow
-import com.juge.app.ui.AppSectionCard
-import com.juge.app.ui.AppSectionHeader
 import com.juge.app.ui.AppSectionLabel
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextField
@@ -29,6 +28,7 @@ import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.dangerRed
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -52,9 +52,7 @@ internal fun TextStyleCard(
         onStyleStateChange(newStyle)
         onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
     }
-    AppSectionCard(modifier = Modifier.fillMaxWidth()) {
-        AppSectionHeader(title = "文本内容与字形定制")
-
+    AppSectionGroupPlain {
         // 超出上限时不再静默吞键：用户会以为输入法卡住了，其实每个字都被丢掉。
         // 先让文字进状态（编辑框里能看见），再在输入框下说明「只保存了前 500 字」。
         var overflowed by remember { mutableStateOf(false) }
@@ -87,6 +85,11 @@ internal fun TextStyleCard(
             minLines = 5,
             maxLines = Int.MAX_VALUE,
             isError = overflowed,
+            // 白面输入框：这一页直接铺在纸色页面底上，白框比灰纸框更干净，
+            // 也与页面里的白卡、悬浮保存条同一套「纸 + 白面」语言。
+            // 聚焦不变色——大段正文靠光标与逐字晕开提示正在输入，避免打字时整块变灰。
+            containerColor = cardBg,
+            focusedContainerColor = cardBg,
             supportingText = {
                 AppText(
                     text = if (overflowed) {

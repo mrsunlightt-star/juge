@@ -12,10 +12,9 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.data.ImageScaleMode
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
+import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AppNumberStepperRow
 import com.juge.app.ui.AppSecondaryButton
-import com.juge.app.ui.AppSectionCard
-import com.juge.app.ui.AppSectionHeader
 import com.juge.app.ui.AppSectionLabel
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
@@ -51,9 +50,7 @@ internal fun ShapeBackgroundCard(
         onStyleStateChange(newStyle)
         onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
     }
-    AppSectionCard(modifier = Modifier.fillMaxWidth()) {
-        AppSectionHeader(title = "物理形状与背景材质")
-
+    AppSectionGroupPlain {
         // 外框圆角（适用于卡片类形状）。
         // 无论形状是否可调圆角都常驻渲染，避免切换形状时控件移除导致列表高度突变跳动（“页面自动上滑”）：
         // 不可调时右侧显示说明，行高与可调时一致。

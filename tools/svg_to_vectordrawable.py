@@ -54,7 +54,34 @@ def parse_paint(value: str | None) -> str | None:
         return f"#{aa:02X}{r:02X}{g:02X}{b:02X}"
     if value.lower() == "none":
         return None
+    # #RGB / #ARGB → 补全成 6/8 位：Android 虽接受短写，但统一成长写后
+    # 与项目里其它 drawable 的写法一致，也便于脚本里做颜色比对。
+    hm = re.fullmatch(r"#([0-9a-fA-F]{3,4})", value)
+    if hm:
+        digits = hm.group(1)
+        return "#" + "".join(ch * 2 for ch in digits)
     return value
+
+
+def resolve_current_color(svg: str, fallback: str = "#000000") -> str:
+    """把 `currentColor` 换成具体色值。
+
+    SVG 里 `currentColor` 继承 CSS 的 color 属性，是合法写法；但 Android 的
+    VectorDrawable 只接受 `#RRGGBB` / `#AARRGGBB` / 资源引用，写 `currentColor`
+    会在资源链接阶段直接失败（`'currentColor' is incompatible with attribute
+    strokeColor`）。图标库大量使用它，转换前必须先落成具体色。
+
+    只改颜色属性的取值，不动 path 数据里可能出现同样字样的坐标。
+    """
+    if "currentColor" not in svg:
+        return svg
+    for attr in ("fill", "stroke", "stop-color", "flood-color", "color"):
+        svg = re.sub(
+            rf'(\b{attr}=")\s*currentColor\s*(")',
+            lambda m: m.group(1) + fallback + m.group(2),
+            svg,
+        )
+    return svg
 
 
 def same_color(a: str, b: str) -> bool:
@@ -100,14 +127,26 @@ def path_data_ok(d: str) -> tuple[bool, str]:
 
 
 def collect(svg: str, only: list[tuple[str, str]], min_d: int = 0) -> list[dict]:
-    """按文档顺序取出所有 <path>，带上的属性足够还原观感。"""
+    """按文档顺序取出所有可绘制元素，带上的属性足够还原观感。
+
+    IconPark 等图标库不只用 `<path>`：方形底板是 `<rect>`、圆点/圆环是
+    `<circle>`、分隔线是 `<line>`。只认 `<path>` 会让这些形状**静默消失**
+    （例如 Add 图标只剩十字、没有外面那个方框），所以这里先把基础形状
+    等价转换成 path 命令再统一处理。
+    """
     out: list[dict] = []
-    for m in re.finditer(r"<path\b([^>]*)>", svg, re.S):
-        attrs = m.group(1)
+    for m in re.finditer(r"<(path|rect|circle|ellipse|line|polyline|polygon)\b([^>]*?)/?>", svg, re.S):
+        tag = m.group(1)
+        attrs = m.group(2)
         dm = re.search(r'd="([^"]*)"', attrs)
-        if not dm:
-            continue
-        d = re.sub(r"\s+", " ", dm.group(1)).strip()
+        if tag == "path":
+            if not dm:
+                continue
+            d = re.sub(r"\s+", " ", dm.group(1)).strip()
+        else:
+            d = shape_to_path(tag, attrs)
+            if not d:
+                continue
         fill = parse_paint(re.search(r'fill="([^"]*)"', attrs).group(1)
                            if re.search(r'fill="([^"]*)"', attrs) else None)
         stroke = parse_paint(re.search(r'stroke="([^"]*)"', attrs).group(1)
@@ -136,11 +175,92 @@ def collect(svg: str, only: list[tuple[str, str]], min_d: int = 0) -> list[dict]
     return out
 
 
+def _num(attrs: str, name: str, default: float = 0.0) -> float:
+    m = re.search(rf'\b{name}="([^"]*)"', attrs)
+    if not m:
+        return default
+    try:
+        return float(m.group(1).rstrip("px"))
+    except ValueError:
+        return default
+
+
+def shape_to_path(tag: str, attrs: str) -> str | None:
+    """把基础形状等价改写成 path 命令（VectorDrawable 只认 pathData）。
+
+    只覆盖图标里最常见、且不需要弧线精度的形状；rx/ry 的圆角矩形用四个
+    二次贝塞尔近似，图标尺寸下与真圆角的偏差肉眼不可见。
+    """
+    if tag == "rect":
+        x, y = _num(attrs, "x"), _num(attrs, "y")
+        w, h = _num(attrs, "width"), _num(attrs, "height")
+        if w <= 0 or h <= 0:
+            return None
+        rx = _num(attrs, "rx", _num(attrs, "ry"))
+        ry = _num(attrs, "ry", rx)
+        if rx <= 0 or ry <= 0:
+            return f"M{x:g} {y:g}H{x + w:g}V{y + h:g}H{x:g}Z"
+        rx = min(rx, w / 2)
+        ry = min(ry, h / 2)
+        # 用 k≈0.5523 的三次贝塞尔近似四分之一圆
+        kx, ky = rx * 0.5523, ry * 0.5523
+        return (
+            f"M{x + rx:g} {y:g}H{x + w - rx:g}"
+            f"C{x + w - rx + kx:g} {y:g} {x + w:g} {y + ry - ky:g} {x + w:g} {y + ry:g}"
+            f"V{y + h - ry:g}"
+            f"C{x + w:g} {y + h - ry + ky:g} {x + w - rx + kx:g} {y + h:g} {x + w - rx:g} {y + h:g}"
+            f"H{x + rx:g}"
+            f"C{x + rx - kx:g} {y + h:g} {x:g} {y + h - ry + ky:g} {x:g} {y + h - ry:g}"
+            f"V{y + ry:g}"
+            f"C{x:g} {y + ry - ky:g} {x + rx - kx:g} {y:g} {x + rx:g} {y:g}Z"
+        )
+    if tag in ("circle", "ellipse"):
+        cx, cy = _num(attrs, "cx"), _num(attrs, "cy")
+        if tag == "circle":
+            rx = ry = _num(attrs, "r")
+        else:
+            rx, ry = _num(attrs, "rx"), _num(attrs, "ry")
+        if rx <= 0 or ry <= 0:
+            return None
+        kx, ky = rx * 0.5523, ry * 0.5523
+        return (
+            f"M{cx - rx:g} {cy:g}"
+            f"C{cx - rx:g} {cy - ky:g} {cx - kx:g} {cy - ry:g} {cx:g} {cy - ry:g}"
+            f"C{cx + kx:g} {cy - ry:g} {cx + rx:g} {cy - ky:g} {cx + rx:g} {cy:g}"
+            f"C{cx + rx:g} {cy + ky:g} {cx + kx:g} {cy + ry:g} {cx:g} {cy + ry:g}"
+            f"C{cx - kx:g} {cy + ry:g} {cx - rx:g} {cy + ky:g} {cx - rx:g} {cy:g}Z"
+        )
+    if tag == "line":
+        return (
+            f"M{_num(attrs, 'x1'):g} {_num(attrs, 'y1'):g}"
+            f"L{_num(attrs, 'x2'):g} {_num(attrs, 'y2'):g}"
+        )
+    if tag in ("polyline", "polygon"):
+        m = re.search(r'points="([^"]*)"', attrs)
+        if not m:
+            return None
+        nums = [float(v) for v in re.findall(r"-?[\d.]+", m.group(1))]
+        if len(nums) < 4:
+            return None
+        pts = [f"{nums[i]:g} {nums[i + 1]:g}" for i in range(0, len(nums) - 1, 2)]
+        head = "M" + "L".join(pts)
+        return head + ("Z" if tag == "polygon" else "")
+    return None
+
+
 CAP = {"butt": "butt", "round": "round", "square": "square"}
 JOIN = {"miter": "miter", "round": "round", "bevel": "bevel"}
 
 
-def emit(parts: list[dict], width: float, height: float, dx: float, dy: float, indent: str = "    ") -> str:
+def emit(
+    parts: list[dict],
+    width: float,
+    height: float,
+    dx: float,
+    dy: float,
+    indent: str = "    ",
+    scale: tuple[float, float] = (1.0, 1.0),
+) -> str:
     lines: list[str] = []
     for p in parts:
         tx, ty = p["translate"]
@@ -169,7 +289,32 @@ def emit(parts: list[dict], width: float, height: float, dx: float, dy: float, i
         lines.append(f"{pad}/>")
         if need_group:
             lines.append(f"{indent}</group>")
-    return "\n".join(lines)
+    body = "\n".join(lines)
+    sx, sy = scale
+    if abs(sx - 1.0) > 1e-6 or abs(sy - 1.0) > 1e-6:
+        # 图标库的画布常是 48×48，而 App 里按 24dp 用；直接改 --size 会把图形裁掉一半。
+        # 这里在外层整体缩放，路径与描边宽度一起等比缩小，图形才完整。
+        inner = "\n".join("    " + line for line in body.splitlines())
+        return (
+            f'{indent}<group android:scaleX="{fmt(sx)}" android:scaleY="{fmt(sy)}"\n'
+            f'{indent}    android:pivotX="0" android:pivotY="0">\n'
+            f"{inner}\n"
+            f"{indent}</group>"
+        )
+    return body
+
+
+def svg_viewbox(svg: str) -> tuple[float, float] | None:
+    """读 SVG 的 viewBox 宽高；没有 viewBox 时退回 width/height。"""
+    m = re.search(r'viewBox="([^"]*)"', svg)
+    if m:
+        nums = [float(v) for v in re.findall(r"-?[\d.]+", m.group(1))]
+        if len(nums) == 4 and nums[2] > 0 and nums[3] > 0:
+            return nums[2], nums[3]
+    m = re.search(r'width="([\d.]+)[^"]*"[^>]*height="([\d.]+)', svg)
+    if m:
+        return float(m.group(1)), float(m.group(2))
+    return None
 
 
 def main() -> int:
@@ -185,6 +330,11 @@ def main() -> int:
              "常常同色（如白底与白色标题字），用长度把它们分开，比手抠坐标稳。",
     )
     ap.add_argument("--name", default="", help="VectorDrawable 名（默认取输出文件名）")
+    ap.add_argument(
+        "--color", default="#000000", metavar="#RRGGBB",
+        help="替换 SVG 里 currentColor 的具体色值（图标库默认输出 currentColor，"
+             "而 VectorDrawable 不接受这个关键字）。",
+    )
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
 
@@ -197,7 +347,7 @@ def main() -> int:
             return 1
         only.append((kind.strip(), normalized))
 
-    svg = open(args.input, encoding="utf-8").read()
+    svg = resolve_current_color(open(args.input, encoding="utf-8").read(), args.color)
     parts = collect(svg, only, args.min_d)
     if not parts:
         print("✗ 没有匹配到任何 path，检查 --only 条件", file=sys.stderr)
@@ -212,7 +362,17 @@ def main() -> int:
     w, h = args.size
     dx, dy = args.translate
     name = args.name or args.output.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    body = emit(parts, w, h, dx, dy)
+
+    # 视口自适应：SVG 画布（IconPark 是 48）与目标尺寸（App 里常按 24dp）不一致时，
+    # 直接按目标尺寸建 viewport 会把图形裁掉一半。这里按画布→目标的比值整体缩放。
+    vb = svg_viewbox(svg)
+    scale = (1.0, 1.0)
+    if vb:
+        sx, sy = w / vb[0], h / vb[1]
+        # 两边比例一致才缩放；比例不同说明调用方有意要拉伸，交给它自己给 --size
+        if abs(sx - sy) < 1e-6 and abs(sx - 1.0) > 1e-6:
+            scale = (sx, sy)
+    body = emit(parts, w, h, dx, dy, scale=scale)
     xml = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         "<!-- 由 tools/svg_to_vectordrawable.py 从设计稿 SVG 导出，请勿手改：\n"

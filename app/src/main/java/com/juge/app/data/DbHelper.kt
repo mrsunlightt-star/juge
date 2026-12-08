@@ -486,6 +486,19 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         }
     }
 
+    /**
+     * 置顶：把这一条挪到当前列表首位。
+     *
+     * 不引入新字段（不再造一套「置顶标记」）：列表本来就是按 sort_order 手动排序，
+     * 置顶 = 把它排到最前面。写入时按「目标 + 其余保持原序」整体重排，
+     * 与拖拽排序落到同一列，桌面组件用的也是这一份顺序。
+     */
+    fun pinReminderToTop(id: Long) {
+        val current = getAllReminders().map { it.id }
+        if (current.firstOrNull() == id || id !in current) return
+        updateReminderSortOrders(listOf(id) + current.filter { it != id })
+    }
+
     fun deleteReminder(id: Long) {
         val db = writableDatabase
         db.delete("reminders", "id = ?", arrayOf(id.toString()))

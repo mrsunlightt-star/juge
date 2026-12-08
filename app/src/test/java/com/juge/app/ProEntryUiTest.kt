@@ -3,15 +3,14 @@ package com.juge.app
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.juge.app.data.DbHelper
+import com.juge.app.data.ThemeMode
 import com.juge.app.data.TrialManager
 import com.juge.app.pay.ProProduct
-import com.juge.app.ui.main.MainTopBar
+import com.juge.app.ui.main.MineTabContent
 import com.juge.app.ui.main.ProActivationDialog
-import com.juge.app.ui.main.ProStatusDialog
 import com.juge.app.ui.main.formatActivationTime
 import com.juge.app.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.CoroutineScope
@@ -27,11 +26,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 会员入口的三个落点：顶栏两态、付费墙、找回入口。
+ * 会员入口的三个落点：「我的」页两态、付费墙、找回入口。
  *
  * 产品规则（2026-11，权益改绑支付宝账号后）：
- * - **未激活**：顶栏是金色「激活PRO ￥2.99」胶囊，点了进付费墙；
- * - **已激活**：胶囊换成静态 PRO 徽章，不再有「我的」页——本机没有账号可看；
+ * - **未激活**：「我的」页显示金色支付按钮，点了进付费墙；
+ * - **已激活**：同一张卡展示购买时间、找回与导出，不再出现支付按钮；
  * - **付费墙**：主按钮是「支付宝支付」，次要入口是「已购买过？用支付宝找回」。
  *
  * 只断言语义节点，不做截图基线：整屏截图由 [MainUiBaselineTest] 覆盖主界面本身。
@@ -46,24 +45,29 @@ class ProEntryUiTest {
 
     private val context get() = RuntimeEnvironment.getApplication()
 
-    private fun setTopBar(
+    private fun setMinePage(
         isActivated: Boolean,
         onOpenPro: () -> Unit,
-        onOpenStatus: () -> Unit = {},
+        onRecover: () -> Unit = {},
+        onExportQuotes: () -> Unit = {},
     ) {
         compose.setContent {
             MyApplicationTheme {
-                MainTopBar(
+                // 2026-12 定案：激活入口从页签行收进「我的」，会员卡是第一块内容。
+                MineTabContent(
                     isActivated = isActivated,
-                    dbHelper = DbHelper.getInstance(context),
-                    trialManager = TrialManager.getInstance(context),
-                    scope = CoroutineScope(Dispatchers.Main),
-                    onReloaded = { _, _, _ -> },
-                    onActivatedChange = {},
-                    onOpenPro = onOpenPro,
-                    onOpenStatus = onOpenStatus,
-                    isDarkTheme = false,
-                    onToggleDarkTheme = {},
+                    themeMode = ThemeMode.LIGHT,
+                    activationRecord = TrialManager.ActivationRecord(
+                        activatedAt = 1_767_000_000_000L,
+                        payMethod = "支付宝",
+                    ).takeIf { isActivated },
+                    isRecovering = false,
+                    isExportingQuotes = false,
+                    onThemeModeChange = {},
+                    onActivate = onOpenPro,
+                    onRecover = onRecover,
+                    onExportQuotes = onExportQuotes,
+                    onOpenDoc = {},
                 )
             }
         }
@@ -92,26 +96,25 @@ class ProEntryUiTest {
     }
 
     @Test
-    fun `未激活时顶栏显示待激活胶囊并可打开付费墙`() {
+    fun `未激活时我的页显示待激活与支付按钮`() {
         var openedPro = false
-        setTopBar(isActivated = false, onOpenPro = { openedPro = true })
+        setMinePage(isActivated = false, onOpenPro = { openedPro = true })
 
-        compose.onNodeWithText("激活PRO ${ProProduct.PRICE_TEXT}").assertIsDisplayed()
-        compose.onNodeWithText("PRO").assertDoesNotExist()
-        compose.onNodeWithText("激活PRO ${ProProduct.PRICE_TEXT}").performClick()
+        compose.onNodeWithText("免费版").assertIsDisplayed()
+        compose.onNodeWithText("待激活").assertIsDisplayed()
+        compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").performClick()
         assertTrue(openedPro)
     }
 
     @Test
-    fun `已激活时顶栏换成同尺寸PRO圆钮且可点开会员状态`() {
-        var openedStatus = false
-        setTopBar(isActivated = true, onOpenPro = {}, onOpenStatus = { openedStatus = true })
+    fun `已激活时我的页展示永久会员与购买信息`() {
+        setMinePage(isActivated = true, onOpenPro = {})
 
-        compose.onNodeWithContentDescription("PRO 会员").assertIsDisplayed()
-        compose.onNodeWithText("激活PRO ${ProProduct.PRICE_TEXT}").assertDoesNotExist()
-
-        compose.onNodeWithContentDescription("PRO 会员").performClick()
-        assertTrue("点会员圆钮应该打开会员状态卡", openedStatus)
+        compose.onNodeWithText("PRO 永久会员").assertIsDisplayed()
+        compose.onNodeWithText("已激活").assertIsDisplayed()
+        compose.onNodeWithText("购买时间").assertIsDisplayed()
+        compose.onNodeWithText("永久，无订阅费用").assertIsDisplayed()
+        compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").assertDoesNotExist()
     }
 
     @Test
@@ -162,55 +165,25 @@ class ProEntryUiTest {
         assertFalse(recovered)
     }
 
-    // ==================== 会员状态卡 ====================
-
-    private fun setStatusDialog(
-        record: TrialManager.ActivationRecord?,
-        isActivated: Boolean = true,
-        isRecovering: Boolean = false,
-        onRecover: () -> Unit = {},
-        onExportQuotes: () -> Unit = {},
-    ) {
-        compose.setContent {
-            MyApplicationTheme {
-                ProStatusDialog(
-                    show = true,
-                    isActivated = isActivated,
-                    record = record,
-                    isRecovering = isRecovering,
-                    isExportingQuotes = false,
-                    onRecover = onRecover,
-                    onExportQuotes = onExportQuotes,
-                    onOpenPro = {},
-                    onDismiss = {},
-                )
-            }
-        }
-    }
+    // ==================== 「我的」页：已激活状态 ====================
 
     @Test
-    fun `会员状态卡展示激活时间购买方式与永久有效`() {
+    fun `已激活会员卡展示购买时间与激活方式`() {
         val activatedAt = 1_767_000_000_000L
-        setStatusDialog(TrialManager.ActivationRecord(activatedAt = activatedAt, payMethod = "支付宝"))
+        setMinePage(isActivated = true, onOpenPro = {})
 
-        compose.onNodeWithText("已激活 · 永久有效").assertIsDisplayed()
+        compose.onNodeWithText("已激活").assertIsDisplayed()
         compose.onNodeWithText("永久，无订阅费用").assertIsDisplayed()
-        compose.onNodeWithText("支付宝").assertIsDisplayed()
         // 标签必须是「购买时间」：换机找回时它显示的是当初付款的时间，不是找回的时间
         compose.onNodeWithText("购买时间").assertIsDisplayed()
         compose.onNodeWithText(formatActivationTime(activatedAt)).assertIsDisplayed()
+        compose.onNodeWithText("支付宝").assertIsDisplayed()
     }
 
     @Test
-    fun `会员状态卡提供真正的支付宝找回按钮`() {
+    fun `会员卡提供真正的支付宝找回按钮`() {
         var recovered = false
-        setStatusDialog(
-            record = TrialManager.ActivationRecord(
-                activatedAt = 1_767_000_000_000L,
-                payMethod = "支付宝",
-            ),
-            onRecover = { recovered = true },
-        )
+        setMinePage(isActivated = true, onOpenPro = {}, onRecover = { recovered = true })
 
         compose.onNodeWithText("已购买过？用支付宝找回").assertIsDisplayed()
         compose.onNodeWithText("已购买过？用支付宝找回").performClick()
@@ -218,16 +191,27 @@ class ProEntryUiTest {
     }
 
     @Test
-    fun `会员状态卡找回进行中时置忙`() {
+    fun `会员卡找回进行中时置忙`() {
         var recovered = false
-        setStatusDialog(
-            record = TrialManager.ActivationRecord(
-                activatedAt = 1_767_000_000_000L,
-                payMethod = "支付宝",
-            ),
-            isRecovering = true,
-            onRecover = { recovered = true },
-        )
+        compose.setContent {
+            MyApplicationTheme {
+                MineTabContent(
+                    isActivated = true,
+                    themeMode = ThemeMode.LIGHT,
+                    activationRecord = TrialManager.ActivationRecord(
+                        activatedAt = 1_767_000_000_000L,
+                        payMethod = "支付宝",
+                    ),
+                    isRecovering = true,
+                    isExportingQuotes = false,
+                    onThemeModeChange = {},
+                    onActivate = {},
+                    onRecover = { recovered = true },
+                    onExportQuotes = {},
+                    onOpenDoc = {},
+                )
+            }
+        }
 
         compose.onNodeWithText("正在核验…").assertIsDisplayed()
         compose.onNodeWithText("正在核验…").performClick()
@@ -235,15 +219,9 @@ class ProEntryUiTest {
     }
 
     @Test
-    fun `会员状态卡可导出全部金句`() {
+    fun `会员卡可导出全部金句`() {
         var exported = false
-        setStatusDialog(
-            record = TrialManager.ActivationRecord(
-                activatedAt = 1_767_000_000_000L,
-                payMethod = "支付宝",
-            ),
-            onExportQuotes = { exported = true },
-        )
+        setMinePage(isActivated = true, onOpenPro = {}, onExportQuotes = { exported = true })
 
         compose.onNodeWithText("导出全部金句 (.md)").assertIsDisplayed()
         compose.onNodeWithText("导出全部金句 (.md)").performClick()
@@ -252,9 +230,24 @@ class ProEntryUiTest {
 
     @Test
     fun `更早版本激活没有记录时给出说明而不是空白`() {
-        setStatusDialog(record = null)
+        compose.setContent {
+            MyApplicationTheme {
+                MineTabContent(
+                    isActivated = true,
+                    themeMode = ThemeMode.LIGHT,
+                    activationRecord = null,
+                    isRecovering = false,
+                    isExportingQuotes = false,
+                    onThemeModeChange = {},
+                    onActivate = {},
+                    onRecover = {},
+                    onExportQuotes = {},
+                    onOpenDoc = {},
+                )
+            }
+        }
 
-        compose.onNodeWithText("已激活 · 永久有效").assertIsDisplayed()
+        compose.onNodeWithText("已激活").assertIsDisplayed()
         compose.onNodeWithText("更早版本激活，未记录").assertIsDisplayed()
     }
 }

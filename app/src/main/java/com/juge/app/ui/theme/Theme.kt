@@ -119,6 +119,7 @@ private fun animatedPalette(target: AppPalette): AppPalette {
 
     return AppPalette(
         darkBg = anim(target.darkBg, "darkBg"),
+        sheetBg = anim(target.sheetBg, "sheetBg"),
         panelTrack = anim(target.panelTrack, "panelTrack"),
         cardBg = anim(target.cardBg, "cardBg"),
         surfaceRaised = anim(target.surfaceRaised, "surfaceRaised"),
@@ -149,9 +150,6 @@ private fun animatedPalette(target: AppPalette): AppPalette {
         brandInkSoft = anim(target.brandInkSoft, "brandInkSoft"),
         trackGray = anim(target.trackGray, "trackGray"),
         chipTextInk = anim(target.chipTextInk, "chipTextInk"),
-        auroraMint = anim(target.auroraMint, "auroraMint"),
-        auroraSky = anim(target.auroraSky, "auroraSky"),
-        auroraMist = anim(target.auroraMist, "auroraMist"),
         overlayCard = anim(target.overlayCard, "overlayCard"),
         drawerGlassBg = anim(target.drawerGlassBg, "drawerGlassBg"),
         drawerGlassTint = anim(target.drawerGlassTint, "drawerGlassTint"),

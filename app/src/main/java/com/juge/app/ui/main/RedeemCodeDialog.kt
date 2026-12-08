@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +16,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.juge.app.ui.AppDialog
 import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppPrimaryButton
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
 import com.juge.app.ui.AppTextField
@@ -76,11 +76,11 @@ fun RedeemCodeDialog(
             androidx.compose.foundation.layout.Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Filled.ConfirmationNumber,
+                AppIcon(
+                    res = AppIcons.ticket,
                     contentDescription = null,
                     tint = premiumGoldDeep,
-                    modifier = Modifier.size(24.dp)
+                    size = 24.dp,
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
                 AppText(text = "输入激活码", role = AppTextRole.hero)

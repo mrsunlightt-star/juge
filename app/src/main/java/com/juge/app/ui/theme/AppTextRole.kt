@@ -44,6 +44,8 @@ object AppTextRole {
     val sectionTitleAccent: TextRole @Composable get() = TextRole(AppType.sectionTitle, accentBlue)
     val sectionTitleInk: TextRole @Composable get() = TextRole(AppType.sectionTitle, textPrimary)
     val sectionTitleNeutral: TextRole @Composable get() = TextRole(AppType.sectionTitle, textSecondary)
+    /** 分组标题：墨色——「蓝色只表示可点」（方案 B 定稿） */
+    val sectionTitle: TextRole @Composable get() = sectionTitleInk
 
     // —— 控件标签 ——
     // 14sp：与它们身下的选项文字（chip 14sp）同级——标签比选项还小会显得层级倒挂
@@ -76,11 +78,17 @@ object AppTextRole {
     val bodyStrongAccent: TextRole @Composable get() = TextRole(AppType.bodyStrong, accentBlue)
     val bodyLarge: TextRole @Composable get() = TextRole(AppType.bodyLarge, textPrimary)
 
+    /** 金句正文（衬线）：书库条目与组件正文的「引文」气质，补丁 6 */
+    val quoteSerif: TextRole @Composable get() = TextRole(AppType.quoteSerif, textPrimary)
+
     // —— 辅助/注释 ——
     val caption: TextRole @Composable get() = TextRole(AppType.caption, textTertiary)
     val captionSecondary: TextRole @Composable get() = TextRole(AppType.caption, textSecondary)
     val captionAccent: TextRole @Composable get() = TextRole(AppType.caption, accentBlue)
     val micro: TextRole @Composable get() = TextRole(AppType.micro, textTertiary)
+
+    /** 列表分组小标题（文学 / 激励 / 诗歌）：12sp 次级灰，不作可点语义 */
+    val listSectionLabel: TextRole @Composable get() = TextRole(AppType.caption, textSecondary)
 
     // —— 链接 ——
     val link: TextRole @Composable get() = TextRole(AppType.link, accentBlue)

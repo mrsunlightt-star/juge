@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -37,21 +36,19 @@ import dev.chrisbanes.haze.hazeSource
 import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
-import com.juge.app.ui.theme.auroraMint
-import com.juge.app.ui.theme.auroraMist
-import com.juge.app.ui.theme.auroraSky
+import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.gridLine
 
 /**
- * 主界面底板：顶部森林草地插画 + 薄荷极光渐变，内部套 Scaffold 与纵向 Column。
+ * 主界面底板：顶部森林草地插画 + 平坦页面底色，内部套 Scaffold 与纵向 Column。
+ * 2026-12 用户要求删除藏在插画下的极光渐变：背景只剩插画与纯色，不再有斜向色带。
  * 方格网只保留在**日间**的抽屉上沿以上（被顶图盖住，仅首帧兜底）；夜间不画网格——
  * 网格色是强调色 12%，在纯黑上会泛蓝，与中性黑背景冲突。
  *
  * 顶部预览区（顶栏 + 组件预览 + 提示行）固定铺森林草地插画，图像顶部是蓝天，
- * 因此顶栏文字保持白色并加一层暗压与文字阴影；页面其余部分保留原来的
- * 薄荷极光渐变，底部抽屉照旧压在图像下缘。抽屉是毛玻璃，透出来的是纯极光色，
- * 不再叠方格网——网格线会从卡片缝隙里透成一层方格纹理。
+ * 因此顶栏文字保持白色并加一层暗压与文字阴影；页面其余部分是平坦的页面底色，
+ * 底部抽屉照旧压在图像下缘。
  *
  * [heroHeight] 是顶部图片的高度，由调用方测量抽屉上沿后传入，图片下缘与抽屉上沿对齐；
  * 测到之前可先传估算值，测量完成后会自动贴合。
@@ -60,24 +57,30 @@ import com.juge.app.ui.theme.gridLine
  * 图片底部不再渐隐到 [darkBg]：那样画面会一路"溶"进抽屉的填充色，接缝两侧色值完全相同，
  * 边界也就消失了。现在改为在最后约 10% 的高度把画面压暗，图片下缘因此比画面整体更深、
  * 抽屉比它更亮，接缝处重新出现明暗落差；这段压暗同时充当抽屉上沿的投影带。
- * 图片下缘以下铺平坦的页面底色：斜向极光渐变的浅尾巴在半透明面板后会产生
- * 抖动颗粒，垫平后玻璃后面恢复干净（面板的「透」由顶边模糊的图片带提供）。
+ * 图片下缘以下铺平坦的页面底色：纯色没有渐变可抖，半透明面板后面恢复干净
+ * （面板的「透」由顶边模糊的图片带提供）。
  */
 @Composable
 fun MainScreenBackground(
     heroHeight: Dp = 380.dp,
-    hazeState: HazeState,
+    /**
+     * 抽屉是否仍是毛玻璃。
+     *
+     * 补丁 5 默认走实底（[solidSheet] = true），此时这里传 null，背景层既不做模糊源、
+     * 也不上 tint——省掉整屏每帧的实时模糊。灰度开关 [solidSheet] = false 时可一键退回
+     * 毛玻璃，用于真机对比（Design Lab 包内可切，正式包恒为实底）。
+     */
+    hazeState: HazeState?,
+    /** 抽屉为实底：背景底部改用渐隐过渡，不再需要毛玻璃来交代边界（补丁 3 + 5） */
+    solidSheet: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = darkBg
     ) {
-        // 极光/网格/底色令牌在组合期解析成局部量：drawBehind 是绘制期 lambda，
+        // 网格/底色令牌在组合期解析成局部量：drawBehind 是绘制期 lambda，
         // 不能直接调用 @Composable 取色。
-        val auroraStart = auroraMint // 鲜明深薄荷 (Rich Vibrant Mint)
-        val auroraMid = auroraSky // 晴空澄澈天蓝 (Sky Cyan)
-        val auroraFade = auroraMist.copy(alpha = 0.50f) // 晨露浅青
         val pageBg = darkBg
         val grid = gridLine
         val darkThemeProgress = LocalAppDarkThemeProgress.current
@@ -90,28 +93,15 @@ fun MainScreenBackground(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(hazeState)
+                    .then(if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier)
                     .drawBehind {
-                        // 1. 鲜明浓郁的薄荷极光渐变 (从生机深薄荷绿渐变至晴空天蓝)
-                        drawRect(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    auroraStart,
-                                    auroraMid,
-                                    auroraFade,
-                                    pageBg  // 渐入页面底色
-                                ),
-                                start = Offset(0f, 0f),
-                                end = Offset(size.width, size.height * 0.44f)
-                            )
-                        )
+                        // 1. 整屏平坦页面底色（极光渐变已在 2026-12 移除）
+                        drawRect(color = pageBg)
 
                         // 2. 网站同款精细方格网 (Subtle Clean Grid)
                         //    只画在抽屉上沿以上：这一段被顶部插画完全盖住，
                         //    仅在首帧/无图时作为兜底露出来。
-                        //    夜间跳过：网格色是强调色 12%，在纯黑上会泛蓝（见 drawGrid 的说明）。
-                        // heroPx 始终要算：下一段「抽屉上沿以下铺平底色」也用它，
-                        // 所以放在 if 外面，不能跟着网格一起被跳过。
+                        //    夜间跳过：网格色是强调色 12%，在纯黑上会泛蓝。
                         val heroPx = heroHeight.toPx().coerceIn(0f, size.height)
                         if (gridAlpha > 0f) {
                             val stroke = 1.dp.toPx()
@@ -130,21 +120,12 @@ fun MainScreenBackground(
                             }
                         }
 
-                        // 3. 抽屉上沿以下铺回**平坦的页面底色**：斜向极光渐变在屏幕左下
-                        //    还剩一截很浅的尾巴（mist→底色只差一两个色阶），8-bit 量化的
-                        //    抖动点透过半透明面板会显成一层密密麻麻的颗粒（用户反馈）。
-                        //    平坦底色没有渐变可抖，玻璃后面恢复干净；玻璃的「透」由
-                        //        顶边那截模糊的插画（HeroBackdrop 多画的一个圆角带）
-                        //    和更低的 tint 提供，不靠背景色洗。
-                        drawRect(
-                            color = pageBg,
-                            topLeft = Offset(0f, heroPx),
-                            size = Size(size.width, size.height - heroPx)
-                        )
                     }
             ) {
                 HeroBackdrop(
                     height = heroHeight,
+                    sheetColor = sheetBg,
+                    fadeToSheet = solidSheet,
                 )
             }
 
@@ -186,12 +167,15 @@ fun MainScreenBackground(
 @Composable
 private fun HeroBackdrop(
     height: Dp,
+    sheetColor: Color,
+    fadeToSheet: Boolean,
 ) {
     val density = LocalDensity.current
     val visibleHeightPx = with(density) { height.toPx() }
-    val fadeHeightPx = with(density) { AppShape.sheetCornerRadius.toPx() }
+    val cornerRadius = AppShape.sheetCornerRadius
+    val fadeHeightPx = with(density) { cornerRadius.toPx() }
     // 绘制盒比可见 hero 多一个抽屉圆角：圆角缺口露出的就是这张图。
-    val boxHeight = height + AppShape.sheetCornerRadius
+    val boxHeight = height + cornerRadius
     // 图片必须盖满整个绘制盒。只按「可见高度 × 倍率」画，在常见屏幕上会比盒高少几个 dp，
     // 缺口最下缘就露出页面底色，圆角处出现一条直线截断。按盒高等比放大的额外裁切不到 2%，
     // 远不如缺口露底显眼。
@@ -262,6 +246,24 @@ private fun HeroBackdrop(
                         )
                     ),
             )
+            // 补丁 3 + 5：抽屉改实底后，插画与抽屉之间需要一层过渡——
+            // 底部 44dp 从透明渐变到抽屉底色（55% 起手，边缘即实色），边界不再是生硬的直边，
+            // 也不需要毛玻璃来做视觉衔接。
+            if (fadeToSheet) {
+                val fadeHeightPx = with(density) { 44.dp.toPx() }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                1f to sheetColor.copy(alpha = 0.55f),
+                                startY = (visibleHeightPx - fadeHeightPx).coerceAtLeast(0f),
+                                endY = visibleHeightPx,
+                            )
+                        ),
+                )
+            }
         }
     }
 }

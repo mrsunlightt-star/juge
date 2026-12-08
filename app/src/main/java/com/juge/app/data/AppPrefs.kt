@@ -1,6 +1,19 @@
 package com.juge.app.data
 
 import android.content.Context
+import android.content.res.Configuration
+
+/** 主题模式：跟随系统 / 强制浅色 / 强制深色。 */
+enum class ThemeMode(val storageValue: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark");
+
+    companion object {
+        fun fromStorage(value: String?): ThemeMode? =
+            entries.firstOrNull { it.storageValue == value }
+    }
+}
 
 /**
  * 本地偏好分区。
@@ -32,8 +45,22 @@ object AppPrefs {
     private const val KEY_MIGRATED = "legacy_split_done"
     /** 拆分区时旧 app_settings 是否存在过任何键：区分「升级安装」与「全新安装」 */
     private const val KEY_HAD_LEGACY_DATA = "had_legacy_app_settings"
-    /** 夜色模式开关（false=日间）。用户外观偏好，与颜色预设同类，随备份恢复 */
+    /** 旧版夜色模式开关（false=日间）。仅用于迁移到 [KEY_THEME_MODE]，不再写入 */
     private const val KEY_THEME_DARK = "ui_theme_dark"
+    /** 三段主题模式（system/light/dark）。用户外观偏好，与颜色预设同类，随备份恢复 */
+    private const val KEY_THEME_MODE = "ui_theme_mode"
+
+    /**
+     * 抽屉材质灰度开关（补丁 5）：true = 实底，false = 退回毛玻璃。
+     *
+     * 只服务 Design Lab 包真机对照；正式包读不到这个键也恒走实底。
+     * 默认 true，与方案口径一致——毛玻璃每帧实时模糊整屏，低端机可感。
+     */
+    private const val KEY_SOLID_ADJUST_SHEET = "ui_solid_adjust_sheet"
+
+    /** 实验期遗留的色板选择键：色板已定为单一方案，只做一次性清理 */
+    private const val KEY_LEGACY_PALETTE_STYLE = "ui_palette_style"
+
 
     // 旧 app_settings 中属于「用户资产」的键，迁移到 user_prefs
     private val USER_KEYS = listOf(
@@ -52,6 +79,13 @@ object AppPrefs {
     /** 把旧 app_settings 的键搬迁到新分区，幂等。 */
     fun migrateLegacyIfNeeded(context: Context) {
         val app = context.applicationContext
+        // 清掉实验分支遗留的色板键（ui_palette_style）：多套色板已下线，
+        // 留着会让偏好文件里长期存一个没有任何代码读取的孤儿键。
+        // 仅在键存在时写一次，避免每次启动都产生一次无意义的提交。
+        val userPrefs = user(app)
+        if (userPrefs.contains(KEY_LEGACY_PALETTE_STYLE)) {
+            userPrefs.edit().remove(KEY_LEGACY_PALETTE_STYLE).apply()
+        }
         val consent = consent(app)
         if (consent.getBoolean(KEY_MIGRATED, false)) return
         val legacy = app.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
@@ -106,13 +140,46 @@ object AppPrefs {
         consent(context).edit().putBoolean(KEY_LEGACY_MIGRATION_DONE, true).apply()
     }
 
-    /** 夜色模式是否开启（默认日间）。纯手动两态，不跟随系统。 */
-    fun isDarkTheme(context: Context): Boolean =
-        user(context).getBoolean(KEY_THEME_DARK, false)
-
-    fun setDarkTheme(context: Context, dark: Boolean) {
-        user(context).edit().putBoolean(KEY_THEME_DARK, dark).apply()
+    /**
+     * 当前主题模式。
+     *
+     * 默认浅色而不是跟随系统：老版本只有「日间 / 夜色」两态且默认日间，升级后
+     * 不能因为新增了系统档就让深色设备用户突然整屏变黑。旧布尔键按 true→深色、
+     * false→浅色迁移；用户主动选过系统档之后才真正跟随系统。
+     */
+    fun themeMode(context: Context): ThemeMode {
+        val prefs = user(context)
+        ThemeMode.fromStorage(prefs.getString(KEY_THEME_MODE, null))?.let { return it }
+        if (prefs.contains(KEY_THEME_DARK)) {
+            return if (prefs.getBoolean(KEY_THEME_DARK, false)) ThemeMode.DARK else ThemeMode.LIGHT
+        }
+        return ThemeMode.LIGHT
     }
+
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        user(context).edit()
+            .putString(KEY_THEME_MODE, mode.storageValue)
+            .remove(KEY_THEME_DARK)
+            .apply()
+    }
+
+    /** 解析后的实际夜间状态：系统档读取当前 uiMode，其余两档直接对应。 */
+    fun isDarkTheme(context: Context): Boolean = when (themeMode(context)) {
+        ThemeMode.SYSTEM ->
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    /** 定制页抽屉是否为实底（默认是）。见 [KEY_SOLID_ADJUST_SHEET]。 */
+    fun isSolidAdjustSheet(context: Context): Boolean =
+        user(context).getBoolean(KEY_SOLID_ADJUST_SHEET, true)
+
+    fun setSolidAdjustSheet(context: Context, solid: Boolean) {
+        user(context).edit().putBoolean(KEY_SOLID_ADJUST_SHEET, solid).apply()
+    }
+
 
     /** 旧 app_settings 里有没有任何键（隐私同意/迁移标记/颜色都算） */
     private fun legacyContainsAnyKey(legacy: android.content.SharedPreferences): Boolean {

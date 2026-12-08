@@ -1,22 +1,19 @@
 package com.juge.app.ui.legal
 
+import androidx.annotation.DrawableRes
 import com.juge.app.ui.AppDialog
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,13 +38,20 @@ import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textTertiary
 
-/** 弹窗里可点开的三份文件；[key] 与 [LegalDocs] 的取文对应 */
-private data class LegalEntry(val key: String, val label: String, val icon: ImageVector)
+/**
+ * 弹窗里可点开的三份文件；[key] 与 [LegalDocs] 的取文对应。
+ * [icon] 是 IconPark 转换后的 drawable 资源 id（见 [AppIcons]）。
+ */
+private data class LegalEntry(
+    val key: String,
+    val label: String,
+    @DrawableRes val icon: Int,
+)
 
 private val LEGAL_ENTRIES = listOf(
-    LegalEntry("user", "《用户协议》", Icons.AutoMirrored.Filled.MenuBook),
-    LegalEntry("privacy", "《隐私政策》", Icons.Filled.PrivacyTip),
-    LegalEntry("license", "《字体许可》", Icons.Filled.Code),
+    LegalEntry("user", "《用户协议》", AppIcons.book),
+    LegalEntry("privacy", "《隐私政策》", AppIcons.shield),
+    LegalEntry("license", "《字体许可》", AppIcons.code),
 )
 
 /**
@@ -196,18 +200,18 @@ fun PrivacyPolicyDialog(show: Boolean, onAgree: () -> Unit, onReject: () -> Unit
                             label = entry.label,
                             onClick = { openDoc = entry.key },
                         ) {
-                            Icon(
-                                imageVector = entry.icon,
+                            AppIcon(
+                                res = entry.icon,
                                 contentDescription = null,
                                 tint = accentBlue,
-                                modifier = Modifier.size(20.dp)
+                                size = 20.dp,
                             )
                             Spacer(modifier = Modifier.width(AppSpacing.iconGap))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            AppIcon(
+                                res = AppIcons.chevronRight,
                                 contentDescription = null,
                                 tint = textTertiary,
-                                modifier = Modifier.size(20.dp)
+                                size = 20.dp,
                             )
                         }
                     }

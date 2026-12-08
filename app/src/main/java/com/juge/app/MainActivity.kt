@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
@@ -22,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.juge.app.data.AppPrefs
 import com.juge.app.data.DbHelper
+import com.juge.app.data.ThemeMode
 import com.juge.app.data.TrialManager
 import com.juge.app.pay.WebCheckout
 
@@ -86,13 +88,17 @@ class MainActivity : ComponentActivity() {
             ?: intent?.takeIf { it.action == ACTION_ADD_WIDGET }?.getStringExtra("widget_kind")
 
         setContent {
-            // 夜色模式：纯手动两态，点顶栏图标切换，偏好落 user_prefs（与 isPrivacyAccepted 同套路：
-            // SharedPreferences 同步读 + 调用方自行 mutableStateOf 包快照）
-            var isDarkTheme by remember { mutableStateOf(AppPrefs.isDarkTheme(this@MainActivity)) }
-            val toggleDarkTheme: () -> Unit = {
-                val next = !isDarkTheme
-                isDarkTheme = next
-                AppPrefs.setDarkTheme(this@MainActivity, next)
+            // 主题三态：系统档在组合期解析，浅色/深色直接锁定；偏好落 user_prefs。
+            // 系统日夜切换会触发 Activity 重建，这里重新读取生效值，不会停在旧模式。
+            var themeMode by remember { mutableStateOf(AppPrefs.themeMode(this@MainActivity)) }
+            val isDarkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            val changeThemeMode: (ThemeMode) -> Unit = { mode ->
+                themeMode = mode
+                AppPrefs.setThemeMode(this@MainActivity, mode)
             }
 
             MyApplicationTheme(darkTheme = isDarkTheme) {
@@ -133,8 +139,8 @@ class MainActivity : ComponentActivity() {
                         onWebTokenConsumed = { pendingWebToken = null },
                         startOnAdjust = startOnAdjustTutorial,
                         startTutorialExpanded = startOnAdjustTutorial,
-                        isDarkTheme = isDarkTheme,
-                        onToggleDarkTheme = toggleDarkTheme
+                        themeMode = themeMode,
+                        onThemeModeChange = changeThemeMode
                     )
                 }
             }
@@ -143,8 +149,9 @@ class MainActivity : ComponentActivity() {
 
     /** 等主题过渡结束后同步窗口底和系统栏（themes.xml 的 windowBackground 是日间值） */
     private fun applySettledTheme(dark: Boolean) {
+        val palette = if (dark) AppPalette.Dark else AppPalette.Light
         window.setBackgroundDrawable(
-            ColorDrawable((if (dark) AppPalette.Dark else AppPalette.Light).darkBg.toArgb())
+            ColorDrawable(palette.darkBg.toArgb())
         )
         WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = !dark

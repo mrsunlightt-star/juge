@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -32,6 +35,11 @@ import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.PreviewMetrics
 import com.juge.app.ui.theme.AppMotion
+import com.juge.app.ui.theme.AppShadows
+import com.juge.app.ui.theme.AppShape
+import com.juge.app.ui.AppIcons
+import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.cardBg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -63,7 +71,10 @@ fun WidgetPreviewPager(
     textContentState: String,
     previewBoxHeightDp: Int,
     previewHeightForPage: (Int, WidgetStyle) -> Int,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    /** 预览区右下角的同步按钮：B 方案里刷新从页签行搬到这里，贴着预览出图区 */
+    isSyncing: Boolean = false,
+    onSync: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     Box(
@@ -228,12 +239,52 @@ fun WidgetPreviewPager(
                         Image(
                             bitmap = bmp.asImageBitmap(),
                             contentDescription = "组件预览，点击进入个性定制",
-                            modifier = Modifier.fillMaxSize(),
+                            // 补丁 3：预览位图加一层弥散投影，让组件从高饱和插画背景上「浮」起来。
+                            // 浅色/绿色风格的边界此前直接压在草地上，几乎分辨不出素材边缘。
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .shadow(
+                                    elevation = AppShadows.dialog,
+                                    shape = AppShape.card,
+                                    clip = false,
+                                    ambientColor = AppShadows.ambientShadow,
+                                    spotColor = AppShadows.spotShadow,
+                                ),
                             contentScale = androidx.compose.ui.layout.ContentScale.Fit
                         )
                     }
                 }
             }
+        }
+
+        if (onSync != null) {
+            // 贴在预览盒右下角，而非整屏右下：4×2 卡片更矮时按钮也不会浮在空处。
+            // 36dp 视觉 + 48dp 热区沿用 SheetGlyphButton，白底在插画上靠软影与圆底立住；
+            // 位置避开页面边距，保证不与抽屉上沿的圆角叠在一起。
+            SheetGlyphButton(
+                icon = AppIcons.refresh,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    // 4×2 预览在 360dp 屏上最宽也只到 x≈305，按钮从 308 起：
+                    // 贴边但**不压卡片**，同时仍在预景区右下角。
+                    .offset(x = (-4).dp, y = (-6).dp),
+                contentDescription = "同步数据",
+                onClick = onSync,
+                enabled = !isSyncing,
+                tint = accentBlue,
+                containerColor = cardBg,
+                overlay = if (isSyncing) {
+                    {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = accentBlue,
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
         }
     }
 }

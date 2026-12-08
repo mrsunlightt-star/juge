@@ -161,6 +161,8 @@ fun AppTextField(
     trailingIcon: (@Composable () -> Unit)? = null,
     supportingText: (@Composable () -> Unit)? = null,
     containerColor: Color? = null,
+    /** 聚焦时的底色；默认沿用 [containerColor]。传同色即「聚焦不变色」，由光标承担焦点提示 */
+    focusedContainerColor: Color? = null,
     streaming: Boolean = true,
 ) {
     // —— 1. 字符出生时间表：value 变化时同步（组合期只改普通字段，不额外触发重组） ——
@@ -191,8 +193,9 @@ fun AppTextField(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val targetContainer = when {
-        containerColor != null -> containerColor
         isError -> dangerRed.copy(alpha = 0.10f)
+        containerColor != null ->
+            if (focused) focusedContainerColor ?: containerColor else containerColor
         focused -> fieldBgFocused
         else -> fieldBg
     }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
@@ -23,9 +24,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.dp
 import com.juge.app.ui.AppTextField
 import com.juge.app.ui.StreamingGlyphRenderer
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -78,6 +81,43 @@ class AppTextFieldTest {
 
         assertEquals("今天也要好好写字", received)
         compose.onNode(hasSetTextAction()).assertTextContains("今天也要好好写字")
+    }
+
+    /**
+     * 传了容器色后，聚焦不再切成灰底。
+     *
+     * 「个性定制」的正文框改成白面：大段正文在纸色页面底上，白框比灰纸框更干净；
+     * 如果聚焦仍然走默认的 fieldBgFocused，用户一点进去整块就变灰，等于把改版废掉。
+     */
+    @Test
+    fun customContainerColorStaysOnFocus() {
+        val white = AppPalette.Light.cardBg
+        compose.setContent {
+            MyApplicationTheme {
+                AppTextField(
+                    value = "",
+                    onValueChange = {},
+                    placeholder = "白面输入框",
+                    containerColor = white,
+                    focusedContainerColor = white,
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(400)
+        compose.waitForIdle()
+
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        // 取框内左上角一小块纯底色区域（避开 placeholder 文字与光标）
+        val x = with(compose.density) { 8.dp.roundToPx() }
+        val y = with(compose.density) { 8.dp.roundToPx() }
+        assertEquals(
+            "聚焦后容器应保持传入的白色",
+            white.toArgb(),
+            bitmap.getPixel(x, y),
+        )
+        bitmap.recycle()
     }
 
     @Test

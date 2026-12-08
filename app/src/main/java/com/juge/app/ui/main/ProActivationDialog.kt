@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,6 +17,8 @@ import com.juge.app.pay.ProProduct
 import com.juge.app.ui.AppDialog
 import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppPrimaryButton
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
 import com.juge.app.ui.theme.AppTextRole
@@ -78,11 +78,11 @@ fun ProActivationDialog(
     ) {
         AppDialogSurface(scrollable = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Filled.WorkspacePremium,
+                AppIcon(
+                    res = AppIcons.crown,
                     contentDescription = null,
                     tint = premiumGoldDeep,
-                    modifier = Modifier.size(24.dp)
+                    size = 24.dp,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 AppText(

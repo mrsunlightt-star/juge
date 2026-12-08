@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,9 +40,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.WidgetStyle
+import com.juge.app.ui.AppIcon
+import com.juge.app.ui.AppIcons
+import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AddColorPresetButton
-import com.juge.app.ui.AppSectionCard
-import com.juge.app.ui.AppSectionHeader
 import com.juge.app.ui.AppSectionLabel
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.theme.AppMotion
@@ -107,9 +106,7 @@ internal fun ColorTextureCard(
                 }
             }
     ) {
-        AppSectionCard(modifier = Modifier.fillMaxWidth()) {
-            AppSectionHeader(title = "色彩与质感艺术")
-
+        AppSectionGroupPlain {
             // 4.1. 字体颜色设置
             AppSectionLabel("字体颜色")
             // 色板按行自动排列：一行放不下就换到下一行，新添加的颜色不会被裁在可视区外
@@ -352,11 +349,11 @@ private fun ColorSwatch(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
+                AppIcon(
+                    res = AppIcons.close,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(13.dp),
+                    size = 13.dp,
                 )
             }
         }

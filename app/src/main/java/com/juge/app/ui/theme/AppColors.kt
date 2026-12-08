@@ -6,9 +6,15 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * 全局主题色统一收在这里，避免各界面各抄一份；改色只需改这一处。
- * 色值取自主界面薄荷青绿与网站同款配色。除用户指定保留的 [AppPalette.selectBlue] 外，
- * 承载文字/图标的前景色按 WCAG AA 校验（正文 4.5:1、非文字元素 3:1）。
- * [AppPalette.selectBlue] 保留为用户喜欢的明亮浅蓝底白字搭配；这是有意保留的品牌例外，白字对比度低于常规 AA 标准。
+ *
+ * 2026-12 方案 B（纸/墨/靛）：核心原则是**把「深」留给文字，把「色」只留给可点击的东西**。
+ * - 纸 [Light.sheetBg] / 灰纸 [Light.surfaceSubtle]：暖白底色，不再用冷蓝灰；
+ * - 墨 [Light.textWhite]：正文与分组标题，蓝色不再兼任标题色；
+ * - 靛 [Light.selectBlue]：**唯一交互主色**（按钮、选中态、FAB、链接、开关）；
+ * - 琥珀 [Light.premiumGoldDeep]：只表示付费；朱 [Light.dangerRed]：只表示错误/删除。
+ *
+ * 背景插画是高饱和蓝天，主色必须比它深才站得住：靛 #2B5B84 与天空 #3D9AE8
+ * 拉开了明度差，白字 7.2:1。承载文字/图标的前景色按 WCAG AA 校验（正文 4.5:1、非文字 3:1）。
  *
  * 夜色模式：全部令牌收进 [AppPalette]（纯数据，日/夜两套实例，普通 JUnit 可直接测对比度），
  * 运行期经 [LocalAppPalette] 下发。文件底部的同名顶层 getter 是**唯一的取色入口**：
@@ -23,16 +29,18 @@ import androidx.compose.ui.graphics.Color
 internal data class AppPalette(
     /** 页面/抽屉面板底色 */
     val darkBg: Color,
+    /** 抽屉面板底色（暖纸白；2026-12 方案 B 由冷白 #F7F8FA 改为暖纸色） */
+    val sheetBg: Color,
     /**
      * 面板上的凹槽底：比面板深一档才有"嵌进去"的层次。
      * 分类筛选条等需要明显凹槽的控件用它；顶部分段页签不用凹槽，走 [cardBg] 纯白 + 1dp 描边。
      */
     val panelTrack: Color,
-    /** 卡片底 */
+    /** 卡片底（纯白，浮在暖纸面板上） */
     val cardBg: Color,
     /** 浮起控件面（分段滑块、悬浮小控件）：比卡片再亮一档；日间白、夜间 #262626 */
     val surfaceRaised: Color,
-    /** 强调色（全局唯一 accent）的文字/描边档：用于区块标题/链接/图标/选中描边；填充角色用 selectBlue / accentFillStrong */
+    /** 强调色（全局唯一 accent）的文字/描边档：**只给链接/可点图标**，分组标题走墨色 */
     val accentBlue: Color,
     /** 强调色填充档（Material secondary 等需要 3:1 对比的非文字填充） */
     val accentFillStrong: Color,
@@ -46,7 +54,7 @@ internal data class AppPalette(
     val textGray: Color,
     /** 明亮薄荷底上的深色文字/图标（填充不变，故日夜同值） */
     val mintInk: Color,
-    /** 用户指定的明亮浅蓝选中填充（品牌例外，日夜不变） */
+    /** 主色填充（靛）：按钮、页签滑块、分类选中、开关轨道都用它，白字 */
     val selectBlue: Color,
     /** 12sp 说明与图标的最小可用灰 */
     val textTertiary: Color,
@@ -64,11 +72,11 @@ internal data class AppPalette(
     val warningInk: Color,
     val warningBg: Color,
     val warningBorder: Color,
-    /** 明亮金：只作填充/渐变，不承载白字 */
+    /** 琥珀：只表示付费（会员徽标、支付按钮），全页只出现一次 */
     val premiumGold: Color,
-    /** 底色上的金色文字/图标/描边 */
+    /** 琥珀的深档：文字/图标/描边 */
     val premiumGoldDeep: Color,
-    /** 金色底上的深棕文字（金底不变，故日夜同值） */
+    /** 琥珀底上的文字：白字（5.0:1） */
     val premiumGoldInk: Color,
     /** 金色渐变终点 */
     val premiumGoldEnd: Color,
@@ -80,12 +88,6 @@ internal data class AppPalette(
     val trackGray: Color,
     /** 未选中胶囊文字 */
     val chipTextInk: Color,
-    /** 主界面极光渐变：薄荷起点 */
-    val auroraMint: Color,
-    /** 主界面极光渐变：天蓝中段 */
-    val auroraSky: Color,
-    /** 主界面极光渐变：末段（与页面底衔接） */
-    val auroraMist: Color,
     /** 深色遮罩上的浮层卡片（裁剪/加载；本就是深色场景专用，日夜同值） */
     val overlayCard: Color,
     /** 抽屉毛玻璃的模糊底色（HazeStyle.backgroundColor） */
@@ -102,57 +104,55 @@ internal data class AppPalette(
     companion object {
         /** 日间调色板：无描边分层——页面比卡片深一档，控件靠明度台阶下沉 */
         val Light = AppPalette(
-            // 页面底比卡片深一档：去掉卡片 1dp 描边后，白卡靠「比页面亮 + 软阴影」立起来
-            darkBg = Color(0xFFF2F5F9),
-            panelTrack = Color(0xFFE8EDF4),
+            // 页面底比卡片深一档：暖纸色，白卡靠「比页面亮 + 软阴影」立起来
+            darkBg = Color(0xFFF4F1EA),
+            sheetBg = Color(0xFFFAF8F4), // 纸：抽屉面板底色
+            panelTrack = Color(0xFFEFECE6), // 灰纸：凹槽/未选中 chip
             cardBg = Color(0xFFFFFFFF), // 纯净白卡片
             surfaceRaised = Color(0xFFFFFFFF), // 白卡片上的浮起滑块仍是纯白，靠阴影立起来
-            // 晴空蓝 deep 档，白底 5.9:1、面板底约 5.4:1。
-            // 历史上这里是青绿 #0F766E，与 selectBlue、accentLightBlue 三套蓝并存——已统一到 selectBlue 同一色相
-            accentBlue = Color(0xFF0369A1),
-            accentFillStrong = Color(0xFF0284C6), // 白底 4.1:1
-            borderBlue = Color(0xFFE2E8F0),
-            sheetHandle = Color(0xFF94A3B8), // 面板底上 2.3:1，够亮也够安静
-            textWhite = Color(0xFF0F172A), // 现代极简墨色 (Slate Ink)
-            textGray = Color(0xFF52627A), // 板岩灰：白底 6.1:1、面板底约 5.5:1
+            // 靛：全 App 唯一交互主色。白底 7.16:1、纸底 6.75:1。
+            accentBlue = Color(0xFF2B5B84),
+            accentFillStrong = Color(0xFF2B5B84),
+            borderBlue = Color(0xFFE5E1D8), // 暖灰描边
+            sheetHandle = Color(0xFFB3ADA2), // 纸底上 2.0:1，安静但不消失
+            textWhite = Color(0xFF1F2933), // 墨：正文与分组标题
+            textGray = Color(0xFF5F6771), // 次级文字：纸底 5.4:1、灰纸 4.9:1
             mintInk = Color(0xFF134E4A),
-            selectBlue = Color(0xFF42B8EC),
-            textTertiary = Color(0xFF64748B), // 白底 4.8:1
-            surfaceSubtle = Color(0xFFEDF1F7),
-            surfaceMuted = Color(0xFFF6F8FB),
-            // 输入框：白卡上的「微下沉」一档；聚焦再深一档（替代原来的 1dp 聚焦描边）
-            fieldBg = Color(0xFFF1F4F9),
-            fieldBgFocused = Color(0xFFE5ECF5),
-            dangerRed = Color(0xFFDC2626),
-            disabledGray = Color(0xFFCBD5E1),
-            warningInk = Color(0xFF78350F),
-            warningBg = Color(0xFFFFFBEB),
-            warningBorder = Color(0xFFFDE68A),
-            premiumGold = Color(0xFFF59E0B),
-            premiumGoldDeep = Color(0xFFB45309), // 白底 5.0:1
-            premiumGoldInk = Color(0xFF431407), // 金底上 7.3:1
-            premiumGoldEnd = Color(0xFFD97706), // 深棕字 4.9:1
+            // 靛主色：白字 7.16:1。
+            selectBlue = Color(0xFF2B5B84),
+            textTertiary = Color(0xFF6B737D), // 12sp 辅助：白底 4.8:1
+            surfaceSubtle = Color(0xFFEFECE6), // 灰纸：输入框/次级按钮/未选中 chip
+            surfaceMuted = Color(0xFFF4F1EA),
+            // 输入框：灰纸底，白卡上明确「凹下去」一档；聚焦再深一档（替代 1dp 聚焦描边）
+            fieldBg = Color(0xFFEFECE6),
+            fieldBgFocused = Color(0xFFE3DFD5),
+            dangerRed = Color(0xFFC0392B), // 朱：只用于错误/删除
+            disabledGray = Color(0xFFD6D1C7),
+            warningInk = Color(0xFF8A4A08), // 琥珀深档：警示底上 5.0:1
+            warningBg = Color(0xFFFDF4E3),
+            warningBorder = Color(0xFFEBD3A8),
+            premiumGold = Color(0xFFB45309), // 琥珀：付费（白字 5.02:1）
+            premiumGoldDeep = Color(0xFFB45309), // 琥珀的描边/图标档
+            premiumGoldInk = Color(0xFFFFFFFF), // 琥珀底上的白字
+            premiumGoldEnd = Color(0xFF9A4708),
             successGreen = Color(0xFF047857), // 白底 5.5:1
             brandInk = Color(0xFF064E3B),
             brandInkSoft = Color(0xFF065F46),
-            trackGray = Color(0xFFE6E6E6),
-            chipTextInk = Color(0xFF334155),
-            auroraMint = Color(0xFF5EEAD4), // 薄荷
-            auroraSky = Color(0xFF38BDF8), // 晴空蓝
-            auroraMist = Color(0xFFBAE6FD), // 晨露浅青
+            trackGray = Color(0xFFE5E1D8),
+            chipTextInk = Color(0xFF3A4149),
             overlayCard = Color(0xFF1E2436),
             // 抽屉底比白卡深一档，避免毛玻璃把卡片和背景洗成同一层。
-            drawerGlassBg = Color(0xFFF3F6F9),
-            // 白 35% tint（比 HazeMaterials.thin 的 60% 更透两档）
-            drawerGlassTint = Color(0x59FFFFFF),
+            drawerGlassBg = Color(0xFFF7F4EE),
+            // 暖白 35% tint
+            drawerGlassTint = Color(0x59FAF8F4),
         )
 
         /**
          * 夜间调色板：**中性深灰**阶梯（用户明确要求「真正的暗黑背景」，不再用蓝紫夜空；
          * 2026-10 二次反馈：底色不要接近纯黑、整体上移一档，页面 #1A1A1A / 卡片 #252525）。
          * 页面 → 卡片 → 控件逐级提亮，层次只靠明度差表达；任何令牌都不带蓝/紫偏色。
-         * 金色/薄荷等品牌填充保持不变；**selectBlue 夜间比日间压暗 20%**（亮蓝天做底色时
-         * 夜间太扎眼，白字对比度也只有 2.26:1）。
+         * 付费琥珀只保留小面积徽标；靛主色夜间提亮一档（#3D7BA8），保证白字 4.5:1 且
+         * 在 #252525 卡片上仍有 3:1 的存在感。
          */
         val Dark = AppPalette(
             // 2026-10 二次调色（用户反馈「夜间还是黑了一些」+「别用纯黑做底色」）：
@@ -160,19 +160,19 @@ internal data class AppPalette(
             // 上移幅度受对比度硬门槛约束：卡片底再亮下去，辅助灰 textTertiary 在卡片上
             // 就掉出 4.5:1（#252525 时约 4.55:1，已是上限）。要更亮必须同时提亮文字灰阶。
             darkBg = Color(0xFF1A1A1A), // 页面底：中性深灰，不再是接近纯黑
+            sheetBg = Color(0xFF252525), // 夜间与卡片同档，不另造灰阶
             panelTrack = Color(0xFF232323), // 凹槽轨道：比页面提一档
             cardBg = Color(0xFF252525), // 卡片：比页面亮一档
             surfaceRaised = Color(0xFF313131), // 卡片上的浮起控件（夜间要比卡片再亮一档才看得见）
-            accentBlue = Color(0xFF7DD3FC), // 月光天蓝：夜底约 11:1（唯一的「彩色」强调）
-            accentFillStrong = Color(0xFF38BDF8), // 非文字填充档，夜底 3:1 以上
+            accentBlue = Color(0xFFA7C6E0), // 靛的夜间文字档：卡片底 8.8:1
+            accentFillStrong = Color(0xFF3D7BA8),
             borderBlue = Color(0xFF383838), // 中性描边（仅保留给必须勾边的功能性场景）
             sheetHandle = Color(0xFF6B6B6B),
             textWhite = Color(0xFFEDEDED), // 霜白主文字
             textGray = Color(0xFFA6A6A6), // 月灰：卡片底约 7.2:1
             mintInk = Color(0xFF134E4A),
-            // 夜间蓝比日间压暗 20%：日间 #42B8EC 是亮蓝天，夜里同一块蓝仍是全屏最扎眼的面，
-            // 白字对比度也只有 2.26:1；压到 80% 后白字约 3.5:1，更沉也更可读。
-            selectBlue = Color(0xFF3593BD),
+            // 夜间主色比日间浅一档（#2B5B84 在深灰上会糊），白字 4.57:1、卡片上 3.4:1。
+            selectBlue = Color(0xFF3D7BA8),
             textTertiary = Color(0xFF8C8C8C), // 卡片底约 5.1:1
             surfaceSubtle = Color(0xFF303030), // 卡片上的控件面（比卡片亮）
             surfaceMuted = Color(0xFF202020), // 下沉面（比卡片暗）
@@ -180,22 +180,18 @@ internal data class AppPalette(
             fieldBgFocused = Color(0xFF2F2F2F),
             dangerRed = Color(0xFFF87171),
             disabledGray = Color(0xFF4D4D4D),
-            warningInk = Color(0xFFFCD34D), // 夜间警示字提亮为琥珀亮档：警示底约 11:1
+            warningInk = Color(0xFFF0C27B), // 琥珀亮档：警示底约 8:1
             warningBg = Color(0xFF2B2312),
             warningBorder = Color(0xFF5C4A12),
-            premiumGold = Color(0xFFF59E0B),
-            premiumGoldDeep = Color(0xFFFBBF24), // 夜底金色文字提亮：卡片底约 8:1
-            premiumGoldInk = Color(0xFF431407),
-            premiumGoldEnd = Color(0xFFD97706),
+            premiumGold = Color(0xFFB45309), // 琥珀：付费填充，白字 5.0:1
+            premiumGoldDeep = Color(0xFFD9A05B), // 夜底琥珀文字/图标：卡片底 6.8:1
+            premiumGoldInk = Color(0xFFFFFFFF),
+            premiumGoldEnd = Color(0xFF9A4708),
             successGreen = Color(0xFF34D399),
             brandInk = Color(0xFF064E3B),
             brandInkSoft = Color(0xFF065F46),
             trackGray = Color(0xFF333333),
             chipTextInk = Color(0xFFC9C9C9),
-            // 夜间极光：中性深灰微光，不带蓝紫（用户明确不要紫色背景）
-            auroraMint = Color(0xFF1E1E1E),
-            auroraSky = Color(0xFF222222),
-            auroraMist = Color(0xFF1A1A1A),
             overlayCard = Color(0xFF252525),
             drawerGlassBg = Color(0xFF1A1A1A),
             drawerGlassTint = Color(0x8C1A1A1A), // 深底 55%：与日间同等的透出度
@@ -210,6 +206,8 @@ internal val LocalAppPalette = staticCompositionLocalOf { AppPalette.Light }
 // 消费端照旧 `import com.juge.app.ui.theme.xxx` 后直接引用；getter 在组合期解析。
 
 internal val darkBg: Color @Composable get() = LocalAppPalette.current.darkBg
+
+internal val sheetBg: Color @Composable get() = LocalAppPalette.current.sheetBg
 
 internal val panelTrack: Color @Composable get() = LocalAppPalette.current.panelTrack
 
@@ -270,12 +268,6 @@ internal val brandInkSoft: Color @Composable get() = LocalAppPalette.current.bra
 internal val trackGray: Color @Composable get() = LocalAppPalette.current.trackGray
 
 internal val chipTextInk: Color @Composable get() = LocalAppPalette.current.chipTextInk
-
-internal val auroraMint: Color @Composable get() = LocalAppPalette.current.auroraMint
-
-internal val auroraSky: Color @Composable get() = LocalAppPalette.current.auroraSky
-
-internal val auroraMist: Color @Composable get() = LocalAppPalette.current.auroraMist
 
 internal val overlayCard: Color @Composable get() = LocalAppPalette.current.overlayCard
 
