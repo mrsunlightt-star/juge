@@ -183,23 +183,26 @@ fun AdjustTabContent(
             .fillMaxSize()
             .testTag("adjust_list")
             // 删除模式下点页面空白（卡片外的列表背景、卡片内非色块区域）都退出。
-            // 色块与删除符号的点击由子节点消费，不会冒泡到这里。
             //
             // 必须自己走指针循环、**只观察不消费**：`detectTapGestures` 会在 down 事件上
             // 抢占指针，挂到 LazyColumn 的父节点上会把整页滚动一起吃掉（只有删除模式下
             // 页面滚不动，退出模式后又正常）。这里只在「抬起时几乎没移动」时判定为轻触，
             // 拖动超过 touch slop 一律放行给列表。
+            //
+            // 判定放在 **Final** 阶段并检查是否已被消费：色块、删除符号、步进器这些
+            // 可点击节点会在 Main 阶段消费抬起事件，此时不该算「点空白」。若在 Initial
+            // 阶段判定，点删除符号后仍会把删除模式一起关掉，连续清理被打断。
             .pointerInput(deleteColorSection) {
                 if (deleteColorSection != null) awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val slop = viewConfiguration.touchSlop
                     var traveled = 0f
                     while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val event = awaitPointerEvent(PointerEventPass.Final)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         traveled += change.positionChange().getDistance()
                         if (change.changedToUpIgnoreConsumed()) {
-                            if (traveled <= slop) deleteColorSection = null
+                            if (traveled <= slop && !change.isConsumed) deleteColorSection = null
                             break
                         }
                     }

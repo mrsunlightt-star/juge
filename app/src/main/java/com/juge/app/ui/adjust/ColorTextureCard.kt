@@ -87,19 +87,23 @@ internal fun ColorTextureCard(
         modifier = Modifier
             .fillMaxWidth()
             // 删除模式下点卡片内的空白（标题、标签、卡片内边距）也退出。
-            // 色块与删除符号的点击会被各自的 clickable 消费，不会冒泡到这里。
             // 与页面级一样只观察不消费，否则会在删除模式下吃掉列表滚动。
+            //
+            // 「点空白」判定在 **Final** 阶段做：删除符号与色块都是普通 clickable，
+            // 它们会在 Main 阶段消费抬起事件。若在 Initial 阶段就判定，点删除符号后
+            // 仍会被这里读成一次轻触、把删除模式一起关掉（连续清理被打断）。
+            // Final 阶段读到「已被消费」说明这一下属于符号/色块，交给子节点处理。
             .pointerInput(deleteSection) {
                 if (deleteSection != null) awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val slop = viewConfiguration.touchSlop
                     var traveled = 0f
                     while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val event = awaitPointerEvent(PointerEventPass.Final)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         traveled += change.positionChange().getDistance()
                         if (change.changedToUpIgnoreConsumed()) {
-                            if (traveled <= slop) onDeleteSectionChange(null)
+                            if (traveled <= slop && !change.isConsumed) onDeleteSectionChange(null)
                             break
                         }
                     }

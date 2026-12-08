@@ -263,7 +263,7 @@ class LibraryEntryFlowTest {
             attempts++
             original.copy(id = 3L, name = name)
         })
-        compose.onNodeWithContentDescription("管理分类").performClick()
+        compose.onNodeWithContentDescription("管理分类与新增").performClick()
         replaceInput("名".repeat(101))
         compose.onNodeWithText("添加").performClick()
         compose.onNodeWithText("新建分类目录").assertIsDisplayed()
@@ -280,7 +280,7 @@ class LibraryEntryFlowTest {
             attempts++
             error("write failed")
         })
-        compose.onNodeWithContentDescription("管理分类").performClick()
+        compose.onNodeWithContentDescription("管理分类与新增").performClick()
         compose.onNodeWithContentDescription("更多分类操作").performClick()
         compose.onNodeWithText("重命名").performClick()
         replaceInput("名".repeat(101))

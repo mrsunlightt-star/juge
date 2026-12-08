@@ -11,10 +11,12 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
@@ -84,16 +86,23 @@ class SelectionFlowTest {
         }
     }
 
-    private fun enterSelection() {
-        compose.onNodeWithContentDescription("多选").performClick()
+    /**
+     * 进入多选：2026-12 改版后分类条右侧不再放清单按钮，
+     * 入口收进金句长按菜单（「多选」项），并带上长按的那一条。
+     */
+    private fun enterSelection(firstQuote: String = "第一句") {
+        compose.onNodeWithText(firstQuote, substring = true).performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("多选").performClick()
         compose.waitForIdle()
     }
 
     /**
-     * 分类再多、名字再长，也不能把轨道右侧的多选/管理按钮挤出去。
+     * 分类再多、名字再长，也不能把轨道右侧按钮挤出去。
      *
      * 回归背景：分类 chip 原先直接铺在抽屉面上，用户新增目录后以为多选入口被「吃掉」。
-     * 现在 chip 收进轨道内的横向滚动段，两颗按钮是轨道的固定尾部。
+     * 现在 chip 收进轨道内的横向滚动段，两颗按钮是轨道的固定尾部
+     * （改版后多选入口已移入长按菜单，尾部只剩「管理分类与新增」与「全部金句」）。
      */
     @Test
     fun `长分类名不会挤掉轨道右侧按钮`() {
@@ -128,7 +137,7 @@ class SelectionFlowTest {
         compose.waitForIdle()
 
         val screen = compose.onRoot().getBoundsInRoot()
-        listOf("多选", "管理分类").forEach { description ->
+        listOf("管理分类与新增", "全部金句").forEach { description ->
             val node = compose.onNodeWithContentDescription(description)
             node.assertIsDisplayed()
             val bounds = node.getBoundsInRoot()
@@ -147,9 +156,9 @@ class SelectionFlowTest {
     @Test
     fun `多选后批量移动提交全部已选 id`() {
         setContent()
-        enterSelection()
+        // 长按入口会先选中当前这条
+        enterSelection("第一句")
 
-        select("第一句")
         select("第二句")
         compose.onNodeWithText("已选择 2 条").assertIsDisplayed()
 
@@ -181,9 +190,8 @@ class SelectionFlowTest {
     @Test
     fun `批量删除需要二次确认并提交全部 id`() {
         setContent()
-        enterSelection()
+        enterSelection("第一句")
 
-        select("第一句")
         select("第三句")
         compose.onNodeWithText("删除").performClick()
         compose.onNodeWithText("删除这 2 条金句？").assertIsDisplayed()
@@ -206,11 +214,13 @@ class SelectionFlowTest {
     @Test
     fun `长按菜单也可以进入选择并带上当前这条`() {
         setContent()
-        // 长按入口在卡片上，但选择模式以外的单击才是「应用金句」；
-        // 这里直接点分类条右侧入口，长按菜单的「选择」项由下面的语义断言覆盖。
-        compose.onNodeWithContentDescription("多选").performClick()
+        compose.onNodeWithText("第一句", substring = true).performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithText("选择金句").assertIsDisplayed()
+        compose.onNodeWithText("多选").performClick()
+        compose.waitForIdle()
+        // 入口带上长按的那一条：进入即已有 1 条选中，
+        // 工具条直接显示计数而不是「选择金句」空态提示。
+        compose.onNodeWithText("已选择 1 条").assertIsDisplayed()
     }
 
     @Test
@@ -242,8 +252,11 @@ class SelectionFlowTest {
             }
         }
         compose.waitForIdle()
-        // 空分类不能把多选按钮「吃掉」：入口保留在分类轨道里，只是不可点。
-        // 回归背景：2026-12 新增空目录后，多选入口整个消失，看起来像被新目录挤掉了。
-        compose.onNodeWithContentDescription("多选").assertIsDisplayed().assertIsNotEnabled()
+        // 改版后多选入口收进长按菜单，分类轨道不再放清单按钮；
+        // 空库时轨道尾部按钮仍要完整保留，不能被空目录「吃掉」。
+        // 回归背景：2026-12 新增空目录后，入口整个消失，看起来像被新目录挤掉了。
+        listOf("管理分类与新增", "全部金句").forEach { description ->
+            compose.onNodeWithContentDescription(description).assertIsDisplayed()
+        }
     }
 }

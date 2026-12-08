@@ -73,10 +73,11 @@ class PreviewMetricsTest {
     }
 
     @Test
-    fun `压缩后的显示盒仍能放下 4x2 原始比例`() {
-        // 补丁 1 把盒高 244 → 150dp。4×2 位图 250×110，预览页约 288dp 宽，
-        // 按 Fit 显示后为 288×127 —— 仍在 150dp 盒内，不会被裁；
-        // 4×4 则被缩到 150×150。这条守住「压顶不压变形」。
+    fun `定档后的显示盒仍能放下 4x2 原始比例`() {
+        // 盒高 2026-12 定档 254dp（真机 1080×2414 / 408dpi 下预览区占整屏 35%）。
+        // 4×2 位图 250×110，预览页约 288dp 宽，按 Fit 显示后为 288×127 ——
+        // 仍在 254dp 盒内，不会被裁；4×4（250×250）受盒高限制被等比缩到 254×254。
+        // 这条守住「盒高固定、位图等比缩放」，不许被任何尺寸压变形。
         assertEquals(254, PreviewMetrics.PREVIEW_BOX_BASE_DP)
 
         val wide = PreviewMetrics.fittedPreviewSizeDp(
@@ -95,8 +96,8 @@ class PreviewMetricsTest {
             sourceWidthDp = 250,
             sourceHeightDp = 250,
         )
-        assertEquals(150, square.widthDp)
-        assertEquals(150, square.heightDp)
+        assertEquals(254, square.widthDp)
+        assertEquals(254, square.heightDp)
     }
 
     @Test
@@ -142,9 +143,11 @@ class PreviewMetricsTest {
 
     @Test
     fun `宽版预览按 Fit 后的实际宽度出图`() {
+        // 预览页可用宽度 288dp 小于盒高约束时，宽版按宽度铺满；
+        // 高度随比例落到 127dp（250:110），不能用盒高代替。
         val size = PreviewMetrics.fittedPreviewSizeDp(
             availableWidthDp = 288f,
-            availableHeightDp = 180f,
+            availableHeightDp = PreviewMetrics.PREVIEW_BOX_BASE_DP.toFloat(),
             sourceWidthDp = 250,
             sourceHeightDp = 110,
         )

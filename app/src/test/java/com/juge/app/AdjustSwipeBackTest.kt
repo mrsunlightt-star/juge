@@ -49,7 +49,8 @@ class AdjustSwipeBackTest {
     @Test
     fun `普通面板右滑返回跃然纸上`() {
         openAdjust()
-        rightSwipeAt(centerOf("文本内容与字形定制"))
+        // 改版去掉了「文本内容与字形定制」区块标题，改用卡片内第一行标签定位
+        rightSwipeAt(centerOf("选择金句字体"))
         assertOnLibrary()
     }
 

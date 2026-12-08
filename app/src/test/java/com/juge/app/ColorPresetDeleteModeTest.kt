@@ -146,8 +146,9 @@ class ColorPresetDeleteModeTest {
         compose.waitForIdle()
         assertEquals(ColorSection.FONT, deleteSection)
 
-        // 卡片标题属于「空白」：删除符号只挂在色块上
-        compose.onNodeWithText("色彩与质感艺术").performClick()
+        // 「字体颜色」标签属于「空白」：删除符号只挂在色块上
+        // （改版已去掉「色彩与质感艺术」卡片标题，改用栏目标签定位）
+        compose.onNodeWithText("字体颜色").performClick()
         compose.waitForIdle()
 
         assertNull(deleteSection)
