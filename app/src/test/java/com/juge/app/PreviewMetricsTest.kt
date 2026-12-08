@@ -62,7 +62,7 @@ class PreviewMetricsTest {
     @Test
     fun `显示盒高度固定，切换规格不移动页面`() {
         // 用户反馈：在 4×2 与 4×4 风格之间切换时，标签行/抽屉/背景图跟着上下跳。
-        // 显示盒钉死（现为 150dp，渐进改造补丁 1）后页面不再重排；4×4 位图靠 Fit 缩进盒内。
+        // 显示盒钉死（现为 254dp，2026-12 定档）后页面不再重排；4×4 位图靠 Fit 缩进盒内。
         val h2 = PreviewMetrics.previewHeightDp(WidgetShape.RECTANGLE, 2)
         val h4 = PreviewMetrics.previewHeightDp(WidgetShape.RECTANGLE, 4)
 
@@ -105,7 +105,7 @@ class PreviewMetricsTest {
         // 真机复现（2026-12-07，PJF110 横屏 1080×2414 → 2414×1080）：
         // 顶栏 + 预览盒 + 标签已经占满约 400dp 的横屏高度，
         // 抽屉的 weight(1f) 分到 0，分段页签与金句列表整块不渲染。
-        // 竖屏 891dp 时上限 392dp，高于当前预览盒高（150dp），不影响竖屏视觉；
+        // 竖屏 891dp 时上限 392dp，高于当前预览盒高（254dp），不影响竖屏视觉；
         // 横屏 393dp 时上限 173dp，预览缩小，抽屉至少拿到一半屏。
         assertEquals(392, PreviewMetrics.previewBoxHeightCapDp(891))
         assertEquals(180, PreviewMetrics.previewBoxHeightCapDp(393))

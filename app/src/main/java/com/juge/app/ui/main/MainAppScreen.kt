@@ -427,7 +427,7 @@ fun MainAppScreen(
             .coerceAtMost(PreviewMetrics.PREVIEW_BOX_BASE_DP)
     }
     // 放在 currentStyle 与 previewHeightForPage 声明之后，保证内部引用均已初始化
-    // 显示盒高度固定（现值见 PreviewMetrics.PREVIEW_BOX_BASE_DP，渐进改造补丁 1 后为 150dp）：
+    // 显示盒高度固定（现值见 PreviewMetrics.PREVIEW_BOX_BASE_DP，2026-12 定档 254dp）：
     // 预览位图按真实比例等比渲染后以 ContentScale.Fit 贴顶显示在盒内，4×2 铺满宽度、
     // 4×4 缩到盒高。渲染比例正确的前提下，盒子只提供"预览区域"的视觉高度，不影响卡片形状。
     val configuration = LocalConfiguration.current
