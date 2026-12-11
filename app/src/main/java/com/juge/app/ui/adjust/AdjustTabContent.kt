@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
+import com.juge.app.data.AppPrefs
 import com.juge.app.data.UserColorPresets
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppIcon
@@ -50,6 +51,7 @@ import com.juge.app.ui.AppText
 import com.juge.app.ui.BackgroundColorBlockedDialog
 import com.juge.app.ui.ColorPickerDialog
 import com.juge.app.ui.SaveOutcome
+import com.juge.app.ui.usesProFeature
 import com.juge.app.ui.legal.LegalFooter
 import com.juge.app.ui.main.WidgetSizeHint
 import com.juge.app.ui.main.WidgetSizeHintDialog
@@ -94,8 +96,6 @@ fun AdjustTabContent(
     onOpenDoc: (String) -> Unit,
     /** 页面级右滑返回「跃然纸上」：普通区域与所有横向行统一由手势层接管 */
     onSwipeBack: () -> Unit,
-    /** 未确认的修改组数（补丁 2）：顶部信息行用它如实提示「改完没」 */
-    onDirtyGroupsChange: (Int) -> Unit = {},
     /** 下拉同步（B 方案：顶栏刷新搬进抽屉后保留的同链路入口） */
     onPullToSync: (() -> Unit)? = null,
     isSyncing: Boolean = false,
@@ -105,6 +105,17 @@ fun AdjustTabContent(
 ) {
     val context = LocalContext.current
     val widgetCount = appWidgetIds.size
+    // 只要检测到过任一桌面组件，就把「已完成添加组件引导」永久记下：
+    // 之后即使用户把组件全删掉，教程也不再回来——老用户不该反复看到首次上手说明。
+    var widgetTutorialDone by remember {
+        mutableStateOf(AppPrefs.isWidgetTutorialDone(context))
+    }
+    LaunchedEffect(widgetCount) {
+        if (widgetCount > 0 && !widgetTutorialDone) {
+            AppPrefs.setWidgetTutorialDone(context)
+            widgetTutorialDone = true
+        }
+    }
 
     // 待裁剪图片也要跨重建：去相册选完图、回来时若 Activity 被系统回收，
     // 用 remember 的话裁剪弹窗会凭空消失，用户得重新选一次。
@@ -162,11 +173,61 @@ fun AdjustTabContent(
     val unsavedChanges = remember(selectedStyle, selectedContent, savedStyle, savedContent) {
         countChangedGroups(savedStyle, selectedStyle, savedContent, selectedContent)
     }
-    LaunchedEffect(unsavedChanges) { onDirtyGroupsChange(unsavedChanges) }
+
+    // 付费激活前选中会员风格 / 自定义背景图时，onStyleChange 只会返回 PREVIEW_ONLY，
+    // 样式只活在内存里。激活成功后若不补一次真实落库，saveBarMode 会立刻因为
+    // isActivated=true 落到 SYNCED，显示「已同步到桌面」，但桌面其实没变。
+    // 这里在「未激活 → 已激活」的瞬间，把当前预览样式补保存一次（幂等，已保存也无害）。
+    var wasActivated by rememberSaveable(selectedWidgetId, selectedReminderId) {
+        mutableStateOf(isActivated)
+    }
+    LaunchedEffect(isActivated) {
+        val justActivated = !wasActivated && isActivated
+        wasActivated = isActivated
+        if (!justActivated || !usesProFeature(selectedStyle)) return@LaunchedEffect
+        when (onApplyToDesktop(
+            selectedWidgetId,
+            selectedReminderId,
+            selectedContent,
+            selectedStyle,
+        )) {
+            SaveOutcome.SAVED -> {
+                savedStyle = selectedStyle
+                savedContent = selectedContent
+                val toast = if (selectedWidgetId != -1) {
+                    "会员已生效，当前样式已同步到桌面"
+                } else {
+                    "会员已生效，当前样式已保存"
+                }
+                Toast.makeText(context, toast, Toast.LENGTH_SHORT).show()
+            }
+            SaveOutcome.REQUIRES_PRO, SaveOutcome.PREVIEW_ONLY -> Unit
+        }
+    }
 
     // 首屏入场编排：每张分区卡只在前 3 个里各播一次（滚走再滚回不重播）。
     // 只在首帧触发、滚动进入视口不触发——避免"滚动时条目不断弹入"的噪声。
     val enteredSections = remember { mutableSetOf<String>() }
+
+    // 保存条状态提前算：列表末尾的页脚留白要按「条是否会出现」动态决定。
+    // 自动收起后若仍保留 96dp，用户滚到底会看到一整条空白。
+    val saveBarState = saveBarMode(
+        style = selectedStyle,
+        isActivated = isActivated,
+        widgetId = selectedWidgetId,
+        configId = selectedReminderId,
+    )
+    // 桌面组件尺寸和当前风格对不上时，「已同步」旁边唯一还值得点的动作是看调整建议。
+    // 只在有真实桌面组件时计算：预览态没有可比较的宿主尺寸。
+    val sizeMismatch = remember(selectedWidgetId, selectedStyle) {
+        if (selectedWidgetId == -1) {
+            false
+        } else {
+            val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
+            widgetSizeHintFor(selectedStyle, widthDp, heightDp) != null
+        }
+    }
+    val saveBarVisible = shouldShowSaveBar(unsavedChanges, saveBarState, sizeMismatch)
 
     // 补齐缩进：整页主体放进 Box，风格库作为同级的全屏覆盖层——
     // 若和列表放进同一个 Column，它会按剩余空间被压缩成 0 高（点进去像没反应）。
@@ -215,14 +276,18 @@ fun AdjustTabContent(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
         flingBehavior = AppMotion.rememberAppFlingBehavior(),
     ) {
-        // 1. 国产手机桌面小组件添加指南 (默认折叠)
-        item(key = "tutorial_card") {
-            SectionEntrance(key = "tutorial_card", index = 0, entered = enteredSections) {
-                TutorialCard(
-                    isExpanded = isTutorialExpanded,
-                    fromShortcut = initiallyTutorialExpanded,
-                    onToggleExpand = { isTutorialExpanded = !isTutorialExpanded }
-                )
+        // 1. 安卓桌面小组件添加指南（默认折叠）
+        //    只在该机还没有任何桌面组件时出现：成功添加第一个组件后，用户已经走过
+        //    这条路，教程自动收起离场，把首屏空间还给风格预览。
+        if (widgetCount == 0 && !widgetTutorialDone) {
+            item(key = "tutorial_card") {
+                SectionEntrance(key = "tutorial_card", index = 0, entered = enteredSections) {
+                    TutorialCard(
+                        isExpanded = isTutorialExpanded,
+                        fromShortcut = initiallyTutorialExpanded,
+                        onToggleExpand = { isTutorialExpanded = !isTutorialExpanded }
+                    )
+                }
             }
         }
 
@@ -341,29 +406,29 @@ fun AdjustTabContent(
         }
 
         item {
-            Spacer(modifier = Modifier.height(40.dp))
+            // 只有保存条真的会出现时才留足它的高度 + 阴影余量，让协议页脚能滚到条上方；
+            // 条自动收起后回落成普通页脚留白，不再留下一条 96dp 的空带。
+            Spacer(modifier = Modifier.height(if (saveBarVisible) 96.dp else 24.dp))
         }
     }
     }
 
     // 6. 保存修改并同步：键盘弹起时由宿主隐藏，让出正文输入区（见 AdjustSaveBarHost）
-    // 状态文案必须与真实落库行为一致：未绑定桌面 / 会员风格未激活时改动并不落库，
-    // 不能和「已同步到桌面」共用一句话（见 SaveBarMode）。
-    val saveBarState = saveBarMode(
-        style = selectedStyle,
-        isActivated = isActivated,
-        widgetId = selectedWidgetId,
-        configId = selectedReminderId,
-    )
-    // 桌面组件尺寸和当前风格对不上时，「已同步」旁边唯一还值得点的动作是看调整建议。
-    // 只在有真实桌面组件时计算：预览态没有可比较的宿主尺寸。
-    val sizeMismatch = remember(selectedWidgetId, selectedStyle) {
-        if (selectedWidgetId == -1) {
-            false
-        } else {
-            val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
-            widgetSizeHintFor(selectedStyle, widthDp, heightDp) != null
+    // saveBarState / sizeMismatch 已在列表前算好（页脚留白要用）。
+    // 自动落库的改动到这里就算「已应用」：先让保存条把「已同步 / 已保存」说清楚，
+    // 停留 [SAVE_BAR_APPLIED_LINGER_MS] 后把基线跟上，条自动收起；下一次改设置再出现。
+    // 预览态（会员风格 / 未绑定）没有自动落库路径，必须等用户显式「保存并应用」，
+    // 不能替他们把基线推平，否则按钮会被误收走。
+    LaunchedEffect(unsavedChanges, saveBarState, selectedStyle, selectedContent) {
+        if (unsavedChanges == 0) return@LaunchedEffect
+        if (saveBarState == SaveBarMode.PREVIEW_PRO ||
+            saveBarState == SaveBarMode.PREVIEW_UNBOUND
+        ) {
+            return@LaunchedEffect
         }
+        delay(SAVE_BAR_APPLIED_LINGER_MS)
+        savedStyle = selectedStyle
+        savedContent = selectedContent
     }
     AdjustSaveBarHost(
         unsavedChanges = unsavedChanges,

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +41,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.textGray
-import com.juge.app.ui.theme.textWhite
 
 /**
  * 桌面组件添加教程卡片。
@@ -64,7 +62,9 @@ internal fun TutorialCard(
     )
     AppSectionCard(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(AppSpacing.cardPadding),
+        // 纵向内边距交给头部行与展开区自己控制：收起时卡面只保留一条紧凑标题，
+        // 高度约为旧版的一半；展开后再由内容区补回底部留白。
+        contentPadding = PaddingValues(horizontal = AppSpacing.cardPadding),
         animateSize = false,
     ) {
         // 头部与展开区包在同一个 Column 里：AnimatedVisibility 收起时是零高度，
@@ -79,7 +79,7 @@ internal fun TutorialCard(
                     ) {
                         onToggleExpand()
                     }
-                    .padding(vertical = 16.dp)
+                    .padding(vertical = 10.dp)
                     .semantics {
                         stateDescription = if (isExpanded) "已展开" else "已收起"
                     },
@@ -112,14 +112,17 @@ internal fun TutorialCard(
                 exit = shrinkVertically(animationSpec = AppMotion.emphasized(), shrinkTowards = Alignment.Top) +
                     fadeOut(animationSpec = AppMotion.fast())
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)) {
+                Column(
+                    modifier = Modifier.padding(bottom = AppSpacing.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
+                ) {
                     Spacer(modifier = Modifier.height(AppSpacing.itemGap))
                     AppText(
-                        text = "国产手机系统的桌面组件添加入口比较隐蔽，且大多不允许 App 内一键添加到桌面，请在桌面通过系统入口手动添加：",
+                        text = "安卓系统的桌面组件添加入口通常比较隐蔽，且大多不允许 App 内一键添加到桌面，请在桌面通过系统入口手动添加：",
                         role = AppTextRole.bodyStrongSecondary
                     )
                     AppText(
-                        text = "通用步骤：回到桌面 -> 双指捏合（或长按桌面空白处）-> 点击“添加小部件 / 卡片 / 窗口小工具” -> 找到「句阁 / DeskQuotes」-> 拖动到桌面。",
+                        text = "通用步骤：回到桌面 -> 双指捏合（或长按桌面空白处）-> 点击“小部件 / 卡片 / 插件” -> 找到「句阁 / DeskQuotes」-> 拖动到桌面。",
                         role = AppTextRole.bodyStrongAccent
                     )
 
@@ -136,23 +139,9 @@ internal fun TutorialCard(
                     // 2026-10 改版：删掉这里的分隔线（连同上下两个 tight Spacer），
                     // 两个内容组之间只留 Column 的 spacedBy 间距，不再画 1dp 线。
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AppIcon(
-                            res = AppIcons.tips,
-                            contentDescription = null,
-                            tint = textWhite,
-                            size = 16.dp,
-                        )
-                        Spacer(modifier = Modifier.width(AppSpacing.iconGap))
-                        AppText(
-                            text = "常见国产手机添加与权限教程：",
-                            role = AppTextRole.bodyStrong
-                        )
-                    }
+                    // 上方通用链路已覆盖各安卓桌面；这里只留一条 OPPO 的具体入口示例
                     AppText(
-                        text = "• 华为 / 鸿蒙系统：在桌面双指捏合 -> 选择“服务卡片” -> 滑动到最下方选择“窗口小工具” -> 找到“句阁 / DeskQuotes”拖动到桌面。\n" +
-                            "• 小米 / HyperOS / MIUI：桌面双指捏合 -> 点击“添加小部件” -> 搜索“句阁”或滑动选择安卓原生小部件添加。\n" +
-                            "• OPPO / VIVO：桌面双指捏合 -> 点击“卡片 / 插件” -> 选择“句阁”添加。\n" +
+                        text = "• 以 OPPO 为例：桌面双指捏合 -> 选择“卡片” -> 滑到最底部找到“插件” -> 在插件列表中找到“句阁”添加。\n" +
                             "• 点击桌面组件没有反应？：请确保在手机的“应用设置 -> 权限管理”中，为本应用开启【后台弹出界面】和【悬浮窗】权限，防止系统拦截从桌面组件打开主界面的跳转。",
                         role = AppTextRole.bodySecondary
                     )

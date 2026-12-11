@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -51,7 +50,6 @@ import com.juge.app.data.WidgetStyle
 import com.juge.app.pay.ProProduct
 import com.juge.app.pay.PayFlow
 import com.juge.app.pay.WebCheckout
-import com.juge.app.ui.AppText
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.PreviewMetrics
 import com.juge.app.ui.SaveOutcome
@@ -61,8 +59,6 @@ import com.juge.app.ui.swipeBackChrome
 import com.juge.app.ui.swipeBackToPage
 import com.juge.app.ui.adjust.AdjustTabContent
 import com.juge.app.ui.adjust.SaveBarMode
-import com.juge.app.ui.adjust.saveBarMode
-import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import dev.chrisbanes.haze.ExperimentalHazeApi
@@ -74,12 +70,8 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.hazeEffect
 import com.juge.app.ui.theme.drawerGlassBg
 import com.juge.app.ui.theme.drawerGlassTint
-import com.juge.app.ui.theme.premiumGold
-import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.sheetHandle
-import com.juge.app.ui.theme.textTertiary
-import com.juge.app.ui.theme.textPrimary
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -225,6 +217,13 @@ fun MainAppScreen(
             WebCheckout.Outcome.Expired -> Toast.makeText(
                 context,
                 "自动激活没成功：结果页链接已失效。请用结果页上的 16 位激活码，或点「已购买过？用支付宝找回」。",
+                Toast.LENGTH_LONG,
+            ).show()
+            // 订单已关闭 / 用户放弃支付：明确告诉用户这是终态，别再去结果页重试。
+            // 若确实扣了款，唯一正路是支付宝找回（客服核单）。
+            WebCheckout.Outcome.Closed -> Toast.makeText(
+                context,
+                "这笔订单已关闭或未支付。若已被扣款，请点「已购买过？用支付宝找回」核对。",
                 Toast.LENGTH_LONG,
             ).show()
             is WebCheckout.Outcome.Failed ->
@@ -401,10 +400,8 @@ fun MainAppScreen(
         mutableStateOf(WidgetStyle.fromJsonString(currentStyleJson))
     }
     fun updateCurrentStyle(newStyle: WidgetStyle) {
-        val t0 = android.os.SystemClock.uptimeMillis()
         currentStyle = newStyle
         currentStyleJson = newStyle.toJsonString()
-        timber.log.Timber.d("PERF updateCurrentStyle total=%dms", android.os.SystemClock.uptimeMillis() - t0)
     }
 
     // 预览区高度随**当前风格的最佳显示尺寸**自适应：4×2 的卡片矮，盒内下方自然留白；
@@ -455,7 +452,7 @@ fun MainAppScreen(
     } else if (drawerTopPx > 0) {
         with(density) { drawerTopPx.toDp() }
     } else {
-        // 首帧兜底估算：顶栏 + 预览盒 + 信息行 + 抽屉上沿留白
+        // 首帧兜底估算：状态栏 + 页签行 + 预览盒 + 抽屉上沿留白
         previewBoxHeightDp.dp + 96.dp
     }
 
@@ -489,6 +486,8 @@ fun MainAppScreen(
     val selectedReminder = selectedConfig
 
     var showProDialog by rememberSaveable { mutableStateOf(startOnActivate) }
+    // 「我的」会员区点「已有激活码」时自增；MainOverlays 监听后打开兑换弹窗
+    var redeemOpenRequest by remember { mutableStateOf(0L) }
     // 顶栏刷新搬进抽屉后，刷新状态与重读回调都提到这里（页签行的快捷区要用）
     var isRefreshing by remember { mutableStateOf(false) }
     val reloadAll: () -> Unit = {
@@ -506,9 +505,6 @@ fun MainAppScreen(
             )
         }
     }
-    // 个性定制页「未确认的修改组数」（补丁 2）：保存条与顶部信息行共用。
-    // 状态仍归 AdjustTabContent 自己所有，这里只接收一个计数，用于顶部如实提示「改完没」。
-    var adjustDirtyGroups by remember { mutableStateOf(0) }
     var isExportingQuotes by rememberSaveable { mutableStateOf(false) }
     val quoteExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(QuoteMarkdownExporter.MIME_TYPE),
@@ -564,7 +560,6 @@ fun MainAppScreen(
     // 编辑/预览期真正落库。调用前已经判断过付费权限。
     // 尺寸提示不放这里：风格切换也会走这条保存路径，提前弹窗会打断用户比较风格。
     val persistStyle: (Int, Long, String, WidgetStyle) -> SaveOutcome = persist@{ widgetId, configId, newContent, style ->
-        val tStart = android.os.SystemClock.uptimeMillis()
         val target = try {
             if (widgetId != -1) {
                 ReminderWidgetProvider.ensureIndependentConfig(context, widgetId, configId)
@@ -576,8 +571,6 @@ fun MainAppScreen(
             Toast.makeText(context, "保存失败，请重试", Toast.LENGTH_SHORT).show()
             null
         } ?: return@persist SaveOutcome.PREVIEW_ONLY
-        timber.log.Timber.d("PERF persist ensure=%dms", android.os.SystemClock.uptimeMillis() - tStart)
-        val tCommit = android.os.SystemClock.uptimeMillis()
         // 编辑期背景图先落在 bg_tmp；走到这里说明用户确实在保存，提交为正式资源（可重复调用）。
         // 两张图各提交一次：双栏杂志左右两窗是两条独立路径，漏掉第二张会让右窗在
         // 下次清理临时文件（24h）之后变回内置线稿——用户以为自己的照片丢了。
@@ -587,8 +580,6 @@ fun MainAppScreen(
             backgroundImagePath = committedPath,
             secondaryImagePath = committedSecondaryPath,
         )
-        timber.log.Timber.d("PERF persist commitBg=%dms", android.os.SystemClock.uptimeMillis() - tCommit)
-        val tSave = android.os.SystemClock.uptimeMillis()
         if ((committedPath != style.backgroundImagePath ||
                 committedSecondaryPath != style.secondaryImagePath) &&
             widgetId == selectedWidgetId
@@ -599,7 +590,6 @@ fun MainAppScreen(
         if (widgetId != -1) {
             ReminderWidgetProvider.saveWidgetStyle(context, widgetId, finalStyle)
         }
-        timber.log.Timber.d("PERF persist saveWidgetStyle=%dms", android.os.SystemClock.uptimeMillis() - tSave)
         // 防抖写库：同一配置的连续编辑只保留末次（取消一个正在等待中的任务重新排期）；
         // **不同配置之间不能互相取消**——快速切到另一个组件再改动时，上一个组件的
         // 末次编辑说不定还没等到 400ms，被取消就永远丢了
@@ -696,15 +686,18 @@ fun MainAppScreen(
             } else {
                 showLegalDoc = key
             }
-        }
+        },
+        openRedeemRequest = redeemOpenRequest,
     )
 
     // 抽屉材质（补丁 5）：默认实底。毛玻璃每帧要实时模糊整屏，低端机可感；
     // 插画饱和度高时还会从卡片缝隙透出来干扰文字。灰度开关写进 AppPrefs，
     // 在 Design Lab 包里可随时切回毛玻璃做对照；正式包不暴露该开关，恒为实底。
     // 灰度开关只进 Design Lab 包：正式包恒为实底（毛玻璃令牌随后下线）。
-    val solidSheet = !com.juge.app.BuildConfig.DESIGN_LAB ||
-        AppPrefs.isSolidAdjustSheet(context)
+    // 只在进入页面时读一次 prefs：之前每帧重组都读一次 SharedPreferences。
+    // Design Lab 内的开关会同步更新内存状态并落盘，正式包恒为实底。
+    var solidSheetPref by remember { mutableStateOf(AppPrefs.isSolidAdjustSheet(context)) }
+    val solidSheet = !BuildConfig.DESIGN_LAB || solidSheetPref
     // 只有退回毛玻璃时才需要背景模糊源与状态；实底时传 null，背景层完全不做模糊相关绘制。
     val hazeState: HazeState? = if (solidSheet) null else remember { HazeState() }
     val composeView = LocalView.current
@@ -718,7 +711,6 @@ fun MainAppScreen(
         MainScreenBackground(
             heroHeight = heroHeight,
             hazeState = hazeState,
-            solidSheet = solidSheet,
         ) {
             // 顶部区域（顶栏 + 预览轮播 + 组件标签）不在抽屉里，也纳入右滑返回：
             // 预览轮播还能往右翻时让轮播自己翻；单个组件/已在第一个预览时右滑返回。
@@ -734,7 +726,7 @@ fun MainAppScreen(
                     )
             ) {
                 // 顶栏整行（含品牌字）已撤掉：插画从状态栏直接开始。
-                // 页签行现在只有三段导航；激活与日夜在「我的」，同步在预览区右下角。
+                // 页签行现在只有三段导航；激活与日夜在「我的」，同步在预览盒右下角。
                 // 只在状态栏下留 6dp：否则预览卡片的白色圆角会贴着状态栏图标。
                 Spacer(modifier = Modifier.height(6.dp))
                 if (showHeroPreview) {
@@ -752,63 +744,6 @@ fun MainAppScreen(
                         isSyncing = isRefreshing,
                         onSync = reloadAll,
                     )
-                    // 预览信息行（补丁 1）：原先占 30dp 的胶囊提示并入这一行——
-                    // 左侧「组件 N · 尺寸 · 风格名 · 仅预览」，右侧「N 项未保存」。
-                    // 文字落在插画底部渐隐出的浅色带上，因此改用墨色而不是白字。
-                    val infoPage = pagerState.currentPage
-                    val infoStyle = widgetPages.getOrNull(infoPage)?.style ?: currentStyle
-                    val infoSize = if (infoStyle.bestDisplaySize.widthDp == infoStyle.bestDisplaySize.heightDp) {
-                        "4×4"
-                    } else {
-                        "4×2"
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AppText(
-                            text = "组件 ${infoPage + 1} · $infoSize · " +
-                                "${WidgetStyle.presetDisplayName(infoStyle)} · 仅预览",
-                            role = AppTextRole.caption,
-                            color = textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (adjustDirtyGroups > 0) {
-                            // 顶部提示必须和底部保存条说同一件事：改动在免费风格下是实时落库的，
-                            // 只有会员风格/未绑定时才真的「未保存」。否则一屏里会出现
-                            // 「N 项修改未保存」压着「已同步到桌面」的自相矛盾。
-                            val infoMode = saveBarMode(
-                                style = infoStyle,
-                                isActivated = isActivatedState,
-                                widgetId = appWidgetIds.getOrNull(infoPage) ?: -1,
-                                configId = widgetPages.getOrNull(infoPage)?.configId ?: -1L,
-                            )
-                            AppText(
-                                // 方案 B：待确认 ≠ 错误，用琥珀而不是红色；文案与底部保存条统一
-                                text = when (infoMode) {
-                                    SaveBarMode.SYNCED -> "$adjustDirtyGroups 项修改已生效"
-                                    SaveBarMode.SAVED_NO_WIDGET -> "$adjustDirtyGroups 项修改已保存"
-                                    SaveBarMode.PREVIEW_UNBOUND -> "$adjustDirtyGroups 项修改待保存"
-                                    SaveBarMode.PREVIEW_PRO -> "$adjustDirtyGroups 项修改待升级"
-                                },
-                                role = AppTextRole.caption,
-                                color = if (
-                                    infoMode == SaveBarMode.SYNCED ||
-                                    infoMode == SaveBarMode.SAVED_NO_WIDGET
-                                ) {
-                                    textTertiary
-                                } else {
-                                    premiumGold
-                                },
-                                maxLines = 1
-                            )
-                        }
-                    }
                     Spacer(modifier = Modifier.height(6.dp))
                 }
             }
@@ -980,7 +915,6 @@ fun MainAppScreen(
                                 onSwipeBack = {
                                     scope.launch { subTabPagerState.animateToPageOnUserInput(0) }
                                 },
-                                onDirtyGroupsChange = { adjustDirtyGroups = it },
                                 onPullToSync = reloadAll,
                                 isSyncing = isRefreshing,
                                 pagerState = subTabPagerState,
@@ -996,6 +930,7 @@ fun MainAppScreen(
                                 onThemeModeChange = onThemeModeChange,
                                 onActivate = { showProDialog = true },
                                 onRecover = { PayFlow.startRecovery(activity) },
+                                onOpenRedeem = { redeemOpenRequest++ },
                                 onExportQuotes = { startExportQuotes() },
                                 onOpenDoc = { showLegalDoc = it },
                                 onSwipeBack = {
@@ -1018,6 +953,15 @@ fun MainAppScreen(
                                             activatedSnapshot = isActivatedState
                                             ReminderWidgetProvider.triggerUpdateAllWidgets(context)
                                         }
+                                    }
+                                } else {
+                                    null
+                                },
+                                isSolidAdjustSheet = solidSheetPref,
+                                onSolidAdjustSheetChange = if (BuildConfig.DESIGN_LAB) {
+                                    { enabled ->
+                                        solidSheetPref = enabled
+                                        AppPrefs.setSolidAdjustSheet(context, enabled)
                                     }
                                 } else {
                                     null

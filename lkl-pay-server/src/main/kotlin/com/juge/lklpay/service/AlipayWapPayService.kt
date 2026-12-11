@@ -166,29 +166,6 @@ class AlipayWapPayService(private val props: AlipayProperties) {
     }
 
     /**
-     * 校验 `return_url` 上带回的签名。
-     *
-     * 支付宝回跳时会带 `sign` / `sign_type`。验签通过只证明「这个 URL 确实是支付宝生成的」，
-     * **不证明已付款** —— 未付款/关闭的交易也会回跳。付款结论仍以通知/查单为准。
-     * 这里做验签的价值在于：可以据此拒绝「随手拼一个 token 试探」的请求，
-     * 让结果页在没有合法回跳时走「请查交易记录联系客服」而不是猜。
-     */
-    fun verifyReturn(rawParams: Map<String, String>): Boolean {
-        if (rawParams["sign"].isNullOrBlank()) return false
-        return try {
-            AlipaySignature.rsaCheckV1(
-                LinkedHashMap(rawParams),
-                alipayPublicKey,
-                props.charset,
-                props.signType,
-            )
-        } catch (e: Exception) {
-            log.error("支付宝回跳验签异常", e)
-            false
-        }
-    }
-
-    /**
      * 异步通知验签（`/api/alipay/notify`）。
      *
      * 2026-11-27 从这里的前身 `AlipayPayService` 搬过来：App 支付下线后，异步通知

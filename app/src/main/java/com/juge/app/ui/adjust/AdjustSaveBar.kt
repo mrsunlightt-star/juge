@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +57,9 @@ import com.juge.app.data.WidgetStyle
  *   - 未绑定桌面组件：`预览中`，改动写进配置，放上桌面后自动应用；
  *   - 会员风格未激活：`预览中，保存后生效`，改动刻意不落库，点「保存并应用」才走付费拦截；
  * - 右侧一颗主按钮，不再需要滚动；
+ * - **只在还有待处理的事情时出现**：没有新选择/新设置、也没有可点的动作时自动隐藏；
+ *   自动落库的改动由调用方短暂展示状态后把基线跟上，条随之收起；显式保存后立即收起。
+ *   仍保留两个例外——预览态需要「保存并应用」，尺寸不匹配需要「调整尺寸」入口；
  * - **悬浮在页面之上，而不是铺一条整宽矩形**：与「录入新句」FAB、分段器、卡片同一套
  *   语言——`AppShape.card` 圆角、`AppShadows.card` 弥散阴影、白卡浮在纸面底上，
  *   左右与底部留出页面安全区。原先整宽白底 + 1dp 发丝线是「结构性分隔」的旧语言，
@@ -102,6 +106,26 @@ internal fun saveBarMode(
     else -> SaveBarMode.SYNCED
 }
 
+/** 自动落库的改动展示「已同步 / 已保存」的停留时长：到点后基线跟上，悬浮条收起。 */
+internal const val SAVE_BAR_APPLIED_LINGER_MS = 2_000L
+
+/**
+ * 悬浮条何时出现：只在「还有一件事要做」时。
+ *
+ * - 有新改动（[unsavedChanges] > 0）：需要展示「改了没 / 存了没」；
+ * - 会员预览（[SaveBarMode.PREVIEW_PRO]）：改动没有自动落库路径，必须留「保存并应用」；
+ * - 尺寸不匹配（[showSizeHintAction]）：条上还挂着「调整尺寸」入口。
+ *
+ * 其余情况（刚进页面、改完并应用完）一律隐藏——常驻的「已保存」条只会挡住内容。
+ */
+internal fun shouldShowSaveBar(
+    unsavedChanges: Int,
+    mode: SaveBarMode,
+    showSizeHintAction: Boolean,
+): Boolean = unsavedChanges > 0 ||
+    showSizeHintAction ||
+    mode == SaveBarMode.PREVIEW_PRO
+
 @Composable
 internal fun AdjustSaveBar(
     unsavedChanges: Int,
@@ -138,6 +162,10 @@ internal fun AdjustSaveBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // 保存条自身吃底部系统栏 inset：Android 15+ 强制 edge-to-edge，
+            // 抽屉延伸进导航栏，按钮不能跟着沉下去。
+            // 放在条内而不是 Host：条隐藏时不再额外预留导航栏高度。
+            .navigationBarsPadding()
             .padding(
                 horizontal = AppSpacing.screen,
                 vertical = AppSpacing.itemGap,
@@ -229,7 +257,7 @@ internal fun AdjustSaveBarHost(
     imeVisible: Boolean = WindowInsets.isImeVisible,
 ) {
     AnimatedVisibility(
-        visible = !imeVisible,
+        visible = !imeVisible && shouldShowSaveBar(unsavedChanges, mode, showSizeHintAction),
         enter = fadeIn(animationSpec = AppMotion.fast()) +
             expandVertically(animationSpec = AppMotion.fast()),
         exit = fadeOut(animationSpec = AppMotion.fast()) +

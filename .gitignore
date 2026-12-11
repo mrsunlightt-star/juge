@@ -67,3 +67,7 @@ widget-city-before-after.png
 
 # IconPark 本地工具依赖（npm install 生成，不入库）
 tools/.iconpark/
+
+# 软著登记材料的旧版归档：当前版本已单独跟踪，旧 PDF/Markdown 只保留在本地，
+# 不随仓库分发（1.4 MB 的过期副本没有构建价值，也容易和现行版本混淆）。
+软著登记材料/archive/

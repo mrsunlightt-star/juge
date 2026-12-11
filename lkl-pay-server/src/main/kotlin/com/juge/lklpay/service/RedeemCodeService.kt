@@ -152,6 +152,26 @@ class RedeemCodeService(
         return record.outTradeNo.takeIf { record.redeemedAt != null && record.expiresAt > System.currentTimeMillis() }
     }
 
+    /**
+     * 退款后作废该订单的兑换码。
+     *
+     * 退款流程里的关键一步：兑换码在付款确认时就已签发，退款后若仍然有效，
+     * 用户可以先申请“未激活退款”、到账后再用码激活，等于白拿一份 PRO。
+     * 这里只把 expiresAt 置为当前时间，保留记录供对账。
+     */
+    @Transactional
+    fun expireForRefund(outTradeNo: String): Int {
+        val affected = codes.expireForOrder(outTradeNo, System.currentTimeMillis())
+        if (affected > 0) {
+            log.warn(
+                "退款已作废 {} 个兑换码 outTradeNo={}",
+                affected,
+                Sensitive.safeLog(outTradeNo),
+            )
+        }
+        return affected
+    }
+
     @Transactional
     fun cleanupExpired(): Int {
         val removed = codes.deleteExpired(System.currentTimeMillis())

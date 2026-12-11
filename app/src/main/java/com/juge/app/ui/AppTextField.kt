@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,7 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +38,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -44,12 +49,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,11 +76,15 @@ import com.juge.app.ui.theme.textWhite
 import java.util.LinkedHashMap
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 // —— 流式逐字晕开的参数（一眼能调的都收在这里） ——
 
 /** 单个新字符从「模糊」收拢到「清晰」的时长 */
 private const val STREAM_DURATION_MS = 320L
+
+/** 键盘弹出动画的等待时长：等列表视口收缩到位后再把光标滚进可视区 */
+private const val IME_SETTLE_MS = 320L
 
 /** 新字符出生瞬间的模糊半径（dp） */
 private const val STREAM_MAX_BLUR_DP = 8f
@@ -192,6 +203,49 @@ fun AppTextField(
     // —— 4. 容器外观：无描边，用底色明度台阶表达焦点 / 错误 / 禁用 ——
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+
+    // —— 4.1 光标跟随：输入时把光标所在行滚进可视区，避免键盘盖住正在输入的文字 ——
+    // 只记内部 TextFieldValue 是为了拿到选区；对外仍暴露 String，调用方无需改动。
+    val density = LocalDensity.current
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var fieldValue by remember {
+        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+    }
+    var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    // 外部 value 变化（切换金句 / 超 500 字截断）时才同步；用户键入时两者已相等，
+    // 不能重置选区，否则会打断输入法的组合区。
+    LaunchedEffect(value) {
+        if (fieldValue.text != value) {
+            val caret = fieldValue.selection.end.coerceIn(0, value.length)
+            fieldValue = TextFieldValue(value, TextRange(caret))
+        }
+    }
+    suspend fun bringCaretIntoView() {
+        val layout = textLayout ?: return
+        val caret = fieldValue.selection.end.coerceIn(0, layout.layoutInput.text.length)
+        val caretRect = layout.getCursorRect(caret)
+        // 上下各留 12dp：光标不会贴着键盘上沿或可视区顶端
+        val margin = with(density) { 12.dp.toPx() }
+        bringIntoViewRequester.bringIntoView(
+            Rect(
+                left = caretRect.left,
+                top = caretRect.top - margin,
+                right = caretRect.right,
+                bottom = caretRect.bottom + margin,
+            )
+        )
+    }
+    LaunchedEffect(fieldValue, textLayout, focused) {
+        if (!singleLine && focused) bringCaretIntoView()
+    }
+    // 键盘弹出会收缩列表视口、但光标位置不变：等 IME 动画结束后再对齐一次。
+    LaunchedEffect(focused) {
+        if (!singleLine && focused) {
+            delay(IME_SETTLE_MS)
+            bringCaretIntoView()
+        }
+    }
+
     val targetContainer = when {
         isError -> dangerRed.copy(alpha = 0.10f)
         containerColor != null ->
@@ -207,7 +261,6 @@ fun AppTextField(
     val contentAlpha = if (enabled) 1f else 0.55f
 
     // —— 5. 排版与绘制参数（都是不可变值，动画只重绘、不重组） ——
-    val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val fontFamilyResolver = LocalFontFamilyResolver.current
     val textMeasurer = rememberTextMeasurer()
@@ -317,26 +370,54 @@ fun AppTextField(
                     Text(
                         text = placeholder,
                         style = textStyle,
-                        color = textGray.copy(alpha = 0.72f),
+                        // 占位文字也是正文级文本：0.72 alpha 在 fieldBg 上只有 2.87:1，
+                        // 不透明后 4.86:1，过 AA。
+                        color = textGray,
                     )
                 }
 
                 // 输入层：透明文字 + 强调色光标；语义树（EditableText / SetText）由它提供
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = enabled,
-                    textStyle = fieldTextStyle,
-                    keyboardOptions = keyboardOptions,
-                    keyboardActions = keyboardActions,
-                    singleLine = singleLine,
-                    maxLines = effectiveMaxLines,
-                    minLines = effectiveMinLines,
-                    visualTransformation = visualTransformation,
-                    interactionSource = interactionSource,
-                    cursorBrush = SolidColor(accentBlue),
-                )
+                if (singleLine) {
+                    // 单行框保持 String 重载的原有选区行为（取色器等手输回归依赖它）
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = enabled,
+                        textStyle = fieldTextStyle,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
+                        singleLine = true,
+                        maxLines = 1,
+                        minLines = 1,
+                        visualTransformation = visualTransformation,
+                        interactionSource = interactionSource,
+                        cursorBrush = SolidColor(accentBlue),
+                    )
+                } else {
+                    // 多行框持有 TextFieldValue 只为拿到选区，用于把光标行滚进可视区
+                    BasicTextField(
+                        value = fieldValue,
+                        onValueChange = {
+                            fieldValue = it
+                            onValueChange(it.text)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(bringIntoViewRequester),
+                        enabled = enabled,
+                        textStyle = fieldTextStyle,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
+                        singleLine = false,
+                        maxLines = effectiveMaxLines,
+                        minLines = effectiveMinLines,
+                        visualTransformation = visualTransformation,
+                        interactionSource = interactionSource,
+                        cursorBrush = SolidColor(accentBlue),
+                        onTextLayout = { textLayout = it },
+                    )
+                }
             }
 
             if (trailingIcon != null) {

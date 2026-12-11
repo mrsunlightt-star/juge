@@ -48,6 +48,15 @@ class EntitlementIssuanceService(
     val ready: Boolean get() = entitlementSigner.ready
 
     /**
+     * 复核一段完整凭证（验签 + 解析）。
+     *
+     * 只回答「这段凭证是不是本服务端签的、里面写了什么」；
+     * 订单状态、商品/金额、设备归属由 Controller 逐项再判。
+     */
+    fun verifyCredential(credential: String): EntitlementSigner.VerifiedEntitlement? =
+        entitlementSigner.verify(credential)
+
+    /**
      * 按订单号签发凭证。
      *
      * @param deviceKeyHash 已通过 [DeviceBindingService] 校验的设备标识。

@@ -17,7 +17,7 @@
 | 异步通知验签（rsaCheckV1 + app_id 校验） | ✅ 已实现，伪造通知被拒 |
 | HTTP 接口（下单/查单/回调） | ✅ 启动实测通过 |
 | 订单落库 + 状态机（幂等 + 金额核对） | ✅ 已实现，含单元测试 |
-| 换机找回（authInfo + auth_code 换 user_id + 按买家查单） | ⚠️ 代码完成、含单元测试；**`alipay.pid` 尚未配置，线上必返 503** |
+| 换机找回（authInfo + auth_code 换标识 + 按买家查单） | ✅ 代码完成、含单元测试；上线前必须确认启动自检 `recoveryReady=true`（`alipay.pid` 已配置） |
 | 账号体系 | ❌ 已移除（2026-11 回退到「权益绑支付宝账号」的原始设计） |
 | 买家登录名脱敏 | ✅ 入库前统一脱敏（`Sensitive`），前 3 后 4 |
 | 僵尸订单清理 | ✅ `OrderMaintenanceTask`，每小时清 48 小时前的 `CREATED`，顺带清过期的结果页令牌与兑换码 |
@@ -72,7 +72,7 @@ lkl-pay-server/
 | 接口 | 说明 |
 | --- | --- |
 | `POST /api/alipay/auth-info` | 返回签好名的 `auth_info`，交给 App 的 `AuthTask.authV2` 拉起授权页。未配置 `alipay.pid` 时返回 503 |
-| `POST /api/alipay/recover` | 入参 `{authCode}`；服务端换出 `user_id` 后反查已支付订单，返回 `{found, paid_at, count, product_id}`，命中且凭证密钥就绪时额外返回 `credential` |
+| `POST /api/alipay/recover` | 入参 `{authCode, targetId, deviceKey}`（三者必填，`targetId` 来自 `/auth-info` 且一次性）；服务端换出标识后反查已支付订单，返回 `{found, paid_at, count, product_id, device_bound}`，命中且凭证密钥就绪时额外返回 `credential` |
 
 - **不签发任何令牌**：服务端不维护登录态，没有可注销的账号、没有可泄露的口令
 - 签名在服务端完成（`alipay.open.auth.sdk.code.get`），应用私钥永不出服务器
@@ -109,7 +109,7 @@ lkl-pay-server/
 ```json
 { "token": "…", "deviceKey": "…" }
 ```
-→ `{ "status": "PAID|PENDING|CLOSED", "credential": "…", "redeemCode": "…", "deviceConflict": false }`
+→ `{ "status": "PAID|CREATED|CLOSED|REFUNDED", "credential": "…", "redeemCode": "…", "deviceConflict": false }`
 
 `token` 是回跳 URL 里的一次性凭据（45 分钟起，**不短于订单有效期**）。
 `deviceKey` 只有 App 内流程会带：带了才签发绑定该设备的凭证；纯网页流程不带，
@@ -131,6 +131,26 @@ lkl-pay-server/
 > `/api/alipay/create` 与 `/api/alipay/query` **已下线**（2026-11-27），实测返回
 > Spring 的 JSON 404。历史文档里对它们的描述已全部作废。
 
+#### 退款落库 `POST /api/admin/refund`（本机 + 管理令牌）
+
+```json
+{ "outTradeNo": "2026...", "note": "支付宝退款单号 ..." }
+```
+
+退款资金动作仍在**支付宝商户后台**完成；本端点负责把本地订单从 `PAID` 置为
+`REFUNDED`，并把该订单的兑换码立即置为过期。顺序必须是“先退款、再调用本端点”，
+否则用户可能先用码激活。接口只对本机回环开放（nginx 对公网 `/api/admin/` 一律 404），
+并要求 `X-Admin-Token`：
+
+```bash
+curl -sS -X POST http://127.0.0.1:8081/api/admin/refund \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"outTradeNo":"2026...","note":"支付宝退款单号 ..."}'
+```
+
+> 不调用本端点的后果：订单仍是 `PAID`，兑换码继续有效，等于“退款到账后还能激活”。
+> 已激活用户的本地凭证是离线验签的，无法远程撤回；协议约定激活后不退。
+
 #### 回调 `POST /api/alipay/notify`（支付宝服务端调用）
 处理顺序不可调换：**先验签 → 再处理业务（幂等）→ 返回 `success`**。
 返回非 `success` 时支付宝会按策略重投（25 小时内约 8 次）。
@@ -143,7 +163,7 @@ lkl-pay-server/
 
 ### 订单状态机
 
-`CREATED → PAID / CLOSED`，三处防护：
+`CREATED → PAID / CLOSED`，`PAID → REFUNDED`（管理端点），三处防护：
 
 1. 状态变更走 compare-and-set：只有把 `CREATED` 改成 `PAID` 的那一次才继续，重投与并发只有一个赢家
 2. 金额核对——与商品目录不符、或金额缺失/不可解析，一律拒绝置为已支付（**幂等分支也不能绕过**）
@@ -214,7 +234,7 @@ payload = `{v, productId, buyerHash, deviceKeyHash, paidAt, issuedAt, nonce}`，
 
 ## 部署
 
-### 1. Nginx 反代（**当前线上缺这一步，所有 `/api/*` 都是 404**）
+### 1. Nginx 反代
 
 `deploy/nginx-juge-api.conf` 是**纯 location 片段**（不含 `server{}`），只能 include
 进已经存在的 443 server 块。直接 `cp` 到 `conf.d/` 会与静态站点争抢

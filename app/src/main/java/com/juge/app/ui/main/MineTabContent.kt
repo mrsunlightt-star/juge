@@ -6,16 +6,20 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,8 +32,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,18 +55,19 @@ import com.juge.app.BuildConfig
 import com.juge.app.data.ThemeMode
 import com.juge.app.data.TrialManager
 import com.juge.app.pay.ProProduct
-import com.juge.app.ui.AppFormGroup
 import com.juge.app.ui.AppFormRow
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppSecondaryButton
-import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.AppSectionGroup
+import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
 import com.juge.app.ui.theme.AppSpacing
+import com.juge.app.ui.bouncyPress
 import com.juge.app.ui.theme.AppMotion
+import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
@@ -107,10 +115,15 @@ internal fun MineTabContent(
     onThemeModeChange: (ThemeMode) -> Unit,
     onActivate: () -> Unit,
     onRecover: () -> Unit,
+    /** 未激活时直接打开「激活码兑换」弹窗：网页付款回跳失败的人不必先点支付 */
+    onOpenRedeem: (() -> Unit)? = null,
     onExportQuotes: () -> Unit,
     onOpenDoc: (String) -> Unit,
     modifier: Modifier = Modifier,
     onDebugToggle: ((Boolean) -> Unit)? = null,
+    /** Design Lab 专用：抽屉实底 / 毛玻璃对照开关 */
+    isSolidAdjustSheet: Boolean = true,
+    onSolidAdjustSheetChange: ((Boolean) -> Unit)? = null,
     /** 页面级右滑返回：与另外两页同一条手势口径 */
     onSwipeBack: (() -> Unit)? = null,
 ) {
@@ -127,43 +140,59 @@ internal fun MineTabContent(
             .then(if (onSwipeBack != null) Modifier.swipeBackChrome(onSwipeBack) else Modifier)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = AppSpacing.screen)
+            // targetSdk 37 在 Android 15+ 强制 edge-to-edge：底部内容让出系统导航栏
+            .navigationBarsPadding()
             .padding(top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
     ) {
         AppSectionGroup(title = "会员") {
-            MembershipCard(
-                isActivated = isActivated,
-                activationRecord = activationRecord,
-                isRecovering = isRecovering,
-                isExportingQuotes = isExportingQuotes,
-                onActivate = onActivate,
-                onRecover = onRecover,
-                onExportQuotes = onExportQuotes,
-            )
+            // 会员是整页唯一的付费转化区，刻意用白卡从扁平分组里抬出来；
+            // 「会员」标题仍留在卡外，和「外观 / 关于」保持同一条左缘与节奏。
+            // 这是设计系统里「我的」页唯一的卡片例外，其余分组不跟着套卡。
+            // 卡片底部留白按用户定档减半：最后一行动作与卡片下缘更收
+            AppSectionCard(
+                contentPadding = PaddingValues(
+                    start = AppSpacing.cardPadding,
+                    top = AppSpacing.cardPadding,
+                    end = AppSpacing.cardPadding,
+                    bottom = AppSpacing.cardPadding / 2,
+                )
+            ) {
+                MembershipCard(
+                    isActivated = isActivated,
+                    activationRecord = activationRecord,
+                    isRecovering = isRecovering,
+                    isExportingQuotes = isExportingQuotes,
+                    onActivate = onActivate,
+                    onRecover = onRecover,
+                    onOpenRedeem = onOpenRedeem,
+                    onExportQuotes = onExportQuotes,
+                )
+            }
         }
 
         AppSectionGroup(title = "外观") {
-            AppSectionCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AppText(text = "主题", role = AppTextRole.bodyStrong)
-                    Spacer(modifier = Modifier.weight(1f))
-                    ThemeModeSelector(
-                        selected = themeMode,
-                        onSelect = onThemeModeChange,
-                        modifier = Modifier.width(204.dp),
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppText(text = "主题", role = AppTextRole.bodyStrong)
+                Spacer(modifier = Modifier.weight(1f))
+                ThemeModeSelector(
+                    selected = themeMode,
+                    onSelect = onThemeModeChange,
+                    modifier = Modifier.width(204.dp),
+                )
             }
         }
 
         AppSectionGroup(title = "关于") {
-            AppFormGroup {
-                AppFormRow(label = "用户协议", onClick = { onOpenDoc("user") })
-                AppFormRow(label = "隐私政策", onClick = { onOpenDoc("privacy") })
-                AppFormRow(label = "字体许可", onClick = { onOpenDoc("license") })
+            Column {
+                AppFormRow(label = "用户协议", horizontalPadding = 0.dp, onClick = { onOpenDoc("user") })
+                HorizontalDivider(color = borderBlue, thickness = 1.dp)
+                AppFormRow(label = "隐私政策", horizontalPadding = 0.dp, onClick = { onOpenDoc("privacy") })
+                HorizontalDivider(color = borderBlue, thickness = 1.dp)
+                AppFormRow(label = "字体许可", horizontalPadding = 0.dp, onClick = { onOpenDoc("license") })
             }
             // 设计稿「关于」里加了版本号：放在分组底部的小字，不占行高也不可点
             Spacer(modifier = Modifier.height(8.dp))
@@ -175,35 +204,33 @@ internal fun MineTabContent(
 
         if (hasCrashReports) {
             AppSectionGroup(title = "诊断") {
-                AppSectionCard {
-                    AppText(
-                        text = "检测到上次运行的崩溃记录。导出后发给客服可帮助定位问题；" +
-                            "记录只存在本机，不会自动上传。",
-                        role = AppTextRole.micro,
+                AppText(
+                    text = "检测到上次运行的崩溃记录。导出后发给客服可帮助定位问题；" +
+                        "记录只存在本机，不会自动上传。",
+                    role = AppTextRole.micro,
+                    color = textTertiary,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppTextButton(
+                        text = "导出诊断信息",
+                        onClick = { shareCrashReport(context) },
+                        color = accentBlue,
+                    )
+                    AppTextButton(
+                        text = "清除记录",
+                        onClick = {
+                            CrashReporter.clear(context)
+                            hasCrashReports = false
+                        },
                         color = textTertiary,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AppTextButton(
-                            text = "导出诊断信息",
-                            onClick = { shareCrashReport(context) },
-                            color = accentBlue,
-                        )
-                        AppTextButton(
-                            text = "清除记录",
-                            onClick = {
-                                CrashReporter.clear(context)
-                                hasCrashReports = false
-                            },
-                            color = textTertiary,
-                        )
-                    }
                 }
             }
         }
 
-        if (onDebugToggle != null) {
+        if (onDebugToggle != null || onSolidAdjustSheetChange != null) {
             AppSectionGroup(title = "开发") {
-                AppSectionCard {
+                if (onDebugToggle != null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -229,6 +256,39 @@ internal fun MineTabContent(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
                                 checkedTrackColor = successGreen,
+                                uncheckedThumbColor = Color.White,
+                                uncheckedTrackColor = disabledGray,
+                                uncheckedBorderColor = Color.Transparent,
+                            ),
+                        )
+                    }
+                }
+                if (onSolidAdjustSheetChange != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = isSolidAdjustSheet,
+                                role = Role.Switch,
+                                onValueChange = onSolidAdjustSheetChange,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            AppText(text = "抽屉实底", role = AppTextRole.bodyStrong)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            AppText(
+                                text = "关闭后切回毛玻璃，重启 App 也保留选择",
+                                role = AppTextRole.caption,
+                                color = textTertiary,
+                            )
+                        }
+                        Switch(
+                            checked = isSolidAdjustSheet,
+                            onCheckedChange = null,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = accentBlue,
                                 uncheckedThumbColor = Color.White,
                                 uncheckedTrackColor = disabledGray,
                                 uncheckedBorderColor = Color.Transparent,
@@ -359,9 +419,10 @@ private fun MembershipCard(
     isExportingQuotes: Boolean,
     onActivate: () -> Unit,
     onRecover: () -> Unit,
+    onOpenRedeem: (() -> Unit)?,
     onExportQuotes: () -> Unit,
 ) {
-    AppSectionCard {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -446,15 +507,59 @@ private fun MembershipCard(
                 contentColor = premiumGoldInk,
                 textStyle = AppType.button,
             )
-            // 找回不做实心底：浅底 + 蓝字看起来比主按钮还像禁用态，文字按钮更明确
-            AppTextButton(
-                text = if (isRecovering) "正在核验…" else "已购买过？用支付宝找回",
-                onClick = onRecover,
-                enabled = !isRecovering,
-                color = accentBlue,
-            )
+            // 找回与兑换是同一组次级动作：两者间距按用户定档再减半（12dp → 3dp）
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap / 4)) {
+                // 找回不做实心底：浅底 + 蓝字看起来比主按钮还像禁用态，文字按钮更明确
+                MembershipTextAction(
+                    text = if (isRecovering) "正在核验…" else "已购买过？用支付宝找回",
+                    onClick = onRecover,
+                    enabled = !isRecovering,
+                )
+                if (onOpenRedeem != null) {
+                    MembershipTextAction(
+                        text = "已有激活码？去激活",
+                        onClick = onOpenRedeem,
+                    )
+                }
+            }
         }
     }
+}
+
+/**
+ * 会员卡里的次级文字动作。
+ *
+ * 不用 Material `TextButton`：它为了 48dp 触控热区会在文字上下各留约 14dp，
+ * 两行并排时视觉空隙远大于调用方设置的 3dp 行距。这里用同一套 `AppType.link`
+ * 绘制，显式只留 6dp 上下内边距，让两条动作看起来是一组而不是两段。
+ */
+@Composable
+private fun MembershipTextAction(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Text(
+        text = text,
+        style = AppType.link,
+        color = if (enabled) accentBlue else textTertiary,
+        modifier = Modifier
+            .clip(AppShape.chip)
+            // 视觉上仍是 32dp 高的一行文字，但命中区补到 Material 的 48dp：
+            // 这两条是付费用户“付了钱但没生效”时唯一能点的自助入口，不能靠运气。
+            .minimumInteractiveComponentSize()
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = text,
+                onClick = onClick,
+            )
+            .bouncyPress(interaction, enabled = enabled)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 @Composable

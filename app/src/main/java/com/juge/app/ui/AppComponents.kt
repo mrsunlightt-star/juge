@@ -800,6 +800,8 @@ fun AppFormRow(
     onClick: (() -> Unit)? = null,
     labelRole: TextRole = AppTextRole.body,
     verticalPadding: Dp = 12.dp,
+    /** 行内左右留白：分组卡里用默认值；在扁平分组（无卡片底）里传 0，与标题左缘对齐 */
+    horizontalPadding: Dp = AppSpacing.cardPadding,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -832,7 +834,7 @@ fun AppFormRow(
                         Modifier
                     }
                 )
-                .padding(horizontal = AppSpacing.cardPadding, vertical = verticalPadding),
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppText(

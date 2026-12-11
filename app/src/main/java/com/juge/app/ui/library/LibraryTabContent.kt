@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -348,6 +349,9 @@ fun LibraryTabContent(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    // targetSdk 37 在 Android 15+ 强制 edge-to-edge：抽屉延伸到导航栏后面，
+                    // 浮动按钮必须自己让出底部系统栏，否则三键导航下会被吃掉一半热区。
+                    .navigationBarsPadding()
                     .padding(LibraryFabMetrics.margin)
                     .height(LibraryFabMetrics.height)
                     .shadow(

@@ -32,6 +32,11 @@ class PayOrderService(
         productId: String,
         subject: String,
         amountFen: Long,
+        /**
+         * App 内下单时带来的设备标识哈希（`?dk=`）。纯网页流程为 null。
+         * 只存哈希，结果页用它签发绑定设备的完整凭证。
+         */
+        checkoutDeviceKeyHash: String? = null,
     ): PayOrder =
         orders.save(
             PayOrder(
@@ -40,6 +45,7 @@ class PayOrderService(
                 subject = subject,
                 amountFen = amountFen,
                 createdAt = System.currentTimeMillis(),
+                checkoutDeviceKeyHash = checkoutDeviceKeyHash,
             )
         )
 
@@ -78,6 +84,27 @@ class PayOrderService(
     }
 
     /**
+     * 完整凭证兑换：按凭证里的 `paidAt` + `buyerHash` 找候选订单。
+     *
+     * 这里**不**过滤状态与商品：调用方需要区分「没找到」「找到了但已退款」
+     * 「找到了且仍可授权」三种情况，退款要给出明确文案，不能混成「凭证无效」。
+     * 商品/金额/状态仍由 [isProEntitling] 判定，本方法只负责身份匹配。
+     */
+    fun findForCredential(paidAt: Long, buyerHash: String): List<PayOrder> {
+        if (paidAt <= 0L || buyerHash.isBlank()) return emptyList()
+        return orders.findByPaidAt(paidAt).filter { order ->
+            // 与 EntitlementIssuanceService 的 buyerIdentity 口径一致：
+            // 历史订单没有 buyerUserId 时，签发用的是订单号。
+            //
+            // 同时试 buyerUserId 与 outTradeNo：订单可能在签发之后才补上 buyerUserId
+            // （异步通知/回填），此时凭证里的 buyerHash 是按订单号算的；
+            // 只认当前 buyerUserId 会把一份真凭证判成「找不到订单」。
+            listOfNotNull(order.buyerUserId?.takeIf { it.isNotBlank() }, order.outTradeNo)
+                .any { EntitlementSigner.sha256Hex(it) == buyerHash }
+        }
+    }
+
+    /**
      * 幂等地把订单置为已支付。异步通知与主动查单共用此入口。
      *
      * 三处防护：
@@ -104,6 +131,12 @@ class PayOrderService(
     ): MarkPaidOutcome {
         val order = orders.findById(outTradeNo).orElse(null)
             ?: return MarkPaidOutcome.OrderMissing
+
+        // 退款后 25 小时内仍可能收到支付宝的 TRADE_SUCCESS 重投。退款是终态，
+        // 不能再被成功通知覆盖；按「已处理」忽略，避免刷出“需人工核查”的假告警。
+        if (order.status == PayOrder.STATUS_REFUNDED) {
+            return MarkPaidOutcome.AlreadyPaid
+        }
 
         // 已付款也必须核对本次结果的金额，不能让幂等分支绕过查询的校验闸门。
         val paidFen = yuanToFen(paidAmountYuan)
@@ -193,6 +226,38 @@ class PayOrderService(
             outTradeNo, paidOrder.tradeNo, Sensitive.buyerHash(paidOrder.buyerUserId), order.amountFen,
         )
         return MarkPaidOutcome.Marked
+    }
+
+    /**
+     * 退款落库：PAID → REFUNDED（CAS）。
+     *
+     * 退款动作本身在支付宝商户后台完成，这里只标记终态，让 `isProEntitling`
+     * 以后拒绝这笔订单。调用方还应同步作废兑换码（见 AdminController `/refund`）。
+     *
+     * @return true = 本次标记成功；false = 订单不存在或不是 PAID
+     */
+    @Transactional
+    fun markRefunded(outTradeNo: String): Boolean {
+        val affected = orders.markRefundedIfPaid(
+            outTradeNo = outTradeNo,
+            refunded = PayOrder.STATUS_REFUNDED,
+            paid = PayOrder.STATUS_PAID,
+        )
+        if (affected > 0) {
+            log.warn(
+                "订单已标记为退款 outTradeNo={}（退款在支付宝后台执行；兑换码与权益资格已失效）",
+                Sensitive.safeLog(outTradeNo),
+            )
+            return true
+        }
+        val current = orders.findById(outTradeNo).orElse(null)
+        if (current?.status == PayOrder.STATUS_REFUNDED) return true
+        log.warn(
+            "退款标记未生效：订单不是已支付状态 outTradeNo={} status={}",
+            Sensitive.safeLog(outTradeNo),
+            Sensitive.safeLog(current?.status),
+        )
+        return false
     }
 
     /** 交易关闭（超时未付或用户主动关闭），未支付过的订单才需要落状态 */

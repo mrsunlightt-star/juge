@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.annotation.DrawableRes
 import com.juge.app.ui.AppIcon
@@ -63,7 +65,9 @@ internal fun SheetGlyphButton(
                 onClickLabel = contentDescription,
                 role = Role.Button,
                 onClick = onClick,
-            ),
+            )
+            // 转圈会替换图标显示，但无障碍标签必须始终留在按钮本身上
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -74,15 +78,18 @@ internal fun SheetGlyphButton(
                 .background(bg),
             contentAlignment = Alignment.Center,
         ) {
-            // 图标始终保留：无障碍标签与像素断言都落在它身上；
-            // 刷新中的转圈作为覆盖层叠上来，而不是替换图标。
-            AppIcon(
-                res = icon,
-                contentDescription = contentDescription,
-                tint = if (enabled) tint else tint.copy(alpha = 0.38f),
-                size = 18.dp,
-            )
-            overlay?.invoke()
+            if (overlay == null) {
+                AppIcon(
+                    res = icon,
+                    contentDescription = null,
+                    tint = if (enabled) tint else tint.copy(alpha = 0.38f),
+                    size = 18.dp,
+                )
+            } else {
+                // 刷新中只画转圈：此前转圈叠在刷新图标上两层同时绘制，
+                // 视觉上是一团重影。
+                overlay.invoke()
+            }
         }
     }
 }

@@ -2,12 +2,15 @@ package com.juge.lklpay.web
 
 import com.juge.lklpay.config.AlipayConfigStatus
 import com.juge.lklpay.service.DatabaseBackupService
+import com.juge.lklpay.service.PayOrderService
+import com.juge.lklpay.service.RedeemCodeService
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -15,7 +18,7 @@ import java.nio.file.Path
 import java.security.MessageDigest
 
 /**
- * 运维端点：健康检查与手动备份。
+ * 运维端点：健康检查、手动备份、退款落库。
  *
  * ## 暴露面
  *
@@ -33,6 +36,8 @@ import java.security.MessageDigest
 class AdminController(
     private val configStatus: AlipayConfigStatus,
     private val backupService: DatabaseBackupService,
+    private val payOrderService: PayOrderService,
+    private val redeemCodeService: RedeemCodeService,
     private val recoveryMetrics: com.juge.lklpay.service.RecoveryMetrics,
     @Value("\${juge.admin.token:}") private val adminToken: String,
     @Value("\${juge.backup.dir:./data/backups}") private val backupDir: String,
@@ -136,6 +141,83 @@ class AdminController(
             ResponseEntity.internalServerError()
                 .body(mapOf("success" to false, "message" to "备份失败，详见服务端日志"))
         }
+    }
+
+    /** 退款落库请求。退款动作先在支付宝商户后台完成，这里只做本地终态与作废码。 */
+    data class RefundRequest(
+        val outTradeNo: String = "",
+        /** 客服备注（订单号、支付宝退款单号等），只进日志，不落库 */
+        val note: String = "",
+    )
+
+    /**
+     * 退款落库：订单 PAID → REFUNDED，并作废该订单尚未使用的兑换码。
+     *
+     * ## 为什么需要它
+     *
+     * 兑换码在付款确认时就已经签发。如果退款只发生在支付宝后台、本地订单仍是 PAID，
+     * 用户完全可以“先申请未激活退款、到账后再用码激活”。本端点把退款变成一个
+     * 本地终态：`isProEntitling` 从此拒绝这笔订单，兑换码立即过期。
+     *
+     * ## 操作顺序
+     *
+     * 1. 在支付宝商户后台发起退款（资金动作）；
+     * 2. 调用本端点（`X-Admin-Token`，只允许本机/回环）；
+     * 3. 失败重试无副作用：已是 REFUNDED 时返回 success=true。
+     *
+     * 已激活用户的本地凭证是离线验签的，无法远程撤回；协议也规定激活后不退。
+     * 若确需对已激活订单退款，必须同时接受“用户可能继续使用到清除数据为止”。
+     */
+    @PostMapping("/refund")
+    fun refund(
+        @RequestHeader(value = "X-Admin-Token", required = false) token: String?,
+        @RequestBody req: RefundRequest,
+    ): ResponseEntity<*> {
+        if (adminToken.isBlank()) {
+            log.error("拒绝退款标记：juge.admin.token 未配置，管理端点不可用")
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(mapOf("success" to false, "message" to "管理令牌未配置，端点不可用"))
+        }
+        if (!constantTimeEquals(token ?: "", adminToken)) {
+            log.warn("拒绝退款标记：管理令牌不匹配")
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(mapOf("success" to false, "message" to "forbidden"))
+        }
+        if (req.outTradeNo.isBlank()) {
+            return ResponseEntity.badRequest()
+                .body(mapOf("success" to false, "message" to "outTradeNo 不能为空"))
+        }
+
+        val order = payOrderService.find(req.outTradeNo)
+            ?: return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(mapOf("success" to false, "message" to "订单不存在"))
+
+        val marked = payOrderService.markRefunded(req.outTradeNo)
+        if (!marked) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                mapOf(
+                    "success" to false,
+                    "message" to "订单当前状态不可退款：${order.status}",
+                ),
+            )
+        }
+        val expiredCodes = redeemCodeService.expireForRefund(req.outTradeNo)
+        log.warn(
+            "退款标记完成 outTradeNo={} 作废兑换码={} 备注={}",
+            com.juge.lklpay.service.Sensitive.safeLog(req.outTradeNo),
+            expiredCodes,
+            com.juge.lklpay.service.Sensitive.safeLog(req.note),
+        )
+        return ResponseEntity.ok(
+            mapOf(
+                "success" to true,
+                "data" to mapOf(
+                    "outTradeNo" to req.outTradeNo,
+                    "status" to com.juge.lklpay.domain.PayOrder.STATUS_REFUNDED,
+                    "expiredRedeemCodes" to expiredCodes,
+                ),
+            ),
+        )
     }
 
     /**

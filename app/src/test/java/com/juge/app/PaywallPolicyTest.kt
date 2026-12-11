@@ -2,6 +2,8 @@ package com.juge.app
 
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.requiresProForDesktop
+import com.juge.app.ui.styleForDesktop
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,6 +38,19 @@ class PaywallPolicyTest {
     @Test
     fun `没有桌面目标时不拦截`() {
         assertFalse(requiresProForDesktop(proStyle, isActivated = false, widgetId = -1))
+    }
+
+    @Test
+    fun `未激活时会员样式不会真正画到桌面`() {
+        // 保存时拦截只覆盖“在本机编辑”这一条路；备份恢复 / 换机恢复的样式
+        // 会在未激活的新设备上继续渲染。落桌面之前必须再复核一次。
+        assertEquals(WidgetStyle.DEFAULT, styleForDesktop(proStyle) { false })
+        assertEquals(proStyle, styleForDesktop(proStyle) { true })
+    }
+
+    @Test
+    fun `免费样式不受桌面端复核影响`() {
+        assertEquals(freeStyle, styleForDesktop(freeStyle) { false })
     }
 
     @Test

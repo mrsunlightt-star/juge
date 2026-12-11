@@ -1,10 +1,12 @@
 package com.juge.app.ui.adjust
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,9 +32,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -138,6 +145,16 @@ internal fun StyleLibraryScreen(
     val selectedEntry = allEntries.firstOrNull {
         it.style.presetId != null && it.style.presetId == selectedStyle.presetId
     }
+    // 本页的选中草稿：点格子只「选中」，底部「套用风格」才回填并关闭。
+    // 以前格子一点就 onApply + dismiss，底部按钮永远只能重复套用当前款，
+    // 两步确认形同虚设；这里把选择与套用拆开。
+    //
+    // 保存 key（presetId 或展示名）而不是 WidgetStyle 本体：本页是全屏 Dialog，
+    // Activity 重建/旋转后 showStyleLibrary 会 rememberSaveable 恢复，草稿也必须一起回来。
+    // WidgetStyle 不是 Saveable，直接 remember 会让用户选到一半的选择凭空消失。
+    val initialDraftKey = selectedEntry?.let { it.style.presetId ?: it.name }
+    var draftKey by rememberSaveable { mutableStateOf(initialDraftKey) }
+    val draftEntry = allEntries.firstOrNull { (it.style.presetId ?: it.name) == draftKey }
 
     Column(
         modifier = Modifier
@@ -145,6 +162,8 @@ internal fun StyleLibraryScreen(
             .background(darkBg)
             // 全屏 Dialog 里补上状态栏安全区，标题不会顶进刘海
             .statusBarsPadding()
+            // 底部「套用风格」也不能压在手势条/导航栏下
+            .navigationBarsPadding()
     ) {
         Row(
             modifier = Modifier
@@ -246,9 +265,8 @@ internal fun StyleLibraryScreen(
             items(visible, key = { it.name + (it.style.presetId ?: "") }) { entry ->
                 StyleGridCell(
                     entry = entry,
-                    isSelected = entry.style.presetId != null &&
-                        entry.style.presetId == selectedStyle.presetId,
-                    onApply = onApply,
+                    isSelected = entry.sameStyleAs(draftEntry),
+                    onSelect = { draftKey = entry.style.presetId ?: entry.name },
                 )
             }
             if (visible.isEmpty()) {
@@ -275,11 +293,11 @@ internal fun StyleLibraryScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 AppText(
-                    text = selectedEntry?.name ?: "未选择风格",
+                    text = draftEntry?.name ?: "未选择风格",
                     role = AppTextRole.bodyStrong,
                 )
                 AppText(
-                    text = selectedEntry?.let { entry ->
+                    text = draftEntry?.let { entry ->
                         val size = if (entry.style.bestDisplaySize.widthDp == entry.style.bestDisplaySize.heightDp) {
                             "4×4"
                         } else {
@@ -293,14 +311,21 @@ internal fun StyleLibraryScreen(
             AppPrimaryButton(
                 text = "套用风格",
                 onClick = {
-                    selectedEntry?.let { onApply(it.style.copy()) }
+                    draftEntry?.let { onApply(it.style.copy()) }
                     onDismiss()
                 },
-                enabled = selectedEntry != null,
-                modifier = Modifier.height(44.dp),
+                enabled = draftEntry != null,
+                modifier = Modifier.height(48.dp),
             )
         }
     }
+}
+
+/** 网格选中态：优先按 presetId 认同一款；没有 presetId 的插画款退回展示名。 */
+private fun StyleEntry.sameStyleAs(other: StyleEntry?): Boolean {
+    if (other == null) return false
+    val id = style.presetId
+    return if (id != null) id == other.style.presetId else name == other.name
 }
 
 /**
@@ -314,7 +339,7 @@ internal fun StyleLibraryScreen(
 private fun StyleGridCell(
     entry: StyleEntry,
     isSelected: Boolean,
-    onApply: (WidgetStyle) -> Unit,
+    onSelect: () -> Unit,
 ) {
     val context = LocalContext.current
     val isPro = WidgetStyle.isProPreset(entry.style)
@@ -339,10 +364,21 @@ private fun StyleGridCell(
             }.getOrNull() ?: value
         }
     }
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "套用${entry.name}") { onApply(entry.style.copy()) },
+            // 用 clickable 而不是 selectable：当前 Compose 版本的 selectable 没有
+            // onClickLabel 参数（只有 selected + interactionSource/indication 的版本），
+            // 直接写会编译失败。selected 语义单独补，TalkBack 仍能听出“已选中”。
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClickLabel = "选择${entry.name}",
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
+            .semantics { selected = isSelected },
     ) {
         Box(
             modifier = Modifier

@@ -34,6 +34,9 @@ class PaymentHardeningTest {
     @Autowired
     private lateinit var orders: com.juge.lklpay.repository.PayOrderRepository
 
+    @Autowired
+    private lateinit var redeemCodes: com.juge.lklpay.service.RedeemCodeService
+
     // ── P1-4：买家登录名必须脱敏后才入库 ──
 
     @Test
@@ -120,6 +123,43 @@ class PaymentHardeningTest {
             listOf("T_RECOVER_MINE"),
             service.findPaidByBuyer("2088000000000003").map { it.outTradeNo },
         )
+    }
+
+    // ── 退款：本地必须进入终态，否则“退款后再激活”是免费的 ──
+
+    @Test
+    fun `退款后的订单不再构成权益`() {
+        val buyer = "2088000000000011"
+        paidOrder("T_REFUNDED", buyer, PayOrderService.PRODUCT_ID, 299)
+        assertEquals(listOf("T_REFUNDED"), service.findPaidByBuyer(buyer).map { it.outTradeNo })
+
+        assertTrue(service.markRefunded("T_REFUNDED"), "PAID 订单应当能标记退款")
+        assertEquals(PayOrder.STATUS_REFUNDED, service.find("T_REFUNDED")?.status)
+        assertTrue(
+            service.findPaidByBuyer(buyer).isEmpty(),
+            "退款订单不能再出现在找回结果里，否则用户可先退款再激活",
+        )
+
+        // 幂等：重复标记仍算成功，客服重试不会报假错
+        assertTrue(service.markRefunded("T_REFUNDED"))
+    }
+
+    @Test
+    fun `退款后兑换码立即失效`() {
+        val buyer = "2088000000000012"
+        val no = "T_REFUNDED_CODE"
+        paidOrder(no, buyer, PayOrderService.PRODUCT_ID, 299)
+        val code = redeemCodes.issueFor(no)
+        assertNotNull(redeemCodes.redeem(code), "退款前码应可用")
+
+        // 重新发一张码模拟“用户还没用”：上面那次兑换把码置为已用，
+        // 退款作废逻辑必须覆盖已用与未用两种状态。
+        val freshNo = "T_REFUNDED_CODE_2"
+        paidOrder(freshNo, buyer, PayOrderService.PRODUCT_ID, 299)
+        val freshCode = redeemCodes.issueFor(freshNo)
+        assertTrue(service.markRefunded(freshNo))
+        assertTrue(redeemCodes.expireForRefund(freshNo) > 0)
+        assertNull(redeemCodes.redeem(freshCode), "退款订单的码必须立即失效")
     }
 
     // ── P1-16：僵尸订单必须能被清掉，且只清 CREATED ──

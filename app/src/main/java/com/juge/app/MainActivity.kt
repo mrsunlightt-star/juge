@@ -153,8 +153,12 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawable(
             ColorDrawable(palette.darkBg.toArgb())
         )
-        WindowCompat.getInsetsController(window, window.decorView)
-            .isAppearanceLightStatusBars = !dark
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            // Android 15+ 边到边后导航栏是透明的；不显式跟随主题，
+            // 深色模式下会留下一排深色图标压在本就深色的抽屉上。
+            isAppearanceLightNavigationBars = !dark
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

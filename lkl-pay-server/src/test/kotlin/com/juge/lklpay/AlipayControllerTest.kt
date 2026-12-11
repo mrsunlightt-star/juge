@@ -252,6 +252,30 @@ class AlipayControllerTest {
     }
 
     @Test
+    fun `多笔已支付订单全部迁移到新设备`() {
+        // 重复购买 / 历史补单的用户会命中多笔订单。注释承诺“全部迁到本机”，
+        // 代码却只 rebind 第一笔时，旧设备上其余订单的凭证仍然有效。
+        `when`(identity.consumeTargetId(anyString())).thenReturn(true)
+        `when`(identity.exchangeIdentity(anyString()))
+            .thenReturn(AlipayIdentityService.Identity(userId = null, openId = "OPEN"))
+        `when`(orders.findPaidByBuyerOpenId("OPEN"))
+            .thenReturn(listOf(order("T_FIRST"), order("T_SECOND")))
+        `when`(bindings.rebindAfterIdentityVerified(anyString(), anyString())).thenReturn(true)
+
+        mvc.perform(
+            post("/api/alipay/recover")
+                .contentType("application/json")
+                .content("""{"authCode":"CODE","targetId":"t1","deviceKey":"$DEVICE"}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.found").value(true))
+            .andExpect(jsonPath("$.data.device_bound").value(true))
+
+        verify(bindings).rebindAfterIdentityVerified("T_FIRST", DEVICE)
+        verify(bindings).rebindAfterIdentityVerified("T_SECOND", DEVICE)
+    }
+
+    @Test
     fun `命中订单时签发凭证，未命中时不签发`() {
         `when`(identity.consumeTargetId(anyString())).thenReturn(true)
         `when`(identity.exchangeIdentity(anyString()))

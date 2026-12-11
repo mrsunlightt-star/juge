@@ -8,6 +8,7 @@ import com.juge.lklpay.service.AlipayWapPayService
 import com.juge.lklpay.service.ClientIpResolver
 import com.juge.lklpay.service.DeviceBindingService
 import com.juge.lklpay.service.EntitlementIssuanceService
+import com.juge.lklpay.service.EntitlementSigner
 import com.juge.lklpay.service.PayApiThrottle
 import com.juge.lklpay.service.OrderFulfillmentService
 import com.juge.lklpay.service.PayOrderService
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.isNull
 import org.mockito.Mockito.*
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
@@ -100,7 +102,7 @@ class WebPayControllerTest {
             .andExpect(status().isServiceUnavailable)
             .andExpect(jsonPath("$.code").value("CHANNEL_DISABLED"))
         // 关键：一个订单行都不该写。否则未签约期间所有尝试都会在订单表里留下垃圾
-        verify(orders, never()).recordCreated(anyString(), anyString(), anyString(), anyLong())
+        verify(orders, never()).recordCreated(anyString(), anyString(), anyString(), anyLong(), isNull())
     }
 
     // ── 金额与商品 ────────────────────────────────────────────
@@ -158,6 +160,27 @@ class WebPayControllerTest {
             productId = PRODUCT,
             subject = "句阁 PRO 会员",
             amountFen = 299L,
+            checkoutDeviceKeyHash = null,
+        )
+    }
+
+    @Test
+    fun `下单时带上 dk 会把设备标识存到订单`() {
+        `when`(wapPay.createWapOrder(anyLong(), anyString(), anyArg(), anyString()))
+            .thenReturn(AlipayWapPayService.WapOrder("20261126000000ABCDEF123456", "<form></form>"))
+
+        mvc.perform(
+            post("/api/webpay/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"productId":"$PRODUCT","deviceKey":"$DEVICE"}""")
+        ).andExpect(status().isOk)
+
+        verify(orders).recordCreated(
+            outTradeNo = "20261126000000ABCDEF123456",
+            productId = PRODUCT,
+            subject = "句阁 PRO 会员",
+            amountFen = 299L,
+            checkoutDeviceKeyHash = DEVICE,
         )
     }
 
@@ -371,6 +394,28 @@ class WebPayControllerTest {
     }
 
     @Test
+    fun `App 内下单时结果页不带 deviceKey 也能签出完整凭证`() {
+        // App 跳购买页时把设备标识哈希带在 `?dk=`，下单时存到订单；
+        // 结果页的浏览器请求只有 token，服务端回落到订单记录，仍能签出绑定手机的凭证。
+        // 这是「自动回跳失败时复制粘贴完整凭证」的前提。
+        `when`(tokens.peekOrderNo("good")).thenReturn(ORDER)
+        `when`(orders.find(ORDER)).thenReturn(
+            order(PayOrder.STATUS_PAID).apply { checkoutDeviceKeyHash = DEVICE }
+        )
+        `when`(fulfillment.fulfill(ORDER)).thenReturn("JG-ABCD-EFGH-JKMN")
+        `when`(issuance.issueForOrder(ORDER, DEVICE)).thenReturn("v1.from-order.sig")
+
+        mvc.perform(
+            post("/api/webpay/result")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"token":"good"}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.credential").value("v1.from-order.sig"))
+            .andExpect(jsonPath("$.data.redeemCode").value("JG-ABCD-EFGH-JKMN"))
+    }
+
+    @Test
     fun `设备已被别的设备占用时结果页不签发并标记冲突`() {
         `when`(tokens.peekOrderNo("good")).thenReturn(ORDER)
         `when`(orders.find(ORDER)).thenReturn(order(PayOrder.STATUS_PAID))
@@ -385,6 +430,22 @@ class WebPayControllerTest {
             .andExpect(jsonPath("$.data.deviceConflict").value(true))
 
         verify(issuance, never()).issueForOrder(anyString(), anyString())
+    }
+
+    @Test
+    fun `签发失败不会被误报成设备冲突`() {
+        // 设备放行、订单已支付，但凭证签发返回 null（私钥不可用 / 订单条件不符）。
+        // 这不能归成“已在另一台设备激活”—— 用户会照着提示去做一次没用的找回。
+        `when`(tokens.peekOrderNo("good")).thenReturn(ORDER)
+        `when`(orders.find(ORDER)).thenReturn(order(PayOrder.STATUS_PAID))
+        `when`(bindings.claim(ORDER, DEVICE))
+            .thenReturn(DeviceBindingService.BindResult.Allowed(DEVICE))
+        `when`(issuance.issueForOrder(ORDER, DEVICE)).thenReturn(null)
+
+        mvc.perform(post("/api/webpay/result").contentType(MediaType.APPLICATION_JSON).content(tokenBody()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.credential").doesNotExist())
+            .andExpect(jsonPath("$.data.deviceConflict").value(false))
     }
 
     @Test
@@ -458,11 +519,103 @@ class WebPayControllerTest {
             .andExpect(jsonPath("$.data.credential").value("v1.payload.sig"))
     }
 
+    // ── 完整凭证兑换（2026-12-11）────────────────────────────
+
+    private fun verified(
+        device: String = DEVICE,
+        paidAt: Long = 1_760_000_123_456L,
+        buyerHash: String = BUYER_HASH,
+    ) = EntitlementSigner.VerifiedEntitlement(
+        productId = PRODUCT,
+        buyerHash = buyerHash,
+        deviceKeyHash = device,
+        paidAt = paidAt,
+        issuedAt = 1_760_000_999_999L,
+    )
+
+    @Test
+    fun `完整凭证：验签通过且订单仍 PAID 时补发凭证`() {
+        val credential = "v1.payload.sig"
+        `when`(issuance.verifyCredential(credential)).thenReturn(verified())
+        `when`(orders.findForCredential(1_760_000_123_456L, BUYER_HASH))
+            .thenReturn(listOf(order(PayOrder.STATUS_PAID)))
+        `when`(issuance.issueForOrder(ORDER, DEVICE)).thenReturn("v1.fresh.sig")
+
+        mvc.perform(
+            post("/api/webpay/redeem")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"code":"$credential","deviceKey":"$DEVICE"}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.credential").value("v1.fresh.sig"))
+
+        // 完整凭证不走兑换码表，否则会误消费一个不存在的码
+        verify(redeemCodes, never()).redeem(anyString())
+    }
+
+    @Test
+    fun `完整凭证：订单已退款时明确拒绝且不补发`() {
+        val credential = "v1.payload.sig"
+        `when`(issuance.verifyCredential(credential)).thenReturn(verified())
+        `when`(orders.findForCredential(1_760_000_123_456L, BUYER_HASH))
+            .thenReturn(listOf(order(PayOrder.STATUS_REFUNDED)))
+
+        mvc.perform(
+            post("/api/webpay/redeem")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"code":"$credential","deviceKey":"$DEVICE"}""")
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("ORDER_REFUNDED"))
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("退款")))
+
+        // 退款是终态：一条新凭证都不该签
+        verify(issuance, never()).issueForOrder(anyString(), anyString())
+    }
+
+    @Test
+    fun `完整凭证：设备不符时拒绝并指向找回`() {
+        val credential = "v1.payload.sig"
+        `when`(issuance.verifyCredential(credential)).thenReturn(verified(device = "OTHER-DEVICE"))
+
+        mvc.perform(
+            post("/api/webpay/redeem")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"code":"$credential","deviceKey":"$DEVICE"}""")
+        )
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("DEVICE_MISMATCH"))
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("找回")))
+
+        verify(orders, never()).findForCredential(anyLong(), anyString())
+        verify(issuance, never()).issueForOrder(anyString(), anyString())
+    }
+
+    @Test
+    fun `完整凭证：验签不过时按无效凭证拒绝`() {
+        val credential = "v1.tampered.sig"
+        `when`(issuance.verifyCredential(credential)).thenReturn(null)
+
+        mvc.perform(
+            post("/api/webpay/redeem")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"code":"$credential","deviceKey":"$DEVICE"}""")
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("CODE_INVALID"))
+
+        verify(orders, never()).findForCredential(anyLong(), anyString())
+        verify(issuance, never()).issueForOrder(anyString(), anyString())
+    }
+
     companion object {
         private const val PRODUCT = "pro_permanent"
         private const val ORDER = "20261126000000ABCDEF123456"
 
         /** 测试用设备标识：43 字符 base64url，与真实值的形状一致 */
         private const val DEVICE = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+        /** 完整凭证 payload 里的 buyerHash（测试不校验哈希算法，只校验透传） */
+        private const val BUYER_HASH = "buyer-hash"
     }
 }

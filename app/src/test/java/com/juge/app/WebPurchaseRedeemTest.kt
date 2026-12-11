@@ -99,6 +99,9 @@ class WebPurchaseRedeemTest {
         var networkCalled = false
         val deps = WebPurchaseRedeem.Dependencies(
             deviceKey = { testDevice },
+            // 这些用例测的是「服务端结论的分派」，凭证本身用一个格式合法的假串；
+            // 本地验签单独在下方用例里覆盖，这里统一放行。
+            verifyLocal = { _, _ -> true },
             redeem = { _, _ -> networkCalled = true; Result.failure(Exception("不该被调用")) },
             activate = { _, _, _ -> true },
         )
@@ -116,6 +119,9 @@ class WebPurchaseRedeemTest {
         var activatedWith: String? = null
         val deps = WebPurchaseRedeem.Dependencies(
             deviceKey = { testDevice },
+            // 这些用例测的是「服务端结论的分派」，凭证本身用一个格式合法的假串；
+            // 本地验签单独在下方用例里覆盖，这里统一放行。
+            verifyLocal = { _, _ -> true },
             redeem = { _, _ ->
                 Result.success(WebPurchaseRedeem.RedeemResult(validCredential, 1_700_000_000_000L))
             },
@@ -132,6 +138,9 @@ class WebPurchaseRedeemTest {
     fun `服务端拒绝时归为 Rejected`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
             deviceKey = { testDevice },
+            // 这些用例测的是「服务端结论的分派」，凭证本身用一个格式合法的假串；
+            // 本地验签单独在下方用例里覆盖，这里统一放行。
+            verifyLocal = { _, _ -> true },
             redeem = { _, _ ->
                 Result.failure(PayApi.ApiException("凭证无效、已被使用或已过期", "CODE_INVALID"))
             },
@@ -150,6 +159,9 @@ class WebPurchaseRedeemTest {
     fun `限流归为可重试的 Failed`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
             deviceKey = { testDevice },
+            // 这些用例测的是「服务端结论的分派」，凭证本身用一个格式合法的假串；
+            // 本地验签单独在下方用例里覆盖，这里统一放行。
+            verifyLocal = { _, _ -> true },
             redeem = { _, _ -> Result.failure(PayApi.ApiException("操作过于频繁，请稍后再试", "RATE_LIMITED")) },
             activate = { _, _, _ -> true },
         )
@@ -163,6 +175,9 @@ class WebPurchaseRedeemTest {
     fun `本地验签失败时引导联系客服而不是重试`() = runBlocking {
         val deps = WebPurchaseRedeem.Dependencies(
             deviceKey = { testDevice },
+            // 这些用例测的是「服务端结论的分派」，凭证本身用一个格式合法的假串；
+            // 本地验签单独在下方用例里覆盖，这里统一放行。
+            verifyLocal = { _, _ -> true },
             redeem = { _, _ -> Result.success(WebPurchaseRedeem.RedeemResult(validCredential, null)) },
             // 服务端签了，但本地公钥验不过 —— 两端密钥不一致
             activate = { _, _, _ -> false },
@@ -187,6 +202,10 @@ class WebPurchaseRedeemTest {
         assertNull("带连字符的 16 位码应放行", WebPurchaseRedeem.validateShape("WCHX-CWTY-3CN4-HK6Y"))
         assertNull("不带连字符的 16 位码应放行", WebPurchaseRedeem.validateShape("WCHXCWTY3CN4HK6Y"))
         assertNull("小写应放行（服务端会大写归一）", WebPurchaseRedeem.validateShape("wchx-cwty-3cn4-hk6y"))
+        // 服务端会把全角连字符/破折号/下划线归一成 '-'；客户端形状校验也必须同步，
+        // 否则这些“看起来像码”的输入会在本地被挡下，连一次请求都发不出。
+        assertNull("全角连字符应放行", WebPurchaseRedeem.validateShape("WCHX－CWTY－3CN4－HK6Y"))
+        assertNull("破折号/下划线应放行", WebPurchaseRedeem.validateShape("WCHX—CWTY_3CN4—HK6Y"))
         // 注意：服务端签发的是 16 位、**不带** JG- 前缀的码（如 WCHX-CWTY-3CN4-HK6Y）。
         // 早期文档里的 JG-XXXX-XXXX-XXXX-XXXX 是个错误假设 —— 那是 18 位，
         // 去掉前缀只剩 14 位，本来就不会被签发。这里不把它当作合法样例。
@@ -209,6 +228,8 @@ class WebPurchaseRedeemTest {
         var submitted: String? = null
         val deps = WebPurchaseRedeem.Dependencies(
             deviceKey = { testDevice },
+            // 兑换码不是签名凭证，不能走完整凭证的本地验签分支。
+            verifyLocal = { _, _ -> throw AssertionError("兑换码不应做本地凭证验签") },
             redeem = { code, _ ->
                 submitted = code
                 Result.success(WebPurchaseRedeem.RedeemResult(validCredential, 1L))
@@ -220,5 +241,48 @@ class WebPurchaseRedeemTest {
 
         assertEquals(Outcome.Activated, outcome)
         assertEquals("兑换码应原样提交，不应在客户端变形", "WCHX-CWTY-3CN4-HK6Y", submitted)
+    }
+
+    @Test
+    fun `完整凭证本地验签不通过时不发网络请求`() = runBlocking {
+        // 伪造的凭证、或者从别人那里复制来的凭证（设备不符），本地就应该挡住。
+        // 这不是安全边界（服务端还会验一次），但能省一次网络往返并给出准确提示。
+        var networkCalled = false
+        val deps = WebPurchaseRedeem.Dependencies(
+            deviceKey = { testDevice },
+            verifyLocal = { _, _ -> false },
+            redeem = { _, _ -> networkCalled = true; Result.success(WebPurchaseRedeem.RedeemResult(validCredential, 1L)) },
+            activate = { _, _, _ -> true },
+        )
+
+        val outcome = WebPurchaseRedeem.redeem(context = null, rawCode = validCredential, dependencies = deps)
+
+        assertTrue("应归为 Rejected，实际 $outcome", outcome is Outcome.Rejected)
+        assertTrue((outcome as Outcome.Rejected).message.contains("不属于当前设备"))
+        assertEquals("本地验签失败不该发网络请求", false, networkCalled)
+    }
+
+    @Test
+    fun `完整凭证本地通过后仍要服务端确认退款状态`() = runBlocking {
+        // 本地验签只能证明「凭证是真的、是本机的」，不能证明「没退款」。
+        // 所以本地通过后必须继续提交服务端；服务端说退款，就不能激活。
+        var serverCalled = false
+        var activated = false
+        val deps = WebPurchaseRedeem.Dependencies(
+            deviceKey = { testDevice },
+            verifyLocal = { _, _ -> true },
+            redeem = { _, _ ->
+                serverCalled = true
+                Result.failure(PayApi.ApiException("这笔订单已退款，无法激活会员", "ORDER_REFUNDED"))
+            },
+            activate = { _, _, _ -> activated = true; true },
+        )
+
+        val outcome = WebPurchaseRedeem.redeem(context = null, rawCode = validCredential, dependencies = deps)
+
+        assertTrue(serverCalled)
+        assertTrue("退款是终态，不应落盘激活", !activated)
+        assertTrue("应把服务端的退款结论原样交给界面", outcome is Outcome.Rejected)
+        assertTrue((outcome as Outcome.Rejected).message.contains("退款"))
     }
 }

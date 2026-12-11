@@ -8,6 +8,7 @@ import com.juge.lklpay.service.AlipayWapPayService
 import com.juge.lklpay.service.ClientIpResolver
 import com.juge.lklpay.service.DeviceBindingService
 import com.juge.lklpay.service.EntitlementIssuanceService
+import com.juge.lklpay.service.EntitlementSigner
 import com.juge.lklpay.service.OrderFulfillmentService
 import com.juge.lklpay.service.PayApiThrottle
 import com.juge.lklpay.service.PayOrderService
@@ -78,6 +79,14 @@ class WebPayController(
     data class CreateRequest(
         val productId: String = "",
         val fromApp: Boolean = false,
+        /**
+         * App 跳转购买页时带来的本机设备标识哈希（`?dk=`）。
+         *
+         * 纯网页流程为空，结果页只展示兑换码；App 内流程带上它，
+         * 结果页的 `/result` 请求即使没有 body.deviceKey，也能回落到这里，
+         * 从而签出绑定该设备的完整凭证。它不是密钥，只是随机数的 SHA-256。
+         */
+        val deviceKey: String = "",
     )
 
     /**
@@ -137,6 +146,10 @@ class WebPayController(
                 productId = req.productId,
                 subject = product.subject,
                 amountFen = product.amountFen,
+                // 只存设备标识哈希，不存任何硬件标识；纯网页流程为 null。
+                // 长度兜底：列只有 128，畸形输入不该让整笔下单失败。
+                checkoutDeviceKeyHash = req.deviceKey.trim()
+                    .takeIf { it.isNotEmpty() && it.length <= 128 },
             )
 
             ResponseEntity.ok(
@@ -241,13 +254,25 @@ class WebPayController(
             //
             // 这样「一台设备」不会被网页这条路径绕过：浏览器拿不到凭证字符串，
             // 也就不存在「把凭证复制到第二台设备」这条路。
-            val deviceKey = req.deviceKey.trim()
+            //
+            // 2026-12-11 起：App 内下单会把设备标识哈希存在订单上（`?dk=`）。
+            // 结果页的浏览器请求没有 body.deviceKey，但可以回落到订单记录——
+            // 于是结果页能展示一份绑定手机的完整凭证，供自动回跳失败时复制粘贴。
+            // 凭证仍然绑设备；在别人的浏览器里打开 token 也拿不到可用的授权。
+            val deviceKey = req.deviceKey.trim().ifEmpty {
+                effective.checkoutDeviceKeyHash.orEmpty()
+            }
+            // deviceConflict 只能表示「这份授权已被别的设备占用」。
+            // 不能简单用「credential == null」反推：凭证私钥不可用、订单不满足签发条件
+            // 时同样签不出凭证，把它们都报成“已在另一台设备激活”会把客服引向错误方向。
+            var deviceOccupied = false
             val credential = if (paid && deviceKey.isNotEmpty()) {
                 when (val bind = deviceBindingService.claim(outTradeNo, deviceKey)) {
                     is DeviceBindingService.BindResult.Allowed ->
                         issuanceService.issueForOrder(outTradeNo, bind.deviceKeyHash)
 
-                    else -> {
+                    is DeviceBindingService.BindResult.OccupiedByOther -> {
+                        deviceOccupied = true
                         // 不签，但要给出可执行的下一步（App 里找回=换机）
                         log.warn(
                             "结果页拒绝签发凭证：设备不是本单绑定设备 outTradeNo={} 结果={}",
@@ -255,6 +280,8 @@ class WebPayController(
                         )
                         null
                     }
+
+                    DeviceBindingService.BindResult.DeviceKeyMissing -> null
                 }
             } else {
                 null
@@ -265,8 +292,10 @@ class WebPayController(
             // 幂等，且这是「用户已经站在结果页上」的最后一道保险。
             val redeemCode = if (paid) orderFulfillmentService.fulfill(outTradeNo) else null
 
-            // 设备冲突时要告诉前端「去找回」，而不是让用户以为凭证丢了
-            val deviceConflict = paid && deviceKey.isNotEmpty() && credential == null
+            // 设备冲突时要告诉前端「去找回」，而不是让用户以为凭证丢了。
+            // 只有真正的“已被别的设备占用”才置 true；签发失败会走 credential 为空
+            // 的通用提示，不会误导成换机问题。
+            val deviceConflict = paid && deviceOccupied
 
             ResponseEntity.ok(
                 mapOf(
@@ -359,15 +388,23 @@ class WebPayController(
             )
         }
 
+        // 完整凭证：不走兑换码表，改为服务端验签 + 订单状态复核。
+        // 客户端已经做过本地验签与设备比对，这里再验一次是纵深防御；
+        // 更重要的是只有服务端知道订单后来有没有退款。
+        val rawCode = req.code.trim()
+        if (looksLikeCredential(rawCode)) {
+            return redeemFullCredential(rawCode, deviceKey)
+        }
+
         // 正常路径：码未使用 → CAS 消费成功
-        var outTradeNo = redeemCodeService.redeem(req.code)
+        var outTradeNo = redeemCodeService.redeem(rawCode)
         var alreadyRedeemed = false
 
         if (outTradeNo == null) {
             // 消费失败有三种可能：码不存在 / 已过期 / 已被使用。
             // 前两种无解，第三种**可能是自己上一次兑换时签发失败了** ——
             // 这种情况下允许重新签发（签发幂等，且设备绑定仍会拦「别的设备」）。
-            outTradeNo = redeemCodeService.orderNoIfRedeemed(req.code)
+            outTradeNo = redeemCodeService.orderNoIfRedeemed(rawCode)
             alreadyRedeemed = outTradeNo != null
             if (outTradeNo == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
@@ -431,6 +468,139 @@ class WebPayController(
                 ),
             ),
         )
+    }
+
+    /**
+     * 完整凭证兑换：验签 → 反查订单 → 确认状态/商品/金额 → 校验设备 → 补发凭证。
+     *
+     * 为什么不直接返回提交上来的凭证：
+     *   - 重新签发一次，确保客户端拿到的是当前密钥签出的新凭证；
+     *   - 也让 `issuedAt` 反映本次确认时间，便于客服对账。
+     *
+     * 退款是终态：订单一旦 REFUNDED，[PayOrderService.isProEntitling] 返回 false，
+     * 这里明确回 `ORDER_REFUNDED`，而不是含糊的「凭证无效」——
+     * 用户需要知道「不是码抄错了，是这单已经退了」。
+     */
+    private fun redeemFullCredential(credential: String, deviceKey: String): ResponseEntity<*> {
+        val entitlement = issuanceService.verifyCredential(credential)
+            ?: return ResponseEntity.badRequest().body(
+                mapOf(
+                    "success" to false,
+                    "code" to "CODE_INVALID",
+                    "message" to "凭证无效、已被使用或已过期，请核对后重试",
+                ),
+            )
+
+        if (entitlement.productId != PayOrderService.PRODUCT_ID) {
+            log.warn("完整凭证兑换被拒：商品不符 productId={}", Sensitive.safeLog(entitlement.productId))
+            return ResponseEntity.badRequest().body(
+                mapOf(
+                    "success" to false,
+                    "code" to "CODE_INVALID",
+                    "message" to "凭证无效、已被使用或已过期，请核对后重试",
+                ),
+            )
+        }
+
+        // 设备必须与凭证签发时绑定的设备一致。凭证被复制到第二台设备时，
+        // 这里直接拒绝，并给出「找回」这条可执行的路。
+        if (entitlement.deviceKeyHash.isBlank() || entitlement.deviceKeyHash != deviceKey) {
+            log.warn(
+                "完整凭证兑换被拒：设备不符 credentialDevice={} requestDevice={}",
+                Sensitive.safeLog(entitlement.deviceKeyHash.take(8)),
+                Sensitive.safeLog(deviceKey.take(8)),
+            )
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                mapOf(
+                    "success" to false,
+                    "code" to "DEVICE_MISMATCH",
+                    "message" to "该会员已在另一台设备上激活。换机请在 App 内使用「支付宝找回」迁移授权",
+                ),
+            )
+        }
+
+        val candidates = payOrderService.findForCredential(entitlement.paidAt, entitlement.buyerHash)
+        if (candidates.isEmpty()) {
+            log.warn("完整凭证兑换被拒：找不到对应订单 paidAt={}", entitlement.paidAt)
+            return ResponseEntity.badRequest().body(
+                mapOf(
+                    "success" to false,
+                    "code" to "CODE_INVALID",
+                    "message" to "凭证无效、已被使用或已过期，请核对后重试",
+                ),
+            )
+        }
+
+        // 只找到退款单（没有仍为 PAID 的候选）时给出明确的终态文案。
+        if (candidates.any { it.status == PayOrder.STATUS_REFUNDED } &&
+            candidates.none { it.status == PayOrder.STATUS_PAID }
+        ) {
+            log.info("完整凭证兑换被拒：订单已退款 paidAt={}", entitlement.paidAt)
+            return ResponseEntity.badRequest().body(
+                mapOf(
+                    "success" to false,
+                    "code" to "ORDER_REFUNDED",
+                    "message" to "这笔订单已退款，无法激活会员",
+                ),
+            )
+        }
+
+        val expectedFen = payProperties.products[PayOrderService.PRODUCT_ID]?.amountFen
+        val order = candidates.firstOrNull { PayOrderService.isProEntitling(it, expectedFen) }
+            ?: return ResponseEntity.badRequest().body(
+                mapOf(
+                    "success" to false,
+                    "code" to "CODE_INVALID",
+                    "message" to "凭证无效、已被使用或已过期，请核对后重试",
+                ),
+            )
+
+        val bind = deviceBindingService.claim(order.outTradeNo, deviceKey)
+        if (bind !is DeviceBindingService.BindResult.Allowed) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                mapOf(
+                    "success" to false,
+                    "code" to "DEVICE_MISMATCH",
+                    "message" to if (bind is DeviceBindingService.BindResult.OccupiedByOther) {
+                        "该会员已在另一台设备上激活。换机请在 App 内使用「支付宝找回」迁移授权"
+                    } else {
+                        "设备标识无效，请更新到最新版本后重试"
+                    },
+                ),
+            )
+        }
+
+        val fresh = issuanceService.issueForOrder(order.outTradeNo, bind.deviceKeyHash)
+            ?: return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                mapOf(
+                    "success" to false,
+                    "code" to "ISSUE_FAILED",
+                    // 完整凭证没有被「消耗」，重试即可，和兑换码的语义不同。
+                    "message" to "凭证签发暂时失败，请稍后重试（这张凭证没有被消耗）",
+                ),
+            )
+
+        log.info(
+            "完整凭证兑换成功 outTradeNo={} buyerHash={}",
+            Sensitive.safeLog(order.outTradeNo),
+            entitlement.buyerHash.take(12),
+        )
+
+        return ResponseEntity.ok(
+            mapOf(
+                "success" to true,
+                "data" to mapOf(
+                    "credential" to fresh,
+                    "paid_at" to order.paidAt,
+                ),
+            ),
+        )
+    }
+
+    /** 完整凭证的形态：v1.<payload>.<sig> 三段。真正的有效性由验签回答。 */
+    private fun looksLikeCredential(code: String): Boolean {
+        val parts = code.split('.')
+        return parts.size == 3 && parts[0] == EntitlementSigner.PREFIX
     }
 
     /**

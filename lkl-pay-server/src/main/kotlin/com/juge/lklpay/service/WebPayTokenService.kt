@@ -205,6 +205,7 @@ class WebPayTokenService(
         fun statusText(status: String): String = when (status) {
             PayOrder.STATUS_PAID -> "已支付"
             PayOrder.STATUS_CLOSED -> "已关闭"
+            PayOrder.STATUS_REFUNDED -> "已退款"
             else -> "待支付"
         }
     }

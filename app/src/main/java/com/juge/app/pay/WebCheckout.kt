@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import com.juge.app.data.DeviceIdentity
 import com.juge.app.data.TrialManager
 import com.juge.app.net.ServerClient
 import kotlinx.coroutines.Dispatchers
@@ -58,8 +59,27 @@ object WebCheckout {
      * 16 位激活码，用户回实验包手动兑换。宁可不自动，也不要让用户对着
      * 「回到句阁激活」的提示等一个永远不会到的跳转。
      */
-    fun checkoutUrl(siteBase: String = DEFAULT_SITE): String =
-        if (isDesignLab) "$siteBase/buy.html" else "$siteBase/buy.html?from=app"
+    fun checkoutUrl(siteBase: String = DEFAULT_SITE): String = checkoutUrl(null, siteBase)
+
+    /**
+     * 购买页地址，并带上本机设备标识的哈希（`dk`）。
+     *
+     * 为什么购买页需要它：结果页在浏览器里，本来没有设备标识，
+     * 服务端只在「知道是哪台设备」时才签发完整凭证。把 `dk` 带进购买页、
+     * 下单时存到订单上，结果页就能签出一份绑定本机的完整凭证——
+     * 自动回跳失败时，用户可以复制粘贴它，而不是只能手抄 16 位码。
+     *
+     * 这个值只是随机数的 SHA-256，不是密钥、也不含硬件标识（见 [DeviceIdentity]）；
+     * 即使出现在 URL / 浏览器历史里，也只能用来「认领一个设备位」，
+     * 拿到凭证的前提仍然是服务端私钥签名。
+     */
+    fun checkoutUrl(context: Context?, siteBase: String = DEFAULT_SITE): String {
+        val base = if (isDesignLab) "$siteBase/buy.html" else "$siteBase/buy.html?from=app"
+        val deviceKey = context?.let { DeviceIdentity.deviceKeyHash(it) }?.takeIf { it.isNotBlank() }
+            ?: return base
+        val separator = if (base.contains('?')) '&' else '?'
+        return "$base${separator}dk=${Uri.encode(deviceKey)}"
+    }
 
     /**
      * 在 Custom Tabs 里打开付款页。
@@ -71,7 +91,7 @@ object WebCheckout {
      * @return false 表示设备上没有可用的浏览器（极少见，但仍要给出提示）
      */
     fun openCheckout(activity: Activity, siteBase: String = DEFAULT_SITE): Boolean = try {
-        val uri = Uri.parse(checkoutUrl(siteBase))
+        val uri = Uri.parse(checkoutUrl(activity, siteBase))
         // CustomTabsService 的约定 Action。用 EXTRA_SESSION 之外的最简形式：
         // 只需要「在浏览器里打开这个 URL」，工具栏配色之类的属于锦上添花。
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
@@ -154,6 +174,14 @@ object WebCheckout {
         /** 订单还没确认付款（支付宝回调可能还在路上），稍后重试即可 */
         data object NotPaidYet : Outcome
 
+        /**
+         * 订单已关闭 / 用户放弃支付。
+         *
+         * 与 [NotPaidYet] 分开：这是终态，重试同一个 token 不会变好。
+         * 早先所有非 PAID 都落到 [NotPaidYet]，用户取消付款后会被引导去反复重试。
+         */
+        data object Closed : Outcome
+
         /** 流程性失败 */
         data class Failed(val message: String) : Outcome
     }
@@ -216,6 +244,12 @@ object WebCheckout {
                 // 让界面能把人领到「稍后再试」而不是「出错了」。
                 CODE_NOT_PAID -> Outcome.NotPaidYet
 
+                // 订单已关闭：终态，不能提示“稍后重试”。
+                CODE_ORDER_CLOSED -> Outcome.Closed
+
+                // 订单已退款：终态，也不该建议重试或找回（找回会把它过滤掉）。
+                CODE_ORDER_REFUNDED -> Outcome.Failed("这笔订单已退款，无法激活会员")
+
                 // 410：token 不存在 / 已过期 / 已过了结果页的重试窗口。按 code 判，
                 // 不按文案里的「失效」二字猜 —— 文案一改，分支就悄悄失效了。
                 PayApi.CODE_TOKEN_INVALID -> Outcome.Expired
@@ -245,9 +279,14 @@ object WebCheckout {
             val data = resp.body.getJSONObject("data")
             val status = data.optString("status")
             if (status != "PAID") {
-                // CREATED / CLOSED：还没付款成功。用专门的异常让上层区分「能重试」
-                // 与「真的失败了」—— 用户可能在支付宝里还没点确认就切回来了。
-                throw PayApi.ApiException("尚未收到付款确认", CODE_NOT_PAID)
+                // CREATED：还没付款成功，支付宝回调可能还在路上，可重试。
+                // CLOSED：订单已关闭，是终态；重试同一个 token 只会得到同一个答复。
+                // 两者都用专门的异常让上层区分，不能合并成一句“稍后重试”。
+                when (status) {
+                    "CLOSED" -> throw PayApi.ApiException("订单未支付或已关闭", CODE_ORDER_CLOSED)
+                    "REFUNDED" -> throw PayApi.ApiException("订单已退款", CODE_ORDER_REFUNDED)
+                    else -> throw PayApi.ApiException("尚未收到付款确认", CODE_NOT_PAID)
+                }
             }
             val credential = data.optString("credential")
             if (credential.isBlank()) {
@@ -266,6 +305,12 @@ object WebCheckout {
     }
 
     private const val CODE_NOT_PAID = "NOT_PAID"
+
+    /** 订单已关闭：终态，不再提示“稍后重试”。与 PayApi 的错误码空间分开。 */
+    internal const val CODE_ORDER_CLOSED = "ORDER_CLOSED"
+
+    /** 订单已退款：终态，退款订单不再满足权益条件。 */
+    internal const val CODE_ORDER_REFUNDED = "ORDER_REFUNDED"
 
     private const val CODE_DEVICE_CONFLICT = "DEVICE_CONFLICT"
 

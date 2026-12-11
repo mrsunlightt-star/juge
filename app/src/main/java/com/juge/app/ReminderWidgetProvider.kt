@@ -9,9 +9,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.RemoteViews
 import com.juge.app.data.DbHelper
+import com.juge.app.data.TrialManager
 import com.juge.app.data.WidgetStyle
 import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetConfigBinding
+import com.juge.app.ui.styleForDesktop
 import timber.log.Timber
 import java.util.concurrent.ExecutorService
 
@@ -516,22 +518,37 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
         /**
          * 当前所有组件的绑定快照：**配置 id → 使用它的组件编号列表**（编号 1 起，升序）。
          *
+         * 编号必须与预览 Pager 的「组件 N」同一口径：都取
+         * [getAllAppWidgetIds] 的列表顺序 + 1，而不是系统分配的 appWidgetId + 1。
+         * 否则同一个组件会在预览里叫「组件 1」、在书库里叫「组件 18 在用」。
+         *
          * 只读、无副作用。书库条目要标注「哪个组件在用它」时，拿这份映射与
          * 全部配置行（[com.juge.app.data.DbHelper.getAllWidgetConfigs]）按正文对上车即可；
          * 不需要额外做一份反向索引，也不会在渲染线程上反复拿锁。
          */
-        fun widgetNumbersByConfigId(context: Context): Map<Long, List<Int>> = synchronized(bindingLock) {
-            context.getSharedPreferences(PREFS_WIDGET_BINDINGS, Context.MODE_PRIVATE)
-                .all
-                .mapNotNull { (key, value) ->
-                    if (!key.startsWith(KEY_WIDGET_CONFIG_ID)) return@mapNotNull null
-                    val widgetId = key.removePrefix(KEY_WIDGET_CONFIG_ID).toIntOrNull()
-                    val configId = value as? Long
-                    if (widgetId == null || configId == null || configId <= 0L) null
-                    else widgetId to configId
-                }
-                .sortedBy { it.first }
-                .groupBy({ it.second }, { it.first + 1 })
+        fun widgetNumbersByConfigId(context: Context): Map<Long, List<Int>> {
+            // 与 [getAllAppWidgetIds] 返回顺序一致（4×4 入口 + 4×2 入口），
+            // 预览页也是按这个顺序取 page + 1。
+            val displayNumbers = getAllAppWidgetIds(context)
+                .mapIndexed { index, widgetId -> widgetId to index + 1 }
+                .toMap()
+            return synchronized(bindingLock) {
+                context.getSharedPreferences(PREFS_WIDGET_BINDINGS, Context.MODE_PRIVATE)
+                    .all
+                    .mapNotNull { (key, value) ->
+                        if (!key.startsWith(KEY_WIDGET_CONFIG_ID)) return@mapNotNull null
+                        val widgetId = key.removePrefix(KEY_WIDGET_CONFIG_ID).toIntOrNull()
+                        val configId = value as? Long
+                        val number = widgetId?.let(displayNumbers::get)
+                        if (widgetId == null || configId == null || configId <= 0L || number == null) {
+                            null
+                        } else {
+                            configId to number
+                        }
+                    }
+                    .groupBy({ it.first }, { it.second })
+                    .mapValues { (_, numbers) -> numbers.sorted() }
+            }
         }
 
         fun saveWidgetStyle(context: Context, appWidgetId: Int, style: WidgetStyle) {
@@ -755,7 +772,22 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                 currentConfigId = config.id
 
                 // 获取绑定的样式配置
-                val style = getWidgetStyle(context, appWidgetId, config.styleJson)
+                var style = getWidgetStyle(context, appWidgetId, config.styleJson)
+                // 付费墙一致性：PRO 风格 / 自定义背景图可能随系统备份或旧配置进入本机，
+                // 而本地激活状态恰恰是不参与备份的。只靠“保存时拦截”会让换机恢复后的
+                // 第二台设备在未找回会员时继续渲染 PRO 桌面组件。
+                // 这里在真正画到桌面之前复核一次；App 内预览不过这道闸（用户可以先看效果）。
+                val gated = styleForDesktop(style) {
+                    // 只有会员样式才需要验一次，免费样式不付这个成本
+                    TrialManager.getInstance(context).isActivated()
+                }
+                if (gated !== style) {
+                    Timber.i(
+                        "widget render id=%d 使用会员样式但本机未激活，回落默认样式",
+                        appWidgetId,
+                    )
+                    style = gated
+                }
                 contentDescription = config.content.ifBlank { context.getString(R.string.app_name) }
 
                 // 使用 Canvas 渲染生成 Bitmap

@@ -40,6 +40,16 @@ object AppPrefs {
      */
     const val CURRENT_PRIVACY_VERSION = "2026-12-07"
 
+    /**
+     * 拆分区（app_settings → consent_prefs）之前，用户实际同意过的最后一版政策。
+     *
+     * 迁移时**只能**沿用这个历史版本，不能写 [CURRENT_PRIVACY_VERSION]：
+     * 从 1.0/1.1 直接升级到当前版本的用户，会跨过 2026-12-07 的实质性政策变更
+     * （设备标识、OpenID、SDK 采集范围、保存期限），必须重新看到一次同意弹窗。
+     * 早先这里写的是 CURRENT，导致这批用户被静默视为已同意新政策。
+     */
+    private const val PRIVACY_VERSION_BEFORE_SPLIT = "2026-10-02"
+
     private const val KEY_PRIVACY_VERSION = "privacy_accepted_version"
     private const val KEY_LEGACY_MIGRATION_DONE = "legacy_migration_done"
     private const val KEY_MIGRATED = "legacy_split_done"
@@ -60,6 +70,14 @@ object AppPrefs {
 
     /** 实验期遗留的色板选择键：色板已定为单一方案，只做一次性清理 */
     private const val KEY_LEGACY_PALETTE_STYLE = "ui_palette_style"
+
+    /**
+     * 用户是否已经成功添加过桌面组件。
+     *
+     * 教程卡只在首次上手时出现；一旦检测到任何组件就永久收起，之后即使用户把组件
+     * 全部删掉也不再回来——否则老用户会反复看到「怎么添加组件」，像第一次安装。
+     */
+    private const val KEY_WIDGET_TUTORIAL_DONE = "widget_tutorial_done"
 
 
     // 旧 app_settings 中属于「用户资产」的键，迁移到 user_prefs
@@ -91,9 +109,11 @@ object AppPrefs {
         val legacy = app.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
 
         val consentEdit = consent.edit()
-        // 老用户已同意过隐私政策：沿用其同意状态并标记为当前版本，不因拆分而重复打扰
+        // 老用户已同意过隐私政策：沿用其同意状态，但只能记为“当时那一版”。
+        // 如果当前政策已经变更，isPrivacyAccepted 会为 false，重新弹窗；
+        // 若当前政策与历史版本相同，则不会因为一次纯存储拆分而重复打扰。
         if (legacy.getBoolean("privacy_accepted", false)) {
-            consentEdit.putString(KEY_PRIVACY_VERSION, CURRENT_PRIVACY_VERSION)
+            consentEdit.putString(KEY_PRIVACY_VERSION, PRIVACY_VERSION_BEFORE_SPLIT)
         }
         if (legacy.contains(KEY_LEGACY_MIGRATION_DONE)) {
             consentEdit.putBoolean(KEY_LEGACY_MIGRATION_DONE, legacy.getBoolean(KEY_LEGACY_MIGRATION_DONE, false))
@@ -178,6 +198,14 @@ object AppPrefs {
 
     fun setSolidAdjustSheet(context: Context, solid: Boolean) {
         user(context).edit().putBoolean(KEY_SOLID_ADJUST_SHEET, solid).apply()
+    }
+
+    /** 是否已经完成过「添加桌面组件」这一步（检测到过至少一个组件即算完成）。 */
+    fun isWidgetTutorialDone(context: Context): Boolean =
+        user(context).getBoolean(KEY_WIDGET_TUTORIAL_DONE, false)
+
+    fun setWidgetTutorialDone(context: Context) {
+        user(context).edit().putBoolean(KEY_WIDGET_TUTORIAL_DONE, true).apply()
     }
 
 

@@ -17,6 +17,7 @@
  * 服务端接口：POST /api/webpay/result  { token }  →  { success, data: { status, ... } }
  *   status = PAID    → 已付款：展示激活码；从 App 内进来的还会自动唤起 App
  *   status = CREATED → 已下单、还没确认付款（支付宝回调可能还在路上），自动重试
+ *   status = REFUNDED → 已退款，终态，不再签发凭证或激活码
  *   status = CLOSED  → 订单已关闭/未付款
  */
 (function () {
@@ -429,11 +430,22 @@
           return;
         }
 
+        // REFUNDED 是终态：这笔订单已退款，服务端不会再签发凭证或激活码。
+        // 不加这一支会被下面的 CREATED 逻辑当成“还在确认”反复轮询。
+        if (data.status === 'REFUNDED') {
+          setState(
+            'err',
+            '订单已退款',
+            '这笔订单已完成退款，无法再激活会员。如有疑问请发送邮件到 787415091@qq.com。'
+          );
+          return;
+        }
+
         // 走到这里的是 CREATED：已下单、还没确认付款。
         //
         // 这是最需要重试、也最常出现的时序：用户付完立刻被送回本页，支付宝的
         // 异步通知还没到。早先这里只认 PENDING，而服务端从来不返回这个值
-        // （只有 CREATED / PAID / CLOSED）—— 自动重试一次都没触发过，刚付完款的人
+        // （只有 CREATED / PAID / CLOSED / REFUNDED）—— 自动重试一次都没触发过，刚付完款的人
         // 直接看到「请人工核对」。PENDING 继续留着是为了服务端将来加状态时不用改这里。
         if (canRetry) {
           setState('wait', '正在确认付款结果…', '还没收到支付宝的付款确认，页面会自动重试。');

@@ -36,7 +36,6 @@ import dev.chrisbanes.haze.hazeSource
 import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
-import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.gridLine
 
@@ -66,13 +65,10 @@ fun MainScreenBackground(
     /**
      * 抽屉是否仍是毛玻璃。
      *
-     * 补丁 5 默认走实底（[solidSheet] = true），此时这里传 null，背景层既不做模糊源、
-     * 也不上 tint——省掉整屏每帧的实时模糊。灰度开关 [solidSheet] = false 时可一键退回
-     * 毛玻璃，用于真机对比（Design Lab 包内可切，正式包恒为实底）。
+     * 正式包恒为实底，这里传 null，背景层既不做模糊源、也不上 tint——省掉整屏每帧的
+     * 实时模糊。Design Lab 包里切回毛玻璃时可传 [HazeState]，用于真机对比。
      */
     hazeState: HazeState?,
-    /** 抽屉为实底：背景底部改用渐隐过渡，不再需要毛玻璃来交代边界（补丁 3 + 5） */
-    solidSheet: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
@@ -124,8 +120,6 @@ fun MainScreenBackground(
             ) {
                 HeroBackdrop(
                     height = heroHeight,
-                    sheetColor = sheetBg,
-                    fadeToSheet = solidSheet,
                 )
             }
 
@@ -167,8 +161,6 @@ fun MainScreenBackground(
 @Composable
 private fun HeroBackdrop(
     height: Dp,
-    sheetColor: Color,
-    fadeToSheet: Boolean,
 ) {
     val density = LocalDensity.current
     val visibleHeightPx = with(density) { height.toPx() }
@@ -246,24 +238,6 @@ private fun HeroBackdrop(
                         )
                     ),
             )
-            // 补丁 3 + 5：抽屉改实底后，插画与抽屉之间需要一层过渡——
-            // 底部 44dp 从透明渐变到抽屉底色（55% 起手，边缘即实色），边界不再是生硬的直边，
-            // 也不需要毛玻璃来做视觉衔接。
-            if (fadeToSheet) {
-                val fadeHeightPx = with(density) { 44.dp.toPx() }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                1f to sheetColor.copy(alpha = 0.55f),
-                                startY = (visibleHeightPx - fadeHeightPx).coerceAtLeast(0f),
-                                endY = visibleHeightPx,
-                            )
-                        ),
-                )
-            }
         }
     }
 }

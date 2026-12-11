@@ -50,7 +50,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.selectBlue
-import com.juge.app.ui.theme.cardBg
 
 /**
  * 文库顶部分类筛选条：一个胶囊轨道，收进「全部 + 各分类 + 多选 + 分类管理」。
@@ -63,7 +62,7 @@ import com.juge.app.ui.theme.cardBg
  * 为什么收进一个轨道：分类 chip 原先直接铺在抽屉面上，chip 两侧与动作图标各说各话；
  * 收进一个胶囊轨道后，分类成为「一个控件里的选项」，与顶部分段器同一套视觉语言。
  *
- * 轨道底色用 [panelTrack]（比白卡深一档的凹槽），不用 [cardBg]：选中 chip 与亮白卡片
+ * 轨道底色用 [panelTrack]（比白卡深一档的凹槽），不用卡片色：选中 chip 与亮白卡片
  * 同色，白轨道上会糊成一片；夜间模式下白卡与 chip 也几乎同明度。凹槽托底后，
  * 选中态是「凹槽里浮起一块浅蓝」，未选中 chip 直接透明，层次仍只靠明度表达、不画描边。
  *
@@ -113,10 +112,11 @@ internal fun CategoryTabRow(
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screen)
             .height(48.dp)
-            // 与顶部分段器同一套控件语言：纯白控件底 + 12dp 圆角，不描边。
-            // 面板换成 #F7F8FA 后，白控件靠明度差就已浮起，不需要灰槽或描边。
+            // 与顶部分段器同一套控件语言：凹槽轨道 + 12dp 圆角，不描边。
+            // 用 panelTrack 而不是 cardBg：暗色下卡片底与抽屉纸面只差一档，
+            // 轨道必须再下沉一层，选中 chip 与未选中 chip 才有可读的层次。
             .clip(trackShape)
-            .background(cardBg),
+            .background(panelTrack),
     ) {
         Row(
             modifier = Modifier

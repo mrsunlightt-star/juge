@@ -160,8 +160,12 @@ internal data class AppPalette(
             // 上移幅度受对比度硬门槛约束：卡片底再亮下去，辅助灰 textTertiary 在卡片上
             // 就掉出 4.5:1（#252525 时约 4.55:1，已是上限）。要更亮必须同时提亮文字灰阶。
             darkBg = Color(0xFF1A1A1A), // 页面底：中性深灰，不再是接近纯黑
-            sheetBg = Color(0xFF252525), // 夜间与卡片同档，不另造灰阶
-            panelTrack = Color(0xFF232323), // 凹槽轨道：比页面提一档
+            // 纸面比卡片深一档：卡片的 16dp 圆角与白面靠这道明度差立起来；
+            // 若与 cardBg 同色，分类条轨道/分段页签滑块会在暗色里整块融进抽屉。
+            sheetBg = Color(0xFF1C1C1C),
+            // 凹槽轨道再下沉一档。它托着白滑块（cardBg）与分类 chip，
+            // 必须比纸面和卡片都明显更深，否则 1.03:1 的明度差等于没画。
+            panelTrack = Color(0xFF121212),
             cardBg = Color(0xFF252525), // 卡片：比页面亮一档
             surfaceRaised = Color(0xFF313131), // 卡片上的浮起控件（夜间要比卡片再亮一档才看得见）
             accentBlue = Color(0xFFA7C6E0), // 靛的夜间文字档：卡片底 8.8:1

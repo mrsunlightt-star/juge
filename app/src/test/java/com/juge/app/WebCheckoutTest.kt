@@ -3,6 +3,7 @@ package com.juge.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import com.juge.app.data.DeviceIdentity
 import com.juge.app.pay.PayApi
 import com.juge.app.pay.WebCheckout
 import kotlinx.coroutines.runBlocking
@@ -12,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -98,6 +100,22 @@ class WebCheckoutTest {
         assertEquals("https://puretxt.cn/buy.html?from=app", url)
     }
 
+    @Test
+    fun `购买页地址带本机设备标识哈希`() {
+        // 结果页在浏览器里拿不到设备标识；购买页把 dk 带过去，下单时存到订单，
+        // 结果页才能签出绑定本机的完整凭证（自动回跳失败时复制粘贴用）。
+        DeviceIdentity.testDeviceKeyOverride = "D".repeat(43)
+        try {
+            val url = WebCheckout.checkoutUrl(RuntimeEnvironment.getApplication(), "https://puretxt.cn")
+            assertEquals(
+                "https://puretxt.cn/buy.html?from=app&dk=" + "D".repeat(43),
+                url,
+            )
+        } finally {
+            DeviceIdentity.testDeviceKeyOverride = null
+        }
+    }
+
     // ── token 兑换 ───────────────────────────────────────
 
     @Test
@@ -140,6 +158,37 @@ class WebCheckoutTest {
         // 用户可能在支付宝里还没点确认就切回来了。这是正常时序，不是错误，
         // 必须落到 NotPaidYet 这一类：界面靠它把人领去结果页重查，而不是报「激活失败」。
         assertEquals(WebCheckout.Outcome.NotPaidYet, outcome)
+    }
+
+    @Test
+    fun `已退款订单不可激活`() = runBlocking {
+        val deps = WebCheckout.Dependencies(
+            deviceKey = { testDevice },
+            redeem = { _, _ ->
+                Result.failure(PayApi.ApiException("订单已退款", WebCheckout.CODE_ORDER_REFUNDED))
+            },
+            activate = { _, _ -> true },
+        )
+        val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
+
+        assertTrue(outcome is WebCheckout.Outcome.Failed)
+        assertEquals("这笔订单已退款，无法激活会员", (outcome as WebCheckout.Outcome.Failed).message)
+    }
+
+    @Test
+    fun `订单已关闭时归为终态而不是可重试`() = runBlocking {
+        val deps = WebCheckout.Dependencies(
+            deviceKey = { testDevice },
+            redeem = { _, _ ->
+                Result.failure(PayApi.ApiException("订单未支付或已关闭", WebCheckout.CODE_ORDER_CLOSED))
+            },
+            activate = { _, _ -> true },
+        )
+        val outcome = WebCheckout.redeemByToken(context = null, token = "tok", dependencies = deps)
+
+        // CLOSED 是终态：界面不能再提示“稍后重试”，否则用户会对着一个
+        // 永远不会变成 PAID 的订单反复刷新。
+        assertEquals(WebCheckout.Outcome.Closed, outcome)
     }
 
     @Test

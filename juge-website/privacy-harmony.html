@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隐私政策（HarmonyOS 版） · 句阁 DeskQuotes</title>
+<meta name="description" content="句阁 HarmonyOS 版隐私政策：核心功能离线完成，不读取设备标识，支付使用华为应用内支付。">
+<meta name="theme-color" content="#FFFBF3">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:AppWenKai;src:url("assets/fonts/web/LXGWWenKai-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppSerif;src:url("assets/fonts/web/SourceHanSerif-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+@font-face{font-family:AppCaveat;src:url("assets/fonts/web/Caveat-subset.woff2") format("woff2");font-display:swap;font-weight:400}
+:root{
+  --bg:#FFFBF3; --bg-2:#FDF5E7; --card:#FFFFFF;
+  --ink:#4A3B2E; --body:#6E5C49; --muted:#7C6A56; --line:#EEE2CE; --line-d:#DFCFB4;
+  --brand:#42B8EC; --brand-d:#1E97CE; --brand-ink:#0E729B; --blue-w:#EAF6FC;
+  --pink:#FFD8DE; --pink-ink:#B84A62;
+  --yellow:#FFE7A3; --yellow-ink:#9A6E12;
+  --sky:#CDE9F8; --sky-ink:#1B7BA6;
+  --green:#D7EFDA; --green-ink:#378253;
+  --danger:#D64545; --danger-w:#FDECEC;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --serif:AppSerif,"Songti SC","Noto Serif SC",serif;
+  --kai:AppWenKai,"Kaiti SC",STKaiti,cursive;
+  --hand:AppCaveat,"Bradley Hand",cursive;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:22px; --r-lg:30px;
+  --sh:0 10px 30px rgba(125,98,62,.09); --sh-lift:0 18px 44px rgba(125,98,62,.16);
+  --pad:clamp(20px,5.2vw,84px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.85;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(180,150,110,.13) 1.1px,transparent 1.1px);
+  background-size:22px 22px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.wrap{width:100%;max-width:960px;margin:0 auto;padding:0 var(--pad)}
+::selection{background:var(--yellow);color:var(--ink)}
+.eyebrow,.kicker{font-family:var(--hand);font-size:18px;color:var(--brand-ink)}
+
+/* 胶囊报头 */
+.hd{position:sticky;top:0;z-index:50;padding:14px var(--pad) 0;pointer-events:none}
+.hd-in{max-width:960px;margin:0 auto;height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:40px;padding:0 12px 0 16px;box-shadow:0 8px 26px rgba(125,98,62,.1);pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:32px;height:32px;display:block;flex:none}
+.logo img{width:100%;height:100%;display:block}
+.brand b{font-family:var(--kai);font-size:18px;font-weight:700;letter-spacing:.04em}
+.back{font-family:var(--hand);font-size:17px;color:var(--brand-ink);padding:7px 15px;border-radius:20px;transition:background .18s}
+.back:hover{background:var(--sky)}
+
+main{padding:clamp(34px,6vw,58px) 0 76px}
+
+/* 页脚 */
+.ft{padding:26px 0 40px;font-size:11px;color:var(--muted);max-width:960px}
+.ft-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:22px;border-top:1.5px dashed var(--line)}
+.ft a:hover{color:var(--brand-ink)}
+.beian{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+.beian a{display:inline-flex;align-items:center;gap:4px}
+.beian img{width:14px;height:14px;object-fit:contain;opacity:.8}
+
+.hd-in{max-width:900px}
+main{max-width:900px}
+.eyebrow{display:block}
+h1{margin:14px 0 0;font-family:var(--kai);font-size:clamp(32px,5vw,50px);line-height:1.3;font-weight:700}
+.meta{margin:16px 0 0;padding-bottom:28px;border-bottom:3px solid var(--yellow);font-family:var(--hand);font-size:17px;color:var(--muted)}
+
+/* 长文：手作便签式章节 */
+.doc h2{font-family:var(--kai);font-size:20px;margin:40px 0 14px;padding:10px 16px;background:linear-gradient(90deg,var(--bg-2),transparent);border-left:4px solid var(--yellow);border-radius:0 12px 12px 0;line-height:1.5;font-weight:700}
+.doc h2:first-child{margin-top:12px}
+.doc p{margin:0 0 12px;color:var(--body);font-size:14px;line-height:2}
+.doc ul{margin:12px 0 0;padding-left:22px;color:var(--body);font-size:14px}
+.doc li{margin:7px 0;line-height:1.95}
+.doc strong{color:var(--ink);font-weight:700}
+.doc code{font-family:var(--mono);font-size:12px;background:var(--bg-2);padding:1px 6px;border:1px solid var(--line);border-radius:6px;color:var(--brand-ink)}
+.doc a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+.note{margin-top:34px;padding:20px 22px;border:1.5px solid var(--line);border-radius:var(--r);background:rgba(253,245,231,.7);font-size:12px;color:var(--muted)}
+.note a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:680px){h1{font-size:30px}.doc h2{font-size:17px}.doc p,.doc ul{font-size:13.5px}}
+
+/* 窄屏胶囊报头：防止品牌名与返回按钮换行 */
+@media(max-width:680px){
+  .hd-in{padding:0 8px 0 12px;gap:8px}
+  .brand b{font-size:16px;white-space:nowrap}
+  .back{white-space:nowrap;font-size:15px;padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<header class="hd"><div class="wrap hd-in">
+  <a class="brand" href="index.html"><span class="logo"><img src="logo-96.png" alt="" width="32" height="32"></span><b>句阁 DeskQuotes</b></a>
+  <a class="back" href="index.html">← 返回首页</a>
+</div></header>
+
+<main class="wrap">
+  <span class="eyebrow">LEGAL / PRIVACY · HARMONYOS</span>
+  <h1>隐私政策（HarmonyOS 版）</h1>
+  <p class="meta">生效日期：2026-12-09 · 运营主体：于都县虞都之南科技工作室（个体工商户）</p>
+
+  <div class="doc">
+    <p>本政策适用于 HarmonyOS 版《句阁》。我们遵循「最小必要」原则：核心功能完全在您的设备本地完成，不设账号，不收集手机号、姓名或邮箱。</p>
+
+    <h2>一、我们收集哪些信息</h2>
+    <p><strong>本应用不收集个人信息。</strong>不读取通讯录、位置、通话记录、短信、相册列表，也不读取 IMEI、MAC 地址、序列号等任何设备标识，不生成设备指纹。未接入广告、统计、推送、社交或地图 SDK。</p>
+    <p>唯一会离开设备的信息，是您主动购买或恢复 PRO 时由<strong>华为应用内支付</strong>处理的订单信息；应用本身不接触、不保存您的银行卡号、支付密码或华为账号密码。</p>
+
+    <h2>二、仅保存在您设备本地的信息</h2>
+    <ul>
+      <li>您录入的金句正文、分类与排序；</li>
+      <li>卡片样式配置（背景、透明度、圆角、字体、字号、行距、阴影、对齐等）；</li>
+      <li>PRO 激活状态与激活时间；</li>
+      <li>崩溃诊断记录（见第五节）。</li>
+    </ul>
+    <p>以上内容全部存放在应用私有沙箱内，不会上传到我们的服务器。清除应用数据或卸载应用会一并删除。</p>
+
+    <h2>三、相册与导出</h2>
+    <p><strong>相册</strong>：只有您主动点击「选择本地图片」时，才会拉起系统图库选择器；应用只接收您明确选中的那一张图片，原图不上传，裁切结果保存在应用私有目录，仅用作卡片背景。</p>
+    <p><strong>导出</strong>：只有您主动点击「导出全部金句」时，才会拉起系统文件保存面板；应用只把金句正文写入您明确选择的 Markdown 文件，不扫描其他文件，也不会上传导出内容。</p>
+
+    <h2>四、华为应用内支付</h2>
+    <p>PRO 为一次性买断的非消耗型商品，通过<strong>华为应用内支付（IAP Kit）</strong>完成，运营方为华为终端有限公司。下单、扣款、订单归属与退款均由华为处理，适用华为的隐私政策与用户协议。</p>
+    <p>应用在购买成功后会向华为校验订单凭据（JWS 签名），以确认权益并发货；恢复购买时会向华为查询该华为账号下的历史订单。应用不生成、不保存任何设备指纹，权益与您的华为账号绑定：同一华为账号下的设备可点「恢复购买」找回。</p>
+
+    <h2>五、诊断信息</h2>
+    <p>应用发生未捕获异常时，会把设备型号、HarmonyOS 版本、应用版本与错误堆栈写入本机私有目录，最多保留最近 5 份。这些记录不会自动上传；只有您主动点击「导出诊断信息」并选择保存位置时，内容才会离开应用。诊断记录不含金句内容、背景图片或任何账号信息。</p>
+
+    <h2>六、第三方 SDK 清单</h2>
+    <ul>
+      <li><strong>华为应用内支付（IAP Kit）</strong>：运营方华为终端有限公司。使用目的：完成 PRO 购买、订单校验与恢复购买。处理的信息：华为账号标识与订单信息，均由华为在其服务内处理；应用侧只接收校验结果。隐私政策见华为开发者联盟。</li>
+    </ul>
+    <p>除上述支付能力外，本应用未接入任何广告、统计、推送、社交或地图 SDK。</p>
+
+    <h2>七、权限说明</h2>
+    <ul>
+      <li><code>ohos.permission.INTERNET</code>：仅用于向华为服务器校验订单与恢复购买；应用不上传金句或样式。</li>
+      <li>振动：仅在您调节字号、行距等数值时给出一次轻微触感反馈。</li>
+    </ul>
+    <p>应用不申请通讯录、位置、短信、麦克风、相机或外部存储权限。</p>
+
+    <h2 id="rights">八、您的权利</h2>
+    <ul>
+      <li><strong>查询与更正</strong>：金句、样式与激活状态均可在应用内直接查看和修改。</li>
+      <li><strong>删除</strong>：可在系统设置中清除应用数据或卸载应用，本地内容将一并删除。</li>
+      <li><strong>撤回同意</strong>：清除数据或卸载即撤回同意；撤回后需重新同意才能继续使用。</li>
+      <li><strong>投诉与咨询</strong>：通过下方邮箱联系我们，我们将在核实后处理。</li>
+    </ul>
+
+    <h2>九、未成年人</h2>
+    <p>我们不会单独面向 14 周岁以下儿童提供服务。</p>
+
+    <h2>十、共享与例外</h2>
+    <p>本应用没有可对外提供的个人信息；仅在法律法规强制要求时，配合有权机关依法处理。</p>
+
+    <h2>十一、政策更新与联系我们</h2>
+    <p>政策更新将在应用内公示。运营主体：于都县虞都之南科技工作室（个体工商户）<br>官方网站：https://puretxt.cn<br>联系邮箱：787415091@qq.com<br>客服时间：工作日 9:00–21:00，邮件 24 小时内回复</p>
+  </div>
+
+  <p class="note">相关文档：<a href="terms.html">用户协议</a> · <a href="privacy.html">Android 版隐私政策</a></p>
+</main>
+
+<footer class="ft"><div class="wrap ft-in">
+  <span>© 2026 句阁 DeskQuotes · 于都县虞都之南科技工作室（个体工商户）</span>
+  <span class="beian"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">赣ICP备2026021624号-1</a><a href="https://beian.mps.gov.cn/#/query/webSearch?code=36073102000250" target="_blank" rel="noreferrer"><img src="assets/police-beian.png" alt="公安联网备案图标" width="14" height="14" loading="lazy">赣公网安备36073102000250号</a></span>
+</div></footer>
+</body>
+</html>

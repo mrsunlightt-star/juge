@@ -1,6 +1,7 @@
 package com.juge.lklpay
 
 import com.juge.lklpay.domain.PayOrder
+import com.juge.lklpay.service.EntitlementSigner
 import com.juge.lklpay.service.PayOrderService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -49,6 +50,23 @@ class PayOrderServiceTest {
         val order = service.find(no)!!
         assertEquals(PayOrder.STATUS_CREATED, order.status)
         assertNull(order.paidAt)
+    }
+
+    @Test
+    fun `完整凭证按 paidAt 与 buyerHash 反查订单`() {
+        // `/api/webpay/redeem` 接受完整凭证后，必须能从凭证里的两个字段
+        // （paidAt、buyerHash）找回订单；否则「凭证是真的但找不到订单」。
+        val no = "T_CRED_MATCH"
+        service.recordCreated(no, "pro_permanent", "句阁 PRO 会员", 299)
+        service.markPaid(no, "TRADE_CRED", "BUYER_CRED", null, "2.99")
+
+        val order = service.find(no)!!
+        val paidAt = requireNotNull(order.paidAt)
+        val hash = EntitlementSigner.sha256Hex("BUYER_CRED")
+
+        assertEquals(listOf(no), service.findForCredential(paidAt, hash).map { it.outTradeNo })
+        assertEquals(0, service.findForCredential(paidAt, "not-the-hash").size)
+        assertEquals(0, service.findForCredential(paidAt + 1, hash).size)
     }
 
     @Test

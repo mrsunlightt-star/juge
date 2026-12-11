@@ -31,6 +31,19 @@
     return /[?&]from=app\b/.test(window.location.search || '');
   }
 
+  /**
+   * App 跳转购买页时带上的本机设备标识哈希（`?dk=…`）。
+   *
+   * 它只用于让服务端在结果页签出一份「绑定这台设备」的完整凭证，
+   * 好让自动回跳失败的用户可以复制粘贴，而不是只能手抄 16 位码。
+   * 这不是密钥：它是随机数的 SHA-256，不含 IMEI / MAC / ANDROID_ID；
+   * 没有服务端私钥签名，拿到它也伪造不出凭证。
+   */
+  function deviceKey() {
+    var m = /[?&]dk=([^&]+)/.exec(window.location.search || '');
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
   function showAlert(msg) {
     var el = document.getElementById('payAlert');
     if (!el) return;
@@ -89,7 +102,12 @@
       headers: { 'Content-Type': 'application/json' },
       // fromApp 让服务端把 ?from=app 拼进 return_url：
       // 付款后回跳的结果页据此决定「自动唤起 App」还是「展示激活码」。
-      body: JSON.stringify({ productId: PRODUCT_ID, fromApp: isFromApp() })
+      // deviceKey 让服务端把订单绑到这台设备，结果页才能签出完整凭证。
+      body: JSON.stringify({
+        productId: PRODUCT_ID,
+        fromApp: isFromApp(),
+        deviceKey: deviceKey()
+      })
     })
       .then(function (resp) {
         return resp.json().then(function (body) {

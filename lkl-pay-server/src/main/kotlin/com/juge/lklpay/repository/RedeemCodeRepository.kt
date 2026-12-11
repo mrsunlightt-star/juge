@@ -33,6 +33,22 @@ interface RedeemCodeRepository : JpaRepository<RedeemCode, String> {
     )
     fun redeemIfUnused(code: String, now: Long): Int
 
+    /**
+     * 退款时作废这笔订单的兑换码。
+     *
+     * 把 expiresAt 置为当前时间而不是删除：保留一行记录，客服还能看到
+     * 「这单曾有码、因退款失效」，同时 `redeem` / `orderNoIfRedeemed` 都会拒绝它。
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(
+        """
+        update RedeemCode c
+           set c.expiresAt = :now
+         where c.outTradeNo = :outTradeNo
+        """
+    )
+    fun expireForOrder(outTradeNo: String, now: Long): Int
+
     /** 清理过期码，避免这张表单调增长 */
     @Modifying(clearAutomatically = true)
     @Query("delete from RedeemCode c where c.expiresAt < :before")

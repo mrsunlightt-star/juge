@@ -3,10 +3,15 @@ package com.juge.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Typeface
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsDisplayed
@@ -237,6 +242,45 @@ class AppTextFieldTest {
         assertTrue("多行输入后输入框应当长高：$initialHeight → $grownHeight", grownHeight > initialHeight)
     }
 
+    /**
+     * 光标跟随：金句框长到超过一屏后，继续输入时必须把光标所在行滚进可视区，
+     * 不能像以前那样让新文字落在屏幕/键盘外。
+     */
+    @Test
+    fun longMultilineInputScrollsCaretIntoView() {
+        var value by mutableStateOf("")
+        val listState = LazyListState()
+        compose.setContent {
+            MyApplicationTheme {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.height(220.dp),
+                ) {
+                    item {
+                        AppTextField(
+                            value = value,
+                            onValueChange = { value = it },
+                            singleLine = false,
+                            minLines = 5,
+                            maxLines = Int.MAX_VALUE,
+                        )
+                    }
+                    item { Spacer(Modifier.height(400.dp)) }
+                }
+            }
+        }
+
+        compose.onNode(hasSetTextAction()).performTouchInput { click() }
+        compose.onNode(hasSetTextAction()).performTextInput("line\n".repeat(30))
+        compose.waitUntil(5_000L) { value.count { it == '\n' } == 30 }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+
+        assertTrue(
+            "输入到超过视口后，列表应滚动以露出光标行（实际 offset=${listState.firstVisibleItemScrollOffset}）",
+            listState.firstVisibleItemScrollOffset > 0,
+        )
+    }
 
     @Test
     fun trailingIconRendersBesideInputAndDoesNotBreakTyping() {

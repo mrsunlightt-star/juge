@@ -206,6 +206,44 @@ class EntitlementSignerTest {
         )
     }
 
+    @Test
+    fun `服务端能验过自己签发的凭证并读回字段`() {
+        // 这是 `/api/webpay/redeem` 接受完整凭证的前提：服务端必须先认得出
+        // 「这是自己签的、对应哪个买家/设备/付款时间」。
+        val credential = signer.issue(
+            buyerUserId = "2088000000000001",
+            productId = PayOrderService.PRODUCT_ID,
+            paidAt = 1_760_000_123_456L,
+            deviceKeyHash = TEST_DEVICE,
+        )
+
+        val verified = signer.verify(credential)
+        assertNotNull(verified, "服务端必须能验过自己签发的凭证")
+        assertEquals(PayOrderService.PRODUCT_ID, verified.productId)
+        assertEquals(TEST_DEVICE, verified.deviceKeyHash)
+        assertEquals(1_760_000_123_456L, verified.paidAt)
+        assertEquals(sha256Hex("2088000000000001"), verified.buyerHash)
+    }
+
+    @Test
+    fun `服务端验签会拒绝被改动的凭证`() {
+        val credential = signer.issue("2088000000000001", PayOrderService.PRODUCT_ID, 1L, TEST_DEVICE)
+        val parts = credential.split('.')
+
+        val tamperedPayload = parts[1].dropLast(1) + (if (parts[1].last() == 'A') 'B' else 'A')
+        assertNull(
+            signer.verify("${parts[0]}.$tamperedPayload.${parts[2]}"),
+            "改 payload 后服务端必须验不过，否则完整凭证会成为伪造入口",
+        )
+
+        val signature = parts[2]
+        val middle = signature.length / 2
+        val tamperedSig = signature.substring(0, middle) +
+            (if (signature[middle] == 'A') 'B' else 'A') +
+            signature.substring(middle + 1)
+        assertNull(signer.verify("${parts[0]}.${parts[1]}.$tamperedSig"), "改签名后必须验不过")
+    }
+
     private companion object {
         /**
          * 测试用设备标识：形状与真实值一致（43 字符 base64url）。

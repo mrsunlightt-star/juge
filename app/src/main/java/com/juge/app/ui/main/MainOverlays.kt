@@ -40,6 +40,11 @@ fun MainOverlays(
     onLegalDismiss: () -> Unit,
     /** 从付费墙里打开协议 / 隐私 / 客服（客服走系统邮件应用） */
     onOpenLegal: (String) -> Unit,
+    /**
+     * 会员区「已有激活码」入口的自增请求：>0 时打开兑换弹窗。
+     * 用计数而不是 Boolean，避免同一入口连点两次时第二次没有变化。
+     */
+    openRedeemRequest: Long = 0L,
 ) {
     val context = LocalContext.current
     // collectAsStateWithLifecycle：界面不可见时停止收集。这里订阅的虽是进程级
@@ -57,6 +62,14 @@ fun MainOverlays(
     // 找回/兑换失败的常驻提示：刚付完钱的人常常错过 Toast，
     // 带客服邮箱的那句话必须留在付费墙里，不能几秒后消失。
     var payNotice by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // 「我的」会员区也能直接唤起兑换弹窗；入口不在付费墙里时不必先点支付。
+    LaunchedEffect(openRedeemRequest) {
+        if (openRedeemRequest > 0L) {
+            redeemError = null
+            showRedeemDialog = true
+        }
+    }
 
     // 结果事件只投递一次；旋转期间完成的那一笔会在重建后被补投到这里。
     LaunchedEffect(Unit) {

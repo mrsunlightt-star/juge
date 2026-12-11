@@ -27,6 +27,8 @@ import jakarta.persistence.Table
         Index(name = "idx_pay_order_buyer_open_id", columnList = "buyer_open_id"),
         // 定时清理与运营查「哪些单还没付」都按状态 + 创建时间过滤
         Index(name = "idx_pay_order_status_created_at", columnList = "status,created_at"),
+        // 完整凭证兑换：凭证里只有 paidAt，没有订单号，先按付款时间收窄候选
+        Index(name = "idx_pay_order_paid_at", columnList = "paid_at"),
     ],
 )
 class PayOrder(
@@ -44,7 +46,13 @@ class PayOrder(
     @Column(name = "amount_fen", nullable = false)
     var amountFen: Long = 0,
 
-    /** CREATED / PAID / CLOSED */
+    /**
+     * CREATED / PAID / CLOSED / REFUNDED。
+     *
+     * REFUNDED 是 2026-12-11 新增的终态：退款在支付宝后台人工发起后，由本机管理端点
+     * 落库并作废兑换码。它不再满足 `isProEntitling`，防止「退款后凭码激活」。
+     * 已激活用户本地凭证是离线的，无法远程撤回（协议也规定激活后不退）。
+     */
     @Column(name = "status", length = 16, nullable = false)
     var status: String = STATUS_CREATED,
 
@@ -90,10 +98,24 @@ class PayOrder(
     /** 原始异步通知留档（其中 buyer_logon_id 已脱敏），用于对账与争议处理 */
     @Column(name = "notify_raw", length = 4000)
     var notifyRaw: String? = null,
+
+    /**
+     * App 内下单时随购买页带来的设备标识哈希（`buy.html?from=app&dk=…`）。
+     *
+     * 结果页在浏览器里拿不到设备标识；有了这一列，`/result` 在请求体没带
+     * `deviceKey` 时可以用它签发绑定该设备的完整凭证。
+     * 纯网页流程为 null，结果页仍只展示 16 位兑换码。
+     *
+     * 它只是随机数的 SHA-256，不含 IMEI / MAC / ANDROID_ID；服务端不拿它做身份认证，
+     * 只用来约束「这份授权落在哪台设备」。
+     */
+    @Column(name = "checkout_device_key_hash", length = 128)
+    var checkoutDeviceKeyHash: String? = null,
 ) {
     companion object {
         const val STATUS_CREATED = "CREATED"
         const val STATUS_PAID = "PAID"
         const val STATUS_CLOSED = "CLOSED"
+        const val STATUS_REFUNDED = "REFUNDED"
     }
 }

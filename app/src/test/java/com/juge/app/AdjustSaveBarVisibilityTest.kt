@@ -20,11 +20,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 吸底保存条的键盘让位行为。
+ * 吸底保存条的可见性。
  *
  * 用户反馈：在正文输入框打字时，保存条贴在键盘上方，把输入区压成一条窄缝。
- * 期望是「键盘可见时整条隐藏，其余时候常驻」。这里直接注入 IME 两态，
- * 不依赖真机键盘的弹出时序。
+ * 期望是「键盘可见时整条隐藏」。另一条反馈是「没有新改动时别常驻」——保存条
+ * 只在有未应用改动、会员预览或尺寸提示时出现。这里直接注入两态，不依赖真机时序。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -50,7 +50,7 @@ class AdjustSaveBarVisibilityTest {
     }
 
     @Test
-    fun `键盘收起时保存条常驻`() {
+    fun `有未应用改动时键盘收起后保存条可见`() {
         host(imeVisible = false)
 
         compose.onNodeWithText("已同步到桌面").assertIsDisplayed()
@@ -67,5 +67,24 @@ class AdjustSaveBarVisibilityTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("已同步到桌面").assertIsNotDisplayed()
         compose.onNodeWithText("本次 1 项修改已生效").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun `没有新改动时保存条不出现`() {
+        compose.setContent {
+            MyApplicationTheme {
+                Box(Modifier.fillMaxSize()) {
+                    AdjustSaveBarHost(
+                        unsavedChanges = 0,
+                        mode = SaveBarMode.SAVED_NO_WIDGET,
+                        onSave = {},
+                        imeVisible = false,
+                    )
+                }
+            }
+        }
+
+        compose.onAllNodesWithText("已保存").assertCountEquals(0)
+        compose.onAllNodesWithText("添加桌面组件后即可显示").assertCountEquals(0)
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
 import com.juge.app.ui.library.LibraryTabContent
@@ -108,10 +107,13 @@ class LibraryReorderAnchorTest {
         val draggedId = order[firstVisibleIndex]
 
         // 长按首张可见卡片，向下拖过下一张卡片的中心后松手
-        compose.onNodeWithText(reminders[firstVisibleIndex].content).performTouchInput {
+        val draggedCard = compose.onNodeWithText(reminders[firstVisibleIndex].content)
+        // 拖动距离按卡片实际高度算：行高随间距调整后会变，写死 200dp 可能一次跨两格
+        val cardHeightPx = draggedCard.fetchSemanticsNode().size.height.toFloat()
+        draggedCard.performTouchInput {
             down(center)
             advanceEventTime(700)
-            moveBy(Offset(0f, 200.dp.toPx()))
+            moveBy(Offset(0f, cardHeightPx * 1.25f))
             up()
         }
         compose.waitForIdle()
@@ -169,10 +171,12 @@ class LibraryReorderAnchorTest {
         // 第二张可见卡片上拖一格：被拖项跨过视口顶缘，正是会触发「顶掉首张」的方向
         val draggedIndex = 11
         val draggedId = order[draggedIndex]
-        compose.onNodeWithText(reminders[draggedIndex].content).performTouchInput {
+        val draggedCard = compose.onNodeWithText(reminders[draggedIndex].content)
+        val cardHeightPx = draggedCard.fetchSemanticsNode().size.height.toFloat()
+        draggedCard.performTouchInput {
             down(center)
             advanceEventTime(700)
-            moveBy(Offset(0f, -200.dp.toPx()))
+            moveBy(Offset(0f, -cardHeightPx * 1.25f))
             up()
         }
         compose.waitForIdle()

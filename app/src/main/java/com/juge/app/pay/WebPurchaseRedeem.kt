@@ -37,9 +37,14 @@ import timber.log.Timber
  *
  * ## 兑换码的形态与校验
  *
- * 服务端把凭证**原样**交给用户（一段 `v1.<payload>.<sig>` 的 base64url 串），
- * 客户端不在本地做任何「码是否合法」的判断——那必须由验签回答。
- * 本类只负责：格式粗筛（挡住明显的手误）→ 提交服务端 → 拿回凭证 → 验签落盘。
+ * 服务端把两种东西交给用户：16 位兑换码，或一段 `v1.<payload>.<sig>` 的完整凭证。
+ * 客户端**先做本地验签与设备比对**（完整凭证），再提交服务端——
+ * 本地验签只能回答「凭证是不是服务端签的、是不是本机的」，回答不了
+ * 「这笔订单后来有没有退款」。退款状态在服务端，所以最终仍要由服务端确认一次；
+ * 服务端确认后补发一份新凭证，客户端再次验签落盘。
+ *
+ * 兑换码走同一条服务端接口，但不在本地验签：它是服务端的短期凭据，不是签名凭证。
+ * 本类只负责：格式粗筛（挡住明显的手误）→ 凭证本地预检 → 提交服务端 → 拿回凭证 → 验签落盘。
  *
  * 粗筛存在的意义是省一次网络往返，**不是安全边界**：真正的判断在
  * [TrialManager.activateWithEntitlement] 里的 RSA 验签。
@@ -79,6 +84,15 @@ object WebPurchaseRedeem {
         val deviceKey: (Context?) -> String? = { context ->
             context?.let { DeviceIdentity.deviceKeyHash(it) }
         },
+        /**
+         * 完整凭证的本地预检：验签 + 设备归属。
+         *
+         * 只回答「凭证真不真、是不是本机的」，不回答「订单有没有退款」——
+         * 后者必须由服务端确认。测试注入纯函数，避免把 Android 验签拖进 JVM 单测。
+         */
+        val verifyLocal: (String, String) -> Boolean = { credential, deviceKey ->
+            com.juge.app.data.EntitlementVerifier.verifyForThisDevice(credential, deviceKey) != null
+        },
         val activate: (Context?, String, Long?) -> Boolean = { context, credential, paidAt ->
             requireNotNull(context) { "生产路径必须传入 Context" }
             TrialManager.getInstance(context).activateWithEntitlement(
@@ -110,6 +124,13 @@ object WebPurchaseRedeem {
         val deviceKey = withContext(Dispatchers.IO) { dependencies.deviceKey(context) }
         if (deviceKey.isNullOrBlank()) {
             return Outcome.Failed("无法读取本机设备信息，请更新到最新版本后重试")
+        }
+
+        // 完整凭证先在本机验签 + 比对设备：伪造的、从别人那里复制的凭证
+        // 不必发一次网络请求。注意本地通过**不等于**可以离线激活——
+        // 退款状态只有服务端知道，下一跳仍要服务端确认。
+        if (looksLikeCredential(code) && !dependencies.verifyLocal(code, deviceKey)) {
+            return Outcome.Rejected("这份凭证不属于当前设备或已失效。换机请在 App 内用「支付宝找回」迁移授权")
         }
 
         val result = dependencies.redeem(code, deviceKey).getOrElse { e ->
@@ -196,9 +217,23 @@ object WebPurchaseRedeem {
      * 那必须问服务端，否则等于把「猜码」的答案写在客户端里。
      */
     private fun looksLikeRedeemCode(code: String): Boolean {
-        val bare = code.replace("-", "").uppercase()
+        // 与服务端 RedeemCodeService.normalize 保持同一套分隔符口径：
+        // 用户手抄/从聊天窗口粘过来时，全角连字符、破折号、下划线都当真连字符。
+        // 早先这里只认 ASCII '-'，合法码会在客户端被“格式不对”挡下，一次请求都不发。
+        val bare = code.replace(Regex("[-－—_]"), "").uppercase()
         if (bare.length != REDEEM_CODE_LENGTH) return false
         return bare.all { it in REDEEM_CODE_ALPHABET }
+    }
+
+    /**
+     * 是否是完整凭证的形态：`v1.<payload>.<sig>` 三段。
+     *
+     * 只做形状判断；真假、设备归属由 [Dependencies.verifyLocal] 回答，
+     * 退款状态由服务端回答。16 位兑换码不会被误判成凭证（段数不同）。
+     */
+    private fun looksLikeCredential(code: String): Boolean {
+        val parts = code.split('.')
+        return parts.size == 3 && parts[0] == PREFIX
     }
 
     // ==================== 服务端接口 ====================

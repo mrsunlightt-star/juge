@@ -236,22 +236,28 @@ fun WidgetPreviewPager(
                 ) { slotKey ->
                     val bmp = if (slotKey == currentSlot.key) currentSlot.bitmap else previousSlot.bitmap
                     if (bmp != null) {
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = "组件预览，点击进入个性定制",
-                            // 补丁 3：预览位图加一层弥散投影，让组件从高饱和插画背景上「浮」起来。
-                            // 浅色/绿色风格的边界此前直接压在草地上，几乎分辨不出素材边缘。
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .shadow(
-                                    elevation = AppShadows.dialog,
-                                    shape = AppShape.card,
-                                    clip = false,
-                                    ambientColor = AppShadows.ambientShadow,
-                                    spotColor = AppShadows.spotShadow,
-                                ),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = "组件预览，点击进入个性定制",
+                                // 阴影必须挂在**位图实际显示尺寸**上，而不是整块预览盒。
+                                // 以前用 fillMaxSize + ContentScale.Fit：4×2 位图只占 149dp 高，
+                                // 上下的空白也一起画阴影，看起来像悬空光晕；4×4 则左右多出阴影带。
+                                modifier = Modifier
+                                    .size(renderWidthDp.dp, renderHeightDp.dp)
+                                    .shadow(
+                                        elevation = AppShadows.dialog,
+                                        shape = AppShape.card,
+                                        clip = false,
+                                        ambientColor = AppShadows.ambientShadow,
+                                        spotColor = AppShadows.spotShadow,
+                                    ),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                            )
+                        }
                     }
                 }
             }

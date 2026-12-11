@@ -125,7 +125,10 @@ internal fun ReminderList(
     // 并把滚动位置**锚定在底部**；金句随后插到页脚上方，列表就停在底部、首屏直接
     // 露出协议页脚（真机复现）。数据到位后强制回到顶部，锚点才会落在第一条金句上。
     // 这也保证「换分类」「重新加载」后从列表头开始看。
-    LaunchedEffect(isLoaded, displayList.size) {
+    // 只在「数据第一次到位」时回到顶部。不能把 displayList.size 放进 key：
+    // 删除中段一条金句也会触发，列表会从用户正看的位置跳回「句子 1」。
+    // 换分类仍由上面的 selectedCategoryId effect 负责；增删后由 LazyColumn 的 key 锚定原位。
+    LaunchedEffect(isLoaded) {
         if (isLoaded && displayList.isNotEmpty() &&
             (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0)
         ) {
@@ -441,7 +444,9 @@ private fun ReminderEntry(
     Column(
         modifier = modifier
             .background(if (selected) surfaceSubtle.copy(alpha = 0.6f) else Color.Transparent)
-            .padding(horizontal = 2.dp, vertical = 14.dp),
+            // 分割线上下各有这一份内边距，分类标签到分割线的距离 = 2 × vertical。
+            // 2026-12 用户反馈太大：14dp → 7dp，间距由 28dp 收到 14dp。
+            .padding(horizontal = 2.dp, vertical = 7.dp),
     ) {
         content()
         Spacer(modifier = Modifier.height(12.dp))

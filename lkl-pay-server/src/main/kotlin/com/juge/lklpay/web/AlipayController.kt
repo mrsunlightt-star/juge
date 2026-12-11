@@ -358,9 +358,18 @@ class AlipayController(
         // 一个买主可能命中多笔订单（重复购买、历史补单）。全部迁到本机，
         // 因为「一台设备」约束的是「一份授权同时只能在一台设备上用」，
         // 而不是「一个人只能在一台设备上激活」。
+        //
+        // 2026-12-11 修：此前只有 `paid.firstOrNull()` 一笔被 rebind，与上面的承诺不符。
+        // 多笔订单的用户虽然拿到了绑定新机的凭证，旧设备上其他订单的绑定仍然有效，
+        // 「迁移」只做了一半。这里逐笔迁移，全部幂等。
         val deviceKey = req.deviceKey.trim()
-        val boundOrderNo = paid.firstOrNull()?.outTradeNo
-        val bindingOk = boundOrderNo != null && deviceBindingService.rebindAfterIdentityVerified(boundOrderNo, deviceKey)
+        val migrated = paid.count { order ->
+            deviceBindingService.rebindAfterIdentityVerified(order.outTradeNo, deviceKey)
+        }
+        val bindingOk = migrated > 0
+        if (paid.size > 1) {
+            log.info("多笔订单找回：命中 {} 笔，已迁移 {} 笔到本机", paid.size, migrated)
+        }
 
         val credential = if (bindingOk && configStatus.entitlementReady) {
             runCatching {
@@ -391,12 +400,6 @@ class AlipayController(
                 },
             ),
         )
-    }
-
-    private fun unavailable(action: String): ResponseEntity<*> {
-        log.error("{}被拒绝：支付宝密钥未就绪，请检查启动日志中的配置自检结论", action)
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-            .body(mapOf("success" to false, "code" to "CONFIG_UNAVAILABLE", "message" to "服务暂时不可用，请稍后重试"))
     }
 
 }

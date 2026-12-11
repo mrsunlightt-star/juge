@@ -49,6 +49,7 @@ class ProEntryUiTest {
         isActivated: Boolean,
         onOpenPro: () -> Unit,
         onRecover: () -> Unit = {},
+        onOpenRedeem: (() -> Unit)? = null,
         onExportQuotes: () -> Unit = {},
     ) {
         compose.setContent {
@@ -66,6 +67,7 @@ class ProEntryUiTest {
                     onThemeModeChange = {},
                     onActivate = onOpenPro,
                     onRecover = onRecover,
+                    onOpenRedeem = onOpenRedeem,
                     onExportQuotes = onExportQuotes,
                     onOpenDoc = {},
                 )
@@ -107,14 +109,28 @@ class ProEntryUiTest {
     }
 
     @Test
+    fun `未激活时我的页提供激活码直达入口`() {
+        var openedRedeem = false
+        setMinePage(
+            isActivated = false,
+            onOpenPro = {},
+            onOpenRedeem = { openedRedeem = true },
+        )
+
+        compose.onNodeWithText("已有激活码？去激活").assertIsDisplayed().performClick()
+        assertTrue("会员区应能直接打开激活码兑换弹窗", openedRedeem)
+    }
+
+    @Test
     fun `已激活时我的页展示永久会员与购买信息`() {
-        setMinePage(isActivated = true, onOpenPro = {})
+        setMinePage(isActivated = true, onOpenPro = {}, onOpenRedeem = {})
 
         compose.onNodeWithText("PRO 永久会员").assertIsDisplayed()
         compose.onNodeWithText("已激活").assertIsDisplayed()
         compose.onNodeWithText("购买时间").assertIsDisplayed()
         compose.onNodeWithText("永久，无订阅费用").assertIsDisplayed()
         compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").assertDoesNotExist()
+        compose.onNodeWithText("已有激活码？去激活").assertDoesNotExist()
     }
 
     @Test

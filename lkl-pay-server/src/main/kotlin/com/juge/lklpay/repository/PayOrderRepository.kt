@@ -20,6 +20,15 @@ interface PayOrderRepository : JpaRepository<PayOrder, String> {
     fun findByBuyerOpenId(buyerOpenId: String): List<PayOrder>
 
     /**
+     * 完整凭证兑换：用凭证里的 `paidAt` 缩小候选订单，再用 buyerHash 精确匹配。
+     *
+     * 凭证里刻意不带订单号（订单号能直接换凭证，不该出现在客户端可保存的字符串里），
+     * 所以先按付款时间取候选，再由调用方逐笔核对 buyerHash 与商品/金额。
+     * 同一毫秒同一买家出现多笔订单的概率极低；即使出现，调用方也会优先选 PAID 的那笔。
+     */
+    fun findByPaidAt(paidAt: Long): List<PayOrder>
+
+    /**
      * 原子地把订单从 [created] 置为 [paid]（compare-and-set）。
      *
      * 支付宝会对同一笔订单并发重投通知，服务端也可能同时被查单接口触发。
@@ -98,6 +107,26 @@ interface PayOrderRepository : JpaRepository<PayOrder, String> {
         buyerLogonId: String?,
         notifyRaw: String?,
     ): Int
+
+    /**
+     * 退款落库（CAS）：只允许 PAID → REFUNDED。
+     *
+     * 退款本身在支付宝商户后台人工发起；本方法只负责把本地订单标成终态、
+     * 让 `isProEntitling` 从此拒绝它，防止「退款到账后用同一笔订单的激活码激活」。
+     * 已激活的本地凭证无法远程撤回（见 PayOrder 注释）。
+     *
+     * @return 1 = 本次标记成功；0 = 订单不是 PAID（不存在 / 未支付 / 已退款）
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(
+        """
+        update PayOrder o
+           set o.status = :refunded
+         where o.outTradeNo = :outTradeNo
+           and o.status = :paid
+        """
+    )
+    fun markRefundedIfPaid(outTradeNo: String, refunded: String, paid: String): Int
 
     /** 闭单同样用 CAS，不能让读到 CREATED 的旧实体覆盖已经提交的付款。 */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
