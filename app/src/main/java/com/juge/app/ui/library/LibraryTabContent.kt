@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-private enum class CategoryDialogOrigin { AddReminder, EditReminder, Manager }
+private enum class CategoryDialogOrigin { AddReminder, EditReminder, None }
 
 private suspend fun saveLibraryEntry(block: suspend () -> Unit): String? = try {
     block()
@@ -113,7 +113,7 @@ fun LibraryTabContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var categoryOrigin by remember { mutableStateOf(CategoryDialogOrigin.Manager) }
+    var categoryOrigin by remember { mutableStateOf(CategoryDialogOrigin.None) }
     var categorySaving by remember { mutableStateOf(false) }
     var categorySaveError by remember { mutableStateOf<String?>(null) }
     var reminderSaving by remember { mutableStateOf(false) }
@@ -165,17 +165,15 @@ fun LibraryTabContent(
     var editCategorySelectionId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editCategorySelection = editCategorySelectionId?.let { id -> categories.find { it.id == id } }
 
-    // 分类管理中心对话框控制状态
-    var showCategoryManagerDialog by rememberSaveable { mutableStateOf(false) }
     // 全部金句库页（「→」）：全屏覆盖层，与个性定制页「全部 54 款」同一形态
     var showAllQuotes by rememberSaveable { mutableStateOf(false) }
     var renamingCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val renamingCategory = renamingCategoryId?.let { id -> categories.find { it.id == id } }
     var renameCategoryNewName by rememberSaveable { mutableStateOf("") }
 
-    // 长按上下文菜单：金句卡片与分类 chip 共用一个浮层（编辑/删除、重命名/删除）
+    // 金句卡片的长按上下文菜单（编辑/置顶/多选/删除）。
+    // 分类的重命名/删除已迁到「全部金句」页，分类条上只剩长按拖动排序。
     var quoteMenuFor by remember { mutableStateOf<Reminder?>(null) }
-    var categoryMenuFor by remember { mutableStateOf<Category?>(null) }
     var menuAnchor by remember { mutableStateOf(Offset.Zero) }
     // 多选：分类条右侧的清单按钮进入（长按菜单里的「选择」是同一入口的快捷路径），
     // 工具条顶替分类筛选条。
@@ -195,14 +193,11 @@ fun LibraryTabContent(
     val moveTargetCategory = moveTargetCategoryId?.let { id -> categories.find { it.id == id } }
     var showDeleteSelectedDialog by rememberSaveable { mutableStateOf(false) }
     var batchSaving by remember { mutableStateOf(false) }
-    val closeMenu = {
-        quoteMenuFor = null
-        categoryMenuFor = null
-    }
+    val closeMenu = { quoteMenuFor = null }
 
     // 选择模式下返回键先退出选择，而不是直接翻页/退出 App
     // 返回键逐层收：先关长按菜单，再退多选，最后才交给系统
-    BackHandler(enabled = quoteMenuFor != null || categoryMenuFor != null) { closeMenu() }
+    BackHandler(enabled = quoteMenuFor != null) { closeMenu() }
     BackHandler(enabled = selection.active) { selection.exit() }
 
     LaunchedEffect(editingReminder?.id) {
@@ -246,7 +241,7 @@ fun LibraryTabContent(
                     when (categoryOrigin) {
                         CategoryDialogOrigin.AddReminder -> selectedCatForReminderId = category.id
                         CategoryDialogOrigin.EditReminder -> editCategorySelectionId = category.id
-                        CategoryDialogOrigin.Manager -> Unit
+                        CategoryDialogOrigin.None -> Unit
                     }
                     newCategoryName = ""
                     showAddCategoryDialog = false
@@ -285,18 +280,8 @@ fun LibraryTabContent(
                     categories = categories,
                     selectedCategory = selectedCategory,
                     onCategorySelect = onCategorySelect,
-                    onRenameRequest = { cat ->
-                        renamingCategoryId = cat.id
-                        renameCategoryNewName = cat.name
-                    },
-                    onDeleteRequest = { deletingCategoryId = it?.id },
-                    onMenuRequest = { cat, anchor ->
-                        categoryMenuFor = cat
-                        menuAnchor = anchor
-                    },
                     onReorder = { ordered -> onReorderCategories(ordered.map { it.id }) },
                     onDragStart = { closeMenu() },
-                    onOpenManager = { showCategoryManagerDialog = true },
                     onOpenAllQuotes = { showAllQuotes = true },
                 )
             }
@@ -364,12 +349,10 @@ fun LibraryTabContent(
                     .clip(AppShape.pill)
                     .background(selectBlue)
                     .clickable(role = Role.Button) {
-                        if (categories.isEmpty()) {
-                            Toast.makeText(context, "请先创建一个分类目录", Toast.LENGTH_SHORT).show()
-                        } else {
-                            selectedCatForReminderId = categories.firstOrNull()?.id
-                            showAddReminderDialog = true
-                        }
+                        // 目录为空也照常打开弹窗：其中的「+ 新建目录」是现在唯一的新建入口，
+                        // 拦在门外会让「分类全删光」的用户没有路可走。
+                        selectedCatForReminderId = categories.firstOrNull()?.id
+                        showAddReminderDialog = true
                     }
                     .padding(horizontal = LibraryFabMetrics.horizontalPadding),
                 contentAlignment = Alignment.Center
@@ -406,21 +389,6 @@ fun LibraryTabContent(
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) deletingReminderId = target.id
-                },
-            )
-            categoryMenuFor != null -> listOf(
-                AppMenuItem(R.drawable.ic_symbol_edit_square, "重命名", accentBlue, showIcon = false) {
-                    val target = categoryMenuFor
-                    closeMenu()
-                    if (target != null) {
-                        renamingCategoryId = target.id
-                        renameCategoryNewName = target.name
-                    }
-                },
-                AppMenuItem(R.drawable.ic_symbol_delete, "删除", dangerRed, dangerRed, showIcon = false) {
-                    val target = categoryMenuFor
-                    closeMenu()
-                    if (target != null) deletingCategoryId = target.id
                 },
             )
             else -> null
@@ -528,29 +496,7 @@ fun LibraryTabContent(
         errorMessage = editSaveError
     )
 
-    // 5. 金句分类管理中心弹窗（重命名/删除/新建 + 长按拖拽排序）
-    CategoryManagerDialog(
-        show = showCategoryManagerDialog && !showAddCategoryDialog && renamingCategory == null,
-        categories = categories,
-        onRenameRequest = { cat ->
-            renamingCategoryId = cat.id
-            renameCategoryNewName = cat.name
-            renameSaveError = null
-        },
-        onDeleteRequest = { deletingCategoryId = it?.id },
-        onAddCategory = { name ->
-            newCategoryName = name
-            categoryOrigin = CategoryDialogOrigin.Manager
-            categorySaveError = null
-            showAddCategoryDialog = true
-            saveCategory()
-        },
-        // 管理弹窗内也支持长按拖拽排序：直接复用页面持有的事务化重排序链路
-        onReorderCategories = onReorderCategories,
-        onDismiss = { showCategoryManagerDialog = false }
-    )
-
-    // 6. 重命名分类子 Dialog
+    // 5. 重命名分类子 Dialog
     AddCategoryDialog(
         show = renamingCategory != null,
         name = renameCategoryNewName,
@@ -688,6 +634,13 @@ fun LibraryTabContent(
                     onReminderClick(reminder)
                     showAllQuotes = false
                 },
+                // 分类重命名 / 删除的入口收在这一页：复用页面已有的弹窗链路
+                onRenameCategory = { cat ->
+                    renamingCategoryId = cat.id
+                    renameCategoryNewName = cat.name
+                    renameSaveError = null
+                },
+                onDeleteCategory = { deletingCategoryId = it.id },
                 onDismiss = { showAllQuotes = false },
             )
         }

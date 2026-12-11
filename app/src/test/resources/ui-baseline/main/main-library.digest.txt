@@ -12,4 +12,3 @@
 759,2451,1161,2601 | Role='Button' | Text='[录入新句]'
 795,867,1152,1011 | Role='Tab' | Text='[我的]'
 81,867,438,1011 | Role='Tab' | Text='[跃然纸上]'
-885,1071,1005,1191 | ContentDescription='[管理分类与新增]' | Role='Button'

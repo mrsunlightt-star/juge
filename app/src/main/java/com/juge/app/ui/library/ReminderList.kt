@@ -505,7 +505,7 @@ private fun EmptyReminderState(hasCategories: Boolean) {
             text = if (hasCategories) {
                 "点击右下角「录入新句」，把喜欢的句子收进来。"
             } else {
-                "先到「分类管理」建一个目录，再录入第一句。"
+                "点右下角「录入新句」，在弹窗里先新建一个分类目录。"
             },
             role = AppTextRole.bodySecondary,
             textAlign = TextAlign.Center,

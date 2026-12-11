@@ -45,6 +45,13 @@ internal object SwipeBackControlUsage {
     var downCount: Long = 0
     /** 控件的值/滚动位置真正发生变化的次数 */
     var valueChangeCount: Long = 0
+    /**
+     * 独占控件收到按下的次数（见 [swipeBackControlExclusive]）。
+     *
+     * 与上面两个计数分开记：滚动行只在「没滚动」时才让位给翻页，
+     * 独占控件则是按下即归属控件，不再走那套判据。
+     */
+    var exclusiveDownCount: Long = 0
 }
 
 /**
@@ -101,6 +108,34 @@ private fun Modifier.horizontalControlUsage(key: Any, value: () -> Int): Modifie
     }
     return this.then(usageModifier)
 }
+
+/**
+ * 非滚动横向控件（如「我的」页的主题三档选择器）的手势独占标记。
+ *
+ * 页面级右滑返回有一条判据：「按在横向控件上、但控件没动 → 这次右滑对控件没用途，
+ * 交给翻页」。这对滚到头的横向行是对的，但分段选择器不是滚动行：用户按着它横向
+ * 拖动时，本意是操作这个控件，而不是离开这一页。曾出现「点/拖主题三档，页面直接
+ * 退回个性定制」。挂上本标记后，只要按下落在控件上，本次手势就归控件所有，
+ * 页面级右滑返回不再触发（纯点按本来就不会越过 slop，不受影响）。
+ */
+internal fun Modifier.swipeBackControlExclusive(): Modifier =
+    // 必须接在调用方链上：直接返回新 Modifier 会把 width/height 等上游约束丢掉
+    // （主题三档曾因此被拉满整行、顶到左边的「主题」标签）。
+    this.pointerInput(Unit) {
+        awaitPointerEventScope {
+            var wasPressed = false
+            while (true) {
+                // Initial 阶段父节点先取基线、子控件后打点，见 [horizontalControlUsage]
+                val pressed = awaitPointerEvent(PointerEventPass.Initial)
+                    .changes.any { it.pressed }
+                if (pressed && !wasPressed) {
+                    // 按下即视为这次手势归属控件：观察者据此让位
+                    SwipeBackControlUsage.exclusiveDownCount++
+                }
+                wasPressed = pressed
+            }
+        }
+    }
 
 /**
  * 页级「向右滑 → 返回上一页」手势层。**只观察，不消费**任何指针事件。
@@ -164,6 +199,7 @@ private fun Modifier.swipeBackObserver(
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val controlDownBaseline = SwipeBackControlUsage.downCount
             val controlValueBaseline = SwipeBackControlUsage.valueChangeCount
+            val exclusiveDownBaseline = SwipeBackControlUsage.exclusiveDownCount
             val startPosition = pagerState?.let {
                 it.currentPage + it.currentPageOffsetFraction
             } ?: 0f
@@ -221,6 +257,11 @@ private fun Modifier.swipeBackObserver(
                     // 顶部预览区：预览轮播自己在翻时让给轮播
                     if (pagerMoved) return@awaitEachGesture
                 }
+            }
+            // 起手落在独占控件（如「我的」页的主题三档）上：这次手势归控件，
+            // 页面级右滑返回一律让位。放在最后判，点按（没越过 slop）本来就走不到这里。
+            if (SwipeBackControlUsage.exclusiveDownCount > exclusiveDownBaseline) {
+                return@awaitEachGesture
             }
             latestOnSwipeBack()
         }

@@ -100,9 +100,9 @@ class SelectionFlowTest {
     /**
      * 分类再多、名字再长，也不能把轨道右侧按钮挤出去。
      *
-     * 回归背景：分类 chip 原先直接铺在抽屉面上，用户新增目录后以为多选入口被「吃掉」。
-     * 现在 chip 收进轨道内的横向滚动段，两颗按钮是轨道的固定尾部
-     * （改版后多选入口已移入长按菜单，尾部只剩「管理分类与新增」与「全部金句」）。
+     * 回归背景：分类 chip 原先直接铺在抽屉面上，用户新增目录后以为入口被「吃掉」。
+     * 现在 chip 收进轨道内的横向滚动段，右侧只剩「全部金句」一颗固定按钮
+     * （分类管理入口已随「+」按钮一并下线：新建走录入/编辑弹窗，重命名/删除/排序走 chip 长按）。
      */
     @Test
     fun `长分类名不会挤掉轨道右侧按钮`() {
@@ -137,7 +137,7 @@ class SelectionFlowTest {
         compose.waitForIdle()
 
         val screen = compose.onRoot().getBoundsInRoot()
-        listOf("管理分类与新增", "全部金句").forEach { description ->
+        listOf("全部金句").forEach { description ->
             val node = compose.onNodeWithContentDescription(description)
             node.assertIsDisplayed()
             val bounds = node.getBoundsInRoot()
@@ -146,6 +146,7 @@ class SelectionFlowTest {
                 bounds.left >= 0.dp && bounds.right <= screen.right,
             )
         }
+        compose.onNodeWithContentDescription("管理分类与新增").assertDoesNotExist()
     }
 
     private fun select(content: String) {
@@ -224,7 +225,7 @@ class SelectionFlowTest {
     }
 
     @Test
-    fun `没有金句时多选入口置灰但不消失`() {
+    fun `空库时轨道右侧入口仍完整保留`() {
         compose.setContent {
             MyApplicationTheme {
                 Text("empty")
@@ -252,11 +253,8 @@ class SelectionFlowTest {
             }
         }
         compose.waitForIdle()
-        // 改版后多选入口收进长按菜单，分类轨道不再放清单按钮；
-        // 空库时轨道尾部按钮仍要完整保留，不能被空目录「吃掉」。
+        // 空库时轨道尾部「全部金句」仍要完整保留，不能被空目录「吃掉」。
         // 回归背景：2026-12 新增空目录后，入口整个消失，看起来像被新目录挤掉了。
-        listOf("管理分类与新增", "全部金句").forEach { description ->
-            compose.onNodeWithContentDescription(description).assertIsDisplayed()
-        }
+        compose.onNodeWithContentDescription("全部金句").assertIsDisplayed()
     }
 }

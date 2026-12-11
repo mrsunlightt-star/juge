@@ -8,11 +8,17 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
 import com.juge.app.ui.library.AddCategoryDialog
@@ -257,20 +263,34 @@ class LibraryEntryFlowTest {
     }
 
     @Test
-    fun managerOversizedCategoryIsPreservedInValidatedDialog() {
+    fun newCategoryFromAddDialogValidatesOversizedDraft() {
         var attempts = 0
         setLibrary(onAddCategory = { name ->
             attempts++
             original.copy(id = 3L, name = name)
         })
-        compose.onNodeWithContentDescription("管理分类与新增").performClick()
-        replaceInput("名".repeat(101))
-        compose.onNodeWithText("添加").performClick()
+        // 分类管理页已下线：新建目录从「录入新句」弹窗进入
+        compose.onNodeWithText("录入新句").performClick()
+        compose.onNodeWithText("+ 新建目录").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("新建分类目录").assertIsDisplayed()
+        compose.onAllNodes(hasSetTextAction()).onLast()
+            .performTextReplacement("名".repeat(101))
         compose.onNodeWithText("分类名称最多100个字符").assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).assertTextContains("名".repeat(101))
+        compose.onAllNodes(hasSetTextAction()).onLast()
+            .assertTextContains("名".repeat(101))
         compose.onNodeWithText("确认").assertIsNotEnabled()
         compose.runOnIdle { assertEquals(0, attempts) }
+    }
+
+    /** 分类条上的长按只服务于拖动排序：不再弹重命名 / 删除菜单 */
+    @Test
+    fun `跃然纸上分类长按不弹功能菜单`() {
+        setLibrary()
+        compose.onAllNodesWithText("原目录").onFirst().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("重命名").assertDoesNotExist()
+        compose.onNodeWithText("删除").assertDoesNotExist()
     }
 
     @Test
@@ -280,16 +300,24 @@ class LibraryEntryFlowTest {
             attempts++
             error("write failed")
         })
-        compose.onNodeWithContentDescription("管理分类与新增").performClick()
-        compose.onNodeWithContentDescription("更多分类操作").performClick()
+        // 重命名入口收在「全部金句」页：长按该页的分类标签
+        compose.onNodeWithContentDescription("全部金句").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("原目录 1").onFirst().performTouchInput { longClick() }
+        compose.waitForIdle()
         compose.onNodeWithText("重命名").performClick()
-        replaceInput("名".repeat(101))
+        compose.waitForIdle()
+        // 「全部金句」页自身还有一个搜索框，按当前文本定位重命名弹窗里的输入框
+        compose.onNode(hasSetTextAction() and hasText("原目录"))
+            .performTextReplacement("名".repeat(101))
         compose.onNodeWithText("分类名称最多100个字符").assertIsDisplayed()
         compose.onNodeWithText("保存").assertIsNotEnabled()
-        replaceInput("名".repeat(100))
+        compose.onNode(hasSetTextAction() and hasText("名".repeat(101)))
+            .performTextReplacement("名".repeat(100))
         compose.onNodeWithText("保存").assertIsEnabled().performClick()
         assertSaveError()
-        compose.onNode(hasSetTextAction()).assertTextContains("名".repeat(100))
+        compose.onNode(hasSetTextAction() and hasText("名".repeat(100)))
+            .assertTextContains("名".repeat(100))
         compose.runOnIdle { assertEquals(1, attempts) }
     }
 

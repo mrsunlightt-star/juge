@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -175,6 +177,8 @@ fun AppTextField(
     /** 聚焦时的底色；默认沿用 [containerColor]。传同色即「聚焦不变色」，由光标承担焦点提示 */
     focusedContainerColor: Color? = null,
     streaming: Boolean = true,
+    /** 外部焦点锚点：弹窗打开后自动拉起键盘时用（见「录入新句」弹窗） */
+    focusRequester: FocusRequester? = null,
 ) {
     // —— 1. 字符出生时间表：value 变化时同步（组合期只改普通字段，不额外触发重组） ——
     val births = remember { StreamingBirths() }
@@ -382,7 +386,15 @@ fun AppTextField(
                     BasicTextField(
                         value = value,
                         onValueChange = onValueChange,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (focusRequester != null) {
+                                    Modifier.focusRequester(focusRequester)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                         enabled = enabled,
                         textStyle = fieldTextStyle,
                         keyboardOptions = keyboardOptions,
@@ -404,7 +416,14 @@ fun AppTextField(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .bringIntoViewRequester(bringIntoViewRequester),
+                            .bringIntoViewRequester(bringIntoViewRequester)
+                            .then(
+                                if (focusRequester != null) {
+                                    Modifier.focusRequester(focusRequester)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                         enabled = enabled,
                         textStyle = fieldTextStyle,
                         keyboardOptions = keyboardOptions,

@@ -796,6 +796,10 @@ fun MainAppScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        // targetSdk 37 强制 edge-to-edge 后，窗口不再跟着键盘收缩：
+                        // 不主动让出 IME 高度，输入框下方的内容会整块压在键盘底下，
+                        // 光标跟随也就没有可滚动的空间（「个性定制」文本框被键盘遮住）。
+                        .imePadding()
                         .padding(top = 7.dp)
                 ) {
                     // 抽屉顶栏（把手 + 分段页签）不在 pager 内：右滑返回单独接一层观察者。

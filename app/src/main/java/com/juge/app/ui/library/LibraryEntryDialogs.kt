@@ -5,6 +5,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,12 +14,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -27,10 +32,9 @@ import com.juge.app.ui.AppDangerButton
 import com.juge.app.ui.AppDialog
 import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppDialogTitle
+import com.juge.app.ui.AppFilterChip
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppSectionLabel
-import com.juge.app.ui.AppFormGroup
-import com.juge.app.ui.AppFormRow
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
 import com.juge.app.ui.AppTextField
@@ -39,9 +43,54 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.dangerRed
+import com.juge.app.ui.theme.fieldBg
+import com.juge.app.ui.theme.textTertiary
 
 internal fun categoryNameError(name: String): String? =
     if (name.length > 100) "分类名称最多100个字符" else null
+
+/**
+ * 归类目录的独立标签区：每个目录是各自独立的 chip，靠 FlowRow 横向排列、
+ * 一行放不下自动换到下一行。
+ *
+ * 为什么不再用竖向分组列表：目录数量只增不减，竖排会让弹窗随目录数一直长高，
+ * 键盘弹起后「确认」会被挤出可视区。换行 chip 只在需要时多占一行，目录多了
+ * 仍由弹窗自身的滚动兜底；同时每个 chip 独立成块，不与主界面轨道里的标签混同。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryChipPicker(
+    categories: List<Category>,
+    selectedCategory: Category?,
+    enabled: Boolean,
+    onSelectCategory: (Category) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (categories.isEmpty()) {
+        AppText(
+            text = "还没有归类目录，点右上角「+ 新建目录」",
+            role = AppTextRole.caption,
+            color = textTertiary,
+            modifier = modifier.fillMaxWidth(),
+        )
+        return
+    }
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        // chip 自带 48dp 触控热区，行与行之间不再额外加缝，避免视觉上拉得太开
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
+    ) {
+        categories.forEach { cat ->
+            AppFilterChip(
+                selected = selectedCategory?.id == cat.id,
+                onClick = { if (enabled) onSelectCategory(cat) },
+                label = cat.name,
+                // 独立标签落在弹窗卡片底上：用比卡片深一档的浅色面，选中仍是主界面同款蓝
+                containerColor = fieldBg,
+            )
+        }
+    }
+}
 
 internal fun reminderContentError(content: String): String? =
     if (content.length > 500) "金句内容最多500个字符" else null
@@ -121,6 +170,19 @@ internal fun AddReminderDialog(
 ) {
     val validationError = reminderContentError(content)
     val canSubmit = content.isNotBlank() && validationError == null && selectedCategory != null && !isSaving
+    // 打开弹窗即聚焦输入框、拉起键盘，省掉用户再点一下输入框的步骤。
+    // 弹窗是独立窗口：窗口与输入框要等一两帧才完成挂载/布局，未 attach 时
+    // requestFocus 会抛异常，因此按帧重试几次，成功一次就停。
+    val inputFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(show) {
+        if (!show) return@LaunchedEffect
+        repeat(5) {
+            withFrameNanos { }
+            if (runCatching { inputFocusRequester.requestFocus() }.isSuccess) {
+                return@LaunchedEffect
+            }
+        }
+    }
     AppDialog(
         visible = show,
         onDismissRequest = { if (!isSaving) onDismiss() },
@@ -142,7 +204,8 @@ internal fun AddReminderDialog(
                 minLines = 4,
                 maxLines = Int.MAX_VALUE,
                 enabled = !isSaving,
-                isError = validationError != null
+                isError = validationError != null,
+                focusRequester = inputFocusRequester,
             )
             LibraryInputError(validationError ?: errorMessage)
 
@@ -169,16 +232,13 @@ internal fun AddReminderDialog(
                 }
             }
 
-            // iOS 分组列表：标签左、选中行右侧打勾，整行可点
-            AppFormGroup {
-                categories.forEachIndexed { index, cat ->
-                    AppFormRow(
-                        label = cat.name,
-                        selected = selectedCategory?.id == cat.id,
-                        onClick = { if (!isSaving) onSelectCategory(cat) }
-                    )
-                }
-            }
+            // 独立标签横向排列、自动换行，选中态与主界面分类标签同源
+            CategoryChipPicker(
+                categories = categories,
+                selectedCategory = selectedCategory,
+                enabled = !isSaving,
+                onSelectCategory = onSelectCategory,
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -260,16 +320,13 @@ internal fun EditReminderDialog(
                 }
             }
 
-            // iOS 分组列表：标签左、选中行右侧打勾，整行可点
-            AppFormGroup {
-                categories.forEachIndexed { index, cat ->
-                    AppFormRow(
-                        label = cat.name,
-                        selected = selectedCategory?.id == cat.id,
-                        onClick = { if (!isSaving) onSelectCategory(cat) }
-                    )
-                }
-            }
+            // 独立标签横向排列、自动换行，选中态与主界面分类标签同源
+            CategoryChipPicker(
+                categories = categories,
+                selectedCategory = selectedCategory,
+                enabled = !isSaving,
+                onSelectCategory = onSelectCategory,
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -417,15 +474,12 @@ internal fun MoveRemindersToCategoryDialog(
         AppDialogSurface(scrollable = true) {
             AppDialogTitle("将这 $count 条移到…")
             AppSectionLabel("目标目录")
-            AppFormGroup {
-                categories.forEach { cat ->
-                    AppFormRow(
-                        label = cat.name,
-                        selected = selectedCategory?.id == cat.id,
-                        onClick = { if (!isSaving) onSelectCategory(cat) }
-                    )
-                }
-            }
+            CategoryChipPicker(
+                categories = categories,
+                selectedCategory = selectedCategory,
+                enabled = !isSaving,
+                onSelectCategory = onSelectCategory,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,

@@ -84,6 +84,7 @@ import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textSecondary
 import com.juge.app.ui.theme.textTertiary
 import com.juge.app.ui.swipeBackChrome
+import com.juge.app.ui.swipeBackControlExclusive
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -341,7 +342,10 @@ private fun ThemeModeSelector(
     BoxWithConstraints(
         modifier = modifier
             .height(48.dp)
-            .selectableGroup(),
+            .selectableGroup()
+            // 主题三档是横向分段控件：落在它上面的拖动归控件，不能让页面级右滑返回
+            // 把「我的」退回「个性定制」（用户点/拖三档时页面被带走）
+            .swipeBackControlExclusive(),
     ) {
         val segmentWidth = maxWidth / options.size
         val sliderOffset by animateFloatAsState(

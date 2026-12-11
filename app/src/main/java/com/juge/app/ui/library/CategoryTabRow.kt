@@ -29,12 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,12 +47,12 @@ import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.selectBlue
 
 /**
- * 文库顶部分类筛选条：一个胶囊轨道，收进「全部 + 各分类 + 多选 + 分类管理」。
+ * 文库顶部分类筛选条：一个胶囊轨道，收进「全部 + 各分类 + 全部金句」。
  *
  * 分类 chip 与金句卡片同一套手势（见 [longPressMenuDragGestures]）：
- * 长按弹「重命名 / 删除」菜单（请求上报给页面浮层，二次确认弹窗由页面持有），
  * 长按后拖动 = 排序（[onReorder] 提交新顺序）；单击仍是选中筛选。
- * 分类页与管理弹窗都支持长按拖拽排序（同一个 ReorderDragState 状态机）。
+ * 长按本身不再弹菜单——重命名 / 删除已收进「全部金句」页，这里只留一个用途：
+ * 按住拖到新位置，避免「长按弹菜单」和「长按拖动排序」互相打断。
  *
  * 为什么收进一个轨道：分类 chip 原先直接铺在抽屉面上，chip 两侧与动作图标各说各话；
  * 收进一个胶囊轨道后，分类成为「一个控件里的选项」，与顶部分段器同一套视觉语言。
@@ -66,23 +61,17 @@ import com.juge.app.ui.theme.selectBlue
  * 同色，白轨道上会糊成一片；夜间模式下白卡与 chip 也几乎同明度。凹槽托底后，
  * 选中态是「凹槽里浮起一块浅蓝」，未选中 chip 直接透明，层次仍只靠明度表达、不画描边。
  *
- * 轨道内分两段：左侧 [LazyRow] 只滚 chip（再多也只在自己那段里滚），
- * 右侧固定多选与分类管理两颗按钮——它们不参与滚动，也不会被分类数量挤掉。
- *
- * 多选**始终占位**：当前分类为空时置灰不可点，而不是消失。
- * 消失会让用户以为功能丢了（新增空目录后正是这种观感），置灰还能说明「这里本来有」。
+ * 右侧只留「→」一颗固定按钮；分类 chip 用剩余的整条宽度滚动展示。
+ * 分类管理（新建/重命名/删除/排序）不再单设入口：新建走录入/编辑弹窗里的
+ * 「+ 新建目录」，重命名/删除与拖拽排序都在 chip 长按手势上——这里不再留「+」按钮。
  */
 @Composable
 internal fun CategoryTabRow(
     categories: List<Category>,
     selectedCategory: Category?,
     onCategorySelect: (Category?) -> Unit,
-    onRenameRequest: (Category) -> Unit,
-    onDeleteRequest: (Category) -> Unit,
-    onMenuRequest: (category: Category, anchorInRoot: Offset) -> Unit,
     onReorder: (List<Category>) -> Unit,
     onDragStart: () -> Unit,
-    onOpenManager: () -> Unit,
     /** 「→」：打开全部金句库页 */
     onOpenAllQuotes: () -> Unit,
 ) {
@@ -153,7 +142,6 @@ internal fun CategoryTabRow(
                         animationSpec = if (dragState.committed) snap() else AppMotion.reorder(),
                         label = "categoryReorderShift",
                     )
-                    var chipRootPos by remember { mutableStateOf(Offset.Zero) }
                     var pressOffset by remember { mutableStateOf(Offset.Zero) }
                     Box(
                         modifier = if (isDragItem) Modifier.zIndex(1f) else Modifier
@@ -182,33 +170,12 @@ internal fun CategoryTabRow(
                                     scaleX = if (lifted) 1.05f else 1f
                                     scaleY = if (lifted) 1.05f else 1f
                                 }
-                                .onGloballyPositioned {
-                                    // 同上：每一帧都会回调，Offset 每次都是新实例，
-                                    // 无条件赋值会让整行 chip 每帧重组
-                                    val pos = it.positionInRoot()
-                                    if (pos != chipRootPos) chipRootPos = pos
-                                }
-                                .semantics {
-                                    // 长按菜单是视觉手势，TalkBack 走自定义操作直达重命名/删除
-                                    customActions = listOf(
-                                        CustomAccessibilityAction("重命名分类") {
-                                            onRenameRequest(cat)
-                                            true
-                                        },
-                                        CustomAccessibilityAction("删除分类") {
-                                            onDeleteRequest(cat)
-                                            true
-                                        },
-                                    )
-                                }
                                 .longPressMenuDragGestures(
                                     key = cat.id,
                                     // 单击仍归 AppFilterChip 自己的 onClick，这里不接管
                                     onTap = {},
-                                    onLongPress = { local ->
-                                        pressOffset = local
-                                        onMenuRequest(cat, chipRootPos + local)
-                                    },
+                                    // 长按只记下抓取点，随后按住拖动即排序；不再弹菜单
+                                    onLongPress = { local -> pressOffset = local },
                                     onDragStart = {
                                         onDragStart()
                                         val item = listState.layoutInfo.visibleItemsInfo
@@ -248,17 +215,8 @@ internal fun CategoryTabRow(
                     }
                 }
             }
-            // 2026-12 用户定档：右侧只留两颗按钮
-            // - 「+」：原来的分类管理 / 新增入口（设置页内容收进这里）
-            // - 「→」：进入全部金句库页
-            // 多选不再占位，改为长按金句菜单里的「多选」。
-            IconButton(onClick = onOpenManager) {
-                AppIcon(
-                    res = AppIcons.add,
-                    contentDescription = "管理分类与新增",
-                    tint = selectBlue,
-                )
-            }
+            // 右侧只留「→」：分类管理不再单设入口（新建走录入/编辑弹窗，
+            // 重命名/删除/排序都在 chip 长按手势上），腾出的宽度全部给分类 chip。
             IconButton(onClick = onOpenAllQuotes) {
                 AppIcon(
                     res = AppIcons.arrowForward,
