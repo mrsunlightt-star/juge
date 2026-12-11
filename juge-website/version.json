@@ -1,12 +1,12 @@
 {
   "app": "句阁 DeskQuotes",
   "packageName": "com.juge.app",
-  "versionName": "1.3.0",
-  "versionCode": 4,
+  "versionName": "1.4.0",
+  "versionCode": 5,
   "fileName": "juge-latest.apk",
   "url": "download/juge-latest.apk",
-  "bytes": 40103023,
-  "sizeText": "38.2 MB",
-  "sha256": "56d989d79de05a8173fda170387ede6920d69602b8de837708b5cc61e2b33408",
-  "releasedAt": "2026-12-07T03:52:47Z"
+  "bytes": 40160711,
+  "sizeText": "38.3 MB",
+  "sha256": "06b08b37b199457c2988772a50880277adde27e00c3e2676fce7cc72df7d224c",
+  "releasedAt": "2026-12-11T11:47:09Z"
 }
