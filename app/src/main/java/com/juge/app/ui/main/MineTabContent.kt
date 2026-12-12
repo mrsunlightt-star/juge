@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.juge.app.data.AppFontSize
 import com.juge.app.data.CrashReporter
 import com.juge.app.BuildConfig
 import com.juge.app.data.ThemeMode
@@ -56,7 +58,6 @@ import com.juge.app.data.TrialManager
 import com.juge.app.pay.ProProduct
 import com.juge.app.ui.AppFormRow
 import com.juge.app.ui.AppPrimaryButton
-import com.juge.app.ui.AppSecondaryButton
 import com.juge.app.ui.AppSectionGroup
 import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AppSectionCard
@@ -122,6 +123,9 @@ internal fun MineTabContent(
     /** 未激活时直接打开「激活码兑换」弹窗：网页付款回跳失败的人不必先点支付 */
     onOpenRedeem: (() -> Unit)? = null,
     onExportQuotes: () -> Unit,
+    // 字号三档：与主题同属外观偏好，默认值让既有调用方无需改动
+    fontSize: AppFontSize = AppFontSize.STANDARD,
+    onFontSizeChange: (AppFontSize) -> Unit = {},
     onOpenDoc: (String) -> Unit,
     modifier: Modifier = Modifier,
     onDebugToggle: ((Boolean) -> Unit)? = null,
@@ -166,16 +170,16 @@ internal fun MineTabContent(
                     isActivated = isActivated,
                     activationRecord = activationRecord,
                     isRecovering = isRecovering,
-                    isExportingQuotes = isExportingQuotes,
                     onActivate = onActivate,
                     onRecover = onRecover,
                     onOpenRedeem = onOpenRedeem,
-                    onExportQuotes = onExportQuotes,
                 )
             }
         }
 
         // 分组标题已去掉（2026-12 用户要求）：只保留内容与分组底部发丝线。
+        // 主题、字号、导出同属「外观与本机数据」，沿用鸿蒙版的三行排布；
+        // 导出不再挂在会员卡里——它读的是本机数据，不是 PRO 权益。
         AppSectionGroupPlain {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -189,6 +193,22 @@ internal fun MineTabContent(
                     modifier = Modifier.width(204.dp),
                 )
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppText(text = "字体大小", role = AppTextRole.bodyStrong)
+                Spacer(modifier = Modifier.weight(1f))
+                FontSizeSelector(
+                    selected = fontSize,
+                    onSelect = onFontSizeChange,
+                    modifier = Modifier.width(204.dp),
+                )
+            }
+            ExportQuotesRow(
+                isExporting = isExportingQuotes,
+                onExport = onExportQuotes,
+            )
         }
 
         AppSectionGroupPlain {
@@ -427,16 +447,159 @@ private fun ThemeModeSelector(
     }
 }
 
+/**
+ * 应用内字号三档：小 / 标准 / 大号。
+ *
+ * 与主题选择器同一套分段控件语言，只有标签变短；同样独占横向拖动，
+ * 避免调字号时被页面级右滑返回带走。
+ */
+@Composable
+private fun FontSizeSelector(
+    selected: AppFontSize,
+    onSelect: (AppFontSize) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val options = listOf(
+        AppFontSize.SMALL to "小",
+        AppFontSize.STANDARD to "标准",
+        AppFontSize.LARGE to "大号",
+    )
+    val trackShape = AppShape.track
+    val sliderShape = AppShape.slider
+
+    BoxWithConstraints(
+        modifier = modifier
+            .height(48.dp)
+            .selectableGroup()
+            .swipeBackControlExclusive(),
+    ) {
+        val segmentWidth = maxWidth / options.size
+        val sliderOffset by animateFloatAsState(
+            targetValue = options.indexOfFirst { it.first == selected }
+                .coerceAtLeast(0) * segmentWidth.value,
+            animationSpec = AppMotion.standard(),
+            label = "fontSizeSliderOffset",
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .align(Alignment.Center)
+                .background(panelTrack, trackShape)
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = sliderOffset.dp, y = 9.dp)
+                .width(segmentWidth)
+                .height(30.dp)
+                .padding(horizontal = 2.dp)
+                .shadow(
+                    elevation = AppShadows.control,
+                    shape = sliderShape,
+                    clip = false,
+                    ambientColor = AppShadows.ambientShadow,
+                    spotColor = AppShadows.spotShadow,
+                )
+                .background(surfaceRaised, sliderShape)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+        ) {
+            options.forEach { (size, label) ->
+                val isSelected = size == selected
+                val labelColor by animateColorAsState(
+                    targetValue = if (isSelected) textPrimary else textSecondary,
+                    animationSpec = AppMotion.color,
+                    label = "fontSizeLabel",
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .selectable(
+                            selected = isSelected,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(size) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppText(
+                        text = label,
+                        role = AppTextRole.chip,
+                        color = labelColor,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 导出全部金句：Markdown 是本机数据的通用能力，不再放在会员卡里、也不受 PRO 限制。
+ * 一行标题 + 格式说明 + 右侧箭头，与「我的」页其他设置行同一节奏。
+ */
+@Composable
+private fun ExportQuotesRow(
+    isExporting: Boolean,
+    onExport: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                enabled = !isExporting,
+                role = Role.Button,
+                onClickLabel = "导出全部金句为 Markdown 文件",
+                onClick = onExport,
+            )
+            .bouncyPress(interaction, enabled = !isExporting)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            AppText(
+                text = if (isExporting) "正在导出…" else "导出全部金句",
+                role = AppTextRole.bodyStrong,
+                color = if (isExporting) textTertiary else textPrimary,
+            )
+            AppText(
+                text = "Markdown 文件（.md）",
+                role = AppTextRole.caption,
+                color = textTertiary,
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        AppIcon(
+            res = AppIcons.chevronRight,
+            contentDescription = null,
+            tint = if (isExporting) textTertiary else accentBlue,
+            size = 18.dp,
+        )
+    }
+}
+
 @Composable
 private fun MembershipCard(
     isActivated: Boolean,
     activationRecord: TrialManager.ActivationRecord?,
     isRecovering: Boolean,
-    isExportingQuotes: Boolean,
     onActivate: () -> Unit,
     onRecover: () -> Unit,
     onOpenRedeem: (() -> Unit)?,
-    onExportQuotes: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -494,13 +657,7 @@ private fun MembershipCard(
             )
             MineInfoRow(label = "有效期", value = "永久，无订阅费用")
 
-            AppSecondaryButton(
-                text = if (isExportingQuotes) "正在导出…" else "导出全部金句 (.md)",
-                onClick = onExportQuotes,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isExportingQuotes,
-                contentColor = accentBlue,
-            )
+            // 导出读的是本机金句，不依赖 PRO：入口统一放在上方的外观分组里。
             // 方案 B：找回是付费用户的关键路径，改成文字按钮——实心按钮只留给支付。
             AppTextButton(
                 text = if (isRecovering) "正在核验…" else "已购买过？用支付宝找回",
@@ -522,7 +679,6 @@ private fun MembershipCard(
                     "解锁全部内置卡片风格，后续新增免费更新",
                     "自定义背景图（本地照片）无限制使用",
                     "多组件独立配置，一次激活永久保留",
-                    "导出全部金句为 Markdown 文件",
                 ).forEach { benefit ->
                     AppText(
                         text = "✓ $benefit",

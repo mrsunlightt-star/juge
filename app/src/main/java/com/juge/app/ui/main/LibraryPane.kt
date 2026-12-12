@@ -146,6 +146,20 @@ fun LibraryPane(
             }
             onRemindersChanged(rems)
         },
+        onToggleFavorite = { reminder ->
+            launchLibraryChange {
+                dbHelper.setReminderFavorite(reminder.id, !reminder.isFavorite)
+                val rems = dbHelper.getAllReminders()
+                withContext(Dispatchers.Main) {
+                    onRemindersChanged(rems)
+                    Toast.makeText(
+                        context,
+                        if (reminder.isFavorite) "已取消收藏" else "已收藏",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        },
         onDeleteReminder = { id ->
             launchLibraryChange {
                 dbHelper.deleteReminder(id)

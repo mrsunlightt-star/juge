@@ -99,6 +99,8 @@ fun LibraryTabContent(
     onReorderCategories: (List<Long>) -> Unit,
     onAddReminder: suspend (String, Long) -> Unit,
     onEditReminderSave: suspend (Long, String, Long) -> Unit,
+    /** 收藏/取消收藏：入口在「全部金句」页的条目菜单与收藏筛选 */
+    onToggleFavorite: (Reminder) -> Unit = {},
     onDeleteReminder: (Long) -> Unit,
     /** 置顶：把这条金句排到列表最前（与拖拽排序同一列） */
     onPinReminder: (Long) -> Unit = {},
@@ -168,6 +170,8 @@ fun LibraryTabContent(
 
     // 全部金句库页（「→」）：全屏覆盖层，与个性定制页「全部 54 款」同一形态
     var showAllQuotes by rememberSaveable { mutableStateOf(false) }
+    /** 从「全部金句」进入录入/编辑后，表单关闭时要回到这一页 */
+    var reopenAllQuotesAfterForm by rememberSaveable { mutableStateOf(false) }
     var renamingCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val renamingCategory = renamingCategoryId?.let { id -> categories.find { it.id == id } }
     var renameCategoryNewName by rememberSaveable { mutableStateOf("") }
@@ -200,6 +204,15 @@ fun LibraryTabContent(
     // 返回键逐层收：先关长按菜单，再退多选，最后才交给系统
     BackHandler(enabled = quoteMenuFor != null) { closeMenu() }
     BackHandler(enabled = selection.active) { selection.exit() }
+
+    // 从「全部金句」进入录入/编辑时先收起全屏页：两层 Dialog 同时开着时，
+    // 后组合的全句页会盖住表单。表单保存或取消后回到原页（与鸿蒙版同一路径）。
+    LaunchedEffect(editingReminder, showAddReminderDialog) {
+        if (reopenAllQuotesAfterForm && editingReminder == null && !showAddReminderDialog) {
+            showAllQuotes = true
+            reopenAllQuotesAfterForm = false
+        }
+    }
 
     LaunchedEffect(editingReminder?.id) {
         editSaveError = null
@@ -633,10 +646,28 @@ fun LibraryTabContent(
             AllQuotesScreen(
                 reminders = reminders,
                 categories = categories,
+                widgetUsageByReminderId = widgetUsageByReminderId,
                 onPick = { reminder ->
                     onReminderClick(reminder)
                     showAllQuotes = false
                 },
+                // 编辑/新增：先收起全屏页，表单关闭后由上面的 effect 回到原页
+                onEditReminder = { reminder ->
+                    showAllQuotes = false
+                    reopenAllQuotesAfterForm = true
+                    onEditReminderRequest(reminder)
+                },
+                onAddReminder = {
+                    showAllQuotes = false
+                    reopenAllQuotesAfterForm = true
+                    selectedCatForReminderId = categories.firstOrNull()?.id
+                    reminderSaveError = null
+                    showAddReminderDialog = true
+                },
+                onToggleFavorite = onToggleFavorite,
+                onDeleteReminder = onDeleteReminder,
+                onDeleteReminders = onDeleteReminders,
+                onMoveRemindersToCategory = onMoveRemindersToCategory,
                 // 分类重命名 / 删除的入口收在这一页：复用页面已有的弹窗链路
                 onRenameCategory = { cat ->
                     renamingCategoryId = cat.id

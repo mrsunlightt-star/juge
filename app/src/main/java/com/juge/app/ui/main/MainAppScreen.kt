@@ -38,6 +38,7 @@ import com.juge.app.CropImageHelper
 import com.juge.app.BuildConfig
 import com.juge.app.JugeApplication
 import com.juge.app.ReminderWidgetProvider
+import com.juge.app.data.AppFontSize
 import com.juge.app.data.AppPrefs
 import com.juge.app.data.Category
 import com.juge.app.data.DbHelper
@@ -114,7 +115,9 @@ fun MainAppScreen(
     startOnAdjust: Boolean = false,
     startTutorialExpanded: Boolean = false,
     themeMode: ThemeMode,
-    onThemeModeChange: (ThemeMode) -> Unit
+    onThemeModeChange: (ThemeMode) -> Unit,
+    fontSize: AppFontSize = AppFontSize.STANDARD,
+    onFontSizeChange: (AppFontSize) -> Unit = {},
 ) {
     val context: Context = activity
     // 「跃然纸上 / 个性定制」翻页状态：页签点击、预览卡片点击与内容区左右滑动共用。
@@ -932,6 +935,8 @@ fun MainAppScreen(
                                 isRecovering = payState == PayFlow.State.Recovering,
                                 isExportingQuotes = isExportingQuotes,
                                 onThemeModeChange = onThemeModeChange,
+                                fontSize = fontSize,
+                                onFontSizeChange = onFontSizeChange,
                                 // 会员卡已经写清权益、价格与付款说明：这里直接拉起支付宝，
                                 // 不再先弹内容重复的付费墙。付费墙保留给锁定风格、深链等入口。
                                 onActivate = { PayFlow.startWebCheckout(activity) },

@@ -1,6 +1,7 @@
 package com.juge.app
 
 import android.content.Context
+import com.juge.app.data.AppFontSize
 import com.juge.app.data.AppPrefs
 import com.juge.app.data.ThemeMode
 import org.junit.Assert.assertEquals
@@ -70,5 +71,17 @@ class ThemeModePrefsTest {
 
         // @Config 默认是日间；同一份偏好只改资源限定符，结果应跟着系统走
         assertFalse(AppPrefs.isDarkTheme(context))
+    }
+
+    @Test
+    fun `字号默认标准并可按三档读写`() {
+        assertEquals(AppFontSize.STANDARD, AppPrefs.fontSize(context))
+        assertEquals(0.9f, AppPrefs.fontSizeScale(AppFontSize.SMALL))
+        assertEquals(1f, AppPrefs.fontSizeScale(AppFontSize.STANDARD))
+        assertEquals(1.15f, AppPrefs.fontSizeScale(AppFontSize.LARGE))
+
+        AppPrefs.setFontSize(context, AppFontSize.LARGE)
+        assertEquals(AppFontSize.LARGE, AppPrefs.fontSize(context))
+        assertEquals("large", AppPrefs.user(context).getString("ui_font_size", null))
     }
 }

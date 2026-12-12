@@ -599,6 +599,17 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         updateReminderSortOrders(listOf(id) + current.filter { it != id })
     }
 
+    /**
+     * 只切换收藏位：全部金句页的条目菜单与收藏筛选共用这一入口。
+     * 正文/分类/排序都不动，避免为改一个布尔值读整行再写回。
+     */
+    fun setReminderFavorite(id: Long, isFavorite: Boolean): Int {
+        val values = ContentValues().apply {
+            put("is_favorite", if (isFavorite) 1 else 0)
+        }
+        return writableDatabase.update("reminders", values, "id = ?", arrayOf(id.toString()))
+    }
+
     fun deleteReminder(id: Long) {
         val db = writableDatabase
         db.delete("reminders", "id = ?", arrayOf(id.toString()))

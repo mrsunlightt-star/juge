@@ -16,6 +16,23 @@ enum class ThemeMode(val storageValue: String) {
 }
 
 /**
+ * 应用内字号三档。与鸿蒙版 `AppFontSize` 同名同值，两端偏好语义保持一致。
+ *
+ * 只缩放界面文字（sp），不改 dp 尺寸：图标、间距与触控热区仍按原设计档位走，
+ * 避免大字号把固定高度的行撑破。
+ */
+enum class AppFontSize(val storageValue: String) {
+    SMALL("small"),
+    STANDARD("standard"),
+    LARGE("large");
+
+    companion object {
+        fun fromStorage(value: String?): AppFontSize? =
+            entries.firstOrNull { it.storageValue == value }
+    }
+}
+
+/**
  * 本地偏好分区。
  *
  * 原先所有键都塞在 app_settings 一个文件里，导致「隐私同意状态不参与备份」只能整包排除，
@@ -59,6 +76,8 @@ object AppPrefs {
     private const val KEY_THEME_DARK = "ui_theme_dark"
     /** 三段主题模式（system/light/dark）。用户外观偏好，与颜色预设同类，随备份恢复 */
     private const val KEY_THEME_MODE = "ui_theme_mode"
+    /** 应用内字号三档（small/standard/large），与主题同属外观偏好，随备份恢复 */
+    private const val KEY_FONT_SIZE = "ui_font_size"
 
     /**
      * 抽屉材质灰度开关（补丁 5）：true = 实底，false = 退回毛玻璃。
@@ -181,6 +200,22 @@ object AppPrefs {
             .putString(KEY_THEME_MODE, mode.storageValue)
             .remove(KEY_THEME_DARK)
             .apply()
+    }
+
+    /** 当前应用内字号。默认「标准」，旧版本没有这个键也不会改变现有观感。 */
+    fun fontSize(context: Context): AppFontSize =
+        AppFontSize.fromStorage(user(context).getString(KEY_FONT_SIZE, null))
+            ?: AppFontSize.STANDARD
+
+    fun setFontSize(context: Context, size: AppFontSize) {
+        user(context).edit().putString(KEY_FONT_SIZE, size.storageValue).apply()
+    }
+
+    /** 三档偏好换算成 Compose 的 fontScale 倍率（与鸿蒙版 0.9 / 1.0 / 1.15 对齐）。 */
+    fun fontSizeScale(size: AppFontSize): Float = when (size) {
+        AppFontSize.SMALL -> 0.9f
+        AppFontSize.LARGE -> 1.15f
+        AppFontSize.STANDARD -> 1f
     }
 
     /** 解析后的实际夜间状态：系统档读取当前 uiMode，其余两档直接对应。 */

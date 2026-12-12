@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.juge.app.ui.legal.PrivacyPolicyDialog
@@ -21,6 +23,7 @@ import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.juge.app.data.AppFontSize
 import com.juge.app.data.AppPrefs
 import com.juge.app.data.DbHelper
 import com.juge.app.data.ThemeMode
@@ -101,6 +104,16 @@ class MainActivity : ComponentActivity() {
                 AppPrefs.setThemeMode(this@MainActivity, mode)
             }
 
+            // 应用内字号三档：持久化在 user_prefs，组合期乘到 fontScale 上。
+            // 只影响 sp 文字，dp 间距与触控热区不动；改档位不重建 Activity。
+            var fontSizeMode by remember {
+                mutableStateOf(AppPrefs.fontSize(this@MainActivity))
+            }
+            val changeFontSize: (AppFontSize) -> Unit = { size ->
+                fontSizeMode = size
+                AppPrefs.setFontSize(this@MainActivity, size)
+            }
+
             MyApplicationTheme(darkTheme = isDarkTheme) {
                 // 窗口底色和系统栏图标无法参与 Compose 的逐帧颜色动画。等调色板进度真正到终点后再同步，
                 // 避免它们先跳到目标模式、内容层仍在渐变而出现一次明暗闪烁。
@@ -110,38 +123,49 @@ class MainActivity : ComponentActivity() {
                     if (themeProgress == targetProgress) applySettledTheme(isDarkTheme)
                 }
 
-                var isPrivacyAccepted by remember {
-                    mutableStateOf(AppPrefs.isPrivacyAccepted(this@MainActivity))
-                }
-
-                PrivacyPolicyDialog(
-                    show = !isPrivacyAccepted,
-                    onAgree = {
-                            AppPrefs.setPrivacyAccepted(this@MainActivity)
-                            isPrivacyAccepted = true
-                            // 刷新桌面小组件以恢复正常内容
-                            ReminderWidgetProvider.triggerUpdateAllWidgets(this)
-                        },
-                    onReject = {
-                        finish()
-                    }
-                )
-                if (isPrivacyAccepted) {
-                    MainAppScreen(
-                        dbHelper = dbHelper,
-                        trialManager = trialManager,
-                        activity = this@MainActivity,
-                        startOnActivate = goToActivate,
-                        targetEditConfigId = editConfigId,
-                        // 网页付款后浏览器唤起的 token。兑换完立即清空：
-                        // 不清的话每次重组都会再发一次兑换请求，而这个接口按来源 IP 限流。
-                        webToken = pendingWebToken,
-                        onWebTokenConsumed = { pendingWebToken = null },
-                        startOnAdjust = startOnAdjustTutorial,
-                        startTutorialExpanded = startOnAdjustTutorial,
-                        themeMode = themeMode,
-                        onThemeModeChange = changeThemeMode
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(
+                        density = baseDensity.density,
+                        // 系统字号缩放基础上再叠加用户三档，二者不互相覆盖。
+                        fontScale = baseDensity.fontScale * AppPrefs.fontSizeScale(fontSizeMode),
                     )
+                ) {
+                    var isPrivacyAccepted by remember {
+                        mutableStateOf(AppPrefs.isPrivacyAccepted(this@MainActivity))
+                    }
+
+                    PrivacyPolicyDialog(
+                        show = !isPrivacyAccepted,
+                        onAgree = {
+                                AppPrefs.setPrivacyAccepted(this@MainActivity)
+                                isPrivacyAccepted = true
+                                // 刷新桌面小组件以恢复正常内容
+                                ReminderWidgetProvider.triggerUpdateAllWidgets(this)
+                            },
+                        onReject = {
+                            finish()
+                        }
+                    )
+                    if (isPrivacyAccepted) {
+                        MainAppScreen(
+                            dbHelper = dbHelper,
+                            trialManager = trialManager,
+                            activity = this@MainActivity,
+                            startOnActivate = goToActivate,
+                            targetEditConfigId = editConfigId,
+                            // 网页付款后浏览器唤起的 token。兑换完立即清空：
+                            // 不清的话每次重组都会再发一次兑换请求，而这个接口按来源 IP 限流。
+                            webToken = pendingWebToken,
+                            onWebTokenConsumed = { pendingWebToken = null },
+                            startOnAdjust = startOnAdjustTutorial,
+                            startTutorialExpanded = startOnAdjustTutorial,
+                            themeMode = themeMode,
+                            onThemeModeChange = changeThemeMode,
+                            fontSize = fontSizeMode,
+                            onFontSizeChange = changeFontSize,
+                        )
+                    }
                 }
             }
         }

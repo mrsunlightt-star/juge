@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.juge.app.data.DbHelper
 import com.juge.app.data.ThemeMode
 import com.juge.app.data.TrialManager
@@ -114,7 +115,8 @@ class ProEntryUiTest {
         setMinePage(isActivated = false, onOpenPro = {})
 
         compose.onNodeWithText("✓ 解锁全部内置卡片风格，后续新增免费更新").assertIsDisplayed()
-        compose.onNodeWithText("✓ 导出全部金句为 Markdown 文件").assertIsDisplayed()
+        // 导出属于本机数据的通用能力，已从 PRO 权益里移出
+        compose.onNodeWithText("✓ 导出全部金句为 Markdown 文件").assertDoesNotExist()
         // 付款会跳出 App，卡片上必须提前说清楚（原先写在付费墙里）
         compose.onNodeWithText("打开浏览器付款", substring = true).assertIsDisplayed()
     }
@@ -152,7 +154,7 @@ class ProEntryUiTest {
 
         compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").assertIsDisplayed()
         compose.onNodeWithText("已购买过？用支付宝找回").assertIsDisplayed()
-        compose.onNodeWithText("✓ 导出全部金句为 Markdown 文件").assertIsDisplayed()
+        compose.onNodeWithText("✓ 导出全部金句为 Markdown 文件").assertDoesNotExist()
 
         compose.onNodeWithText("已购买过？用支付宝找回").performClick()
         assertTrue(recovered)
@@ -246,13 +248,14 @@ class ProEntryUiTest {
     }
 
     @Test
-    fun `会员卡可导出全部金句`() {
+    fun `导出全部金句不依赖 PRO 激活`() {
         var exported = false
-        setMinePage(isActivated = true, onOpenPro = {}, onExportQuotes = { exported = true })
+        setMinePage(isActivated = false, onOpenPro = {}, onExportQuotes = { exported = true })
 
-        compose.onNodeWithText("导出全部金句 (.md)").assertIsDisplayed()
-        compose.onNodeWithText("导出全部金句 (.md)").performClick()
-        assertTrue("导出按钮应触发 Markdown 导出", exported)
+        compose.onNodeWithText("导出全部金句").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Markdown 文件（.md）").assertIsDisplayed()
+        compose.onNodeWithText("导出全部金句").performClick()
+        assertTrue("免费用户也应能导出本机金句", exported)
     }
 
     @Test
