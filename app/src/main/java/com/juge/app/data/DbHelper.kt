@@ -139,6 +139,32 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             Timber.i("Migrating to version 9: adding reminders.source")
             addReminderSourceColumn(db)
         }
+
+        // 版本 10：清掉种子卡片正文里内嵌的出处。
+        // 默认卡片是「全新安装时按种子金句建的」，正文里带着「————刘慈欣《三体》」；
+        // 组件正文只该排引文本身（设计规范：不在组件里画作者签名）。
+        if (oldVersion < 10) {
+            Timber.i("Migrating to version 10: cleaning seeded widget content")
+            cleanSeededWidgetConfigContent(db)
+        }
+    }
+
+    /**
+     * 只改**那一条确定的种子字符串**，不动用户自己写的正文。
+     *
+     * 老的默认卡片是 `content = "…傲慢才是。————刘慈欣《三体》"` 建出来的；
+     * 组件的正文区只有一两行，出处白占字数、还把作者和引文挤成一句。
+     * 这里做精确匹配替换——用户在编辑框里自己写的内容（哪怕也带破折号）不在此列。
+     */
+    private fun cleanSeededWidgetConfigContent(db: SQLiteDatabase) {
+        if (!tableExists(db, "widget_config")) return
+        db.execSQL(
+            "UPDATE widget_config SET content = ? WHERE content = ?",
+            arrayOf(
+                "弱小和无知不是生存的障碍，傲慢才是。",
+                "弱小和无知不是生存的障碍，傲慢才是。————刘慈欣《三体》",
+            ),
+        )
     }
 
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -857,7 +883,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     companion object {
         private const val DATABASE_NAME = "reminders.db"
-        private const val DATABASE_VERSION = 9
+        private const val DATABASE_VERSION = 10
 
         @Volatile
         private var instance: DbHelper? = null

@@ -244,6 +244,66 @@ class DbHelperTest {
     }
 
     @Test
+    fun `v9升级会清掉种子卡片正文里的出处`() {
+        // 复刻升级现场：v9 库 + 一张按旧种子建出来的默认卡片（正文尾部带四连破折号）。
+        // 组件正文只该排引文本身，出处是列表里的注脚——这里的替换是**精确匹配**，
+        // 用户自己写的正文（哪怕也带破折号）不在替换范围内。
+        resetDbSingleton()
+        val dbPath = context.getDatabasePath("reminders.db")
+        dbPath.parentFile?.mkdirs()
+        val now = 1_700_000_000_000L
+        SQLiteDatabase.openOrCreateDatabase(dbPath, null).use { old ->
+            old.version = 9
+            old.execSQL("""
+                CREATE TABLE categories (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                )
+            """.trimIndent())
+            old.execSQL("""
+                CREATE TABLE reminders (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    content TEXT NOT NULL,
+                    category_id INTEGER NOT NULL,
+                    is_favorite INTEGER NOT NULL DEFAULT 0,
+                    style_json TEXT,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    source TEXT NOT NULL DEFAULT '',
+                    created_at INTEGER NOT NULL,
+                    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+                )
+            """.trimIndent())
+            old.execSQL("""
+                CREATE TABLE widget_config (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    size_type TEXT NOT NULL DEFAULT '4x2',
+                    style_json TEXT,
+                    auto_created INTEGER NOT NULL DEFAULT 0
+                )
+            """.trimIndent())
+            old.execSQL("INSERT INTO categories (id, name, sort_order, created_at) VALUES (1, '文学', 1, $now)")
+            old.execSQL(
+                "INSERT INTO widget_config (name, content, size_type, style_json) VALUES " +
+                    "('默认卡片1', '弱小和无知不是生存的障碍，傲慢才是。————刘慈欣《三体》', '4x2', '{}')"
+            )
+            old.execSQL(
+                "INSERT INTO widget_config (name, content, size_type, style_json) VALUES " +
+                    "('我自己的卡片', '我想——不，我不想了', '4x2', '{}')"
+            )
+        }
+
+        val upgraded = DbHelper.getInstance(context)
+        val configs = upgraded.getAllWidgetConfigs().associateBy { it.name }
+        assertEquals("弱小和无知不是生存的障碍，傲慢才是。", configs.getValue("默认卡片1").content)
+        // 用户自己的破折号正文必须原样保留（迁移只精确匹配种子字符串）
+        assertEquals("我想——不，我不想了", configs.getValue("我自己的卡片").content)
+    }
+
+    @Test
     fun `v7升级后同毫秒金句顺序不变`() {
         // 复刻升级用户现场：v7 库、三条同毫秒种子（onCreate 就是同一毫秒插入的）。
         // 旧查询 `ORDER BY created_at DESC` 走索引倒序扫描，并列键按 rowid 降序出
