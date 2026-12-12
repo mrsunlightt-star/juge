@@ -2,6 +2,7 @@ package com.juge.app
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.juge.app.data.AppPrefs
 import org.junit.Rule
@@ -116,6 +118,40 @@ class AdjustSwipeBackTest {
         assertOnLibrary()
     }
 
+    /**
+     * 普通面板区域的短左滑：必须和右滑一样灵敏地翻到「我的」。
+     *
+     * 回归背景：右滑有一条 6dp 的轻量判据，左滑却只能靠 pager 的半页距离 / fling，
+     * 同样的短距离左滑毫无反应——用户在不同模块里反复试，感受就是「时而有效、时而无效」。
+     */
+    @Test
+    fun `普通面板左滑进入我的页`() {
+        openAdjust()
+        leftSwipeAt(centerOf("字间距"))
+        assertOnMine()
+    }
+
+    /** 字体横滑行自己还能滚时，左滑只滚字体、不能翻页 */
+    @Test
+    fun `字体行左滑只滚字体不翻页`() {
+        openAdjust()
+        leftSwipeAt(centerOf("系统默认"))
+        compose.onNodeWithText("选择金句字体").assertIsDisplayed()
+        compose.onNodeWithText("主题").assertIsNotDisplayed()
+    }
+
+    /** 字体行滚到最右端后，再左滑：行已无事可做，交给翻页 */
+    @Test
+    fun `字体行滚到最右端后左滑进入我的页`() {
+        openAdjust()
+        // 先把字体行滚到最右端：这一步是行自己在滚，不该翻页
+        compose.onNodeWithText("WDXL 滑油字").performScrollTo()
+        compose.onNodeWithText("选择金句字体").assertIsDisplayed()
+        // 行已到最右端：再来一次左滑，应翻到「我的」
+        leftSwipeAt(centerOf("WDXL 滑油字"), distance = 300f)
+        assertOnMine()
+    }
+
     private fun openAdjust() {
         compose.onNodeWithText("个性定制").performClick()
         compose.waitForIdle()
@@ -128,6 +164,10 @@ class AdjustSwipeBackTest {
 
     private fun rightSwipeAt(start: Offset, distance: Float = 300f) {
         drag(start, distance / 6f)
+    }
+
+    private fun leftSwipeAt(start: Offset, distance: Float = 300f) {
+        drag(start, -distance / 6f)
     }
 
     /** 分多段移动，贴近真机事件节奏 */
@@ -147,5 +187,10 @@ class AdjustSwipeBackTest {
 
     private fun assertOnLibrary() {
         compose.onNodeWithText("全部").assertIsDisplayed()
+    }
+
+    private fun assertOnMine() {
+        compose.onNodeWithText("主题").assertIsDisplayed()
+        compose.onNodeWithText("组件风格").assertIsNotDisplayed()
     }
 }

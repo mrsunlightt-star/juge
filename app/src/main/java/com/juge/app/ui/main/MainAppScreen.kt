@@ -58,6 +58,7 @@ import com.juge.app.ui.animateToPageOnUserInput
 import com.juge.app.ui.requiresProForDesktop
 import com.juge.app.ui.swipeBackChrome
 import com.juge.app.ui.swipeBackToPage
+import com.juge.app.ui.swipeForwardToPage
 import com.juge.app.ui.adjust.AdjustTabContent
 import com.juge.app.ui.adjust.SaveBarMode
 import com.juge.app.ui.theme.AppShape
@@ -850,6 +851,18 @@ fun MainAppScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
+                            // 左滑翻下一页与右滑返回同一条轻量判据（6dp）：三页共用，
+                            // 横向滚动行滚到头之后也交给翻页。此前左滑只能靠 pager 的
+                            // 半页距离 / fling，短一点的左滑毫无反应，和右滑不对等。
+                            .swipeForwardToPage(pagerState = subTabPagerState) {
+                                if (subTabPagerState.currentPage < 2) {
+                                    scope.launch {
+                                        subTabPagerState.animateToPageOnUserInput(
+                                            subTabPagerState.currentPage + 1
+                                        )
+                                    }
+                                }
+                            }
                             // 只观察、不消费：给半页兜底吸附提供“手指是否还在 pager 上”
                             .pointerInput(Unit) {
                                 awaitPointerEventScope {
