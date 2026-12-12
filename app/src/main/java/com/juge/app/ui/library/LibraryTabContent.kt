@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.R
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.Category
+import com.juge.app.data.QuoteAttribution
 import com.juge.app.data.Reminder
 import com.juge.app.data.WidgetConfig
 import com.juge.app.ui.AppIcon
@@ -203,7 +204,9 @@ fun LibraryTabContent(
     LaunchedEffect(editingReminder?.id) {
         editSaveError = null
         if (editingReminder != null) {
-            editContentField = editingReminder.content
+            // 编辑框仍是「一个框」：把正文与出处拼回用户熟悉的「正文 —— 出处」形态，
+            // 保存时 DbHelper 再拆回两列，往返无损。只预填正文会让出处被静默清空。
+            editContentField = QuoteAttribution.join(editingReminder.content, editingReminder.source)
             editCategorySelectionId = editingReminder.categoryId
         }
     }

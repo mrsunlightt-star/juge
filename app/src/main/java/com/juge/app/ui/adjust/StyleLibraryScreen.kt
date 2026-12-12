@@ -403,25 +403,10 @@ private fun StyleGridCell(
                         .padding(6.dp),
                 )
             }
-            // 选中角标：全屏网格里缩略图更大、底色更杂，2dp 描边同样不够读，
-            // 右上角补一颗实心勾，与「个性定制」页的预设行同一套选中语言。
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .size(20.dp)
-                        .background(selectBlue, AppShape.pill),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(AppIcons.check),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(13.dp),
-                    )
-                }
-            }
+            // 选中态只由状态环表达（0.5dp 发丝 → 2dp selectBlue），
+            // 不再叠加「蓝底白勾」角标——该方案已废弃，与「个性定制」页的预设行
+            // 保持同一种选中语言。非颜色线索是**描边宽度**（4 倍），
+            // 读屏侧由 Role.RadioButton + semantics { selected } 承担。
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

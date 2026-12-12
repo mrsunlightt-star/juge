@@ -66,8 +66,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
+import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
+import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.dangerRed
@@ -257,9 +259,11 @@ fun AppTextField(
         focused -> fieldBgFocused
         else -> fieldBg
     }
+    // 颜色过渡统一走 AppMotion.color（220ms / FastOutSlowIn）：
+    // 原先写死 tween(160)，只有输入框焦点色比别处快 60ms，视觉上像闪了一下。
     val animatedContainer by animateColorAsState(
         targetValue = targetContainer,
-        animationSpec = tween(durationMillis = 160),
+        animationSpec = AppMotion.color,
         label = "appTextFieldContainer",
     )
     val contentAlpha = if (enabled) 1f else 0.55f
@@ -292,8 +296,14 @@ fun AppTextField(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (label != null) {
-            // 标签放框上方：框内不再留「浮动标签」的位置，层级靠字号与颜色表达
-            Text(text = label, style = AppType.label, color = textGray)
+            // 标签放框上方：框内不再留「浮动标签」的位置，层级靠字号与颜色表达。
+            // 字号取 AppTextRole.label（14sp）而不是 AppType.label（12sp）：
+            // 规范 §2 里 12sp 只留给徽章，控件标签比它下面的选项还小会读成层级倒挂。
+            Text(
+                text = label,
+                style = AppTextRole.label.style,
+                color = AppTextRole.label.color,
+            )
             Spacer(Modifier.height(AppSpacing.tight))
         }
 

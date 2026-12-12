@@ -41,6 +41,49 @@ class DbHelperTest {
         db = DbHelper.getInstance(context)
     }
 
+    /**
+     * 种子数据：正文与出处分列、英文句用半角标点。
+     *
+     * 这两条都是 2026-12 审查里抓到的真实缺陷：
+     * - 出处原来被写进 content，导致列表折行后与正文粘成一句、组件正文白占字数；
+     * - 'life is hard，always' 里的全角逗号在英文句中间占一整个汉字宽。
+     */
+    @Test
+    fun `种子金句正文与出处分列且英文句用半角标点`() {
+        val all = db.getAllReminders()
+
+        val threeBody = all.first { it.content.startsWith("弱小和无知不是生存的障碍") }
+        assertEquals("弱小和无知不是生存的障碍，傲慢才是。", threeBody.content)
+        assertEquals("刘慈欣《三体》", threeBody.source)
+
+        val english = all.first { it.content.contains("life is hard") }
+        assertEquals("life is hard, always", english.content)
+        assertEquals("", english.source)
+        // 英文句里不允许出现全角标点（全角逗号 U+FF0C / 句号 U+3002）
+        assertFalse(
+            "英文种子句里出现了全角标点：" + english.content,
+            english.content.any { it == '\uFF0C' || it == '\u3002' },
+        )
+    }
+
+    @Test
+    fun `写入时出处被拆成独立列`() {
+        val categoryId = db.getAllCategories().first().id
+        val id = db.insertReminder("生活不止眼前的苟且。 —— 高晓松《生活不止眼前的苟且》", categoryId)
+        val saved = db.getReminderById(id)!!
+        assertEquals("生活不止眼前的苟且。", saved.content)
+        assertEquals("高晓松《生活不止眼前的苟且》", saved.source)
+    }
+
+    @Test
+    fun `句子中间的破折号不会被拆成出处`() {
+        val categoryId = db.getAllCategories().first().id
+        val id = db.insertReminder("我想——不，我不想了", categoryId)
+        val saved = db.getReminderById(id)!!
+        assertEquals("我想——不，我不想了", saved.content)
+        assertEquals("", saved.source)
+    }
+
     @Test
     fun `分类与金句可以正常读写`() {
         val catId = db.insertCategory("测试分类")

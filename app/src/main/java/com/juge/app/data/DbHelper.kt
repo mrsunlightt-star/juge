@@ -24,7 +24,15 @@ data class Reminder(
     val styleJson: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     /** 手动排序序号（小者在顶）；v8 引入，此前金句只有 created_at 倒序 */
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    /**
+     * 出处（作者 + 书名），v9 引入。
+     *
+     * 历史数据把出处直接写在 [content] 后面（「正文 —— 作者《书名》」），
+     * 于是列表折行、组件正文、导出全都被出处搅在一起。现在独立成列：
+     * 列表里出处单独一行展示，组件只排 [content]，导出按引用结构输出。
+     */
+    val source: String = ""
 )
 
 class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
@@ -51,6 +59,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 is_favorite INTEGER NOT NULL DEFAULT 0,
                 style_json TEXT,
                 sort_order INTEGER NOT NULL DEFAULT 0,
+                source TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
             )
@@ -78,9 +87,11 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
         // 插入初始默认提醒。三条种子是同一毫秒插入的：旧查询按 created_at 索引倒序扫描，
         // 并列时 rowid 降序出（后插入的在顶），sort_order 按这个真实顺序给定
-        db.execSQL("INSERT INTO reminders (content, category_id, is_favorite, sort_order, created_at) VALUES ('弱小和无知不是生存的障碍，傲慢才是。————刘慈欣《三体》', 1, 1, 2, $now)")
-        db.execSQL("INSERT INTO reminders (content, category_id, is_favorite, sort_order, created_at) VALUES ('\"你站在桥上看风景，看风景人在楼上看你。明月装饰了你的窗子，你装饰了别人的梦。\" —— 卞之琳《断章》', 2, 0, 1, $now)")
-        db.execSQL("INSERT INTO reminders (content, category_id, is_favorite, sort_order, created_at) VALUES ('life is hard，always', 3, 0, 0, $now)")
+        // 正文与出处分列存：列表里出处独立成行，组件只排正文（v9 起）
+        db.execSQL("INSERT INTO reminders (content, source, category_id, is_favorite, sort_order, created_at) VALUES ('弱小和无知不是生存的障碍，傲慢才是。', '刘慈欣《三体》', 1, 1, 2, $now)")
+        db.execSQL("INSERT INTO reminders (content, source, category_id, is_favorite, sort_order, created_at) VALUES ('\"你站在桥上看风景，看风景人在楼上看你。明月装饰了你的窗子，你装饰了别人的梦。\"', '卞之琳《断章》', 2, 0, 1, $now)")
+        // 英文句用半角逗号：全角逗号占一整个汉字宽，会在英文中间凭空多出半字空隙
+        db.execSQL("INSERT INTO reminders (content, source, category_id, is_favorite, sort_order, created_at) VALUES ('life is hard, always', '', 3, 0, 0, $now)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -121,6 +132,13 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             Timber.i("Migrating to version 8: adding reminders.sort_order")
             addReminderSortOrderColumn(db)
         }
+
+        // 版本 9：reminders 增加 source 列，把「正文 —— 作者《书名》」拆成两列。
+        // 顺带修掉历史种子里的全角逗号（只改那一条确定的字符串，不碰用户自己的内容）。
+        if (oldVersion < 9) {
+            Timber.i("Migrating to version 9: adding reminders.source")
+            addReminderSourceColumn(db)
+        }
     }
 
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -143,6 +161,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 is_favorite INTEGER NOT NULL DEFAULT 0,
                 style_json TEXT,
                 sort_order INTEGER NOT NULL DEFAULT 0,
+                source TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
             )
@@ -211,6 +230,53 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             )
             """.trimIndent()
         )
+    }
+
+    /**
+     * 幂等补上 reminders.source 列，并把存量行里内嵌的出处拆出来回填。
+     *
+     * 拆分用 [QuoteAttribution.split]——判定刻意保守：只有「最后一个破折号之后
+     * 不超过 32 字且不含句读标点」才认作出处，因此「我想——不，我不想了」
+     * 这类句子中间的破折号不会被误切。拆完正文里就不再含出处，
+     * 列表/组件/导出三处同时受益。
+     */
+    private fun addReminderSourceColumn(db: SQLiteDatabase) {
+        val hasColumn = runCatching {
+            db.rawQuery("PRAGMA table_info(reminders)", null).use { cursor ->
+                val nameIdx = cursor.getColumnIndexOrThrow("name")
+                var found = false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIdx) == "source") found = true
+                }
+                found
+            }
+        }.getOrDefault(false)
+        if (!hasColumn) {
+            db.execSQL("ALTER TABLE reminders ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+        }
+        // 历史种子里的英文句用了全角逗号：只替换这一条确定的字符串
+        db.execSQL("UPDATE reminders SET content = 'life is hard, always' WHERE content = 'life is hard，always'")
+        // 回填：把内嵌出处拆成两列（已有 source 的行不再动）
+        val pending = mutableListOf<Pair<Long, Pair<String, String>>>()
+        db.rawQuery(
+            "SELECT id, content FROM reminders WHERE (source IS NULL OR source = '') AND content LIKE '%——%'",
+            null,
+        ).use { cursor ->
+            val idIdx = cursor.getColumnIndexOrThrow("id")
+            val contentIdx = cursor.getColumnIndexOrThrow("content")
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idIdx)
+                val content = cursor.getString(contentIdx) ?: continue
+                val (body, source) = QuoteAttribution.split(content)
+                if (source.isNotBlank()) pending.add(id to (body to source))
+            }
+        }
+        pending.forEach { (id, pair) ->
+            db.execSQL(
+                "UPDATE reminders SET content = ?, source = ? WHERE id = ?",
+                arrayOf(pair.first, pair.second, id),
+            )
+        }
     }
 
     private fun createIndexes(db: SQLiteDatabase) {
@@ -400,6 +466,9 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     fun insertReminder(content: String, categoryId: Long, isFavorite: Boolean = false, styleJson: String? = null): Long {
         require(content.isNotBlank()) { "提醒内容不能为空" }
         require(content.length <= 500) { "提醒内容过长，最多500个字符" }
+        // 用户在同一个框里写「正文 —— 作者《书名》」，落库时拆正文档与出处两份：
+        // 拆分规则见 QuoteAttribution（判定保守，句子中间的破折号不会被误切）
+        val (body, source) = QuoteAttribution.split(content)
 
         val db = writableDatabase
         // 同 insertCategory：先读 MIN(sort_order) 再减一插入，两步必须在同一事务里才算对。
@@ -413,7 +482,8 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 }
             }
             val values = ContentValues().apply {
-                put("content", content)
+                put("content", body)
+                put("source", source)
                 put("category_id", categoryId)
                 put("is_favorite", if (isFavorite) 1 else 0)
                 put("style_json", styleJson)
@@ -453,10 +523,14 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     fun updateReminder(id: Long, content: String, categoryId: Long, isFavorite: Boolean, styleJson: String?) {
         require(content.isNotBlank()) { "提醒内容不能为空" }
         require(content.length <= 500) { "提醒内容过长，最多500个字符" }
+        // 与 insertReminder 同一套拆分：编辑框里预填的是「正文 —— 出处」，
+        // 保存时再拆回两列，往返无损
+        val (body, source) = QuoteAttribution.split(content)
 
         val db = writableDatabase
         val values = ContentValues().apply {
-            put("content", content)
+            put("content", body)
+            put("source", source)
             put("category_id", categoryId)
             put("is_favorite", if (isFavorite) 1 else 0)
             put("style_json", styleJson)
@@ -572,7 +646,9 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             isFavorite = cursor.intOr("is_favorite", 0) == 1,
             styleJson = cursor.nullableString("style_json"),
             createdAt = cursor.longOr("created_at", 0L),
-            sortOrder = cursor.intOr("sort_order", 0)
+            sortOrder = cursor.intOr("sort_order", 0),
+            // v9 之前的库没有这一列：缺列时按空出处读（见本函数上方注释的容错约定）
+            source = cursor.stringOr("source", "")
         )
     }
 
@@ -753,7 +829,10 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 insertWidgetConfig(
                     WidgetConfig(
                         name = "默认卡片1",
-                        content = "弱小和无知不是生存的障碍，傲慢才是。————刘慈欣《三体》",
+                        // 组件正文只排引文本身：出处不进组件（它在文库列表里单独成行）。
+                        // 原先这里把「————刘慈欣《三体》」一起塞进 content，
+                        // 组件上白占两行字数预算。
+                        content = "弱小和无知不是生存的障碍，傲慢才是。",
                         sizeType = "4x2",
                         styleJson = WidgetStyle.DEFAULT.toJsonString()
                     )
@@ -778,7 +857,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     companion object {
         private const val DATABASE_NAME = "reminders.db"
-        private const val DATABASE_VERSION = 8
+        private const val DATABASE_VERSION = 9
 
         @Volatile
         private var instance: DbHelper? = null

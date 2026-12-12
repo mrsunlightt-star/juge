@@ -57,7 +57,6 @@ class AppColorContrastTest {
             assertContrast("$label accentBlue on cardBg", p.accentBlue, p.cardBg, 4.5)
             assertContrast("$label accentBlue on darkBg", p.accentBlue, p.darkBg, 4.5)
             assertContrast("$label premiumGoldInk on premiumGold", p.premiumGoldInk, p.premiumGold, 4.5)
-            assertContrast("$label premiumGoldInk on premiumGoldEnd", p.premiumGoldInk, p.premiumGoldEnd, 4.5)
             assertContrast("$label dangerRed on cardBg", p.dangerRed, p.cardBg, 4.5)
             assertContrast("$label successGreen on cardBg", p.successGreen, p.cardBg, 4.5)
             assertContrast("$label warningInk on warningBg", p.warningInk, p.warningBg, 4.5)
@@ -66,6 +65,52 @@ class AppColorContrastTest {
         // （见 AppDangerButton，与 Material 夜间 onPrimary=darkBg 同一约定）
         assertContrast("日间 白字 on dangerRed", Color.White, AppPalette.Light.dangerRed, 4.5)
         assertContrast("夜间 深墨字 on dangerRed", AppPalette.Dark.darkBg, AppPalette.Dark.dangerRed, 4.5)
+    }
+
+    /**
+     * 语义色 × 底色的对比度矩阵（2026-12 审查补齐）。
+     *
+     * 之前的测试只锁了 14 组「恰好有人在用」的配对，于是 37 个语义色里有 6 个
+     * 从没被任何断言碰过、多组实际组合也没锁定。这里改成按**底色类别**成组断言：
+     *
+     * - 卡片 / 页面 / 抽屉纸面 / 凹槽面 / 控件面 —— 辅助文字在这五种底上都必须达标；
+     * - 凹槽面（panelTrack / surfaceSubtle）里的文字一律用 textSecondary：
+     *   textTertiary 在日间灰纸 #EFECE6 上只有 4.42:1，是刻意的取舍
+     *   （再压深就会与 textGray 糊成同一档），因此**不把这组列为可用组合**，
+     *   这里正面断言 textSecondary 在凹槽面上达标。
+     */
+    @Test
+    fun `辅助文字在各类底色上满足 AA`() {
+        palettes.forEach { (label, p) ->
+            // 三级灰是 12sp 说明文字，必须能在页面底、卡片、抽屉纸面上直接读
+            assertContrast("$label textTertiary on darkBg", p.textTertiary, p.darkBg, 4.5)
+            assertContrast("$label textTertiary on cardBg", p.textTertiary, p.cardBg, 4.5)
+            assertContrast("$label textTertiary on sheetBg", p.textTertiary, p.sheetBg, 4.5)
+            // 凹槽面 / 控件面：规定只用二级灰
+            assertContrast("$label textSecondary on panelTrack", p.textSecondary, p.panelTrack, 4.5)
+            assertContrast("$label textSecondary on surfaceSubtle", p.textSecondary, p.surfaceSubtle, 4.5)
+            // 状态色在控件面上也要读得出来（徽章、状态行常落在这些面上）
+            assertContrast("$label dangerRed on surfaceSubtle", p.dangerRed, p.surfaceSubtle, 4.5)
+            assertContrast("$label successGreen on surfaceSubtle", p.successGreen, p.surfaceSubtle, 4.5)
+            // 琥珀：作文字/图标只用深档；premiumGold 本身只作填充（其上白字已在上一个测试锁住）
+            assertContrast("$label premiumGoldDeep 作文字 on cardBg", p.premiumGoldDeep, p.cardBg, 4.5)
+            assertContrast("$label premiumGoldDeep 作文字 on surfaceSubtle", p.premiumGoldDeep, p.surfaceSubtle, 4.5)
+        }
+    }
+
+    /**
+     * 开关滑块：夜间轨道被提亮成 successGreen #34D399，白滑块压上去只有 1.92:1。
+     *
+     * 现在按轨道分两档：选中轨道（绿/靛）用页面底色做滑块，
+     * 未选中轨道（浅灰 disabledGray）用二级灰——页面底色压在浅灰轨道上只有 1.35:1。
+     */
+    @Test
+    fun `开关滑块在其轨道上满足 3比1`() {
+        palettes.forEach { (label, p) ->
+            assertContrast("$label 选中滑块 on successGreen 轨道", p.darkBg, p.successGreen, 3.0)
+            assertContrast("$label 选中滑块 on selectBlue 轨道", p.darkBg, p.selectBlue, 3.0)
+            assertContrast("$label 未选中滑块 on disabledGray 轨道", p.textSecondary, p.disabledGray, 3.0)
+        }
     }
 
     @Test

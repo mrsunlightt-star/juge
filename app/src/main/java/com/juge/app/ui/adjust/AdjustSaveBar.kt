@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -224,7 +225,9 @@ internal fun AdjustSaveBar(
                 text = "保存并应用",
                 onClick = onSave,
                 modifier = Modifier
-                    .width(132.dp)
+                    // 固定宽 132dp 在 1.5x 字体下装不下「保存并应用」（5 字 ≈105dp + 内边距 40dp），
+                    // 会被 Material Button 折成两行；改最小宽，让它随字号自然长宽。
+                    .widthIn(min = 132.dp)
                     .heightIn(min = 44.dp),
             )
 

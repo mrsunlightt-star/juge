@@ -38,6 +38,7 @@ import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textGray
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * 苹果风分段控制器：「跃然纸上 / 个性定制 / 我的」。
@@ -84,8 +85,8 @@ fun SubTabSwitcher(
         // 轨道圆角 12dp、滑块 9dp（滑块四周内缩 3dp 后同心）：
         // 这是设计稿 new-seg 的比例，也是「保存并应用」按钮的 12dp 圆角语言，
         // 不再用全胶囊，避免与页面里的主按钮各用一套圆角。
-        val trackShape = RoundedCornerShape(12.dp)
-        val sliderShape = RoundedCornerShape(9.dp)
+        val trackShape = AppShape.track
+        val sliderShape = AppShape.slider
         Box(
             modifier = Modifier
                 .width(width)
@@ -154,7 +155,10 @@ fun SubTabSwitcher(
                             text = tab.label,
                             role = AppTextRole.chip,
                             color = tabTint,
-                            maxLines = 1
+                            maxLines = 1,
+                            // 只写 maxLines 会让 2.0x 字体缩放下超出的一段被硬裁掉；
+                            // 补省略号至少让「被截断」这件事读得出来。
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

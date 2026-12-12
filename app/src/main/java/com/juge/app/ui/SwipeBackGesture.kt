@@ -1,7 +1,6 @@
 package com.juge.app.ui
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -19,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.juge.app.ui.theme.AppMotion
 import kotlin.math.abs
 
 /**
@@ -300,9 +300,17 @@ internal suspend fun PagerState.animateToPageOnUserInput(targetPage: Int) {
     }
     val distance = (targetPage - (currentPage + currentPageOffsetFraction)) * pageStep
     if (distance == 0f) return
+    // 系统关了动画：同样以 UserInput 优先级接管滚动锁，但一帧内落位，不播弹簧
+    if (!AppMotion.systemAnimationsEnabled) {
+        scroll(MutatePriority.UserInput) { scrollBy(distance) }
+        return
+    }
     scroll(MutatePriority.UserInput) {
         var scrolled = 0f
-        animate(0f, distance, animationSpec = spring()) { value, _ ->
+        // 用 standard() 令牌（380 刚度）而不是裸 spring()：
+        // Compose 的 spring() 默认是 DampingRatioNoBouncy + StiffnessMedium = 1500，
+        // 比全 App 其余弹簧硬近 4 倍，翻页会比按钮回弹明显更「急」。
+        animate(0f, distance, animationSpec = AppMotion.standard()) { value, _ ->
             scrolled += scrollBy(value - scrolled)
         }
     }

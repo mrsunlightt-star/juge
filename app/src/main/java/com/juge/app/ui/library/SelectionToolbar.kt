@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.R
 import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.AppText
+import com.juge.app.ui.bouncyPress
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
@@ -134,6 +135,8 @@ private fun SelectionAction(
             .alpha(if (enabled) 1f else 0.45f)
             .clip(AppShape.button)
             .background(surfaceSubtle)
+            // 关掉水波纹后必须换成缩放，否则按下这一帧毫无回执
+            .bouncyPress(interaction, enabled = enabled)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -168,12 +171,15 @@ private fun ToolbarTextAction(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .height(48.dp)
             .clip(AppShape.pill)
+            // 与上面的工具条按钮一致：水波纹关掉后由回弹承担按压回执
+            .bouncyPress(interaction, enabled = enabled)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,

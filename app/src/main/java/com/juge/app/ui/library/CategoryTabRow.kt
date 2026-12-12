@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,9 +89,9 @@ internal fun CategoryTabRow(
 
     DragAutoScrollEffect(state = dragState, listState = listState)
 
-    // 轨道 12dp / 选项 9dp：与顶部分段器、主按钮同一套圆角语言
-    val trackShape = RoundedCornerShape(12.dp)
-    val sliderShape = RoundedCornerShape(9.dp)
+    // 轨道 / 选项圆角统一走令牌：与顶部分段器、主题三档永远同心
+    val trackShape = AppShape.track
+    val sliderShape = AppShape.slider
 
     // horizontalControlUsage 必须挂在横向滚动容器上：它负责在 Initial 阶段
     // 记录「这次右滑用掉了横向位移」，SwipeBackGesture 据此决定是让位还是翻页。
@@ -120,6 +121,9 @@ internal fun CategoryTabRow(
                     .weight(1f)
                     .fillMaxHeight()
                     .horizontalControlUsage(listState),
+                // 末位 chip 滚到最右时会贴住「→」按钮，两个热区相接（0dp）。
+                // 规范 §4.0 要求相邻热区至少留 8dp，用内容内边距补出来。
+                contentPadding = PaddingValues(end = AppSpacing.iconGap),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.itemGap),
                 verticalAlignment = Alignment.CenterVertically
             ) {

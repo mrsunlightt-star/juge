@@ -1,6 +1,7 @@
 package com.juge.app.ui.library
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -63,7 +64,8 @@ internal fun ContextMenuOverlay(
     LaunchedEffect(Unit) { shown = true }
     val progress by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = AppMotion.entrance(),
+        // 系统「移除动画」时直接落位（snap），否则播放 0.9→1 的弹性放大
+        animationSpec = if (AppMotion.systemAnimationsEnabled) AppMotion.entrance() else snap(),
         label = "contextMenuProgress"
     )
 

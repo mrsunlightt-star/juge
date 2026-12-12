@@ -61,17 +61,26 @@ internal object QuoteMarkdownExporter {
         appendLine("## $title")
         quotes.forEach { reminder ->
             appendLine()
-            appendLine(toMarkdownQuote(reminder.content))
+            appendLine(toMarkdownQuote(reminder.content, reminder.source))
         }
     }
 
-    private fun toMarkdownQuote(content: String): String {
+    /**
+     * 单条引用：正文逐行前缀 `> `，出处作为引用的注脚行。
+     *
+     * 出处独立成 `> —— 作者《书名》` 而不是拼在正文后面：拼在一起时导出的是
+     * 一整段文字，导入别的工具后作者与引文无法分开（v9 起 source 是独立字段）。
+     */
+    private fun toMarkdownQuote(content: String, source: String): String {
         val normalized = content
             .replace("\r\n", "\n")
             .replace('\r', '\n')
             .trim()
-        return normalized.lineSequence().joinToString("\n") { line ->
+        val body = normalized.lineSequence().joinToString("\n") { line ->
             if (line.isEmpty()) ">" else "> $line"
         }
+        if (source.isBlank()) return body
+        // 空行 + 注脚：Markdown 里引用块内的独立段落，视觉上就是引文下方的一行出处
+        return body + "\n>\n> —— " + source
     }
 }

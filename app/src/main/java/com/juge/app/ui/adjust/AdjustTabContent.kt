@@ -63,7 +63,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.warningBg
 import com.juge.app.ui.theme.warningInk
-import com.juge.app.ui.theme.premiumGoldDeep
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -305,7 +304,9 @@ fun AdjustTabContent(
                         AppIcon(
                             res = AppIcons.warning,
                             contentDescription = null,
-                            tint = premiumGoldDeep,
+                            // 琥珀（premiumGold*）只表示付费；警示必须用 warning 三件套的字色，
+                            // 否则同一条横幅里图标与文字是两种不同的琥珀。
+                            tint = warningInk,
                             size = 16.dp,
                         )
                         Spacer(modifier = Modifier.width(8.dp))

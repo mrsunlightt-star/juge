@@ -32,6 +32,34 @@ import androidx.compose.ui.unit.IntSize
  * - 按压缩放走 [press]，松手带回一点回弹，是「按到了实体」的触觉暗示。
  */
 object AppMotion {
+
+    /**
+     * 系统是否允许播放动画。
+     *
+     * 用户在开发者选项把「动画时长缩放」关掉、或在无障碍里开「移除动画」时，
+     * `ANIMATOR_DURATION_SCALE` 会是 0。此时按压回弹、菜单放大、翻页弹簧
+     * 都应当**直接落位**，而不是照原速播完——不然「去除动画」这个系统偏好
+     * 在本 App 里等于没有生效。
+     *
+     * 在 [com.juge.app.JugeApplication.onCreate] 里按进程读一次：这是设备级设置，
+     * 不是界面状态；用户改完设置再回到 App 会走一次新的进程启动。
+     */
+    @Volatile
+    var systemAnimationsEnabled: Boolean = true
+        private set
+
+    /** 读一次系统动画开关（API 24+ 都有 ANIMATOR_DURATION_SCALE，比 areAnimatorsEnabled 覆盖面广） */
+    fun refreshSystemAnimations(context: android.content.Context) {
+        val scale = runCatching {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }.getOrDefault(1f)
+        systemAnimationsEnabled = scale != 0f
+    }
+
     /** 颜色过渡时长（tween 专用档位） */
     const val FastMs = 140
     const val StandardMs = 220

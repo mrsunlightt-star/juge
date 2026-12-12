@@ -74,6 +74,7 @@ import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.borderBlue
+import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.premiumGold
 import com.juge.app.ui.theme.premiumGoldDeep
@@ -83,6 +84,7 @@ import com.juge.app.ui.theme.successGreen
 import com.juge.app.ui.theme.surfaceRaised
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textSecondary
+import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textTertiary
 import com.juge.app.ui.swipeBackChrome
 import com.juge.app.ui.swipeBackControlExclusive
@@ -256,9 +258,14 @@ internal fun MineTabContent(
                             checked = isActivated,
                             onCheckedChange = null,
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
+                                // 滑块用页面底色而不是纯白：夜间轨道是 successGreen #34D399，
+                                // 白滑块压上去只有 1.92:1（非文字元素要求 3:1）。
+                                // 页面底（日 #F4F1EA / 夜 #1A1A1A）对两种轨道都远超 3:1。
+                                checkedThumbColor = darkBg,
                                 checkedTrackColor = successGreen,
-                                uncheckedThumbColor = Color.White,
+                                // 未选中轨道是浅灰 disabledGray，滑块不能用页面底色
+                                // （日间只有 1.35:1）；换成二级灰，日 3.77:1 / 夜 3.47:1。
+                                uncheckedThumbColor = textGray,
                                 uncheckedTrackColor = disabledGray,
                                 uncheckedBorderColor = Color.Transparent,
                             ),
@@ -289,9 +296,10 @@ internal fun MineTabContent(
                             checked = isSolidAdjustSheet,
                             onCheckedChange = null,
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
+                                // 与上面的激活开关同一套：滑块用页面底色，夜间不靠纯白
+                                checkedThumbColor = darkBg,
                                 checkedTrackColor = accentBlue,
-                                uncheckedThumbColor = Color.White,
+                                uncheckedThumbColor = textGray,
                                 uncheckedTrackColor = disabledGray,
                                 uncheckedBorderColor = Color.Transparent,
                             ),
@@ -340,8 +348,8 @@ private fun ThemeModeSelector(
         ThemeMode.LIGHT to "浅色",
         ThemeMode.DARK to "深色",
     )
-    val trackShape = RoundedCornerShape(12.dp)
-    val sliderShape = RoundedCornerShape(9.dp)
+    val trackShape = AppShape.track
+    val sliderShape = AppShape.slider
 
     BoxWithConstraints(
         modifier = modifier

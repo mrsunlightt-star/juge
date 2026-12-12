@@ -30,6 +30,9 @@ class JugeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         plantLogging()
+        // 系统关了动画（无障碍「移除动画」/ 开发者选项把动画缩放设为关闭）时，
+        // 按压回弹、菜单放大、翻页弹簧都直接落位，不再照原速播完。
+        com.juge.app.ui.theme.AppMotion.refreshSystemAnimations(this)
         // 崩溃现场落盘：release 没有崩溃上报，用户报「用着用着就退」
         // 时手机上的 logcat 早已滚掉，只剩这一份文件能当证据（见 CrashReporter）
         com.juge.app.data.CrashReporter.install(this)

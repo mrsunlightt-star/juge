@@ -37,6 +37,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -172,6 +177,15 @@ internal fun ReminderList(
                 // 同类写法在 AppTextField 的光标定位那处也踩过。
                 var cardRootPos by remember { mutableStateOf(Offset.Zero) }
                 var pressOffset by remember { mutableStateOf(Offset.Zero) }
+                // 按下回执：这张卡是裸 pointerInput（要同时分辨长按 / 拖拽 / 滚动），
+                // 既没有水波纹也没有 bouncyPress 挂载点，此前按下这一帧毫无视觉反馈。
+                // 这里补一个「按住内缩」的缩放，由下面的观察者驱动（不消费事件）。
+                var isPressed by remember { mutableStateOf(false) }
+                val pressScale by animateFloatAsState(
+                    targetValue = if (isPressed) 0.985f else 1f,
+                    animationSpec = AppMotion.press,
+                    label = "quoteCardPress",
+                )
                 ReminderEntry(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -182,6 +196,24 @@ internal fun ReminderList(
                         // 让位已由 graphicsLayer 承担，落位结束后顺序与让位同帧切换，
                         // 再叠一层 placement 动画只会让卡片「先跳再滑」。
                         .then(if (isDragItem) Modifier.zIndex(1f) else Modifier)
+                        // 只在 Initial 阶段「看」指针，不做任何 consume：
+                        // 长按菜单、拖拽排序、单击应用三套判定完全不受影响。
+                        // 超过 touch slop 立刻撤销按下态——滚动列表时卡片不该一直缩着。
+                        .pointerInput(reminder.id) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                isPressed = true
+                                var traveled = 0f
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val change = event.changes.firstOrNull() ?: break
+                                    traveled += change.positionChange().getDistance()
+                                    if (traveled > viewConfiguration.touchSlop) break
+                                    if (event.changes.none { it.pressed }) break
+                                }
+                                isPressed = false
+                            }
+                        }
                         .onGloballyPositioned {
                             val pos = it.positionInRoot()
                             if (pos != cardRootPos) cardRootPos = pos
@@ -293,8 +325,10 @@ internal fun ReminderList(
                                 animatedShift
                             }
                             val lifted = isLifted
-                            scaleX = if (lifted) 1.03f else 1f
-                            scaleY = if (lifted) 1.03f else 1f
+                            // 抬起（拖拽）优先于按下；两者都停用时回到 1
+                            val s = if (lifted) 1.03f else pressScale
+                            scaleX = s
+                            scaleY = s
                             // 抬起加一层实影：graphicsLayer 的 shadowElevation 只在
                             // 有数值时画，落回 0 时与卡片自身的弥散阴影并存无冲突
                             shadowElevation = if (lifted) 16.dp.toPx() else 0f
@@ -322,6 +356,16 @@ internal fun ReminderList(
                         text = reminder.content,
                         role = AppTextRole.quoteSerif
                     )
+                    // 出处独立成行：原先它被写在正文末尾，折行后与正文粘成一句，
+                    // 读者分不清哪是引文、哪是作者（v9 起出处存在 source 列）。
+                    // 用 caption 档（12sp 三级灰）而不是正文档——出处是注脚，不是内容。
+                    if (reminder.source.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        AppText(
+                            text = "—— " + reminder.source,
+                            role = AppTextRole.caption,
+                        )
+                    }
                     // 「哪个组件在用它」：现状每条只显示分类，用户不知道这句是否已经上桌面。
                     val usedBy = widgetUsageByReminderId[reminder.id].orEmpty()
                     if (usedBy.isNotEmpty()) {

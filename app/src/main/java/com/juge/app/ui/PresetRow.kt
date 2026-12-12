@@ -261,26 +261,13 @@ fun PresetRow(
                             }
                         }
 
-                        // 选中角标：浅色缩略图上单靠 3dp 描边不够读（WCAG 1.4.1 要求不能只靠颜色），
-                        // 右上角再给一颗实心勾。与左下角「免费」角标分居两角，互不遮挡。
-                        if (showSelectionBorder && selected) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(4.dp)
-                                    .size(20.dp)
-                                    .clip(AppShape.pill)
-                                    .background(selectBlue),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AppIcon(
-                                    res = AppIcons.check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    size = 13.dp,
-                                )
-                            }
-                        }
+                        // 选中态**只由状态环表达**（0.5dp 发丝 → 3dp accentBlue），
+                        // 不再叠加「蓝底白勾」角标：那个方案已由用户明确定档为废弃，
+                        // 全 App 的预设选择统一用描边宽度 + 颜色这一种语言。
+                        //
+                        // 这仍然满足 WCAG 1.4.1：变化的不只是颜色，还有**描边宽度**（6 倍），
+                        // 色觉障碍用户靠粗细即可分辨；读屏侧的「已选中」由 clickable 的
+                        // onClickLabel 承担（见上方 onClickLabel = if (selected) "已选中"）。
                     }
                     Text(
                         text = presetName,

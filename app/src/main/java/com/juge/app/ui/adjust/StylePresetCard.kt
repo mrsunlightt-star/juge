@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
@@ -61,7 +62,12 @@ internal fun StylePresetCard(
                 role = AppTextRole.sectionTitle,
                 modifier = Modifier
                     .clickable(onClickLabel = "浏览全部风格") { onOpenStyleLibrary() }
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                    // 热区补到 48dp：原先 vertical = 6.dp，14sp/20dp 行高只有约 32dp，
+                    // 规范 §4.0 要求可点元素热区不小于 48×48dp，且**明文规定纯文字链接
+                    // 用 padding 撑行高**（而不是 heightIn）。
+                    // 用 heightIn 会把文字顶到 48dp 盒子的上沿，与左侧标题错开约 14dp；
+                    // padding 则让文字在盒内居中，两者基线仍然对齐。
+                    .padding(horizontal = 4.dp, vertical = 14.dp),
             )
         }
 

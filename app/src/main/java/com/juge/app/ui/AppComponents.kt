@@ -408,7 +408,9 @@ fun AppFilterChip(
         modifier = modifier
             .heightIn(min = 48.dp)
             .semantics {
-                role = Role.Checkbox
+                // 筛选胶囊是**互斥单选**（一次只能选一个分类），报 Checkbox 会让 TalkBack
+                // 念成「勾选框」，与「单选」不符。真多选场景走 CheckChip（它才用 Checkbox）。
+                role = Role.RadioButton
                 this.selected = selected
                 semanticsOnClick {
                     onClick()
@@ -428,9 +430,10 @@ fun AppFilterChip(
                 .bouncyPress(interaction)
                 .clip(shape)
                 .background(background)
-                // 原 Material FilterChip 是 32dp 高：固定 32dp、内边距压到 5dp，
-                // 让换实现后整排分类胶囊与下方列表完全不动。
-                .height(32.dp)
+                // 可见胶囊高度基准 32dp（原 Material FilterChip 的高度），
+                // 但用 heightIn **最小**高度而不是固定高度：文字是 sp、会随系统字体缩放，
+                // 写死 32dp 时 1.3x 下 14sp 文字（26dp）会被上下各 5dp 的内边距截断。
+                .heightIn(min = 32.dp)
                 .padding(horizontal = 16.dp, vertical = 5.dp),
         ) {
             Text(
@@ -595,9 +598,10 @@ fun AppScrollbar(
             visible = false
         }
     }
+    // 透明度过渡走 fast 档令牌：不再写 tween(200) 这种两头不靠的字面量
     val thumbAlpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(200, easing = AppMotion.easing),
+        animationSpec = AppMotion.fast(),
         label = "scrollbarAlpha",
     )
     Box(
@@ -692,34 +696,24 @@ private val EXIT_MS = AppMotion.FastMs
 /** 滚动静止后滚动条保持可见的时长，超过后淡出 */
 private const val SCROLLBAR_FADE_DELAY_MS = 800L
 
-/** 轻量按压反馈：非 Material Button 的自绘控件（色块、卡片）套这一层 */
-@Composable
-fun Modifier.pressScale(
-    interactionSource: MutableInteractionSource,
-    enabled: Boolean = true,
-): Modifier {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) AppMotion.PressedScale else 1f,
-        animationSpec = AppMotion.press,
-        label = "pressScale",
-    )
-    return scale(scale)
-}
-
 /**
  * 点击回弹：按下缩到 [AppMotion.PressedScale]，松手后先弹到
  * [AppMotion.PressedReleaseOvershoot] 再落回 1——「按钮被触发」的落点反馈。
  *
- * 与 [pressScale] 的区别：后者只在按住时缩小、松手平滑复位，没有过冲；
- * 这里给「点完这一下」一个可读的收尾动作。只在完整点击（Release）时回弹，
- * 拖走取消（Cancel）不弹；[enabled] = false 时不参与任何缩放。
+ * **全 App 唯一的按压动效实现**：Material 按钮、自绘胶囊、色块、文字链接都走它。
+ * 只在完整点击（Release）时回弹，拖走取消（Cancel）不弹；[enabled] = false 时完全不缩放。
+ *
+ * 这里不再提供「只缩不复位」的第二种变体（旧 pressScale 已删除）：它一个调用点都没有，
+ * 留着只会让人以为存在两条按压路径。需要纯按压缩放时直接用 animateFloatAsState +
+ * [AppMotion.press] 取值 [AppMotion.PressedScale]。
  */
 @Composable
 fun Modifier.bouncyPress(
     interactionSource: MutableInteractionSource,
     enabled: Boolean = true,
 ): Modifier {
+    // 系统关掉动画时直接不缩放：可点性仍由 clickable 保证，只是不再播放位移。
+    if (!AppMotion.systemAnimationsEnabled) return this
     var pressScale by remember { mutableFloatStateOf(1f) }
     val latestEnabled by rememberUpdatedState(enabled)
     LaunchedEffect(interactionSource) {

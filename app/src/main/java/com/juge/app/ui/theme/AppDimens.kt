@@ -16,6 +16,14 @@ object AppShape {
     /** 胶囊选项（筛选 chip、勾选 chip）：统一全胶囊，与 AppShape.pill 同一圆角语言 */
     val chip = RoundedCornerShape(percent = 50)
 
+    /**
+     * 凹槽轨道（分类筛选条 / 顶部分段页签 / 主题三档）与其中的滑块。
+     * 12dp 外槽 + 9dp 内滑块是同心圆角：外槽半径 − 内边距 3dp = 9dp。
+     * 这三处曾各自写死同一组数字，收进令牌后永远同心。
+     */
+    val track = RoundedCornerShape(12.dp)
+    val slider = RoundedCornerShape(9.dp)
+
     /** 方形缩略色块/小卡片的圆角（胶囊化后仍需直角变体的场景） */
     val swatch = RoundedCornerShape(10.dp)
     val thumbnail = RoundedCornerShape(10.dp)

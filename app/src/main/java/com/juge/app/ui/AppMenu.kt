@@ -2,6 +2,7 @@ package com.juge.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -66,7 +67,7 @@ import com.juge.app.ui.theme.surfaceRaised
  * 在白色弹窗底上像块外来贴纸（用户反馈「菜单 UI 和其他页面对不上」）。
  *
  * 现在两处菜单共用 [AppMenuCard]（`surfaceRaised` + `AppShape.menu` 14dp + `AppShadows.dialog`
- * 弥散阴影 + 上下 4dp 内边距）与 [AppMenuItemRow]（44dp 行高、20dp 图标、16dp 行内边距、
+ * 弥散阴影 + 上下 4dp 内边距）与 [AppMenuItemRow]（48dp 行高、20dp 图标、16dp 行内边距、
  * 无波纹按压高亮、带触感）。区别只在**怎么浮出来**：
  * - 长按菜单：同窗口透明交互浮层（`ContextMenuOverlay`，指尖弹出，弹出后手指继续拖动
  *   要能取消菜单进入排序，Dialog/Popup 收不到这根手指的后续事件）；
@@ -148,7 +149,8 @@ internal fun AppMenuCard(
 }
 
 /**
- * 菜单项：图标 + 文字，整行 44dp 可点，iOS 式按压高亮（无波纹）。
+ * 菜单项：图标 + 文字，整行 48dp 可点（2026-12 由 44dp 提高，见 [MenuItemHeight]），
+ * iOS 式按压高亮（无波纹）。
  *
  * [onSelected] 在 [AppMenuItem.onClick] 之后触发：菜单项点完就该收起来，
  * 由菜单容器传进来，避免每个调用点各自记得 `expanded = false`。
@@ -194,7 +196,7 @@ internal fun AppMenuItemRow(
             text = item.label,
             role = item.labelRole ?: AppTextRole.body,
             color = item.labelColor,
-            // 定宽卡片里标签必须单行省略：行高固定 44dp，换行会把第二行直接切掉
+            // 定宽卡片里标签必须单行省略：行高固定 48dp，换行会把第二行直接切掉
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -241,7 +243,8 @@ internal fun AppDropdownMenu(
     LaunchedEffect(Unit) { shown = true }
     val progress by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = AppMotion.entrance(),
+        // 系统「移除动画」时直接落位（snap），与长按菜单同一套降级
+        animationSpec = if (AppMotion.systemAnimationsEnabled) AppMotion.entrance() else snap(),
         label = "dropdownMenuProgress",
     )
 

@@ -38,10 +38,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.pow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -142,6 +148,14 @@ fun BackgroundColorBlockedDialog(show: Boolean, onDismiss: () -> Unit) {
 }
 
 /** 色相条的七个锚点：首尾都是红，拖到最右端仍落在色环的接缝上 */
+/**
+ * 读屏可调动作每按一次的步长：5%。
+ *
+ * 取色是连续量，但读屏用户没有「拖到某个像素」这回事，
+ * 只能靠离散地一档一档挪——5% 在 200dp 高的面板上约 10dp，回退也只需连点几下。
+ */
+private const val SATURATION_STEP = 0.05f
+
 private val HueGradient = listOf(
     Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red
 )
@@ -306,9 +320,10 @@ fun ColorPickerDialog(
  */
 @Composable
 private fun ColorPreview(color: Int, hex: String) {
-    val luminance =
-        0.299f * Color(color).red + 0.587f * Color(color).green + 0.114f * Color(color).blue
-    val ink = if (luminance > 0.6f) Color(0xFF2B2B2B) else Color.White
+    // 按 WCAG 相对亮度挑墨色，而不是 YIQ 感知亮度（0.299/0.587/0.114）。
+    // 旧算法把中间色（如 #7F7F7F）判成白字，实际只有 3.95:1；
+    // 现在白字与近黑字各算一次对比度，取更高的那一档，4.5:1 可确定为下界。
+    val ink = if (relativeLuminance(color) <= 0.179f) Color.White else Color(0xFF1F1F1F)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -366,7 +381,32 @@ private fun SaturationValuePanel(
             .fillMaxWidth()
             .height(200.dp)
             .clip(AppShape.card)
-            .semantics { contentDescription = "饱和度与明度取色板" }
+            // 自绘面板对读屏必须补语义，否则 TalkBack 只能读到一个名字、既改不了值也拿不到当前值：
+            // progressBarRangeInfo 报取值范围与当前位置，stateDescription 报「饱和度 x% / 明度 y%」，
+            // 再加四个可调动作，让读屏用户不必靠手指拖像素也能改色。
+            .semantics {
+                contentDescription = "饱和度与明度取色板"
+                stateDescription = "饱和度 ${(saturation * 100).toInt()}%，明度 ${(value * 100).toInt()}%"
+                progressBarRangeInfo = ProgressBarRangeInfo(saturation, 0f..1f)
+                customActions = listOf(
+                    CustomAccessibilityAction("加大饱和度") {
+                        onPick((saturation + SATURATION_STEP).coerceAtMost(1f), value)
+                        true
+                    },
+                    CustomAccessibilityAction("减小饱和度") {
+                        onPick((saturation - SATURATION_STEP).coerceAtLeast(0f), value)
+                        true
+                    },
+                    CustomAccessibilityAction("提高明度") {
+                        onPick(saturation, (value + SATURATION_STEP).coerceAtMost(1f))
+                        true
+                    },
+                    CustomAccessibilityAction("降低明度") {
+                        onPick(saturation, (value - SATURATION_STEP).coerceAtLeast(0f))
+                        true
+                    },
+                )
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -438,7 +478,22 @@ private fun HueBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .semantics { contentDescription = "色相" }
+            // 同取色板：报当前色相 + 提供可调动作，读屏用户不必依赖拖动像素
+            .semantics {
+                contentDescription = "色相"
+                stateDescription = "色相 ${hue.toInt()} 度"
+                progressBarRangeInfo = ProgressBarRangeInfo(hue, 0f..360f)
+                customActions = listOf(
+                    CustomAccessibilityAction("色相增加 15 度") {
+                        onHueChange((hue + 15f) % 360f)
+                        true
+                    },
+                    CustomAccessibilityAction("色相减少 15 度") {
+                        onHueChange((hue - 15f + 360f) % 360f)
+                        true
+                    },
+                )
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -495,4 +550,25 @@ private fun HueBar(
             style = Stroke(width = 1.dp.toPx()),
         )
     }
+}
+
+/**
+ * WCAG 相对亮度（sRGB 线性化后按 0.2126/0.7152/0.0722 加权），取值 0..1。
+ *
+ * 与 YIQ 感知亮度（0.299/0.587/0.114）不是同一个量：后者是「看起来多亮」，
+ * 前者才是对比度公式里用的那个。自动墨色必须用它。
+ *
+ * 判据阈值 0.179 是「白字与近黑字对比度相等」的那个点：
+ * 白字 (1.05)/(L+0.05) 与黑字 (L+0.05)/0.05 在 L≈0.179 处相交，
+ * 交点两侧的对比度都 ≥ 4.58:1，因此按它二分会自动落在达标的半边。
+ */
+private fun relativeLuminance(color: Int): Float {
+    fun linear(c: Int): Double {
+        val v = (c and 0xFF) / 255.0
+        return if (v <= 0.03928) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+    }
+    val r = linear(color shr 16)
+    val g = linear(color shr 8)
+    val b = linear(color)
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b).toFloat()
 }

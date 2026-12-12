@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppText
+import com.juge.app.ui.bouncyPress
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.findHostActivity
@@ -55,6 +56,8 @@ internal fun TutorialCard(
     onToggleExpand: () -> Unit
 ) {
     val context = LocalContext.current
+    // 同一个 interactionSource 既交给 clickable 报事件、也交给 bouncyPress 听按压缩放
+    val interaction = remember { MutableInteractionSource() }
     val chevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
         animationSpec = AppMotion.standard(),
@@ -73,13 +76,17 @@ internal fun TutorialCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // 关掉水波纹后必须换成缩放回弹，否则按下那一帧毫无回执
+                    // （规范要求可点性由按压缩放 / 底色变化 / 水波纹三者之一表达）。
+                    .bouncyPress(interaction)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = interaction,
                         indication = null,
                     ) {
                         onToggleExpand()
                     }
-                    .padding(vertical = 10.dp)
+                    // 热区补到 48dp：20dp 行高 + 上下各 14dp；原先 10dp 只有 40dp。
+                    .padding(vertical = 14.dp)
                     .semantics {
                         stateDescription = if (isExpanded) "已展开" else "已收起"
                     },
@@ -122,7 +129,7 @@ internal fun TutorialCard(
                         role = AppTextRole.bodyStrongSecondary
                     )
                     AppText(
-                        text = "通用步骤：回到桌面 -> 双指捏合（或长按桌面空白处）-> 点击“小部件 / 卡片 / 插件” -> 找到「句阁 / DeskQuotes」-> 拖动到桌面。",
+                        text = "通用步骤：回到桌面 → 双指捏合（或长按桌面空白处）→ 点击「小部件 / 卡片 / 插件」→ 找到「句阁 / DeskQuotes」→ 拖动到桌面。",
                         role = AppTextRole.bodyStrongAccent
                     )
 
@@ -141,8 +148,8 @@ internal fun TutorialCard(
 
                     // 上方通用链路已覆盖各安卓桌面；这里只留一条 OPPO 的具体入口示例
                     AppText(
-                        text = "• 以 OPPO 为例：桌面双指捏合 -> 选择“卡片” -> 滑到最底部找到“插件” -> 在插件列表中找到“句阁”添加。\n" +
-                            "• 点击桌面组件没有反应？：请确保在手机的“应用设置 -> 权限管理”中，为本应用开启【后台弹出界面】和【悬浮窗】权限，防止系统拦截从桌面组件打开主界面的跳转。",
+                        text = "• 以 OPPO 为例：桌面双指捏合 → 选择「卡片」→ 滑到最底部找到「插件」→ 在插件列表中找到「句阁」添加。\n" +
+                            "• 点击桌面组件没有反应？请确保在手机的「应用设置 → 权限管理」中，为本应用开启【后台弹出界面】和【悬浮窗】权限，防止系统拦截从桌面组件打开主界面的跳转。",
                         role = AppTextRole.bodySecondary
                     )
                 }

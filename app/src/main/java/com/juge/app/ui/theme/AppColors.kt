@@ -52,8 +52,6 @@ internal data class AppPalette(
     val textWhite: Color,
     /** 副标题/描述文字 */
     val textGray: Color,
-    /** 明亮薄荷底上的深色文字/图标（填充不变，故日夜同值） */
-    val mintInk: Color,
     /** 主色填充（靛）：按钮、页签滑块、分类选中、开关轨道都用它，白字 */
     val selectBlue: Color,
     /** 12sp 说明与图标的最小可用灰 */
@@ -68,24 +66,16 @@ internal data class AppPalette(
     val fieldBgFocused: Color,
     val dangerRed: Color,
     val disabledGray: Color,
-    /** 警示横幅三件套（底/字/描边） */
+    /** 警示横幅（底 / 字）：描边已于 2026-10 改版下线，警示感由底色填充 + 字色表达 */
     val warningInk: Color,
     val warningBg: Color,
-    val warningBorder: Color,
     /** 琥珀：只表示付费（会员徽标、支付按钮），全页只出现一次 */
     val premiumGold: Color,
     /** 琥珀的深档：文字/图标/描边 */
     val premiumGoldDeep: Color,
     /** 琥珀底上的文字：白字（5.0:1） */
     val premiumGoldInk: Color,
-    /** 金色渐变终点 */
-    val premiumGoldEnd: Color,
     val successGreen: Color,
-    /** 品牌墨（固定浅底如顶栏白圆上使用，日夜同值） */
-    val brandInk: Color,
-    val brandInkSoft: Color,
-    /** 中性轨道灰：保留给需要轨道底色的控件，不带蓝调 */
-    val trackGray: Color,
     /** 未选中胶囊文字 */
     val chipTextInk: Color,
     /** 深色遮罩上的浮层卡片（裁剪/加载；本就是深色场景专用，日夜同值） */
@@ -117,10 +107,15 @@ internal data class AppPalette(
             sheetHandle = Color(0xFFB3ADA2), // 纸底上 2.0:1，安静但不消失
             textWhite = Color(0xFF1F2933), // 墨：正文与分组标题
             textGray = Color(0xFF5F6771), // 次级文字：纸底 5.4:1、灰纸 4.9:1
-            mintInk = Color(0xFF134E4A),
             // 靛主色：白字 7.16:1。
             selectBlue = Color(0xFF2B5B84),
-            textTertiary = Color(0xFF6B737D), // 12sp 辅助：白底 4.8:1
+            // 12sp 辅助灰：白卡 5.2:1、页面底 4.63:1。
+            // 原来是 #6B737D，落在页面底（#F4F1EA）上只有 4.26:1，不满足正文 4.5:1；
+            // 说明文字（如「长按 −/+ 可连续调整」）正是直接压在页面底上的。
+            // 再深就会与 textGray #5F6771 糊成同一档，因此提升止于此。
+            // 注意：它不保证在凹槽面（panelTrack/surfaceSubtle #EFECE6）上达标（4.42:1），
+            // 凹槽面里的文字一律用 textSecondary。
+            textTertiary = Color(0xFF636E77),
             surfaceSubtle = Color(0xFFEFECE6), // 灰纸：输入框/次级按钮/未选中 chip
             surfaceMuted = Color(0xFFF4F1EA),
             // 输入框：灰纸底，白卡上明确「凹下去」一档；聚焦再深一档（替代 1dp 聚焦描边）
@@ -130,15 +125,12 @@ internal data class AppPalette(
             disabledGray = Color(0xFFD6D1C7),
             warningInk = Color(0xFF8A4A08), // 琥珀深档：警示底上 5.0:1
             warningBg = Color(0xFFFDF4E3),
-            warningBorder = Color(0xFFEBD3A8),
-            premiumGold = Color(0xFFB45309), // 琥珀：付费（白字 5.02:1）
-            premiumGoldDeep = Color(0xFFB45309), // 琥珀的描边/图标档
+            premiumGold = Color(0xFFB45309), // 琥珀：付费填充（其上白字 5.02:1，**只作填充不作文字**）
+            // 琥珀的文字/图标档比填充档深一点：#B45309 落在控件面 #EFECE6 上只有 4.26:1，
+            // 压到 #A34A08 后白卡 5.6:1、控件面 5.03:1，两种底都过 AA。色相不变。
+            premiumGoldDeep = Color(0xFFA34A08),
             premiumGoldInk = Color(0xFFFFFFFF), // 琥珀底上的白字
-            premiumGoldEnd = Color(0xFF9A4708),
             successGreen = Color(0xFF047857), // 白底 5.5:1
-            brandInk = Color(0xFF064E3B),
-            brandInkSoft = Color(0xFF065F46),
-            trackGray = Color(0xFFE5E1D8),
             chipTextInk = Color(0xFF3A4149),
             overlayCard = Color(0xFF1E2436),
             // 抽屉底比白卡深一档，避免毛玻璃把卡片和背景洗成同一层。
@@ -174,10 +166,13 @@ internal data class AppPalette(
             sheetHandle = Color(0xFF6B6B6B),
             textWhite = Color(0xFFEDEDED), // 霜白主文字
             textGray = Color(0xFFA6A6A6), // 月灰：卡片底约 7.2:1
-            mintInk = Color(0xFF134E4A),
             // 夜间主色比日间浅一档（#2B5B84 在深灰上会糊），白字 4.57:1、卡片上 3.4:1。
             selectBlue = Color(0xFF3D7BA8),
-            textTertiary = Color(0xFF8C8C8C), // 卡片底约 5.1:1
+            // 12sp 辅助灰：卡片底 4.69:1、控件面（#303030）4.69:1、页面底 6.19:1。
+            // 原来是 #8C8C8C，压在控件面（surfaceSubtle #303030）上只有 3.92:1，
+            // 不满足 4.5:1；提亮到 #9A9A9A 后两处都过线，
+            // 与 textGray #A6A6A6 仍保留约 18% 的明度差，层级不塌。
+            textTertiary = Color(0xFF9A9A9A),
             surfaceSubtle = Color(0xFF303030), // 卡片上的控件面（比卡片亮）
             surfaceMuted = Color(0xFF202020), // 下沉面（比卡片暗）
             fieldBg = Color(0xFF202020),
@@ -186,15 +181,12 @@ internal data class AppPalette(
             disabledGray = Color(0xFF4D4D4D),
             warningInk = Color(0xFFF0C27B), // 琥珀亮档：警示底约 8:1
             warningBg = Color(0xFF2B2312),
-            warningBorder = Color(0xFF5C4A12),
-            premiumGold = Color(0xFFB45309), // 琥珀：付费填充，白字 5.0:1
-            premiumGoldDeep = Color(0xFFD9A05B), // 夜底琥珀文字/图标：卡片底 6.8:1
+            // 夜间 premiumGold 只作**填充**（其上白字 5.0:1）；作文字/图标必须用深档
+            // premiumGoldDeep（卡片底 6.8:1）。#B45309 直接当文字只有 3.05:1。
+            premiumGold = Color(0xFFB45309),
+            premiumGoldDeep = Color(0xFFD9A05B),
             premiumGoldInk = Color(0xFFFFFFFF),
-            premiumGoldEnd = Color(0xFF9A4708),
             successGreen = Color(0xFF34D399),
-            brandInk = Color(0xFF064E3B),
-            brandInkSoft = Color(0xFF065F46),
-            trackGray = Color(0xFF333333),
             chipTextInk = Color(0xFFC9C9C9),
             overlayCard = Color(0xFF252525),
             drawerGlassBg = Color(0xFF1A1A1A),
@@ -231,8 +223,6 @@ internal val textWhite: Color @Composable get() = LocalAppPalette.current.textWh
 
 internal val textGray: Color @Composable get() = LocalAppPalette.current.textGray
 
-internal val mintInk: Color @Composable get() = LocalAppPalette.current.mintInk
-
 internal val selectBlue: Color @Composable get() = LocalAppPalette.current.selectBlue
 
 internal val textTertiary: Color @Composable get() = LocalAppPalette.current.textTertiary
@@ -253,23 +243,13 @@ internal val warningInk: Color @Composable get() = LocalAppPalette.current.warni
 
 internal val warningBg: Color @Composable get() = LocalAppPalette.current.warningBg
 
-internal val warningBorder: Color @Composable get() = LocalAppPalette.current.warningBorder
-
 internal val premiumGold: Color @Composable get() = LocalAppPalette.current.premiumGold
 
 internal val premiumGoldDeep: Color @Composable get() = LocalAppPalette.current.premiumGoldDeep
 
 internal val premiumGoldInk: Color @Composable get() = LocalAppPalette.current.premiumGoldInk
 
-internal val premiumGoldEnd: Color @Composable get() = LocalAppPalette.current.premiumGoldEnd
-
 internal val successGreen: Color @Composable get() = LocalAppPalette.current.successGreen
-
-internal val brandInk: Color @Composable get() = LocalAppPalette.current.brandInk
-
-internal val brandInkSoft: Color @Composable get() = LocalAppPalette.current.brandInkSoft
-
-internal val trackGray: Color @Composable get() = LocalAppPalette.current.trackGray
 
 internal val chipTextInk: Color @Composable get() = LocalAppPalette.current.chipTextInk
 

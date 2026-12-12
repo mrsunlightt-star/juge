@@ -120,7 +120,7 @@ class MainUiBaselineTest {
     @Test
     fun `删除金句先弹二次确认`() {
         // 第三张种子金句的文案全库唯一（第一句与组件预览默认文案相同，选择器会歧义）
-        compose.onAllNodesWithText("life is hard，always", substring = true).onFirst()
+        compose.onAllNodesWithText("life is hard, always", substring = true).onFirst()
             .performTouchInput {
                 // 手写长按时序（按下→停满长按阈值→抬起），等价于长按手势
                 down(center)
@@ -155,8 +155,10 @@ class MainUiBaselineTest {
         compose.onNodeWithText("三体", substring = true).assertIsDisplayed()
     }
 
+    // 分类 chip 是互斥单选：2026-12 起语义角色从 Checkbox 更正为 RadioButton
+    // （报 Checkbox 会让 TalkBack 把「单选」念成「勾选框」）。
     private fun categoryChip(name: String) = compose.onNode(
-        hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
+        hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
     )
 
     /** 纵向可滚动容器（LazyColumn）。横向的 ScrollRow 也带滚动动作，必须区分开 */
