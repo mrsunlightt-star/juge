@@ -98,7 +98,7 @@ class WidthCache:
         return w
 
 
-def wrap_line(text, cjk_font, latin_font, wc, max_width):
+def wrap_line(text, cjk_font, latin_font, wc, max_width, avoid_orphan_punct=False):
     """按实际字宽贪心折行。超宽时优先回退到最近的空格/逗号处断开，保持代码可读。"""
     if not text.strip():
         return [text]
@@ -129,6 +129,18 @@ def wrap_line(text, cjk_font, latin_font, wc, max_width):
         cur.append(ch)
         cur_w += w
     out.append("".join(cur))
+
+    # 中文排版：句末标点不单独占一行。把上一行末尾的一两个字挪到标点前，
+    # 避免出现只有「。」的一行。源码材料不启用该规则（避免改动代码行）。
+    if avoid_orphan_punct and len(out) >= 2:
+        punct = "。，、；：！？…）】》」』"
+        last = out[-1]
+        if last and all(ch in punct for ch in last):
+            prev = out[-2]
+            if len(prev) >= 3:
+                take = min(2, len(prev) - 1)
+                out[-2] = prev[:-take]
+                out[-1] = prev[-take:] + last
     return out
 
 

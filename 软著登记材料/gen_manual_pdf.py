@@ -42,12 +42,12 @@ class Row:
 
     __slots__ = ("text", "font", "latin", "size", "indent", "blank", "key", "toc_page",
                  "image", "img_lines", "caption", "img_w", "side_texts", "img_h",
-                 "side_text_w")
+                 "side_text_w", "para")
 
     def __init__(self, text="", font=CJK, latin=LATIN, size=BODY_SIZE, indent=0.0,
                  blank=False, key=None, toc_page=None,
                  image=None, img_lines=1, caption="", img_w=None, side_texts=None,
-                 img_h=None, side_text_w=240.0):
+                 img_h=None, side_text_w=240.0, para=None):
         self.text = text
         self.font = font
         self.latin = latin
@@ -65,6 +65,7 @@ class Row:
         self.side_texts = list(side_texts or [])
         self.img_h = img_h if img_h is not None else img_lines * LEADING
         self.side_text_w = side_text_w
+        self.para = para
 
     def slots(self):
         """占用的版面行数：图片高度与并排正文取较大者。"""
@@ -85,7 +86,7 @@ def parse_markdown(path):
     with open(path, "r", encoding="utf-8") as f:
         lines = f.read().split("\n")
     for raw in lines:
-        line = raw.rstrip()
+        line = raw.rstrip().replace("`", "")
         if not line.strip():
             continue
         if line.startswith("# "):
@@ -112,7 +113,7 @@ IMG_W = reg_info.TEXT_W - 40.0
 # 手机整屏截图宽高比约 1:2.24，若按正文宽（443pt）铺满，高度会到 990pt——
 # 远超页面可用高度（40 行 × 16pt = 640pt），图片会被页面裁掉，且该页一行正文都放不下。
 # 因此限高：图片至多占 26 行（416pt），剩余 14 行留给图注与正文。
-MAX_IMG_LINES = 8
+MAX_IMG_LINES = 24
 
 
 SIDE_GAP = 14.0          # 图文之间的间距
@@ -150,7 +151,8 @@ def image_rows(caption, path, max_lines=MAX_IMG_LINES):
     cap_lines = []
     if caption:
         cap_lines = reg_info.wrap_line(caption, CJK, LATIN,
-                                       reg_info.WidthCache(BODY_SIZE), text_w)
+                                       reg_info.WidthCache(BODY_SIZE), text_w,
+                                       avoid_orphan_punct=True)
 
     # 右栏正文：图注放在最前，其余行留给调用方按正文填充（见 blocks_to_rows）
     return Row(
@@ -166,6 +168,7 @@ def image_rows(caption, path, max_lines=MAX_IMG_LINES):
 def blocks_to_rows(blocks, wc_body):
     """块 → 版面行。标题前后留空行，列表项带悬挂缩进。"""
     rows = []
+    para_id = 0
     for kind, text in blocks:
         if kind == "h1":
             continue  # 文档标题单独渲染
@@ -182,14 +185,20 @@ def blocks_to_rows(blocks, wc_body):
             rows.append(Row(blank=True))
             rows.append(Row(text, font=CJK_B, latin=LATIN_B, size=10.5, indent=0.0, key=text))
         elif kind == "bullet":
-            wrapped = reg_info.wrap_line(text, CJK, LATIN, wc_body, MAX_W - 21.0)
+            wrapped = reg_info.wrap_line(text, CJK, LATIN, wc_body, MAX_W - 21.0,
+                                         avoid_orphan_punct=True)
+            pid = para_id
+            para_id += 1
             for i, seg in enumerate(wrapped):
                 rows.append(Row(("· " + seg) if i == 0 else seg,
-                                indent=21.0 if i == 0 else 21.0))
+                                indent=21.0 if i == 0 else 21.0, para=pid))
         else:
-            wrapped = reg_info.wrap_line(text, CJK, LATIN, wc_body, MAX_W)
+            wrapped = reg_info.wrap_line(text, CJK, LATIN, wc_body, MAX_W,
+                                         avoid_orphan_punct=True)
+            pid = para_id
+            para_id += 1
             for seg in wrapped:
-                rows.append(Row(seg))
+                rows.append(Row(seg, para=pid))
     # 把图片块后面的正文行填进右栏空位。
     # 目的：让并排块里「图旁边有字」，而不是左边一张图、右边几行图注后留白。
     for i, r in enumerate(rows):
@@ -198,31 +207,50 @@ def blocks_to_rows(blocks, wc_body):
         need = r.img_lines - len(r.side_texts)
         if need <= 0:
             continue
-        # 从后面「普通正文行」里搬 need 行过来
-        take = []
+        # 从后面「普通正文行」里搬 need 行过来。
+        # 注意按**折行后的行数**累计：一个段落可能折成多行，
+        # 若整段塞进来会超过 need，把图片块撑高到整页，反而排不进当前页。
+        taken_lines = 0
         j = i + 1
-        while j < len(rows) and len(take) < need:
+        while j < len(rows) and taken_lines < need:
             nxt = rows[j]
             if nxt is None:
                 j += 1
                 continue
             if (not nxt.image) and (not nxt.blank) and nxt.text and nxt.key is None:
-                take.append(nxt)
-                rows[j] = None
-                j += 1
-            elif nxt.blank and not take:
+                # 同一段落的折行共享 para；整段能放下才搬，避免把一句话
+                # 拆成「右栏半句 + 图下半句」。
+                pid = nxt.para
+                group = []
+                k = j
+                while k < len(rows):
+                    cand = rows[k]
+                    if (cand is not None and not cand.image and not cand.blank
+                            and cand.text and cand.key is None and cand.para == pid):
+                        group.append(k)
+                        k += 1
+                    else:
+                        break
+                segs_all = []
+                for k in group:
+                    segs_all.extend(
+                        reg_info.wrap_line(rows[k].text, CJK, LATIN,
+                                           reg_info.WidthCache(BODY_SIZE),
+                                           r.side_text_w,
+                                           avoid_orphan_punct=True))
+                if taken_lines + len(segs_all) > need:
+                    break
+                r.side_texts.extend(segs_all)
+                taken_lines += len(segs_all)
+                for k in group:
+                    rows[k] = None
+                j = k
+            elif nxt.blank and taken_lines == 0:
                 # 允许跳过紧跟的空行，避免右侧出现空档
                 rows[j] = None
                 j += 1
             else:
                 break
-        for t in take:
-            r.side_texts.extend(
-                reg_info.wrap_line(t.text, CJK, LATIN,
-                                   reg_info.WidthCache(BODY_SIZE),
-                                   r.side_text_w))
-        if take:
-            rows = [x for x in rows if x is not None]
 
     # 去掉连续空行与开头的空行
     cleaned = []
@@ -330,8 +358,7 @@ def paginate(rows, per_page, min_text_lines=30):
             # 「每页不少于 30 行」按**正文行**计（图片与图注不计入，
             # 因为图注是说明文字，图片本身不是行）。末页放宽：
             # 材料最后不足 30 行属正常，硬凑反而会出现大段空白。
-            is_last = (end == total)
-            if text_lines < min_text_lines and not is_last:
+            if text_lines < min_text_lines:
                 continue
             if end < total and rows[end - 1].key is not None:
                 continue
