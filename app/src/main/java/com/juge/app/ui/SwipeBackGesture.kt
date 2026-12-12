@@ -6,6 +6,7 @@ import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -110,18 +111,27 @@ private fun Modifier.horizontalControlUsage(key: Any, value: () -> Int): Modifie
 }
 
 /**
- * 非滚动横向控件（如「我的」页的主题三档选择器）的手势独占标记。
+ * 非滚动横向控件（如「我的」页的主题三档选择器）的页级手势独占标记。
  *
- * 页面级右滑返回有一条判据：「按在横向控件上、但控件没动 → 这次右滑对控件没用途，
- * 交给翻页」。这对滚到头的横向行是对的，但分段选择器不是滚动行：用户按着它横向
- * 拖动时，本意是操作这个控件，而不是离开这一页。曾出现「点/拖主题三档，页面直接
- * 退回个性定制」。挂上本标记后，只要按下落在控件上，本次手势就归控件所有，
- * 页面级右滑返回不再触发（纯点按本来就不会越过 slop，不受影响）。
+ * 两件事：
+ * 1. 页面级右滑返回有一条判据：「按在横向控件上、但控件没动 → 这次右滑对控件没用途，
+ *    交给翻页」。这对滚到头的横向行是对的，但分段选择器不是滚动行：用户按着它横向
+ *    拖动时，本意是操作这个控件，而不是离开这一页。挂上标记后，只要按下落在控件上，
+ *    本次手势就归控件所有，右滑返回不再触发（纯点按本来就不会越过 slop）。
+ * 2. 外层 HorizontalPager 自己也会收横向拖动：控件不是 scrollable，不消费位移，
+ *    一次带速度的划动会被 pager 当成 fling——表现就是「切换主题时跳回个性定制」。
+ *    这里把越过 slop 的横向拖动消费掉，pager 收不到位移。只消费横向拖动，
+ *    点按与纵向滚动不受影响。
  */
 internal fun Modifier.swipeBackControlExclusive(): Modifier =
-    // 必须接在调用方链上：直接返回新 Modifier 会把 width/height 等上游约束丢掉
-    // （主题三档曾因此被拉满整行、顶到左边的「主题」标签）。
-    this.pointerInput(Unit) {
+    this
+        // 先占住横向拖动：Main 阶段子节点先于 pager 拿到事件，消费后 pager 不再起手。
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures { change, _ -> change.consume() }
+        }
+        // 必须接在调用方链上：直接返回新 Modifier 会把 width/height 等上游约束丢掉
+        // （主题三档曾因此被拉满整行、顶到左边的「主题」标签）。
+        .pointerInput(Unit) {
         awaitPointerEventScope {
             var wasPressed = false
             while (true) {

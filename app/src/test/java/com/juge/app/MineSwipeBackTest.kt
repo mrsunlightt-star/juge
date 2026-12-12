@@ -51,6 +51,20 @@ class MineSwipeBackTest {
         compose.onNodeWithText("组件风格").assertIsNotDisplayed()
     }
 
+    /**
+     * 主题三档上带速度的右滑：同样不能翻页。
+     *
+     * 慢拖（不越过半页）本来就会回弹，掩盖了问题；带速度的一划会把外层
+     * HorizontalPager 直接甩到上一页——用户看到的就是「切个主题跳回个性定制」。
+     */
+    @Test
+    fun `主题选择器上快速右滑不离开我的页`() {
+        openMine()
+        fastRightSwipeAt(centerOf("系统"))
+        compose.onNodeWithText("主题").assertIsDisplayed()
+        compose.onNodeWithText("组件风格").assertIsNotDisplayed()
+    }
+
     /** 页面上其他区域右滑：仍应退回「个性定制」 */
     @Test
     fun `我的页普通区域右滑返回个性定制`() {
@@ -81,6 +95,21 @@ class MineSwipeBackTest {
             repeat(6) {
                 advanceEventTime(16)
                 x += stepX
+                moveTo(Offset(x, start.y))
+            }
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    /** 带速度的右滑：短时间走完 300px，pager 会当成一次 fling */
+    private fun fastRightSwipeAt(start: Offset, distance: Float = 300f) {
+        compose.onRoot().performTouchInput {
+            down(start)
+            var x = start.x
+            repeat(3) {
+                advanceEventTime(16)
+                x += distance / 3f
                 moveTo(Offset(x, start.y))
             }
             up()
