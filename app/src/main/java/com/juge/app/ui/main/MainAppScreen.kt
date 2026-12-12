@@ -932,7 +932,9 @@ fun MainAppScreen(
                                 isRecovering = payState == PayFlow.State.Recovering,
                                 isExportingQuotes = isExportingQuotes,
                                 onThemeModeChange = onThemeModeChange,
-                                onActivate = { showProDialog = true },
+                                // 会员卡已经写清权益、价格与付款说明：这里直接拉起支付宝，
+                                // 不再先弹内容重复的付费墙。付费墙保留给锁定风格、深链等入口。
+                                onActivate = { PayFlow.startWebCheckout(activity) },
                                 onRecover = { PayFlow.startRecovery(activity) },
                                 onOpenRedeem = { redeemOpenRequest++ },
                                 onExportQuotes = { startExportQuotes() },

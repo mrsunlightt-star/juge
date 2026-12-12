@@ -28,8 +28,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * 会员入口的三个落点：「我的」页两态、付费墙、找回入口。
  *
- * 产品规则（2026-11，权益改绑支付宝账号后）：
- * - **未激活**：「我的」页显示金色支付按钮，点了进付费墙；
+ * 产品规则（2026-12 合并付费墙信息后）：
+ * - **未激活**：「我的」页会员卡直接展示权益与付款说明，支付按钮直接拉起支付宝；
+ *   付费墙仍保留给「选中会员风格」和浏览器回跳等入口；
  * - **已激活**：同一张卡展示购买时间、找回与导出，不再出现支付按钮；
  * - **付费墙**：主按钮是「支付宝支付」，次要入口是「已购买过？用支付宝找回」。
  *
@@ -106,6 +107,16 @@ class ProEntryUiTest {
         compose.onNodeWithText("待激活").assertIsDisplayed()
         compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").performClick()
         assertTrue(openedPro)
+    }
+
+    @Test
+    fun `未激活会员卡展示权益与付款说明`() {
+        setMinePage(isActivated = false, onOpenPro = {})
+
+        compose.onNodeWithText("✓ 解锁全部内置卡片风格，后续新增免费更新").assertIsDisplayed()
+        compose.onNodeWithText("✓ 导出全部金句为 Markdown 文件").assertIsDisplayed()
+        // 付款会跳出 App，卡片上必须提前说清楚（原先写在付费墙里）
+        compose.onNodeWithText("打开浏览器付款", substring = true).assertIsDisplayed()
     }
 
     @Test

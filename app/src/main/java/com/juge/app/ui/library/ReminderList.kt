@@ -31,8 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -56,7 +53,6 @@ import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.AppText
-import com.juge.app.ui.legal.LegalFooter
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
@@ -77,9 +73,6 @@ import com.juge.app.ui.theme.surfaceSubtle
  * - 选择模式（[selectionMode]）= 单击切换勾选；排序与长按菜单让位给批量操作。
  * 编辑/删除不再放在卡面上：两个 40dp 图标按钮挤占卡面高度，且 iOS 惯例就是收进长按菜单。
  */
-
-/** 列表末尾的页脚相关 item key：不参与「正文底部」测量 */
-private val footerItemKeys = setOf("footer", "footer_gap", "footer_clearance")
 
 @Composable
 internal fun ReminderList(
@@ -121,10 +114,7 @@ internal fun ReminderList(
 
     DragAutoScrollEffect(state = dragState, listState = listState)
 
-    // 数据是异步到的：第一帧列表里只有页脚，LazyColumn 会把「页脚」当成当前可见内容
-    // 并把滚动位置**锚定在底部**；金句随后插到页脚上方，列表就停在底部、首屏直接
-    // 露出协议页脚（真机复现）。数据到位后强制回到顶部，锚点才会落在第一条金句上。
-    // 这也保证「换分类」「重新加载」后从列表头开始看。
+    // 数据异步到达后从列表头开始看，不停在中间位置。
     // 只在「数据第一次到位」时回到顶部。不能把 displayList.size 放进 key：
     // 删除中段一条金句也会触发，列表会从用户正看的位置跳回「句子 1」。
     // 换分类仍由上面的 selectedCategoryId effect 负责；增删后由 LazyColumn 的 key 锚定原位。
@@ -135,59 +125,6 @@ internal fun ReminderList(
             listState.scrollToItem(0)
         }
     }
-    // 页脚与正文的距离（用户定档）：
-    // - 基准 96dp 是「固定距离」，长列表滚到底时页脚与最后一条金句始终隔这么远；
-    // - 内容不足一屏时，首屏会露出页脚，此时按实际缺口补足，把它整体推到首屏之外。
-    // 缺口按「正文底部距视口下沿还差多少」计算并直接赋给补足量（不是累加），
-    // 且不读页脚自身位置——否则补偿量会与页脚位置互为因果，逐帧来回振荡。
-    val footerBaseGap = 96.dp
-    var footerExtraPx by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val footerBaseGapPx = with(density) { footerBaseGap.toPx() }
-    // 内容变化（换分类 / 增删金句）后重新计算缺口
-    var measuredForContent by remember { mutableStateOf(-1) }
-    LaunchedEffect(displayList.size, isLoaded) {
-        if (measuredForContent != displayList.size) {
-            footerExtraPx = 0
-            measuredForContent = displayList.size
-        }
-    }
-    LaunchedEffect(listState, isLoaded, displayList.size) {
-        snapshotFlow {
-            val info = listState.layoutInfo
-            val atTop = listState.firstVisibleItemIndex == 0 &&
-                listState.firstVisibleItemScrollOffset == 0
-            // 缺口只能由「正文底部」推出，**绝不能**读页脚当前位置：
-            // 页脚位置 = 正文底部 + footerGap，而 footerGap 又由补偿量决定。
-            // 旧实现用 footer.offset 算缺口，补偿量刚把页脚推下去，下一帧缺口就变小、
-            // 补偿量跟着缩回去，两个值每帧互相抵消——页脚就在两个位置间持续跳动
-            // （用户反馈的「诗歌 / 激励页页脚一直闪」）。改算正文底部后，
-            // 补偿量与页脚位置解耦，同一份内容永远收敛到同一个值。
-            //
-            // 最后一条正文还在布局里，才谈得上「内容不足一屏」；长列表滚到顶部时
-            // 末条根本不在布局里，这时不需要补缺口（返回 0）。
-            val lastContentVisible = if (displayList.isEmpty()) {
-                info.visibleItemsInfo.any { it.key == "empty_state" }
-            } else {
-                info.visibleItemsInfo.any { it.key == displayList.last().id }
-            }
-            if (!isLoaded || !atTop || !lastContentVisible) {
-                0
-            } else {
-                // 只统计正文项，页脚自己的三个 item 不参与
-                val contentBottom = info.visibleItemsInfo
-                    .filterNot { it.key in footerItemKeys }
-                    .maxOfOrNull { it.offset + it.size } ?: 0
-                // 目标：页脚顶端落在视口下沿之外，多留 16px 余量避免边界抖动
-                (info.viewportSize.height - contentBottom - footerBaseGapPx + 16)
-                    .coerceAtLeast(0f)
-                    .toInt()
-            }
-        }.collect { deficit ->
-            if (deficit != footerExtraPx) footerExtraPx = deficit
-        }
-    }
-    val footerGap = footerBaseGap + with(density) { footerExtraPx.toDp() }
 
     LazyColumn(
         state = listState,
@@ -397,20 +334,11 @@ internal fun ReminderList(
                 }
             }
         }
-        // 数据到达前不挂页脚：否则页脚会先占住首屏，内容插入后列表还停在底部锚点。
+        // 协议、许可与备案入口已集中到「我的」页；这里只保留底部留白，
+        // 让最后一条金句滚到底时不被「录入新句」按钮（含 16dp 扩散阴影）压住。
+        // 高度从按钮几何推导，改按钮尺寸/边距/阴影时不会漏改这里。
         if (isLoaded) {
-            item(key = "footer_gap") {
-                // 页脚与最后一张卡片之间留出空间：首屏不露出页脚，滚到底时再完整出现。
-                // 间距按内容高度计算（见上方 footerGap），保证与最后一条金句保持固定距离。
-                Spacer(modifier = Modifier.height(footerGap))
-            }
-            item(key = "footer") {
-                // 页脚放在按钮上方：滚到底时《字体许可》不会被浮动按钮遮住
-                LegalFooter(onOpenDoc)
-            }
-            item(key = "footer_clearance") {
-                // 底部留白让页脚滚到「录入新句」按钮（含 16dp 扩散阴影）上方。
-                // 高度从按钮几何推导，改按钮尺寸/边距/阴影时不会漏改这里。
+            item(key = "fab_clearance") {
                 Spacer(modifier = Modifier.height(LibraryFabMetrics.listBottomClearance))
             }
         }

@@ -52,7 +52,6 @@ import com.juge.app.ui.BackgroundColorBlockedDialog
 import com.juge.app.ui.ColorPickerDialog
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.usesProFeature
-import com.juge.app.ui.legal.LegalFooter
 import com.juge.app.ui.main.WidgetSizeHint
 import com.juge.app.ui.main.WidgetSizeHintDialog
 import com.juge.app.ui.main.widgetSizeHintFor
@@ -402,12 +401,9 @@ fun AdjustTabContent(
         }
 
         item {
-            LegalFooter(onOpenDoc)
-        }
-
-        item {
-            // 只有保存条真的会出现时才留足它的高度 + 阴影余量，让协议页脚能滚到条上方；
-            // 条自动收起后回落成普通页脚留白，不再留下一条 96dp 的空带。
+            // 只有保存条真的会出现时才留足它的高度 + 阴影余量，让最后一张卡片能滚到条上方；
+            // 条自动收起后回落成普通底部留白，不再留下一条 96dp 的空带。
+            // 协议、许可与备案入口已集中到「我的」页，这里不再挂页脚。
             Spacer(modifier = Modifier.height(if (saveBarVisible) 96.dp else 24.dp))
         }
     }

@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -59,11 +58,13 @@ import com.juge.app.ui.AppFormRow
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppSecondaryButton
 import com.juge.app.ui.AppSectionGroup
+import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AppSectionCard
 import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppText
 import com.juge.app.ui.AppTextButton
+import com.juge.app.ui.legal.IcpFooter
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.bouncyPress
 import com.juge.app.ui.theme.AppMotion
@@ -172,7 +173,8 @@ internal fun MineTabContent(
             }
         }
 
-        AppSectionGroup(title = "外观") {
+        // 分组标题已去掉（2026-12 用户要求）：只保留内容与分组底部发丝线。
+        AppSectionGroupPlain {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -187,12 +189,11 @@ internal fun MineTabContent(
             }
         }
 
-        AppSectionGroup(title = "关于") {
+        AppSectionGroupPlain {
+            // 三行之间不再画分割线（2026-12 用户要求）：整组只由分组底部的发丝线收边。
             Column {
                 AppFormRow(label = "用户协议", horizontalPadding = 0.dp, onClick = { onOpenDoc("user") })
-                HorizontalDivider(color = borderBlue, thickness = 1.dp)
                 AppFormRow(label = "隐私政策", horizontalPadding = 0.dp, onClick = { onOpenDoc("privacy") })
-                HorizontalDivider(color = borderBlue, thickness = 1.dp)
                 AppFormRow(label = "字体许可", horizontalPadding = 0.dp, onClick = { onOpenDoc("license") })
             }
             // 设计稿「关于」里加了版本号：放在分组底部的小字，不占行高也不可点
@@ -299,6 +300,9 @@ internal fun MineTabContent(
                 }
             }
         }
+
+        // 备案号：「我的」页是全 App 唯一的展示位置（协议与字体许可在上面的「关于」分组）。
+        IcpFooter()
     }
 }
 
@@ -499,6 +503,28 @@ private fun MembershipCard(
         } else {
             AppText(
                 text = "一次性买断，永久有效；权益绑定付款时使用的支付宝账号。",
+                role = AppTextRole.micro,
+                color = textTertiary,
+            )
+            // 权益与付款说明从支付弹窗搬进卡片（2026-12 用户要求）：点卡片上的支付按钮
+            // 直接拉起支付宝，不再先弹一个内容重复的付费墙。付费墙仍保留给
+            // 「选中会员风格」和浏览器回跳等入口。
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                listOf(
+                    "解锁全部内置卡片风格，后续新增免费更新",
+                    "自定义背景图（本地照片）无限制使用",
+                    "多组件独立配置，一次激活永久保留",
+                    "导出全部金句为 Markdown 文件",
+                ).forEach { benefit ->
+                    AppText(
+                        text = "✓ $benefit",
+                        role = AppTextRole.bodySecondary,
+                    )
+                }
+            }
+            AppText(
+                text = "点「支付宝支付」将打开浏览器付款，付完自动回到句阁激活；" +
+                    "若浏览器询问「是否打开句阁」，请点允许。",
                 role = AppTextRole.micro,
                 color = textTertiary,
             )
