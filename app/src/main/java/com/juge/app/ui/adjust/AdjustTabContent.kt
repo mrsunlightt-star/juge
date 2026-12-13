@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.AppPrefs
+import com.juge.app.data.QuoteText
 import com.juge.app.data.UserColorPresets
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppIcon
@@ -84,11 +85,14 @@ fun AdjustTabContent(
     selectedReminderId: Long,
     selectedStyle: WidgetStyle,
     selectedContent: String,
+    /** 独立出处；与正文一起提交与落库，渲染在卡片底部一行小字 */
+    selectedSource: String = "",
     onStyleStateChange: (WidgetStyle) -> Unit,
     onContentStateChange: (String) -> Unit,
+    onSourceStateChange: (String) -> Unit = {},
     onSelectPreset: (Int, Long, WidgetStyle) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
-    onApplyToDesktop: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
+    onApplyToDesktop: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     /** 非会员点「选择本地图片」时拉起付费墙（自定义背景图为 PRO 专属） */
     onRequestPro: () -> Unit,
     onOpenDoc: (String) -> Unit,
@@ -168,8 +172,9 @@ fun AdjustTabContent(
     // 「忘了应用」的风险（方案 §03 明确不做）。
     var savedStyle by remember(selectedWidgetId, selectedReminderId) { mutableStateOf(selectedStyle) }
     var savedContent by remember(selectedWidgetId, selectedReminderId) { mutableStateOf(selectedContent) }
-    val unsavedChanges = remember(selectedStyle, selectedContent, savedStyle, savedContent) {
-        countChangedGroups(savedStyle, selectedStyle, savedContent, selectedContent)
+    var savedSource by remember(selectedWidgetId, selectedReminderId) { mutableStateOf(selectedSource) }
+    val unsavedChanges = remember(selectedStyle, selectedContent, selectedSource, savedStyle, savedContent, savedSource) {
+        countChangedGroups(savedStyle, selectedStyle, savedContent, selectedContent, savedSource, selectedSource)
     }
 
     // 付费激活前选中会员风格 / 自定义背景图时，onStyleChange 只会返回 PREVIEW_ONLY，
@@ -186,12 +191,13 @@ fun AdjustTabContent(
         when (onApplyToDesktop(
             selectedWidgetId,
             selectedReminderId,
-            selectedContent,
+            QuoteText(selectedContent, selectedSource),
             selectedStyle,
         )) {
             SaveOutcome.SAVED -> {
                 savedStyle = selectedStyle
                 savedContent = selectedContent
+                savedSource = selectedSource
                 val toast = if (selectedWidgetId != -1) {
                     "会员已生效，当前样式已同步到桌面"
                 } else {
@@ -326,6 +332,7 @@ fun AdjustTabContent(
                 StylePresetCard(
                     selectedStyle = selectedStyle,
                     selectedContent = selectedContent,
+                    selectedSource = selectedSource,
                     isActivated = isActivated,
                     selectedWidgetId = selectedWidgetId,
                     selectedReminderId = selectedReminderId,
@@ -343,10 +350,12 @@ fun AdjustTabContent(
                 TextStyleCard(
                     selectedStyle = selectedStyle,
                     selectedContent = selectedContent,
+                    selectedSource = selectedSource,
                     selectedWidgetId = selectedWidgetId,
                     selectedReminderId = selectedReminderId,
                     onStyleStateChange = onStyleStateChange,
                     onContentStateChange = onContentStateChange,
+                    onSourceStateChange = onSourceStateChange,
                     onStyleChange = onStyleChange
                 )
             }
@@ -357,6 +366,7 @@ fun AdjustTabContent(
             ColorTextureCard(
                 selectedStyle = selectedStyle,
                 selectedContent = selectedContent,
+                selectedSource = selectedSource,
                 selectedWidgetId = selectedWidgetId,
                 selectedReminderId = selectedReminderId,
                 fontColorPresets = fontColorPresets,
@@ -379,6 +389,7 @@ fun AdjustTabContent(
                 isActivated = isActivated,
                 selectedStyle = selectedStyle,
                 selectedContent = selectedContent,
+                selectedSource = selectedSource,
                 selectedWidgetId = selectedWidgetId,
                 selectedReminderId = selectedReminderId,
                 onStyleStateChange = onStyleStateChange,
@@ -416,7 +427,7 @@ fun AdjustTabContent(
     // 停留 [SAVE_BAR_APPLIED_LINGER_MS] 后把基线跟上，条自动收起；下一次改设置再出现。
     // 预览态（会员风格 / 未绑定）没有自动落库路径，必须等用户显式「保存并应用」，
     // 不能替他们把基线推平，否则按钮会被误收走。
-    LaunchedEffect(unsavedChanges, saveBarState, selectedStyle, selectedContent) {
+    LaunchedEffect(unsavedChanges, saveBarState, selectedStyle, selectedContent, selectedSource) {
         if (unsavedChanges == 0) return@LaunchedEffect
         if (saveBarState == SaveBarMode.PREVIEW_PRO ||
             saveBarState == SaveBarMode.PREVIEW_UNBOUND
@@ -426,6 +437,7 @@ fun AdjustTabContent(
         delay(SAVE_BAR_APPLIED_LINGER_MS)
         savedStyle = selectedStyle
         savedContent = selectedContent
+        savedSource = selectedSource
     }
     AdjustSaveBarHost(
         unsavedChanges = unsavedChanges,
@@ -442,11 +454,17 @@ fun AdjustTabContent(
                 }
                 return@AdjustSaveBarHost
             }
-            val outcome = onApplyToDesktop(selectedWidgetId, selectedReminderId, selectedContent, selectedStyle)
+            val outcome = onApplyToDesktop(
+                selectedWidgetId,
+                selectedReminderId,
+                QuoteText(selectedContent, selectedSource),
+                selectedStyle,
+            )
             when (outcome) {
                 SaveOutcome.SAVED -> {
                     savedStyle = selectedStyle
                     savedContent = selectedContent
+                    savedSource = selectedSource
                     if (selectedWidgetId != -1) {
                         val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
                         widgetSizeHintFor(
@@ -518,7 +536,7 @@ fun AdjustTabContent(
                 ImageSlot.SECONDARY -> selectedStyle.withCroppedSecondaryImage(path)
             }
             onStyleStateChange(newStyle)
-            onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+            onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
             pendingCropUriString = null
         }
     )
@@ -595,9 +613,11 @@ internal fun countChangedGroups(
     currentStyle: WidgetStyle,
     savedContent: String,
     currentContent: String,
+    savedSource: String = "",
+    currentSource: String = "",
 ): Int {
     var groups = 0
-    if (savedContent != currentContent) groups++
+    if (savedContent != currentContent || savedSource != currentSource) groups++
     if (savedStyle.font != currentStyle.font ||
         savedStyle.fontSizeSp != currentStyle.fontSizeSp ||
         savedStyle.fontBold != currentStyle.fontBold ||

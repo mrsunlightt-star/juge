@@ -495,6 +495,7 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                             WidgetConfig(
                                 name = "${WidgetConfigBinding.AUTO_CONFIG_NAME_PREFIX}$appWidgetId",
                                 content = reminder.content,
+                                source = reminder.source,
                                 sizeType = getWidgetSizeString(context, appWidgetId).replace("*", "x"),
                                 styleJson = reminder.styleJson ?: WidgetStyle.DEFAULT.toJsonString(),
                                 autoCreated = true
@@ -505,7 +506,9 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                     bindIndependentConfig(context, appWidgetId, source, bindings, false) ?: return
                 }
                 val styleJson = reminder.styleJson ?: getWidgetStyle(context, appWidgetId, config.styleJson).toJsonString()
-                db.updateWidgetConfig(config.copy(content = reminder.content, styleJson = styleJson))
+                db.updateWidgetConfig(
+                    config.copy(content = reminder.content, source = reminder.source, styleJson = styleJson)
+                )
                 prefs.edit().putString(KEY_WIDGET_STYLE + appWidgetId, styleJson).apply()
             }
         }
@@ -796,6 +799,7 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                     widthDp = minWidthDp,
                     heightDp = minHeightDp,
                     content = config.content,
+                    source = config.source,
                     style = style
                 )
             }

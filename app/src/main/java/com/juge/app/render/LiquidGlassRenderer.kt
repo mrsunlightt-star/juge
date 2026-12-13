@@ -210,6 +210,7 @@ internal object LiquidGlassRenderer {
                 context = scene.context,
                 content = scene.content,
                 style = textLayerStyle(scene.style),
+                source = scene.source,
                 scale = scene.scale,
                 densityScale = scene.densityScale,
                 targetWidth = width,

@@ -67,8 +67,9 @@ internal object RuledLetterRenderer {
         height * (FIRST_RULE_FRACTION + RULE_PITCH_FRACTION * index)
 
     fun drawContent(scene: RenderScene) {
-        val content = scene.content
-        if (content.isBlank()) return
+        val content = scene.quoteBody
+        val source = scene.quoteSource
+        if (content.isBlank() && source.isBlank()) return
 
         val style = scene.style
         val width = scene.targetWidth.toFloat()
@@ -77,6 +78,10 @@ internal object RuledLetterRenderer {
         val textWidth = (width * (TEXT_RIGHT_FRACTION - TEXT_LEFT_FRACTION)).coerceAtLeast(1f)
         if (pitch <= 0f) return
 
+        // 有出处时，正文少排一行：最后一条可写横线让给出处（字号约 64%）
+        val hasSource = source.isNotBlank()
+        val bodyLines = if (hasSource) (MAX_LINES - 1).coerceAtLeast(1) else MAX_LINES
+
         val requestedSize = style.fontSizeSp * scene.scale * CardTextRenderer.FONT_SIZE_SCALE
         val paint = CardTextRenderer.createTextPaint(style, scene.context, requestedSize)
         val textSize = fitTextSize(paint, requestedSize, pitch)
@@ -84,8 +89,8 @@ internal object RuledLetterRenderer {
         paint.textSize = textSize
 
         val fullLayout = buildLayout(content, paint, textWidth, style, maxLines = null)
-        val layout = if (fullLayout.lineCount > MAX_LINES) {
-            buildLayout(content, paint, textWidth, style, maxLines = MAX_LINES)
+        val layout = if (fullLayout.lineCount > bodyLines) {
+            buildLayout(content, paint, textWidth, style, maxLines = bodyLines)
         } else {
             fullLayout
         }
@@ -114,6 +119,27 @@ internal object RuledLetterRenderer {
             canvas.restore()
         }
         canvas.restore()
+
+        if (hasSource) {
+            val sourcePaint = CardTextRenderer.createTextPaint(
+                style, scene.context, (textSize * 0.64f).coerceAtLeast(1f)
+            ).apply {
+                // 与普通卡片的出处同一套视觉：字间距收 40%、整体 72% 不透明度
+                letterSpacing = style.letterSpacing * 0.6f
+                alpha = (0.72f * 255f).toInt().coerceIn(0, 255)
+            }
+            val sourceText = TextUtils.ellipsize(source, sourcePaint, textWidth, TextUtils.TruncateAt.END)
+                .toString()
+            if (sourceText.isNotEmpty()) {
+                val sourceBaseline = ruleY(MAX_LINES, height) - sourcePaint.fontMetrics.descent - baselineGap
+                // 出处固定右下角，不随正文对齐方式移动
+                val sourceX = right - sourcePaint.measureText(sourceText)
+                canvas.save()
+                canvas.clipRect(left, ruleY(MAX_LINES - 1, height), right, ruleY(MAX_LINES, height))
+                canvas.drawText(sourceText, sourceX, sourceBaseline, sourcePaint)
+                canvas.restore()
+            }
+        }
     }
 
     private fun buildLayout(

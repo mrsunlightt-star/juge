@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import com.juge.app.data.QuoteAttribution
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.BlueNoteRenderer.drawBlueNoteChrome
@@ -58,8 +59,21 @@ internal class RenderScene(
     val targetWidth: Int,
     val targetHeight: Int,
     val bitmap: Bitmap,
+    /** 独立出处；为空时 [quoteSource] 会从正文尾部兼容识别（历史配置） */
+    val source: String = "",
 ) {
     val canvas = Canvas(bitmap)
+
+    /**
+     * 正文与出处：显式出处优先，没有时从正文最后一行尾部识别。
+     *
+     * 渲染端也做这一层解析，是为了让升级前把「——作者」写进正文的旧配置
+     * 不用改库也能在卡片底部看到出处；识别不出时 [quoteSource] 为空，
+     * 画面与旧版逐像素一致。
+     */
+    private val quote: Pair<String, String> = QuoteAttribution.resolve(content, source)
+    val quoteBody: String get() = quote.first
+    val quoteSource: String get() = quote.second
 
     val traits = style.shape.traits()
 

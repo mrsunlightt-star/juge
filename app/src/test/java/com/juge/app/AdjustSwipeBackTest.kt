@@ -60,7 +60,8 @@ class AdjustSwipeBackTest {
     @Test
     fun `金句输入框右滑返回跃然纸上`() {
         openAdjust()
-        val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode()
+        // 正文与出处各有一个输入框；这里测的是正文框（第一个）
+        val field = compose.onAllNodes(hasSetTextAction())[0].fetchSemanticsNode()
         rightSwipeAt(field.boundsInRoot.center)
         assertOnLibrary()
     }

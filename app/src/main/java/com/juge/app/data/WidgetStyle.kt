@@ -15,12 +15,19 @@ enum class WidgetFont(
     // 纯拉丁字体：没有汉字字形，中文靠系统字体回退。选项名与界面提示据此区分，
     // 避免用户选了「英文衬线」却发现中文金句毫无变化。
     val latinOnly: Boolean = false,
+    // 真 Bold 字重：只有句阁宋体同时带了 Regular / Bold 两档。
+    // 为空时渲染层继续用 Typeface.create(..., BOLD) 合成粗体。
+    val boldFontPath: String? = null,
 ) {
     DEFAULT(null, "系统默认"),
     // 文件名沿用原名（Assets 路径与老存档无关，但没必要为改名动资源）；
     // 字体内部的 family name 已按 OFL 第 3 条改成「句阁黑体 / 句阁宋体」。
     SOURCE_HAN_SANS("fonts/SourceHanSansCN-Regular.otf", "句阁黑体"),
-    SOURCE_HAN_SERIF("fonts/SourceHanSerifCN-Regular.otf", "句阁宋体"),
+    SOURCE_HAN_SERIF(
+        "fonts/SourceHanSerifCN-Regular.otf",
+        "句阁宋体",
+        boldFontPath = "fonts/SourceHanSerifCN-Bold.otf",
+    ),
     LXGW_NEO_ZHISONG("fonts/LXGWNeoZhiSong.ttf", "霞鹜新致宋"),
     LXGW_NEO_XIHEI_SCREEN("fonts/LXGWNeoXiHeiScreen.ttf", "霞鹜新晰黑 Screen"),
     // 枚举名保持 LXGW_WENKAI 不变：旧存档按 name 序列化，改名会让老用户字体选择回退为默认
@@ -46,12 +53,15 @@ enum class WidgetFont(
     // 但单字偏窄长，选它时字号需要视觉上放大一档。3500 常用字全覆盖，8105 覆盖 7031。
     WDXL_LUBRIFONT_SC("fonts/WDXLLubrifontSC-Regular.ttf", "WDXL 滑油字");
 
-    fun getTypeface(context: Context): Typeface {
-        if (fontPath != null) {
-            typefaceCache[fontPath]?.let { return it }
+    fun getTypeface(context: Context, bold: Boolean = false): Typeface {
+        // Bold 字库加载失败时回退到同族 Regular，而不是直接掉到系统字体
+        val paths = if (bold) listOf(boldFontPath, fontPath) else listOf(fontPath)
+        for (path in paths) {
+            if (path == null) continue
+            typefaceCache[path]?.let { return it }
             try {
-                val typeface = Typeface.createFromAsset(context.assets, fontPath)
-                typefaceCache[fontPath] = typeface
+                val typeface = Typeface.createFromAsset(context.assets, path)
+                typefaceCache[path] = typeface
                 return typeface
             } catch (e: Exception) {
                 // 读取失败则优雅降级

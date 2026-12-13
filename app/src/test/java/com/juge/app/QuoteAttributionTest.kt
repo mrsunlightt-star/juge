@@ -61,4 +61,47 @@ class QuoteAttributionTest {
         assertEquals(body, body2)
         assertEquals(source, source2)
     }
+
+    @Test
+    fun `署名写在最后一行时也能拆出来`() {
+        val raw = "第一行正文\n第二行正文\n—— 刘慈欣《三体》"
+        val (body, source) = QuoteAttribution.splitTrailing(raw)
+        assertEquals("第一行正文\n第二行正文", body)
+        assertEquals("刘慈欣《三体》", source)
+    }
+
+    @Test
+    fun `单个破折号两侧有空格时按出处处理`() {
+        val (body, source) = QuoteAttribution.splitTrailing("但愿人长久，千里共婵娟。 — 苏轼")
+        assertEquals("但愿人长久，千里共婵娟。", body)
+        assertEquals("苏轼", source)
+    }
+
+    @Test
+    fun `正文中间的连接号不拆`() {
+        val raw = "我想—不，我不想了"
+        val (body, source) = QuoteAttribution.splitTrailing(raw)
+        assertEquals(raw, body)
+        assertEquals("", source)
+    }
+
+    @Test
+    fun `显式出处优先于正文尾部识别`() {
+        val (body, source) = QuoteAttribution.resolve("正文 —— 李白", "杜甫")
+        assertEquals("正文 —— 李白", body)
+        assertEquals("杜甫", source)
+    }
+
+    @Test
+    fun `没有显式出处时回退到尾部识别`() {
+        val (body, source) = QuoteAttribution.resolve("正文 —— 李白", "")
+        assertEquals("正文", body)
+        assertEquals("李白", source)
+    }
+
+    @Test
+    fun `出处写法统一去掉首尾空白与前导破折号`() {
+        assertEquals("刘慈欣《三体》", QuoteAttribution.normalize("  —— 刘慈欣《三体》  "))
+        assertEquals("", QuoteAttribution.normalize("   "))
+    }
 }

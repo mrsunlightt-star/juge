@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.ContentScale
+import com.juge.app.data.QuoteText
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AppText
@@ -37,12 +38,13 @@ import com.juge.app.ui.theme.textGray
 internal fun StylePresetCard(
     selectedStyle: WidgetStyle,
     selectedContent: String,
+    selectedSource: String = "",
     isActivated: Boolean,
     selectedWidgetId: Int,
     selectedReminderId: Long,
     onSelectPreset: (Int, Long, WidgetStyle) -> Unit,
     onStyleStateChange: (WidgetStyle) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     onOpenStyleLibrary: () -> Unit = {},
 ) {
     // 2026-12 定档：「组件风格」与「全部 N 款」并排同一行、同一字号同一颜色。
@@ -129,6 +131,7 @@ internal fun StylePresetCard(
                 title = "明信片风格",
                 selectedStyle = selectedStyle,
                 selectedContent = selectedContent,
+                selectedSource = selectedSource,
                 isActivated = isActivated,
                 selectedWidgetId = selectedWidgetId,
                 selectedReminderId = selectedReminderId,

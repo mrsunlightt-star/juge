@@ -63,10 +63,28 @@ class WidgetFontRenderTest {
         latinBaseline.recycle()
     }
 
+    @Test
+    fun `句阁宋体 Regular 与 Bold 是两档真字重`() {
+        val context = RuntimeEnvironment.getApplication()
+        val regular = render(context, WidgetFont.SOURCE_HAN_SERIF, cjkSample)
+        val bold = render(context, WidgetFont.SOURCE_HAN_SERIF, cjkSample, bold = true)
+        try {
+            assertTrue("Bold 渲染结果全透明", hasOpaquePixel(bold))
+            assertTrue(
+                "Bold 与 Regular 渲染完全一致，Bold 字库可能未被应用",
+                differsFrom(bold, regular),
+            )
+        } finally {
+            regular.recycle()
+            bold.recycle()
+        }
+    }
+
     private fun render(
         context: android.content.Context,
         font: WidgetFont,
         content: String,
+        bold: Boolean = false,
     ): Bitmap =
         WidgetCanvasRenderer.render(
             context = context,
@@ -77,6 +95,7 @@ class WidgetFontRenderTest {
                 shape = WidgetShape.RECTANGLE,
                 font = font,
                 fontSizeSp = 34f,
+                fontBold = bold,
                 fontColor = Color.BLACK,
                 backgroundColor = Color.WHITE,
             ),

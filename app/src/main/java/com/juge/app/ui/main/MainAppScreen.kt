@@ -43,6 +43,7 @@ import com.juge.app.data.AppPrefs
 import com.juge.app.data.Category
 import com.juge.app.data.DbHelper
 import com.juge.app.data.QuoteMarkdownExporter
+import com.juge.app.data.QuoteText
 import com.juge.app.data.Reminder
 import com.juge.app.data.ThemeMode
 import com.juge.app.data.TrialManager
@@ -468,6 +469,10 @@ fun MainAppScreen(
     var textContentState by rememberSaveable(selectedConfig?.id) {
         mutableStateOf(selectedConfig?.content ?: "")
     }
+    // 出处与正文同属一份草稿：旋转 / 切换组件时一起保存与恢复
+    var textSourceState by rememberSaveable(selectedConfig?.id) {
+        mutableStateOf(selectedConfig?.source ?: "")
+    }
 
     // 防抖写库任务：声明在 LaunchedEffect 之前，切换组件时可 join 等待未落库的写入完成
     var persistJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -482,6 +487,7 @@ fun MainAppScreen(
             val boundConfigId = ReminderWidgetProvider.getBoundConfigId(context, selectedWidgetId)
             val config = widgetConfigs.find { it.id == boundConfigId } ?: widgetConfigs.firstOrNull()
             textContentState = config?.content ?: ""
+            textSourceState = config?.source ?: ""
             val loadedStyle = ReminderWidgetProvider.getWidgetStyle(context, selectedWidgetId, config?.styleJson)
             updateCurrentStyle(loadedStyle)
         }
@@ -563,7 +569,7 @@ fun MainAppScreen(
 
     // 编辑/预览期真正落库。调用前已经判断过付费权限。
     // 尺寸提示不放这里：风格切换也会走这条保存路径，提前弹窗会打断用户比较风格。
-    val persistStyle: (Int, Long, String, WidgetStyle) -> SaveOutcome = persist@{ widgetId, configId, newContent, style ->
+    val persistStyle: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome = persist@{ widgetId, configId, text, style ->
         val target = try {
             if (widgetId != -1) {
                 ReminderWidgetProvider.ensureIndependentConfig(context, widgetId, configId)
@@ -609,7 +615,8 @@ fun MainAppScreen(
                 withContext(Dispatchers.IO) {
                     dbHelper.updateWidgetConfig(
                         target.copy(
-                            content = newContent,
+                            content = text.content,
+                            source = text.source,
                             styleJson = finalStyle.toJsonString()
                         )
                     )
@@ -649,24 +656,24 @@ fun MainAppScreen(
     // 编辑回调（输入文字、改字体/颜色/圆角/不透明度等）：
     // 未激活时如果当前是付费风格/自定义背景图，只更新 App 内预览，
     // 不落库、不触发桌面更新，也不弹付费框；等用户点「保存并应用到桌面」时再拦截。
-    val onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome = onStyleChange@{ widgetId, configId, newContent, newStyle ->
+    val onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome = onStyleChange@{ widgetId, configId, text, newStyle ->
         // 主体四周透明的形状不支持背景色，落库前统一清空，避免旧配色残留导致外围露出包裹卡片
         val style = newStyle.withoutUnsupportedBackgroundColor()
         if (requiresProForDesktop(style, isPro(), widgetId)) {
             return@onStyleChange SaveOutcome.PREVIEW_ONLY
         }
-        persistStyle(widgetId, configId, newContent, style)
+        persistStyle(widgetId, configId, text, style)
     }
 
     // 唯一付费拦截点：点「保存并应用到桌面小组件」时才判断。
     // 没有桌面目标（widgetId == -1）时不拦截，保持与旧逻辑一致。
-    val onApplyToDesktop: (Int, Long, String, WidgetStyle) -> SaveOutcome = apply@{ widgetId, configId, newContent, newStyle ->
+    val onApplyToDesktop: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome = apply@{ widgetId, configId, text, newStyle ->
         val style = newStyle.withoutUnsupportedBackgroundColor()
         if (requiresProForDesktop(style, isPro(), widgetId)) {
             showProDialog = true
             return@apply SaveOutcome.REQUIRES_PRO
         }
-        persistStyle(widgetId, configId, newContent, style)
+        persistStyle(widgetId, configId, text, style)
     }
 
     MainOverlays(
@@ -742,6 +749,7 @@ fun MainAppScreen(
                         selectedWidgetId = selectedWidgetId,
                         currentStyle = currentStyle,
                         textContentState = textContentState,
+                        textSourceState = textSourceState,
                         previewBoxHeightDp = previewBoxHeightDp,
                         previewHeightForPage = ::previewHeightForPage,
                         onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } },
@@ -902,7 +910,10 @@ fun MainAppScreen(
                                 selectedWidgetId = selectedWidgetId,
                                 selectedConfigId = selectedConfigId,
                                 currentStyle = currentStyle,
-                                onContentChanged = { textContentState = it },
+                                onContentChanged = {
+                                    textContentState = it.content
+                                    textSourceState = it.source
+                                },
                                 onStyleChange = onStyleChange,
                                 onOpenDoc = { showLegalDoc = it },
                                 onPullToSync = reloadAll,
@@ -917,11 +928,13 @@ fun MainAppScreen(
                                 selectedReminderId = selectedReminder?.id ?: -1L,
                                 selectedStyle = currentStyle,
                                 selectedContent = textContentState,
+                                selectedSource = textSourceState,
                                 onStyleStateChange = { updateCurrentStyle(it) },
                                 onContentStateChange = { textContentState = it },
+                                onSourceStateChange = { textSourceState = it },
                                 onSelectPreset = { wId, rId, newStyle ->
                                     updateCurrentStyle(newStyle)
-                                    onStyleChange(wId, rId, textContentState, newStyle)
+                                    onStyleChange(wId, rId, QuoteText(textContentState, textSourceState), newStyle)
                                 },
                                 onStyleChange = { wId, rId, text, newStyle ->
                                     onStyleChange(wId, rId, text, newStyle)

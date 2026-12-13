@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.juge.app.WidgetCanvasRenderer
 import com.juge.app.data.WidgetShape
+import com.juge.app.data.QuoteText
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppText
 import com.juge.app.ui.PresetThumbnailBox
@@ -65,12 +66,13 @@ import kotlinx.coroutines.withContext
 internal fun PostcardPresetsRow(
     selectedStyle: WidgetStyle,
     selectedContent: String,
+    selectedSource: String = "",
     isActivated: Boolean,
     selectedWidgetId: Int,
     selectedReminderId: Long,
     onSelectPreset: (Int, Long, WidgetStyle) -> Unit,
     onStyleStateChange: (WidgetStyle) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     title: String? = null,
     modifier: Modifier = Modifier
 ) {
@@ -148,6 +150,7 @@ internal fun PostcardPresetsRow(
             IllustrationPresetItems(
                 selectedStyle = selectedStyle,
                 selectedContent = selectedContent,
+                selectedSource = selectedSource,
                 isActivated = isActivated,
                 selectedWidgetId = selectedWidgetId,
                 selectedReminderId = selectedReminderId,
@@ -303,11 +306,12 @@ private fun BoxScope.PresetFreeBadge(preset: WidgetStyle) {
 private fun IllustrationPresetItems(
     selectedStyle: WidgetStyle,
     selectedContent: String,
+    selectedSource: String = "",
     isActivated: Boolean,
     selectedWidgetId: Int,
     selectedReminderId: Long,
     onStyleStateChange: (WidgetStyle) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome
 ) {
     val context = LocalContext.current
     WidgetStyle.ILLUSTRATION_PRESETS.forEachIndexed { _, (resName, desc) ->
@@ -339,7 +343,7 @@ private fun IllustrationPresetItems(
                     // （收口在 withInheritedUserTuningFrom：圆角与不透明度按用户偏好继承）
                     val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).withInheritedUserTuningFrom(selectedStyle)
                     previewOrApplyPreset(newStyle, isActivated, onStyleStateChange) {
-                        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, it)
+                        onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), it)
                     }
                 },
             horizontalAlignment = Alignment.CenterHorizontally

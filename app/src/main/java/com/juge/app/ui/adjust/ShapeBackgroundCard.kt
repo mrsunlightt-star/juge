@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.ImageScaleMode
 import com.juge.app.data.WidgetShape
+import com.juge.app.data.QuoteText
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AppNumberStepperRow
@@ -30,10 +31,11 @@ internal fun ShapeBackgroundCard(
     isActivated: Boolean,
     selectedStyle: WidgetStyle,
     selectedContent: String,
+    selectedSource: String = "",
     selectedWidgetId: Int,
     selectedReminderId: Long,
     onStyleStateChange: (WidgetStyle) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     onPickImage: () -> Unit,
     /** 第二张图（卡面里有两块图片容器的风格才需要，见 [WidgetStyle.hasSecondaryImageSlot]） */
     onPickSecondaryImage: () -> Unit = {},
@@ -48,7 +50,7 @@ internal fun ShapeBackgroundCard(
     // 两个步进器共用：先更新内存态（预览立即跟手），再按原有防抖链路落库
     fun applyStyle(newStyle: WidgetStyle) {
         onStyleStateChange(newStyle)
-        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+        onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
     }
     AppSectionGroupPlain {
         // 外框圆角（适用于卡片类形状）。
@@ -97,7 +99,7 @@ internal fun ShapeBackgroundCard(
                 onClear = {
                     val newStyle = selectedStyle.copy(backgroundImagePath = null)
                     onStyleStateChange(newStyle)
-                    onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                    onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                 },
             )
             ImageSlotBlock(
@@ -113,7 +115,7 @@ internal fun ShapeBackgroundCard(
                     // 清掉路径后右窗回退到设计稿那条线稿，外观与「没选过图」一致
                     val newStyle = selectedStyle.copy(secondaryImagePath = null)
                     onStyleStateChange(newStyle)
-                    onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                    onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                 },
             )
         } else {
@@ -147,7 +149,7 @@ internal fun ShapeBackgroundCard(
                         // 2) 落库成功后由 persist 按引用计数决定删不删。
                         val newStyle = selectedStyle.copy(backgroundImagePath = null)
                         onStyleStateChange(newStyle)
-                        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                        onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                     },
                     modifier = Modifier.align(Alignment.End),
                     color = dangerRed,

@@ -1,4 +1,19 @@
 package com.juge.app.ui.adjust
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import com.juge.app.data.QuoteAttribution
+import com.juge.app.data.QuoteText
+import com.juge.app.ui.theme.AppShape
+import com.juge.app.ui.theme.borderBlue
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,65 +60,170 @@ internal fun TextStyleCard(
     selectedReminderId: Long,
     onStyleStateChange: (WidgetStyle) -> Unit,
     onContentStateChange: (String) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
+    /** 独立出处；与正文同在一张输入卡里，失焦时自动识别正文尾部的署名 */
+    selectedSource: String = "",
+    onSourceStateChange: (String) -> Unit = {},
 ) {
-    // 所有步进器共用：先更新内存态（预览立即跟手），再按原有防抖链路落库
+    val context = LocalContext.current
+    // 超出上限时不再静默吞键：用户会以为输入法卡住了，其实每个字都被丢掉。
+    // 先让文字进状态（编辑框里能看见），再在输入框下说明「只保存了前 500 字」。
+    var overflowed by remember { mutableStateOf(false) }
+
+    // 所有步进器 / 胶囊共用：先更新内存态（预览立即跟手），再按原有防抖链路落库
     fun applyStyle(newStyle: WidgetStyle) {
         onStyleStateChange(newStyle)
-        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
-    }
-    AppSectionGroupPlain {
-        // 超出上限时不再静默吞键：用户会以为输入法卡住了，其实每个字都被丢掉。
-        // 先让文字进状态（编辑框里能看见），再在输入框下说明「只保存了前 500 字」。
-        var overflowed by remember { mutableStateOf(false) }
-
-        // 金句输入（最多 500 字）。
-        // minLines = 5、maxLines 不设上限：默认就能看到五行文本，框高还会随内容继续增长，
-        // 长文本在框内既不滚动也不截断
-        // （外层 LazyColumn 负责整页滚动，卡片自身的 animateContentSize 让长高过程平滑）。
-        // 原来的「展开 / 收起 12 行」箭头与 textExpanded 状态已删掉——高度自适应后不再需要折叠。
-        AppTextField(
-            value = selectedContent,
-            onValueChange = {
-                if (it.length <= 500) {
-                    overflowed = false
-                    onContentStateChange(it)
-                    onStyleChange(selectedWidgetId, selectedReminderId, it, selectedStyle)
-                } else {
-                    // 截到 500 字保存，同时把「被截了」这件事说出来。不把超长串塞进状态：
-                    // 落库层有 500 字硬校验，状态里留着超长内容会在防抖保存时整条失败。
-                    overflowed = true
-                    val capped = it.take(500)
-                    onContentStateChange(capped)
-                    onStyleChange(selectedWidgetId, selectedReminderId, capped, selectedStyle)
-                }
-            },
-            placeholder = "输入桌面小组件上显示的金句",
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = AppType.body,
-            singleLine = false,
-            minLines = 5,
-            maxLines = Int.MAX_VALUE,
-            isError = overflowed,
-            // 白面输入框：这一页直接铺在纸色页面底上，白框比灰纸框更干净，
-            // 也与页面里的白卡、悬浮保存条同一套「纸 + 白面」语言。
-            // 聚焦不变色——大段正文靠光标与逐字晕开提示正在输入，避免打字时整块变灰。
-            containerColor = cardBg,
-            focusedContainerColor = cardBg,
-            supportingText = {
-                AppText(
-                    text = if (overflowed) {
-                        "最多 500 字，超出的部分未保存（当前已保留 ${selectedContent.length} 字）"
-                    } else {
-                        "已输入 ${selectedContent.length} 字"
-                    },
-                    role = AppTextRole.caption,
-                    color = if (overflowed) dangerRed else Color.Unspecified,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
-                )
-            },
+        onStyleChange(
+            selectedWidgetId, selectedReminderId,
+            QuoteText(selectedContent, selectedSource), newStyle,
         )
+    }
+
+    /**
+     * 正文失焦时识别尾部署名。
+     *
+     * 不在每次输入时实时拆：用户按退格删到破折号附近时，实时拆会把光标
+     * 和输入框内容来回搬。只在明确的离开输入框时处理一次；出处框已有内容时
+     * 绝不覆盖，避免吞掉用户手填的署名。
+     */
+    fun detectSource() {
+        if (selectedSource.isNotBlank() || selectedContent.isBlank()) return
+        val (body, source) = QuoteAttribution.splitTrailing(selectedContent)
+        if (source.isBlank() || body == selectedContent) return
+        // 拆分只减少正文长度，不会改变「是否曾超出 500 字」这一事实，提示保持原样
+        val capped = body.take(500)
+        onContentStateChange(capped)
+        onSourceStateChange(source)
+        onStyleChange(
+            selectedWidgetId, selectedReminderId, QuoteText(capped, source), selectedStyle,
+        )
+        Toast.makeText(context, "已识别出处，可在下方修改", Toast.LENGTH_SHORT).show()
+    }
+
+    /** 出处失焦时统一写法：去掉首尾空白与开头的破折号 */
+    fun normalizeSource() {
+        val normalized = QuoteAttribution.normalize(selectedSource)
+        if (normalized != selectedSource) {
+            onSourceStateChange(normalized)
+            onStyleChange(
+                selectedWidgetId, selectedReminderId,
+                QuoteText(selectedContent, normalized), selectedStyle,
+            )
+        }
+    }
+
+    AppSectionGroupPlain {
+        // 正文与出处共用一张输入卡：正文在上、字数贴底，细分隔线后接出处。
+        // 拆成两张白卡时，中间还夹着字数提示，视觉上像两个互不相干的字段。
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AppShape.button)
+                .background(cardBg),
+        ) {
+            // 金句输入（最多 500 字）。
+            // minLines = 5、maxLines 不设上限：默认就能看到五行文本，框高还会随内容继续增长，
+            // 长文本在框内既不滚动也不截断（外层 LazyColumn 负责整页滚动）。
+            AppTextField(
+                value = selectedContent,
+                onValueChange = {
+                    if (it.length <= 500) {
+                        overflowed = false
+                        onContentStateChange(it)
+                        onStyleChange(
+                            selectedWidgetId, selectedReminderId,
+                            QuoteText(it, selectedSource), selectedStyle,
+                        )
+                    } else {
+                        // 截到 500 字保存，同时把「被截了」这件事说出来
+                        overflowed = true
+                        val capped = it.take(500)
+                        onContentStateChange(capped)
+                        onStyleChange(
+                            selectedWidgetId, selectedReminderId,
+                            QuoteText(capped, selectedSource), selectedStyle,
+                        )
+                    }
+                },
+                placeholder = "输入桌面小组件上显示的金句",
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = AppType.body,
+                singleLine = false,
+                minLines = 5,
+                maxLines = Int.MAX_VALUE,
+                isError = overflowed,
+                // 外层白卡承担输入框边界，内层不再画第二层白底
+                containerColor = Color.Transparent,
+                focusedContainerColor = Color.Transparent,
+                onFocusChange = { focused -> if (!focused) detectSource() },
+            )
+            // 字数提示留在卡内、正文下方
+            AppText(
+                text = if (overflowed) {
+                    "最多 500 字，超出的部分未保存（当前已保留 ${selectedContent.length} 字）"
+                } else {
+                    "已输入 ${selectedContent.length} 字"
+                },
+                role = AppTextRole.caption,
+                color = if (overflowed) dangerRed else Color.Unspecified,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .padding(bottom = 6.dp),
+                textAlign = TextAlign.End,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 14.dp),
+                thickness = 1.dp,
+                color = borderBlue,
+            )
+            // 出处：可选、单行；失焦时去掉用户可能顺手写上的破折号。
+            // 按下出处行就先识别一次：真实使用中用户可能直接点进来修改，键盘/焦点
+            // 路径在个别机型上未必按顺序回调；这里只观察、不消费，不影响输入。
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp)
+                    // 键上正文/出处：识别函数读的是当前组合的值，内容一变就重启这个轻量观察者
+                    .pointerInput(selectedContent, selectedSource) {
+                        awaitPointerEventScope {
+                            var wasPressed = false
+                            while (true) {
+                                val pressed = awaitPointerEvent(PointerEventPass.Initial)
+                                    .changes.any { it.pressed }
+                                if (pressed && !wasPressed) detectSource()
+                                wasPressed = pressed
+                            }
+                        }
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppText("出处", role = AppTextRole.label)
+                Spacer(Modifier.width(8.dp))
+                AppTextField(
+                    value = selectedSource,
+                    onValueChange = {
+                        if (it.length <= 120) {
+                            onSourceStateChange(it)
+                            onStyleChange(
+                                selectedWidgetId, selectedReminderId,
+                                QuoteText(selectedContent, it), selectedStyle,
+                            )
+                        }
+                    },
+                    placeholder = "可选，如：刘慈欣《三体》",
+                    modifier = Modifier.weight(1f),
+                    textStyle = AppType.body,
+                    singleLine = true,
+                    containerColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    onFocusChange = { focused ->
+                        // 点进出处框也视为「正文已经写完」：先识别，再把焦点交给用户修改
+                        if (focused) detectSource() else normalizeSource()
+                    },
+                )
+            }
+        }
 
         // 字体选择：单选胶囊。与下方「加粗 / 倾斜 / 文字阴影 / 对齐方式」共用 CheckChip 的
         // 尺寸与配色（showCheckBox=false 的单选变体），不再用更小一档的 Material FilterChip
@@ -126,7 +246,7 @@ internal fun TextStyleCard(
                     onClick = {
                         val newStyle = selectedStyle.copy(font = fnt)
                         onStyleStateChange(newStyle)
-                        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                        onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                     },
                 )
             }
@@ -191,7 +311,7 @@ internal fun TextStyleCard(
                 onClick = {
                     val newStyle = selectedStyle.copy(fontBold = !selectedStyle.fontBold)
                     onStyleStateChange(newStyle)
-                    onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                    onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                 }
             )
             CheckChip(
@@ -200,7 +320,7 @@ internal fun TextStyleCard(
                 onClick = {
                     val newStyle = selectedStyle.copy(fontItalic = !selectedStyle.fontItalic)
                     onStyleStateChange(newStyle)
-                    onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                    onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                 }
             )
             CheckChip(
@@ -218,7 +338,7 @@ internal fun TextStyleCard(
                         )
                     )
                     onStyleStateChange(newStyle)
-                    onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                    onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                 }
             )
         }
@@ -240,7 +360,7 @@ internal fun TextStyleCard(
                         onClick = {
                             val newStyle = selectedStyle.copy(textAlign = alignKey)
                             onStyleStateChange(newStyle)
-                            onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                            onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                         }
                     )
                 }
@@ -253,7 +373,7 @@ internal fun TextStyleCard(
                         onClick = {
                             val newStyle = selectedStyle.copy(textAlign = alignKey)
                             onStyleStateChange(newStyle)
-                            onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                            onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                         }
                     )
                 }
@@ -271,7 +391,7 @@ internal fun TextStyleCard(
                     onClick = {
                         val newStyle = selectedStyle.copy(verticalAlign = alignKey)
                         onStyleStateChange(newStyle)
-                        onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                        onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                     }
                 )
             }

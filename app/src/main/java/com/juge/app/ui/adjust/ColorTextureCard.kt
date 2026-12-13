@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.juge.app.data.QuoteText
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
@@ -68,12 +69,13 @@ import com.juge.app.ui.theme.surfaceSubtle
 internal fun ColorTextureCard(
     selectedStyle: WidgetStyle,
     selectedContent: String,
+    selectedSource: String = "",
     selectedWidgetId: Int,
     selectedReminderId: Long,
     fontColorPresets: List<Int>,
     backgroundColorPresets: List<Int>,
     onStyleStateChange: (WidgetStyle) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     onRequestAddFontColor: () -> Unit,
     onRequestAddBackgroundColor: () -> Unit,
     onDeleteFontColor: (Int) -> Unit,
@@ -121,7 +123,7 @@ internal fun ColorTextureCard(
                 onPick = { parsedColor ->
                     val newStyle = selectedStyle.copy(fontColor = parsedColor)
                     onStyleStateChange(newStyle)
-                    onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                    onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                 },
                 onLongClick = {
                     onDeleteSectionChange(ColorSection.FONT)
@@ -163,7 +165,7 @@ internal fun ColorTextureCard(
                         onPick = { colorInt ->
                             val newStyle = selectedStyle.copy(backgroundColor = colorInt)
                             onStyleStateChange(newStyle)
-                            onStyleChange(selectedWidgetId, selectedReminderId, selectedContent, newStyle)
+                            onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                         },
                         onLongClick = {
                             if (canSetBackgroundColor) onDeleteSectionChange(ColorSection.BACKGROUND)

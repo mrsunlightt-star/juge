@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.Category
 import com.juge.app.data.DbHelper
+import com.juge.app.data.QuoteText
 import com.juge.app.data.Reminder
 import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetStyle
@@ -43,8 +44,8 @@ fun LibraryPane(
     selectedWidgetId: Int,
     selectedConfigId: Long,
     currentStyle: WidgetStyle,
-    onContentChanged: (String) -> Unit,
-    onStyleChange: (Int, Long, String, WidgetStyle) -> SaveOutcome,
+    onContentChanged: (QuoteText) -> Unit,
+    onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     onOpenDoc: (String) -> Unit,
     onPullToSync: (() -> Unit)? = null,
     isSyncing: Boolean = false,
@@ -184,7 +185,7 @@ fun LibraryPane(
             onRemindersChanged(rems)
         },
         onReminderClick = { reminder ->
-            onContentChanged(reminder.content)
+            onContentChanged(QuoteText(reminder.content, reminder.source))
             if (selectedWidgetId != -1) {
                 // 绑定可能新建 widget_config 并写入新绑定关系，
                 // 必须在绑定完成后重新读取配置 ID，否则下方保存会命中旧的 -1 配置
@@ -198,16 +199,16 @@ fun LibraryPane(
                         // onStyleChange 里按 configId 找目标行，读的是宿主手里的 widgetConfigs，
                         // 顺序颠倒会让刚建的配置行查不到，保存变成空转
                         onWidgetConfigsChanged(configs)
-                        onContentChanged(reminder.content)
+                        onContentChanged(QuoteText(reminder.content, reminder.source))
                         // 样式与内容走 MainAppScreen 的 onStyleChange 落库——
                         // 那里是付费拦截与背景图提交的唯一入口。此前这里直接把内存里的
                         // currentStyle 原样写库，免费用户预览完全员风格后点金句，
                         // 付费 styleJson（连同未提交的 bg_tmp 路径）会直接落库并被推上桌面
-                        onStyleChange(widgetId, newConfigId, reminder.content, currentStyle)
+                        onStyleChange(widgetId, newConfigId, QuoteText(reminder.content, reminder.source), currentStyle)
                     }
                 }
             } else {
-                onStyleChange(selectedWidgetId, selectedConfigId, reminder.content, currentStyle)
+                onStyleChange(selectedWidgetId, selectedConfigId, QuoteText(reminder.content, reminder.source), currentStyle)
             }
         },
         onOpenDoc = onOpenDoc,

@@ -409,4 +409,34 @@ class DbHelperTest {
             field.set(null, null)
         }
     }
+
+    @Test
+    fun `微件配置的出处独立存取`() {
+        val id = db.insertWidgetConfig(
+            WidgetConfig(name = "出处测试", content = "正文一句", source = "刘慈欣《三体》", styleJson = "")
+        )
+        assertEquals("刘慈欣《三体》", db.getWidgetConfigById(id)?.source)
+
+        db.updateWidgetConfig(
+            db.getWidgetConfigById(id)!!.copy(content = "改过的正文", source = "卞之琳《断章》")
+        )
+        val updated = db.getWidgetConfigById(id)!!
+        assertEquals("改过的正文", updated.content)
+        assertEquals("卞之琳《断章》", updated.source)
+    }
+
+    @Test
+    fun `绑定金句到组件时出处一起带过去`() {
+        val categoryId = db.getAllCategories().first().id
+        val reminderId = db.insertReminder("正文一句。——苏轼", categoryId)
+        val reminder = db.getReminderById(reminderId)!!
+        assertEquals("苏轼", reminder.source)
+
+        val id = db.insertWidgetConfig(
+            WidgetConfig(name = "绑定测试", content = reminder.content, source = reminder.source, styleJson = "")
+        )
+        val config = db.getWidgetConfigById(id)!!
+        assertEquals("正文一句。", config.content)
+        assertEquals("苏轼", config.source)
+    }
 }

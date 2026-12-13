@@ -22,6 +22,7 @@ data class WidgetPage(
     val widgetId: Int,
     val configId: Long,
     val content: String,
+    val source: String = "",
     val style: WidgetStyle,
 )
 
@@ -58,6 +59,7 @@ fun buildWidgetPages(
             widgetId = widgetId,
             configId = configId,
             content = config?.content ?: DEFAULT_PAGE_CONTENT,
+            source = config?.source.orEmpty(),
             style = style,
         )
     }

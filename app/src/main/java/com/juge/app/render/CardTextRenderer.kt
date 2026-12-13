@@ -17,6 +17,7 @@ import com.juge.app.render.WeatherBoxRenderer.WEATHER_BOX_TEXT_PAD_X_DP
 import com.juge.app.render.WeatherBoxRenderer.WEATHER_BOX_TEXT_PAD_Y_DP
 import com.juge.app.render.WeatherBoxRenderer.weatherBoxCavityRect
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * 正文排版：把样式 + 几何换算成一段落在安全区里的文字，画到卡片上。
@@ -636,13 +637,28 @@ internal object CardTextRenderer {
         val box = textBoxFor(scene)
         val textWidth = box.width
         val cardHeight = box.height
+        val body = scene.quoteBody
+        val source = scene.quoteSource
+
+        // 出处：正文安全区底部单独让出一行小字（字号约正文 64%、72% 不透明度、单行省略）。
+        // 没有出处时 sourceHeight = 0，布局与旧版逐像素一致。
+        val hasSource = source.isNotBlank()
+        // 没有出处时不创建第二支画笔：保持旧路径的分配与字体加载顺序完全不变
+        val sourcePaint = if (hasSource) {
+            createTextPaint(style, context, (textPaint.textSize * 0.64f).coerceAtLeast(1f))
+        } else {
+            null
+        }
+        val sourceGap = if (sourcePaint != null) SOURCE_GAP_DP * densityScale else 0f
+        val sourceHeight = sourcePaint?.fontSpacing?.coerceAtMost(cardHeight * 0.30f)?.coerceAtLeast(1f) ?: 0f
+        val contentHeight = (cardHeight - sourceHeight - sourceGap).coerceAtLeast(1f)
 
         // 构建 StaticLayout 处理文本自动折行。
         // 文本行数超过显示区域可容纳的行数时，超出部分用省略号代替，
         // 而不是被画布底部硬裁切；空间足够时始终完整显示全部文本。
         val lineHeight = textPaint.fontSpacing * style.lineSpacingMultiplier
         val maxLines = if (lineHeight > 0f) {
-            ((cardHeight - box.bottomPaddingDp * densityScale) / lineHeight).toInt().coerceAtLeast(1)
+            ((contentHeight - box.bottomPaddingDp * densityScale) / lineHeight).toInt().coerceAtLeast(1)
         } else {
             1
         }
@@ -655,14 +671,14 @@ internal object CardTextRenderer {
         // 选「顶部对齐」也顶不上去，同时让 maxLines 按 fontSpacing 算出的行数排不下。
         // 其余形状沿用旧行为，避免改变已经按字体留白校过的 TOP 落点。
         val includeFontPad = box.includeFontPad
-        val fullLayout = StaticLayout.Builder.obtain(scene.content, 0, scene.content.length, textPaint, textWidth.toInt())
+        val fullLayout = StaticLayout.Builder.obtain(body, 0, body.length, textPaint, textWidth.toInt())
             .setAlignment(textAlignment)
             .setLineSpacing(0f, style.lineSpacingMultiplier)
             .setIncludePad(includeFontPad)
             .apply { if (isJustify) setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD) }
             .build()
         val staticLayout = if (fullLayout.lineCount > maxLines) {
-            StaticLayout.Builder.obtain(scene.content, 0, scene.content.length, textPaint, textWidth.toInt())
+            StaticLayout.Builder.obtain(body, 0, body.length, textPaint, textWidth.toInt())
                 .setAlignment(textAlignment)
                 .setLineSpacing(0f, style.lineSpacingMultiplier)
                 .setIncludePad(includeFontPad)
@@ -674,25 +690,66 @@ internal object CardTextRenderer {
             fullLayout
         }
 
-        // 不在组件底部绘制作者签名/风格名，把这块空间预留给正文，让组件能容纳更多文字。
-        // 签名仅作为数据保留在 WidgetStyle 中，不参与渲染。
         val totalContentHeight = staticLayout.height
 
         canvas.save()
-        // 垂直落点：默认在安全区内垂直居中（旧版行为）；用户在「垂直位置」选了顶部对齐时，
-        // 从安全区最顶端 + 4dp 内边距开始向下排——短句会贴着文本区顶部，不再悬浮在正中。
+        // 垂直落点：默认在**正文区**内垂直居中（有出处时，出处那一行已经从正文区扣掉）；
+        // 用户在「垂直位置」选了顶部对齐时，从安全区最顶端 + 4dp 开始向下排。
         // 底部仍然受 maxLines/省略号保护，不会画出安全区。
         val topInset = 4f * densityScale
         val textTop = if (style.verticalAlign.equals("TOP", ignoreCase = true)) {
             box.top + topInset
         } else {
-            (box.top + (cardHeight - totalContentHeight) / 2f).coerceAtLeast(box.top + topInset)
+            (box.top + (contentHeight - totalContentHeight) / 2f).coerceAtLeast(box.top + topInset)
         }
         canvas.translate(box.left, textTop)
         staticLayout.draw(canvas)
-
         canvas.restore()
+
+        if (sourcePaint != null) drawSource(scene, box, contentHeight, sourceGap, sourcePaint, source)
     }
+
+    /**
+     * 出处：正文安全区底边的单行小字。
+     *
+     * 字号、斜体、字体、字间距与阴影跟随正文设置，只把字号收到约 64%、
+     * 字间距再压到 60%、整体 72% 不透明度，让作者/书名退到引文之后；
+     * **对齐方式固定为右下角**，不随正文的左/中/右/两端对齐移动；
+     * 超长单行省略，不占用正文的折行预算。
+     */
+    private fun drawSource(
+        scene: RenderScene,
+        box: TextBox,
+        contentHeight: Float,
+        gap: Float,
+        paint: android.text.TextPaint,
+        source: String,
+    ) {
+        val style = scene.style
+        paint.letterSpacing = style.letterSpacing * 0.6f
+        paint.alpha = (SOURCE_ALPHA * 255f).roundToInt().coerceIn(0, 255)
+        // 出处固定落在组件右下角，不跟随正文的左 / 中 / 右对齐
+        val alignment = Layout.Alignment.ALIGN_OPPOSITE
+        val layout = StaticLayout.Builder
+            .obtain(source, 0, source.length, paint, box.width.toInt().coerceAtLeast(1))
+            .setAlignment(alignment)
+            .setLineSpacing(0f, 1f)
+            .setIncludePad(false)
+            .setMaxLines(1)
+            .setEllipsize(android.text.TextUtils.TruncateAt.END)
+            .build()
+        val top = box.top + contentHeight + gap
+        scene.canvas.save()
+        scene.canvas.translate(box.left, top)
+        layout.draw(scene.canvas)
+        scene.canvas.restore()
+    }
+
+    /** 出处与正文之间留的呼吸：2dp，按渲染密度换算 */
+    private const val SOURCE_GAP_DP = 2f
+
+    /** 出处的不透明度：比正文退后一档，但仍保持可读 */
+    private const val SOURCE_ALPHA = 0.72f
 
     /**
      * 正文画笔：颜色、字体、粗细/斜体、字间距与阴影。
@@ -704,11 +761,16 @@ internal object CardTextRenderer {
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = style.fontColor
             textSize = textSizePx
-            typeface = style.font.getTypeface(context)
+            // 有真 Bold 字库时直接取 Bold 面，避免再叠一层合成粗体；
+            // Bold 加载失败会回退到同一个 Regular 实例，此时仍需走合成粗体
+            val regular = style.font.getTypeface(context)
+            val boldFace = if (style.fontBold) style.font.getTypeface(context, bold = true) else regular
+            val realBold = style.fontBold && boldFace !== regular
+            typeface = boldFace
 
             val styleFlags = when {
-                style.fontBold && style.fontItalic -> android.graphics.Typeface.BOLD_ITALIC
-                style.fontBold -> android.graphics.Typeface.BOLD
+                style.fontBold && style.fontItalic && !realBold -> android.graphics.Typeface.BOLD_ITALIC
+                style.fontBold && !realBold -> android.graphics.Typeface.BOLD
                 style.fontItalic -> android.graphics.Typeface.ITALIC
                 else -> android.graphics.Typeface.NORMAL
             }

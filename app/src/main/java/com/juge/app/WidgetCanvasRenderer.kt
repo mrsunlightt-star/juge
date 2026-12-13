@@ -59,13 +59,14 @@ object WidgetCanvasRenderer {
         widthDp: Int,
         heightDp: Int,
         content: String,
-        style: WidgetStyle
+        style: WidgetStyle,
+        source: String = ""
     ): Bitmap {
         val metrics = context.resources.displayMetrics
         val dimensions = calculateWidgetRenderDimensions(
             widthDp, heightDp, metrics.density, metrics.widthPixels, metrics.heightPixels
         )
-        return renderBitmap(context, widthDp, heightDp, content, style, dimensions)
+        return renderBitmap(context, widthDp, heightDp, content, style, source, dimensions)
     }
 
     /**
@@ -82,8 +83,9 @@ object WidgetCanvasRenderer {
         widthDp: Int,
         heightDp: Int,
         content: String,
-        style: WidgetStyle
-    ): Bitmap = renderBitmap(context, widthDp, heightDp, content, style)
+        style: WidgetStyle,
+        source: String = ""
+    ): Bitmap = renderBitmap(context, widthDp, heightDp, content, style, source)
 
     private fun renderBitmap(
         context: Context,
@@ -91,6 +93,7 @@ object WidgetCanvasRenderer {
         heightDp: Int,
         content: String,
         style: WidgetStyle,
+        source: String,
         dimensions: RenderDimensions? = null
     ): Bitmap {
         // 将 dp 尺寸转为像素，增加 RENDER_DENSITY_SCALE 倍分辨率防止桌面模糊
@@ -107,7 +110,9 @@ object WidgetCanvasRenderer {
         // 该线程没有 UncaughtExceptionHandler，OOM 会直接带走整个进程。
         try {
             // 1. 形状裁切路径：随 RenderScene 一起算定
-            val scene = RenderScene(context, content, style, scale, densityScale, targetWidth, targetHeight, bitmap)
+            val scene = RenderScene(
+                context, content, style, scale, densityScale, targetWidth, targetHeight, bitmap, source
+            )
             // 2. 整卡投影与底色
             WidgetRenderPipeline.drawCardBackground(scene)
             // 3. 背景图（自定义路径 / 内置预设插画）
@@ -425,7 +430,7 @@ object WidgetCanvasRenderer {
             } else {
                 try {
                     thumbnailRenderCountForTest++
-                    render(context, widthDp, heightDp, content, style)
+                    render(context, widthDp, heightDp, content, style = style)
                 } catch (t: Throwable) {
                     null
                 }?.also { saveThumbnailToDisk(context, key, it) }
@@ -455,7 +460,8 @@ object WidgetCanvasRenderer {
     // v27：液态玻璃重新上架，且正文改为独立 100% 不透明层
     // v28：新增信纸（正文字号会自动收敛到横线间距，旧图不存在）
     // v29：新增帖文（新 presetId，旧缓存里没有它）
-    private const val PREVIEW_DISK_VERSION = 29
+    // v30：卡片底部新增出处小字，旧预览图里没有这一行
+    private const val PREVIEW_DISK_VERSION = 30
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 
@@ -508,9 +514,10 @@ object WidgetCanvasRenderer {
         widthDp: Int,
         heightDp: Int,
         content: String,
-        style: WidgetStyle
+        style: WidgetStyle,
+        source: String = ""
     ): Bitmap {
-        val bitmap = render(context, widthDp, heightDp, content, style)
+        val bitmap = render(context, widthDp, heightDp, content, style, source)
         try {
             val file = previewDiskFile(context, previewKey(configId, widthDp, heightDp, style))
             file.parentFile?.mkdirs()

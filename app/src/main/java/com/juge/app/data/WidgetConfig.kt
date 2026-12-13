@@ -7,6 +7,8 @@ data class WidgetConfig(
     val id: Long = -1L,
     val name: String,         // 配置卡片的名称
     val content: String,      // 微件上展示的文字内容
+    /** 金句出处（作者 / 书名），与正文分开保存，渲染在卡片底部一行小字 */
+    val source: String = "",
     val sizeType: String = "4x2", // 尺寸类型: "4x2", "4x3", "4x4"；默认 4x2 与两个组件入口的默认落位一致
     val styleJson: String,    // 序列化的 WidgetStyle JSON 样式
     /**

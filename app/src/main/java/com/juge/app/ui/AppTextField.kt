@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -181,6 +182,8 @@ fun AppTextField(
     streaming: Boolean = true,
     /** 外部焦点锚点：弹窗打开后自动拉起键盘时用（见「录入新句」弹窗） */
     focusRequester: FocusRequester? = null,
+    /** 焦点变化回调：失焦时做「正文尾部出处自动识别」等一次性处理 */
+    onFocusChange: ((Boolean) -> Unit)? = null,
 ) {
     // —— 1. 字符出生时间表：value 变化时同步（组合期只改普通字段，不额外触发重组） ——
     val births = remember { StreamingBirths() }
@@ -404,6 +407,13 @@ fun AppTextField(
                                 } else {
                                     Modifier
                                 }
+                            )
+                            .then(
+                                if (onFocusChange != null) {
+                                    Modifier.onFocusChanged { onFocusChange(it.isFocused) }
+                                } else {
+                                    Modifier
+                                }
                             ),
                         enabled = enabled,
                         textStyle = fieldTextStyle,
@@ -430,6 +440,13 @@ fun AppTextField(
                             .then(
                                 if (focusRequester != null) {
                                     Modifier.focusRequester(focusRequester)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .then(
+                                if (onFocusChange != null) {
+                                    Modifier.onFocusChanged { onFocusChange(it.isFocused) }
                                 } else {
                                     Modifier
                                 }

@@ -71,6 +71,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
                 content TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT '',
                 size_type TEXT NOT NULL DEFAULT '4x2',
                 style_json TEXT,
                 auto_created INTEGER NOT NULL DEFAULT 0
@@ -147,6 +148,13 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             Timber.i("Migrating to version 10: cleaning seeded widget content")
             cleanSeededWidgetConfigContent(db)
         }
+
+        // 版本 11：widget_config 增加 source 列，出处与正文分开存，
+        // 并渲染在卡片底部一行小字；存量行把正文尾部的署名拆出来回填。
+        if (oldVersion < 11) {
+            Timber.i("Migrating to version 11: adding widget_config.source")
+            addWidgetConfigSourceColumn(db)
+        }
     }
 
     /**
@@ -197,13 +205,72 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
                 content TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT '',
                 size_type TEXT NOT NULL DEFAULT '4x2',
                 style_json TEXT,
                 auto_created INTEGER NOT NULL DEFAULT 0
             )
         """.trimIndent())
         addWidgetConfigAutoCreatedColumn(db)
+        addWidgetConfigSourceColumn(db)
         createIndexes(db)
+    }
+
+    /**
+     * 幂等补上 widget_config.source 列（v11），并把正文尾部的署名拆出来回填。
+     *
+     * 回填用 [QuoteAttribution.splitTrailing]：只认最后一行的尾部破折号段，
+     * 且出处过长 / 含句读标点时不拆——与编辑页的自动识别完全同一套规则。
+     * 已有 source 的行不覆盖，用户单独填过的出处优先。
+     */
+    private fun addWidgetConfigSourceColumn(db: SQLiteDatabase) {
+        // 表还没建（极老结构）时无事可做：v5 的建表路径会把 source 一并建出来
+        if (!tableExists(db, "widget_config")) return
+        val hasColumn = runCatching {
+            db.rawQuery("PRAGMA table_info(widget_config)", null).use { cursor ->
+                val nameIdx = cursor.getColumnIndexOrThrow("name")
+                var found = false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIdx) == "source") found = true
+                }
+                found
+            }
+        }.getOrDefault(false)
+        if (!hasColumn) {
+            db.execSQL("ALTER TABLE widget_config ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+        }
+        // 回填：正文里还内嵌着署名的存量行拆成两列
+        val pending = mutableListOf<Triple<Long, String, String>>()
+        db.rawQuery(
+            "SELECT id, content FROM widget_config " +
+                "WHERE (source IS NULL OR source = '') AND content LIKE '%——%'",
+            null,
+        ).use { cursor ->
+            val idIdx = cursor.getColumnIndexOrThrow("id")
+            val contentIdx = cursor.getColumnIndexOrThrow("content")
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idIdx)
+                val content = cursor.getString(contentIdx) ?: continue
+                val (body, source) = QuoteAttribution.splitTrailing(content)
+                if (source.isNotBlank() && body != content) pending += Triple(id, body, source)
+            }
+        }
+        pending.forEach { (id, body, source) ->
+            db.execSQL(
+                "UPDATE widget_config SET content = ?, source = ? WHERE id = ?",
+                arrayOf(body, source, id),
+            )
+        }
+        // v10 已经把默认卡片正文里的「————刘慈欣《三体》」清掉，这里补齐它的出处；
+        // 只认那一条确定的种子正文，不动用户自己写的内容。
+        db.execSQL(
+            "UPDATE widget_config SET source = ? " +
+                "WHERE content = ? AND (source IS NULL OR source = '')",
+            arrayOf(
+                "刘慈欣《三体》",
+                "弱小和无知不是生存的障碍，傲慢才是。",
+            ),
+        )
     }
 
     /**
@@ -701,6 +768,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         val values = ContentValues().apply {
             put("name", config.name)
             put("content", config.content)
+            put("source", config.source)
             put("size_type", config.sizeType)
             put("style_json", config.styleJson)
             put("auto_created", if (config.autoCreated) 1 else 0)
@@ -714,8 +782,8 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         try {
             val id = db.compileStatement(
                 """
-                INSERT INTO widget_config (name, content, size_type, style_json, auto_created)
-                SELECT ?, content, size_type, COALESCE(?, style_json), 1
+                INSERT INTO widget_config (name, content, source, size_type, style_json, auto_created)
+                SELECT ?, content, source, size_type, COALESCE(?, style_json), 1
                 FROM widget_config WHERE id = ?
                 """.trimIndent()
             ).use { statement ->
@@ -742,6 +810,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         val values = ContentValues().apply {
             put("name", config.name)
             put("content", config.content)
+            put("source", config.source)
             put("size_type", config.sizeType)
             put("style_json", config.styleJson)
         }
@@ -757,7 +826,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         val list = mutableListOf<WidgetConfig>()
         val db = readableDatabase
         db.rawQuery(
-            "SELECT id, name, content, size_type, style_json, auto_created FROM widget_config ORDER BY id ASC",
+            "SELECT id, name, content, source, size_type, style_json, auto_created FROM widget_config ORDER BY id ASC",
             null
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -770,7 +839,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     fun getWidgetConfigById(id: Long): WidgetConfig? {
         val db = readableDatabase
         db.rawQuery(
-            "SELECT id, name, content, size_type, style_json, auto_created FROM widget_config WHERE id = ?",
+            "SELECT id, name, content, source, size_type, style_json, auto_created FROM widget_config WHERE id = ?",
             arrayOf(id.toString())
         ).use { cursor ->
             if (cursor.moveToFirst()) {
@@ -789,6 +858,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             id = cursor.longOr("id", 0L),
             name = name,
             content = cursor.stringOr("content", ""),
+            source = cursor.stringOr("source", ""),
             sizeType = cursor.stringOr("size_type", "4x2"),
             // WidgetConfig.styleJson 是非空类型：缺列时给空串，渲染端对空样式有默认处理
             styleJson = cursor.nullableString("style_json").orEmpty(),
@@ -847,6 +917,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                             val values = ContentValues().apply {
                                 put("name", name)
                                 put("content", reminder.content)
+                                put("source", reminder.source)
                                 put("size_type", "4x2")
                                 put("style_json", reminder.styleJson ?: WidgetStyle.DEFAULT.toJsonString())
                                 put("auto_created", 0) // 导入行是用户内容，不参与孤儿回收
@@ -870,6 +941,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                         // 原先这里把「————刘慈欣《三体》」一起塞进 content，
                         // 组件上白占两行字数预算。
                         content = "弱小和无知不是生存的障碍，傲慢才是。",
+                        source = "刘慈欣《三体》",
                         sizeType = "4x2",
                         styleJson = WidgetStyle.DEFAULT.toJsonString()
                     )
@@ -878,7 +950,8 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                     WidgetConfig(
                         name = "英文金句示例",
                         // 狄金森 1886 年去世，诗句已进入公有领域，可安全内置
-                        content = "Hope is the thing with feathers. —— Emily Dickinson",
+                        content = "Hope is the thing with feathers.",
+                        source = "Emily Dickinson",
                         sizeType = "4x2",
                         styleJson = WidgetStyle.DEFAULT
                             .copy(font = WidgetFont.EB_GARAMOND)
@@ -894,7 +967,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     companion object {
         private const val DATABASE_NAME = "reminders.db"
-        private const val DATABASE_VERSION = 10
+        private const val DATABASE_VERSION = 11
 
         @Volatile
         private var instance: DbHelper? = null

@@ -69,6 +69,7 @@ fun WidgetPreviewPager(
     selectedWidgetId: Int,
     currentStyle: WidgetStyle,
     textContentState: String,
+    textSourceState: String = "",
     previewBoxHeightDp: Int,
     previewHeightForPage: (Int, WidgetStyle) -> Int,
     onEditClick: () -> Unit,
@@ -114,6 +115,11 @@ fun WidgetPreviewPager(
             } else {
                 snapshot?.content ?: DEFAULT_PAGE_CONTENT
             }
+            val pageSource = if (pageWidgetId == selectedWidgetId) {
+                textSourceState
+            } else {
+                snapshot?.source ?: ""
+            }
 
             // 复用与预览盒一致的规格计算，避免渲染高度与盒高度不一致造成裁切/空洞
             val previewHeightDp = previewHeightForPage(page, pageStyle)
@@ -151,7 +157,7 @@ fun WidgetPreviewPager(
                 // 每次样式变化、每次 pager 滚动到新页都要付一次，表现为掉帧与白屏。
                 val pageBitmap by produceState<Bitmap?>(
                     initialValue = null,
-                    pageConfigId, pageContent, pageStyle, renderWidthDp, renderHeightDp
+                    pageConfigId, pageContent, pageSource, pageStyle, renderWidthDp, renderHeightDp
                 ) {
                     // 1) 磁盘缓存（可能 miss）
                     val fromDisk = withContext(Dispatchers.IO) {
@@ -177,6 +183,7 @@ fun WidgetPreviewPager(
                                 widthDp = renderWidthDp,
                                 heightDp = renderHeightDp,
                                 content = pageContent,
+                                source = pageSource,
                                 style = pageStyle
                             )
                         } catch (t: Throwable) {
