@@ -152,6 +152,27 @@ class AdjustSwipeBackTest {
         assertOnMine()
     }
 
+    /**
+     * 真机起手先往下沉再横划（斜向弧线）也要能翻页。
+     *
+     * 旧逻辑在纵向先越过 slop 时就永久放弃，同一段横向占优的手势会时灵时不灵；
+     * 现在按整段手势的累计位移判方向。
+     */
+    @Test
+    fun `斜向起手左滑仍进入我的页`() {
+        openAdjust()
+        arcSwipeAt(centerOf("字间距"), horizontalDistance = -300f)
+        assertOnMine()
+    }
+
+    /** 反方向同理：斜向起手的右滑仍返回「跃然纸上」 */
+    @Test
+    fun `斜向起手右滑仍返回跃然纸上`() {
+        openAdjust()
+        arcSwipeAt(centerOf("字间距"), horizontalDistance = 300f)
+        assertOnLibrary()
+    }
+
     private fun openAdjust() {
         compose.onNodeWithText("个性定制").performClick()
         compose.waitForIdle()
@@ -168,6 +189,23 @@ class AdjustSwipeBackTest {
 
     private fun leftSwipeAt(start: Offset, distance: Float = 300f) {
         drag(start, -distance / 6f)
+    }
+
+    /** 先纵向沉 40px（超过 touch slop），再横向划：模拟真机常见的斜向起手 */
+    private fun arcSwipeAt(start: Offset, horizontalDistance: Float) {
+        compose.onRoot().performTouchInput {
+            down(start)
+            repeat(2) {
+                advanceEventTime(16)
+                moveBy(Offset(0f, 20f))
+            }
+            repeat(6) {
+                advanceEventTime(16)
+                moveBy(Offset(horizontalDistance / 6f, 0f))
+            }
+            up()
+        }
+        compose.waitForIdle()
     }
 
     /** 分多段移动，贴近真机事件节奏 */
