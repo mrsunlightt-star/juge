@@ -24,13 +24,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 帖文（`p_post`）：设计稿 `帖文.svg` / `帖文.png` 是 244×254 的画布，
+ * 帖文（`p_post`）：设计稿 `帖文 1218.svg` 是 244×254 的画布，
  * 白色方卡 `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`，卡上一条
- * 「头像 + 更多菜单」信息栏、一条 0.3px 分隔线，底部一排点赞 / 评论 / 收藏 / 分享图标。
+ * 「32×33 头像 + 更多菜单」顶部栏（已移除旧分隔线），底部一排点赞 / 评论 / 收藏 / 分享图标。
  * 纯代码绘制（路线 A），只有头像是内置位图 `post_avatar`。
  *
  * 本文件锁住产品要求的四件事：**归类明信片风格、默认 4×4**；
- * **头像 / 分隔线 / 动作栏按设计稿比例落位**；**正文不压分隔线与底部图标**；
+ * **头像 / 动作栏按设计稿比例落位**；**正文不压头像栏与底部图标**；
  * **卡面底色可换、卡外透壁纸**。
  */
 @RunWith(RobolectricTestRunner::class)
@@ -58,7 +58,7 @@ class PostStyleTest {
         assertEquals(WidgetShape.POST, style.shape)
         assertTrue("帖文是会员风格", WidgetStyle.isProPreset(style))
         assertEquals("帖文", WidgetStyle.presetDisplayName(style))
-        // 没有整幅素材：卡面、头像框、分隔线与图标全部由代码绘制
+        // 没有整幅素材：卡面、头像框与图标全部由代码绘制
         assertNull(style.presetImageResName)
         assertNull(style.presetImageResNameSquare)
     }
@@ -77,7 +77,7 @@ class PostStyleTest {
     }
 
     @Test
-    fun `卡面头像与动作栏按设计稿比例落位`() {
+    fun `卡面32x33头像与动作栏按设计稿比例落位`() {
         val outer = RectF(0f, 0f, 244f, 254f)
         val card = PostRenderer.cardRect(outer)
         assertEquals(2f, card.left, 0.01f)
@@ -88,23 +88,21 @@ class PostStyleTest {
         val avatar = PostRenderer.avatarRect(outer)
         assertEquals(13f, avatar.left, 0.01f)
         assertEquals(2f, avatar.top, 0.01f)
-        assertEquals(25f, avatar.width(), 0.01f)
-        assertEquals(25f, avatar.height(), 0.01f)
+        assertEquals(32f, avatar.width(), 0.01f)
+        assertEquals(33f, avatar.height(), 0.01f)
+        assertEquals(35f / 254f, avatar.bottom / outer.height(), 0.001f)
 
-        // 头像底边与分隔线之间必须留住设计稿那段缝（27 → 31.35，约 4.35/254 卡高）
-        val designGap = (31.35f - 27f) / 254f
-        assertEquals(designGap, (PostRenderer.dividerY(outer) - avatar.bottom) / outer.height(), 0.002f)
-
-        // 组件被拖成 4×2 时头像仍是正方，且底边不会压过横线
-        val wide = PostRenderer.avatarRect(RectF(0f, 0f, 250f, 110f))
-        assertEquals(wide.width(), wide.height(), 0.01f)
+        // 组件被拖成 4×2 时头像仍保持 32:33，且底边不会越过 35/254 的顶部栏下沿
+        val wideOuter = RectF(0f, 0f, 250f, 110f)
+        val wide = PostRenderer.avatarRect(wideOuter)
+        assertEquals(32f / 33f, wide.width() / wide.height(), 0.001f)
         assertTrue(
-            "4×2 下头像底边 ${wide.bottom} 不应压到分隔线 ${PostRenderer.dividerY(RectF(0f, 0f, 250f, 110f))}",
-            wide.bottom < PostRenderer.dividerY(RectF(0f, 0f, 250f, 110f)),
+            "4×2 下头像底边 ${wide.bottom} 不应超过顶部栏下沿 ${wideOuter.height() * 35f / 254f}",
+            wide.bottom <= wideOuter.height() * 35f / 254f + 0.01f,
         )
+        assertEquals(32f / 33f, PostRenderer.imageAspectRatio(), 0.0001f)
 
-        // 分隔线在卡面上沿往下 30.35/250；动作栏四个图标横跨左右两侧
-        assertEquals(1f + 250f * PostRenderer.DIVIDER_FRACTION, PostRenderer.dividerY(outer), 0.05f)
+        // 动作栏四个图标横跨左右两侧
         val actions = PostRenderer.actionRects(outer)
         assertEquals(4, actions.size)
         assertTrue("动作栏第一个图标在左侧", actions.first().left < outer.width() * 0.2f)
@@ -113,13 +111,13 @@ class PostStyleTest {
     }
 
     @Test
-    fun `正文安全区在分隔线与动作栏之间`() {
+    fun `正文安全区在头像栏与动作栏之间`() {
         val outer = RectF(0f, 0f, 250f, 250f)
         val text = PostRenderer.textRect(outer)
-        val dividerY = PostRenderer.dividerY(outer)
+        val avatar = PostRenderer.avatarRect(outer)
         val actions = PostRenderer.actionRects(outer)
 
-        assertTrue("正文不能压到分隔线", text.top > dividerY)
+        assertTrue("正文不能压到头像栏", text.top > avatar.bottom)
         assertTrue("正文不能压到底部动作栏", text.bottom < actions.minOf { it.top })
         assertTrue("正文左沿应在卡面内", text.left > outer.left)
         assertTrue("正文右沿应在卡面内", text.right < outer.right)
@@ -160,6 +158,16 @@ class PostStyleTest {
             assertEquals(255, Color.alpha(cardPixel))
             assertTrue("卡面红通道应接近 #FC，实际 ${Color.red(cardPixel)}", Color.red(cardPixel) >= 246)
             assertTrue("卡面绿通道应接近 #FA，实际 ${Color.green(cardPixel)}", Color.green(cardPixel) >= 244)
+
+            // 1218 稿移除了旧分隔线，顶部栏中段应保持整片卡面底色
+            val headerProbe = bitmap.getPixel(
+                bitmap.width / 2,
+                (bitmap.height * 31.35f / 254f).toInt(),
+            )
+            assertTrue(
+                "顶部栏不应再有分隔线，实际 #${Integer.toHexString(headerProbe)}",
+                Color.red(headerProbe) >= 246 && Color.green(headerProbe) >= 244,
+            )
 
             // 卡面左侧那 2/244 的留白是投影区，最左一列必须透明
             assertEquals(0, Color.alpha(bitmap.getPixel(0, bitmap.height / 2)))

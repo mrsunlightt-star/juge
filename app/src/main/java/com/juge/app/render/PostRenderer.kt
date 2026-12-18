@@ -9,23 +9,23 @@ import androidx.core.content.ContextCompat
 import com.juge.app.R
 
 /**
- * 帖文：白色方卡上一条带「头像 + 更多菜单」的信息栏，下面是正文留白，
+ * 帖文：白色方卡上一条带「32×33 头像 + 更多菜单」的顶部栏，下面是正文留白，
  * 底部一排「点赞 / 评论 / 收藏 / 分享」矢量图标。
  *
- * 设计稿 `帖文.svg`（244×254 画布）实测：
+ * 设计稿 `帖文 1218.svg`（244×254 画布）实测：
  * - 卡面：`<rect x=2 y=1 width=240 height=250 rx=5 fill=#FCFAFA>`，
  *   左右各留 2px、上下各留 1/3px 给投影；**底色可换**；
  * - 卡面投影：`feMorphology radius=1 dilate` + `feOffset dy=1` + `feGaussianBlur σ=0.5`
  *   + 10% (95,88,88)；
- * - 头像：`rect x=13 y=2 w=25 h=25 rx=5`，铺设计稿内嵌的 2048×2048 猫咪图，
- *   带 `dy=1 / σ=0.5 / 25% 黑` 投影；
- * - 分隔线：`line (2,30.85)→(242,31.85)`，`stroke-width=0.3 / #DDDCDC @ 0.8`；
+ * - 头像：`rect x=13 y=2 w=32 h=33 rx=5`，铺设计稿内嵌的 2048×2048 猫咪图，
+ *   带 `dy=1 / σ=0.5 / 25% 黑` 投影；头像底边齐平于顶部栏下沿 `y=35`；
+ * - 1218 稿已移除旧稿的细分隔线；
  * - 右上角：`three dots` 竖排圆点（x=230、y=11/17/23、r=2、#948E8E）；
  * - 底部动作栏：爱心 `#FC5151`、评论 / 收藏 / 发送 `#79747E`，四个矢量图标
  *   （包围盒见下面的 `*_RECT` 常量）。
  *
- * 走**路线 A（无整幅素材）**：卡面、投影、分隔线与图标全部由本渲染器按设计稿比例现画；
- * 只有头像是一张内置位图（`post_avatar`）。自定义背景图只铺进头像框（按 1:1 裁切），
+ * 走**路线 A（无整幅素材）**：卡面、投影、头像框与图标全部由本渲染器按设计稿比例现画；
+ * 只有头像是一张内置位图（`post_avatar`）。自定义背景图只铺进头像框（按 32:33 裁切），
  * 不盖到卡面与卡外那圈透明投影区。
  */
 internal object PostRenderer {
@@ -42,19 +42,14 @@ internal object PostRenderer {
     private const val CARD_SHADOW_SIGMA = 0.5f / CANVAS_HEIGHT
     private const val CARD_SHADOW_COLOR = 0x1A5F5858
 
-    // 头像：设计稿 rect x=13 y=2 w=25 h=25 rx=5，带 dy=1 / σ=0.5 / 25% 黑 投影
-    private val AVATAR_RECT = floatArrayOf(13f, 2f, 38f, 27f)
-    private const val AVATAR_RADIUS_RATIO = 5f / 25f
+    // 头像：1218 稿 rect x=13 y=2 w=32 h=33 rx=5，带 dy=1 / σ=0.5 / 25% 黑 投影
+    private const val AVATAR_WIDTH = 32f
+    private const val AVATAR_HEIGHT = 33f
+    private val AVATAR_RECT = floatArrayOf(13f, 2f, 13f + AVATAR_WIDTH, 2f + AVATAR_HEIGHT)
+    private const val AVATAR_RADIUS_RATIO = 5f / 32f
     private const val AVATAR_SHADOW_DY = 1f / CANVAS_HEIGHT
     private const val AVATAR_SHADOW_SIGMA = 0.5f / CANVAS_HEIGHT
     private const val AVATAR_SHADOW_COLOR = 0x40000000
-
-    /** 分隔线：设计稿 (2,30.85)→(242,31.85)，0.3px #DDDCDC @ 0.8 */
-    private const val DIVIDER_Y = 31.35f / CANVAS_HEIGHT
-    /** 分隔线相对卡面上沿的位置（卡面 y 1~251）：测试与文档共用这份口径 */
-    val DIVIDER_FRACTION: Float = (31.35f - 1f) / 250f
-    private const val DIVIDER_STROKE = 0.3f / CANVAS_HEIGHT
-    private val DIVIDER_COLOR = Color.argb(204, 0xDD, 0xDC, 0xDC)
 
     /** 右上角更多菜单：三个 r=2 圆点，包围盒 x 228~232 / y 9~25 */
     private val MORE_RECT = floatArrayOf(228f, 9f, 232f, 25f)
@@ -71,9 +66,9 @@ internal object PostRenderer {
     private val SEND_ASPECT = 15.9f / 13.4f
 
     /**
-     * 正文安全区：分隔线以下的整片留白，停在动作栏上方。
+     * 正文安全区：头像栏以下的整片留白，停在动作栏上方。
      *
-     * 分隔线在 12.3%，动作栏最高点在 89.2%；正文从 17.3% 起排、左右各留 4.9%，
+     * 头像栏下沿在 13.8%，动作栏最高点在 89.2%；正文从 17.3% 起排、左右各留 4.9%，
      * 下沿停在 85% 不压图标。行数预算的底部余量放宽到 4dp——下沿之外只有卡面本身。
      */
     private const val TEXT_LEFT = 12f / CANVAS_WIDTH
@@ -95,29 +90,27 @@ internal object PostRenderer {
     fun cardRect(outerRect: RectF): RectF = mapRect(outerRect, CARD_RECT)
 
     /**
-     * 头像矩形（始终正方，且与横线之间始终留有设计稿那段缝）。
+     * 头像矩形（设计稿 32×33，按卡面短边同比例缩放）。
      *
-     * 边长按卡面**短边**换算（266 宽 / 254 高 里取小的那个）：
-     * - x / y 各自独立映射会把头像拉成扁圆角矩形，4×2 下尤其明显；
-     * - 只按宽度换算（旧做法）在 4×2 上会把头像撑到 22% 卡高，底边直接压过
-     *   12.3% 处的分隔线，设计稿里 27→31.35 那段 4px 间距就没了。
-     *
-     * 分隔线的 y 本来就按高度比例取，所以头像也按同一个「高度基准」缩放：
-     * 4×4 上与设计稿 1:1 对齐，拖成 4×2 时头像变小、但底边到横线的缝始终保留。
+     * 1218 稿把头像从 25×25 放大为 32×33，并贴齐顶部栏下沿：
+     * - x / y 各自独立映射会把头像拉变形，4×2 下尤其明显；
+     * - 按宽度换算会在 4×2 上把头像撑出顶部栏，按短边等比缩放后，
+     *   4×4 与设计稿 1:1 对齐，4×2 下也仍收在 `35/254` 的栏高内。
      */
     fun avatarRect(outerRect: RectF): RectF {
         val scale = minOf(
             outerRect.width() / CANVAS_WIDTH,
             outerRect.height() / CANVAS_HEIGHT,
         )
-        val size = (AVATAR_RECT[2] - AVATAR_RECT[0]) * scale
+        val width = AVATAR_WIDTH * scale
+        val height = AVATAR_HEIGHT * scale
         val left = outerRect.left + outerRect.width() * (AVATAR_RECT[0] / CANVAS_WIDTH)
         val top = outerRect.top + outerRect.height() * (AVATAR_RECT[1] / CANVAS_HEIGHT)
-        return RectF(left, top, left + size, top + size)
+        return RectF(left, top, left + width, top + height)
     }
 
-    /** 头像框宽高比（1:1）：用户换图时按它裁切（`CropImageHelper.cropTargetForWidget`） */
-    fun imageAspectRatio(): Float = 1f
+    /** 头像框宽高比（32:33）：用户换图时按它裁切（`CropImageHelper.cropTargetForWidget`） */
+    fun imageAspectRatio(): Float = AVATAR_WIDTH / AVATAR_HEIGHT
 
     /** 底部动作栏四个图标（爱心 / 评论 / 收藏 / 分享）的矩形 */
     fun actionRects(outerRect: RectF): List<RectF> = listOf(
@@ -127,7 +120,7 @@ internal object PostRenderer {
         mapRect(outerRect, SEND_RECT),
     )
 
-    /** 正文安全区（分隔线以下、动作栏以上） */
+    /** 正文安全区（头像栏以下、动作栏以上） */
     fun textRect(outerRect: RectF): RectF = RectF(
         outerRect.left + outerRect.width() * TEXT_LEFT,
         outerRect.top + outerRect.height() * TEXT_TOP,
@@ -135,14 +128,11 @@ internal object PostRenderer {
         outerRect.top + outerRect.height() * TEXT_BOTTOM,
     )
 
-    /** 分隔线的 y（设计稿 31.35/254） */
-    fun dividerY(outerRect: RectF): Float = outerRect.top + outerRect.height() * DIVIDER_Y
-
     /**
-     * 画卡面投影、卡面、头像、分隔线、更多菜单与底部动作栏。
+     * 画卡面投影、卡面、头像、更多菜单与底部动作栏。
      *
      * 卡面底色跟「小组件背景颜色」与「背景不透明度」走（默认 #FCFAFA）；
-     * 自定义背景图只铺进那枚头像框（按 1:1 裁切），不盖到卡面与卡外那圈透明投影区。
+     * 自定义背景图只铺进那枚头像框（按 32:33 裁切），不盖到卡面与卡外那圈透明投影区。
      */
     fun drawChrome(scene: RenderScene) {
         val alpha = scene.alpha
@@ -184,21 +174,6 @@ internal object PostRenderer {
 
         drawAvatar(scene, card)
 
-        // 分隔线：设计稿是一根几乎水平的细线，压在卡面左右边上
-        val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = DIVIDER_COLOR
-            this.alpha = (Color.alpha(DIVIDER_COLOR) * alpha / 255f).toInt().coerceIn(0, 255)
-            style = Paint.Style.STROKE
-            strokeWidth = (DIVIDER_STROKE * scene.targetHeight).coerceAtLeast(1f)
-        }
-        canvas.drawLine(
-            card.left,
-            outer.top + outer.height() * DIVIDER_Y,
-            card.right,
-            outer.top + outer.height() * DIVIDER_Y + dividerPaint.strokeWidth,
-            dividerPaint,
-        )
-
         drawVector(canvas, scene, R.drawable.post_more, mapRect(outer, MORE_RECT), MORE_ASPECT, alpha)
         val icons = actionRects(outer)
         listOf(
@@ -239,7 +214,7 @@ internal object PostRenderer {
         canvas.drawPath(avatarPath, shadowPaint)
         canvas.restore()
 
-        // 头像：用户自选图 → 内置素材 `post_avatar`，只铺进那枚 25×25 的圆角框
+        // 头像：用户自选图 → 内置素材 `post_avatar`，只铺进那枚 32×33 的圆角框
         val bitmap = scene.bgBitmap
             ?: WidgetRenderKernel.getPresetImage(
                 scene.context,

@@ -2,8 +2,10 @@ package com.juge.app
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetStyle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +82,36 @@ class WidgetSourceRenderTest {
         }
     }
 
+    @Test
+    fun `出处默认字号固定 16sp 不随正文字号缩放`() {
+        val smallBody = renderOnlySource(style.copy(fontSizeSp = 12f))
+        val defaultBody = renderOnlySource(style.copy(fontSizeSp = 20f))
+        val largeBody = renderOnlySource(style.copy(fontSizeSp = 48f))
+        try {
+            assertTrue("出处没有画出任何字形", darkPixelsInBottomBand(defaultBody) > 0)
+            assertTrue("12sp 正文下出处大小发生了变化", samePixels(smallBody, defaultBody))
+            assertTrue("48sp 正文下出处大小发生了变化", samePixels(defaultBody, largeBody))
+        } finally {
+            smallBody.recycle()
+            defaultBody.recycle()
+            largeBody.recycle()
+        }
+    }
+
+    @Test
+    fun `出处字体跟随正文字体`() {
+        val serif = renderOnlySource(style.copy(font = WidgetFont.SOURCE_HAN_SERIF))
+        val sans = renderOnlySource(style.copy(font = WidgetFont.SOURCE_HAN_SANS))
+        try {
+            assertTrue("宋体出处没有画出任何字形", darkPixelsInBottomBand(serif) > 0)
+            assertTrue("黑体出处没有画出任何字形", darkPixelsInBottomBand(sans) > 0)
+            assertFalse("切换正文字体后出处字形没有跟随", samePixels(serif, sans))
+        } finally {
+            serif.recycle()
+            sans.recycle()
+        }
+    }
+
     /** 底部 20% 高度内的深色像素数：正文一行且居中时，这块区域本来应该是空白卡面 */
     private fun darkPixelsInBottomBand(bitmap: Bitmap, fromFraction: Float = 0f, toFraction: Float = 1f): Int {
         val y0 = (bitmap.height * 0.80f).toInt()
@@ -99,4 +131,16 @@ class WidgetSourceRenderTest {
 
     private fun render(content: String, source: String): Bitmap =
         WidgetCanvasRenderer.render(context, 250, 120, content, style, source)
+
+    private fun renderOnlySource(textStyle: WidgetStyle): Bitmap =
+        WidgetCanvasRenderer.render(context, 250, 120, "", textStyle, "刘慈欣《三体》")
+
+    private fun samePixels(a: Bitmap, b: Bitmap): Boolean {
+        if (a.width != b.width || a.height != b.height) return false
+        val left = IntArray(a.width * a.height)
+        val right = IntArray(b.width * b.height)
+        a.getPixels(left, 0, a.width, 0, 0, a.width, a.height)
+        b.getPixels(right, 0, b.width, 0, 0, b.width, b.height)
+        return left.contentEquals(right)
+    }
 }

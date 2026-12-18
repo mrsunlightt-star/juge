@@ -71,7 +71,7 @@ internal enum class ShapeFamily {
     /** 弹窗提醒：白卡上沿一条绿色标题栏 + 三颗「红绿灯」圆点，栏下整片白面排正文 */
     POPUP_REMINDER,
 
-    /** 帖文：白卡上一条「头像 + 更多菜单」信息栏，底部一排点赞 / 评论 / 收藏 / 分享图标 */
+    /** 帖文：白卡上一条「32×33 头像 + 更多菜单」顶部栏，底部一排点赞 / 评论 / 收藏 / 分享图标 */
     POST,
 
     /**
@@ -79,6 +79,15 @@ internal enum class ShapeFamily {
      * 相框叠层与「投影只落在相框外沿」的画法与 [CARD_WINDOW] 的通用窗口不同，故单列。
      */
     FLOATING,
+
+    /** 花：白色卡片 + 10% 黑投影 + 左上角多色花形矢量 */
+    FLOWER,
+
+    /** 悬浮直角：棕色底面 + 白色直角悬浮卡 + 卡外轻投影 */
+    FLOATING_RIGHT_ANGLE,
+
+    /** 福：白卡 + 左侧红色福块与黑色书法字形 + 右侧正文 */
+    FU_CARD,
 
 }
 
@@ -217,9 +226,12 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 浮动：卡面、三层相框与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 设计稿的投影挂在卡面与相框外沿（由 FloatingPhotoRenderer 自己画），不占整卡内缩。
     WidgetShape.FLOATING_PHOTO,
-    // 帖文：卡面、头像、分隔线、动作栏与正文区全部按 outerRect 的比例算，内缩不会溢出。
+    // 帖文：卡面、头像、动作栏与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 设计稿的投影挂在卡面外沿（由 PostRenderer 自己画），不占整卡内缩。
     WidgetShape.POST,
+    // 福：卡面、红色福块、书法字形与正文区全部按 outerRect 的比例算。
+    // 设计稿投影挂在卡面与福块外沿，由 FuCardRenderer 自己画。
+    WidgetShape.FU_CARD,
     // 7 天：卡面与徽章都烘在整幅 2048×2048 素材里，不画代码投影，内缩不会溢出错位。
     WidgetShape.SEVEN_DAYS,
 )
@@ -328,8 +340,12 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.DREAM_BOOK,
     // 浮动：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
     WidgetShape.FLOATING_PHOTO,
+    // 花：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
+    WidgetShape.FLOWER,
     // 帖文：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
     WidgetShape.POST,
+    // 福：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
+    WidgetShape.FU_CARD,
     // 7 天：徽章上方与卡面外侧都是透明区，铺底色会在卡外露出方角色块
     WidgetShape.SEVEN_DAYS,
 )
@@ -361,8 +377,14 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.TEAR_PHOTO,
     // 浮动：照片只铺进最内层相框，整卡铺图会把粉色卡面与三层白卡纸一起盖掉
     WidgetShape.FLOATING_PHOTO,
-    // 帖文：卡面、头像、分隔线与动作栏由 PostRenderer 分层画，自定义图只铺进卡面
+    // 花：卡面比画布小一圈（留给投影），自定义图只能铺进卡面
+    WidgetShape.FLOWER,
+    // 悬浮直角：自定义图只铺进白色悬浮卡，整卡铺图会把棕色底面一起盖掉
+    WidgetShape.FLOATING_RIGHT_ANGLE,
+    // 帖文：卡面、头像与动作栏由 PostRenderer 分层画，自定义图只铺进头像框
     WidgetShape.POST,
+    // 福：同样把卡面收在 258×133 画布内，自定义图只铺进白卡
+    WidgetShape.FU_CARD,
 )
 
 /** 上半透明的底部面板型明信片：不能画整卡投影，否则会在抠图周围露出一圈圆角矩形 */
@@ -457,8 +479,17 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 浮动：粉色卡面 + 三层白色叠层相框 + 照片，由 FloatingPhotoRenderer 绘制
     WidgetShape.FLOATING_PHOTO -> ShapeFamily.FLOATING
 
-    // 帖文：白卡 + 头像 + 分隔线 + 底部动作栏，由 PostRenderer 绘制
+    // 花：白色卡面 + 投影 + 左上角花形矢量，由 FlowerRenderer 绘制
+    WidgetShape.FLOWER -> ShapeFamily.FLOWER
+
+    // 悬浮直角：棕色底面 + 白色直角悬浮卡 + 卡外投影，由 FloatingRightAngleRenderer 绘制
+    WidgetShape.FLOATING_RIGHT_ANGLE -> ShapeFamily.FLOATING_RIGHT_ANGLE
+
+    // 帖文：白卡 + 32×33 顶部头像栏 + 底部动作栏，由 PostRenderer 绘制
     WidgetShape.POST -> ShapeFamily.POST
+
+    // 福：白卡 + 左侧红色福块与黑色书法字形，由 FuCardRenderer 绘制
+    WidgetShape.FU_CARD -> ShapeFamily.FU_CARD
 
     // 液态玻璃：板身由管线按背景色/不透明度铺（半透明），家族再叠玻璃质感
     WidgetShape.LIQUID_GLASS -> ShapeFamily.GLASS

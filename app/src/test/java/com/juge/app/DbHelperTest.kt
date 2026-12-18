@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.juge.app.data.DbHelper
+import com.juge.app.data.ReminderImportItem
 import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetStyle
@@ -96,6 +97,36 @@ class DbHelperTest {
         assertNotNull(loaded)
         assertEquals("测试金句", loaded!!.content)
         assertEquals(catId, loaded.categoryId)
+    }
+
+    @Test
+    fun `批量导入复用分类 跳过已有与文件内重复项`() {
+        val literature = db.getAllCategories().first { it.name == "文学" }
+        db.insertReminder("已经在文库里的句子", literature.id)
+
+        val items = listOf(
+            ReminderImportItem("已经在文库里的句子", "", "文学"),
+            ReminderImportItem("新导入的句子甲", "作者甲", "文学"),
+            ReminderImportItem("新导入的句子甲", "作者甲", "历史"),
+            ReminderImportItem("新导入的句子乙", "", "历史"),
+        )
+
+        val first = db.importQuotes(items)
+
+        assertEquals(2, first.inserted)
+        assertEquals(1, first.categories)
+        assertEquals(2, first.duplicates)
+        val history = db.getAllCategories().filter { it.name == "历史" }
+        assertEquals(1, history.size)
+        val imported = db.getAllReminders().filter { it.content.startsWith("新导入的句子") }
+        assertEquals(listOf("新导入的句子甲", "新导入的句子乙"), imported.map { it.content })
+        assertEquals(listOf("作者甲", ""), imported.map { it.source })
+        assertEquals(history.single().id, db.getAllReminders().first { it.content == "新导入的句子乙" }.categoryId)
+
+        val second = db.importQuotes(items.take(1) + items.drop(1).take(1))
+        assertEquals(0, second.inserted)
+        assertEquals(0, second.categories)
+        assertEquals(2, second.duplicates)
     }
 
     @Test

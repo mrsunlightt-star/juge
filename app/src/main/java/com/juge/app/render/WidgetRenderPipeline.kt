@@ -311,6 +311,9 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.WEATHER_BOX ||
                 traits.family == ShapeFamily.CARD_WINDOW ||
                 style.shape == WidgetShape.COLOR_NOTE ||
+                traits.family == ShapeFamily.FLOWER ||
+                traits.family == ShapeFamily.FLOATING_RIGHT_ANGLE ||
+                traits.family == ShapeFamily.FU_CARD ||
                 style.shape == WidgetShape.DREAM_BOOK ||
                 style.shape == WidgetShape.POST ||
                 traits.family == ShapeFamily.FLOATING
@@ -414,9 +417,15 @@ internal object WidgetRenderPipeline {
             ShapeFamily.BLUE_POSTCARD -> drawBluePostcardChrome(scene)
             // 彩色便签：蓝紫圆角卡面（含设计稿投影与自定义背景图）与左上角矢量字
             ShapeFamily.COLOR_NOTE -> ColorNoteRenderer.drawChrome(scene)
+            // 花：白色卡面（含设计稿投影与自定义背景图）与左上角多色花形矢量
+            ShapeFamily.FLOWER -> FlowerRenderer.drawChrome(scene)
+            // 悬浮直角：棕色底面上的白色直角悬浮卡与卡外轻投影
+            ShapeFamily.FLOATING_RIGHT_ANGLE -> FloatingRightAngleRenderer.drawChrome(scene)
+            // 福：白卡 + 左侧红色福块与黑色书法字形
+            ShapeFamily.FU_CARD -> FuCardRenderer.drawChrome(scene)
             // 弹窗提醒：白卡上沿的绿色标题栏与三颗「红绿灯」圆点
             ShapeFamily.POPUP_REMINDER -> PopupReminderRenderer.drawChrome(scene)
-            // 帖文：白卡 + 头像 + 分隔线 + 底部点赞 / 评论 / 收藏 / 分享图标
+            // 帖文：白卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享图标
             ShapeFamily.POST -> PostRenderer.drawChrome(scene)
             // 浮动：卡面投影、三层叠层相框与最内层照片
             ShapeFamily.FLOATING -> FloatingPhotoRenderer.drawChrome(scene)

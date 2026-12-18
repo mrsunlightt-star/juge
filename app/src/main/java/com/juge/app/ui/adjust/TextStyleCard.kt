@@ -238,7 +238,7 @@ internal fun TextStyleCard(
                 .horizontalScroll(fontRowScroll),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconGap)
         ) {
-            WidgetFont.values().forEach { fnt ->
+            WidgetFont.optionsInDisplayOrder.forEach { fnt ->
                 CheckChip(
                     checked = selectedStyle.font == fnt,
                     label = fnt.displayName,

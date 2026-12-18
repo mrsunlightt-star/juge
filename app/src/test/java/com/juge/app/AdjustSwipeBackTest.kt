@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.juge.app.data.AppPrefs
+import com.juge.app.data.WidgetFont
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -146,10 +147,11 @@ class AdjustSwipeBackTest {
     fun `字体行滚到最右端后左滑进入我的页`() {
         openAdjust()
         // 先把字体行滚到最右端：这一步是行自己在滚，不该翻页
-        compose.onNodeWithText("WDXL 滑油字").performScrollTo()
+        val lastFont = WidgetFont.optionsInDisplayOrder.last().displayName
+        compose.onNodeWithText(lastFont).performScrollTo()
         compose.onNodeWithText("选择金句字体").assertIsDisplayed()
         // 行已到最右端：再来一次左滑，应翻到「我的」
-        leftSwipeAt(centerOf("WDXL 滑油字"), distance = 300f)
+        leftSwipeAt(centerOf(lastFont), distance = 300f)
         assertOnMine()
     }
 

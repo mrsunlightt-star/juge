@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.util.Locale
 import timber.log.Timber
 
 // 分类数据结构
@@ -602,6 +603,120 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         }
         return list
     }
+
+    /**
+     * 批量导入金句：在一个事务里补分类、写金句，并跳过库里已有的同正文 + 同出处。
+     *
+     * 导入不覆盖现有内容。同名分类复用、缺失分类补建；文件内先出现的条目排在文库里最顶，
+     * 中途任何一步失败都会整批回滚，不会留下半截分类或半截金句。
+     */
+    internal fun importQuotes(items: List<ReminderImportItem>): QuoteImportStats {
+        if (items.isEmpty()) return QuoteImportStats()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val categoryIds = mutableMapOf<String, Long>()
+            val existingCategoryNames = mutableSetOf<String>()
+            var maxCategoryOrder = 0
+            db.rawQuery(
+                "SELECT id, name, sort_order FROM categories ORDER BY sort_order ASC, created_at DESC",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.longOr("id", 0L)
+                    val name = cursor.stringOr("name", "")
+                    val key = categoryKey(name)
+                    if (existingCategoryNames.add(key)) {
+                        categoryIds[key] = id
+                    }
+                    maxCategoryOrder = maxOf(maxCategoryOrder, cursor.intOr("sort_order", 0))
+                }
+            }
+
+            val seen = mutableSetOf<String>()
+            db.rawQuery("SELECT content, source FROM reminders", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val (body, source) = QuoteAttribution.resolve(
+                        cursor.stringOr("content", ""),
+                        cursor.stringOr("source", ""),
+                    )
+                    seen += QuoteMarkdownImporter.keyOf(body, source)
+                }
+            }
+
+            var duplicates = 0
+            val fresh = mutableListOf<ReminderImportItem>()
+            items.forEach { item ->
+                val (body, extractedSource) = QuoteAttribution.resolve(item.content, item.source)
+                val content = body.trim()
+                if (content.isEmpty()) return@forEach
+                val source = QuoteAttribution.normalize(extractedSource)
+                val key = QuoteMarkdownImporter.keyOf(content, source)
+                if (!seen.add(key)) {
+                    duplicates++
+                    return@forEach
+                }
+                fresh += ReminderImportItem(
+                    content = content,
+                    source = source,
+                    categoryName = importedCategoryName(item.categoryName),
+                )
+            }
+            if (fresh.isEmpty()) {
+                db.setTransactionSuccessful()
+                return QuoteImportStats(duplicates = duplicates)
+            }
+
+            var newCategories = 0
+            val now = System.currentTimeMillis()
+            fresh.forEach { item ->
+                val key = categoryKey(item.categoryName)
+                if (key !in categoryIds) {
+                    maxCategoryOrder++
+                    val values = ContentValues().apply {
+                        put("name", item.categoryName)
+                        put("sort_order", maxCategoryOrder)
+                        put("created_at", now)
+                    }
+                    categoryIds[key] = db.insertOrThrow("categories", null, values)
+                    newCategories++
+                }
+            }
+
+            var minOrder = 0
+            db.rawQuery("SELECT MIN(sort_order) FROM reminders", null).use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                    minOrder = cursor.getInt(0)
+                }
+            }
+            fresh.forEachIndexed { index, item ->
+                val categoryId = categoryIds.getValue(categoryKey(item.categoryName))
+                val values = ContentValues().apply {
+                    put("content", item.content)
+                    put("source", item.source)
+                    put("category_id", categoryId)
+                    put("is_favorite", 0)
+                    put("style_json", null as String?)
+                    put("sort_order", minOrder - fresh.size + index)
+                    put("created_at", now)
+                }
+                db.insertOrThrow("reminders", null, values)
+            }
+            db.setTransactionSuccessful()
+            return QuoteImportStats(
+                inserted = fresh.size,
+                categories = newCategories,
+                duplicates = duplicates,
+            )
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun importedCategoryName(raw: String): String =
+        raw.trim().ifEmpty { "未分类" }.take(100)
+
+    private fun categoryKey(name: String): String = name.trim().lowercase(Locale.ROOT)
 
     fun getReminderById(id: Long): Reminder? {
         val db = readableDatabase

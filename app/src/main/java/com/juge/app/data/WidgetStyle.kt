@@ -37,7 +37,8 @@ enum class WidgetFont(
     JF_OPEN_HUNINN("fonts/JFOpenHuninn-Regular.ttf", "jf open 粉圆"),
     // 以下两款是纯拉丁字体（OFL 1.1，子集后合计约 200KB）：只覆盖 ASCII 与西欧字母，
     // 中文金句仍回退系统字体，所以显示名统一带「英文」前缀。
-    // 新增枚举一律追加在末尾——枚举顺序即字体选项顺序，插到中间会改变老用户看到的排布。
+    // 新增枚举一律追加在末尾，保持存档名称与既有枚举顺序稳定；界面展示顺序由
+    // [WidgetFont.optionsInDisplayOrder] 统一分组，不依赖枚举声明位置。
     EB_GARAMOND("fonts/EBGaramond-Regular.ttf", "英文衬线 Garamond", latinOnly = true),
     CAVEAT("fonts/Caveat-Regular.ttf", "英文手写 Caveat", latinOnly = true),
     // 行草书体：比「毛笔楷书」更放纵、更有飞白。字库与毛笔楷书同源（都只到 GB2312），
@@ -73,6 +74,15 @@ enum class WidgetFont(
     companion object {
         // createFromAsset 是昂贵的 IO 操作，按路径缓存避免重复创建
         private val typefaceCache = java.util.concurrent.ConcurrentHashMap<String, Typeface>()
+
+        /**
+         * 字体选项的界面顺序：系统默认与中文字体在前，纯英文字体统一在后。
+         * 组内保持枚举原有顺序，避免调整分组时顺带打乱用户熟悉的字体排布。
+         */
+        val optionsInDisplayOrder: List<WidgetFont> by lazy {
+            val (chinese, latin) = values().partition { !it.latinOnly }
+            chinese + latin
+        }
     }
 }
 
@@ -222,14 +232,26 @@ enum class WidgetShape(val displayName: String) {
     // 正文按横线排：每一行落在相邻两条横线之间、行首贴左，越过纸边自动换到下一行；
     // 归类明信片风格、默认 4×4。
     RULED_LETTER("信纸"),
-    // 帖文：244×254 设计稿——白色方卡上一条「头像 + 更多菜单」信息栏，下面是正文留白，
-    // 底部一排点赞 / 评论 / 收藏 / 分享矢量图标。卡面、投影、分隔线与图标都由代码绘制，
-    // 只有头像是内置位图；归类明信片风格、默认 4×4。
+    // 帖文：244×254 设计稿——白色方卡上一条「32×33 头像 + 更多菜单」顶部栏，下面是正文留白，
+    // 底部一排点赞 / 评论 / 收藏 / 分享矢量图标。卡面、投影、头像框与图标都由代码绘制，
+    // 只有头像是内置位图；1218 稿已移除分隔线。归类明信片风格、默认 4×4。
     POST("帖文"),
     // 7 天：245×245 设计稿——绿色圆角卡面（rx=5，`#5FC29B` 94%）上方一排 7 个表情徽章，
     // 第 7 个伸出卡面右缘；徽章与卡面都烘在真透明的 2048×2048 素材里，
     // 正文落在徽章以下的绿色卡面留白。归类明信片风格、默认 4×4。
     SEVEN_DAYS("7 天"),
+    // 花：250×121 设计稿——白色直角卡 + 左上角多色花形矢量，卡外留投影边。
+    // 卡面与投影由 FlowerRenderer 绘制，花形来自设计稿导出的矢量 `flower`；
+    // 归类经典风格、默认 4×2。
+    FLOWER("花"),
+    // 悬浮直角：249×124 设计稿——#C3967B 底面上浮着一张白色直角卡，
+    // 卡外带 `dx=1 / dy=1 / σ=2 / 25% 黑` 投影。底面底色可换，白卡与投影由
+    // FloatingRightAngleRenderer 绘制；归类经典风格、默认 4×2。
+    FLOATING_RIGHT_ANGLE("悬浮直角"),
+    // 福：258×133 设计稿——白色卡片，左侧红底黑色书法「福」字块，右侧留白排正文；
+    // 卡面、红色福块与投影都由代码绘制，书法字形是 SVG 矢量。
+    // 归类经典风格、默认 4×2。
+    FU_CARD("福"),
 }
 
 /**

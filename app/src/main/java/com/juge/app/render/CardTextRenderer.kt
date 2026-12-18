@@ -28,6 +28,8 @@ import kotlin.math.roundToInt
 internal object CardTextRenderer {
 
     const val FONT_SIZE_SCALE = 1.2f
+    /** 出处默认字号：固定 16sp，不随正文字号 / 对齐 / 垂直位置变化 */
+    const val SOURCE_FONT_SIZE_SP = 16f
 
     /**
      * 宽卡判据：组件宽高比超过它就算 4×2 那类横卡（4×2 约 2.27:1、4×4 为 1:1）。
@@ -140,6 +142,41 @@ internal object CardTextRenderer {
                     ColorNoteRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.FU_CARD -> {
+                // 福：正文落在红色福块右侧的白色留白区（与 FuCardRenderer 共用几何）。
+                val rect = FuCardRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    FuCardRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.FLOWER -> {
+                // 花：正文落在花形下方、卡片内部的留白区（与 FlowerRenderer 共用几何）。
+                // 下沿之外只有纯色卡面，行数余量放到 4dp。
+                val rect = FlowerRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    FlowerRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.FLOATING_RIGHT_ANGLE -> {
+                // 悬浮直角：正文落在白色悬浮卡内部（与白卡/投影共用几何）。
+                // 下沿之外只有白卡本身，行数余量放到 4dp。
+                val rect = FloatingRightAngleRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    FloatingRightAngleRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.POPUP_REMINDER -> {
                 // 弹窗提醒：正文落在标题栏以下的整片白面（与标题栏/圆点共用
                 // PopupReminderRenderer 的几何）。栏下之外只有白卡面，行数余量放到 4dp。
@@ -165,7 +202,7 @@ internal object CardTextRenderer {
                 )
             }
             WidgetShape.POST -> {
-                // 帖文：正文落在分隔线以下、底部动作栏以上的整片卡面留白（与卡面/图标
+                // 帖文：正文落在头像栏以下、底部动作栏以上的整片卡面留白（与卡面/图标
                 // 共用 PostRenderer 的几何）。下沿之外只有卡面本身，行数余量放到 4dp。
                 val rect = PostRenderer.textRect(outerRect)
                 TextBox(
@@ -640,12 +677,12 @@ internal object CardTextRenderer {
         val body = scene.quoteBody
         val source = scene.quoteSource
 
-        // 出处：正文安全区底部单独让出一行小字（字号约正文 64%、72% 不透明度、单行省略）。
+        // 出处：正文安全区右下角单独让出一行小字（固定 16sp、72% 不透明度、单行省略）。
         // 没有出处时 sourceHeight = 0，布局与旧版逐像素一致。
         val hasSource = source.isNotBlank()
         // 没有出处时不创建第二支画笔：保持旧路径的分配与字体加载顺序完全不变
         val sourcePaint = if (hasSource) {
-            createTextPaint(style, context, (textPaint.textSize * 0.64f).coerceAtLeast(1f))
+            createSourceTextPaint(scene)
         } else {
             null
         }
@@ -712,8 +749,8 @@ internal object CardTextRenderer {
     /**
      * 出处：正文安全区底边的单行小字。
      *
-     * 字号、斜体、字体、字间距与阴影跟随正文设置，只把字号收到约 64%、
-     * 字间距再压到 60%、整体 72% 不透明度，让作者/书名退到引文之后；
+     * 字号固定为 16sp；字体、斜体、字间距与阴影跟随正文设置，
+     * 字间距压到 60%、整体 72% 不透明度，让作者/书名退到引文之后；
      * **对齐方式固定为右下角**，不随正文的左/中/右/两端对齐移动；
      * 超长单行省略，不占用正文的折行预算。
      */
@@ -725,9 +762,6 @@ internal object CardTextRenderer {
         paint: android.text.TextPaint,
         source: String,
     ) {
-        val style = scene.style
-        paint.letterSpacing = style.letterSpacing * 0.6f
-        paint.alpha = (SOURCE_ALPHA * 255f).roundToInt().coerceIn(0, 255)
         // 出处固定落在组件右下角，不跟随正文的左 / 中 / 右对齐
         val alignment = Layout.Alignment.ALIGN_OPPOSITE
         val layout = StaticLayout.Builder
@@ -750,6 +784,22 @@ internal object CardTextRenderer {
 
     /** 出处的不透明度：比正文退后一档，但仍保持可读 */
     private const val SOURCE_ALPHA = 0.72f
+
+    /**
+     * 出处画笔：固定 16sp，字体族跟随正文，只收紧字间距并降低不透明度。
+     *
+     * 字号不再从正文画笔按比例推算，否则正文调大时出处也会跟着变成大字号，
+     * 挤占正文排版空间，并让不同风格之间的出处视觉不一致。
+     */
+    internal fun createSourceTextPaint(scene: RenderScene): TextPaint =
+        createTextPaint(
+            style = scene.style,
+            context = scene.context,
+            textSizePx = SOURCE_FONT_SIZE_SP * scene.scale,
+        ).apply {
+            letterSpacing = scene.style.letterSpacing * 0.6f
+            alpha = (SOURCE_ALPHA * 255f).roundToInt().coerceIn(0, 255)
+        }
 
     /**
      * 正文画笔：颜色、字体、粗细/斜体、字间距与阴影。

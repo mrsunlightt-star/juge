@@ -203,7 +203,8 @@ object WidgetCanvasRenderer {
     // v33：浮动三层相框去掉了不透明白底，旧缩略图仍是纯白相框
     // v34：新增信纸（新 presetId，旧缓存里没有它）
     // v35：新增帖文（新 presetId，旧缓存里没有它）
-    private const val THUMB_DISK_VERSION = 35
+    // v36：新增福（新 presetId，旧缓存里没有它）
+    private const val THUMB_DISK_VERSION = 36
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     /** 缩略图 tmp 30 分钟后视为写盘中断的残留（正常 compress + rename 远用不了这么久） */
@@ -461,7 +462,8 @@ object WidgetCanvasRenderer {
     // v28：新增信纸（正文字号会自动收敛到横线间距，旧图不存在）
     // v29：新增帖文（新 presetId，旧缓存里没有它）
     // v30：卡片底部新增出处小字，旧预览图里没有这一行
-    private const val PREVIEW_DISK_VERSION = 30
+    // v31：新增福（新 presetId，旧缓存里没有它）
+    private const val PREVIEW_DISK_VERSION = 31
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import com.juge.app.data.WidgetDisplaySize
+import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardTextRenderer
@@ -370,6 +371,24 @@ class RuledLetterStyleTest {
         }
     }
 
+    @Test
+    fun `信纸出处固定 16sp 不随正文字号缩放且字体跟随正文`() {
+        val small = renderOnlySource(style.copy(fontSizeSp = 12f))
+        val large = renderOnlySource(style.copy(fontSizeSp = 48f))
+        val sans = renderOnlySource(style.copy(font = WidgetFont.SOURCE_HAN_SANS))
+        val blank = WidgetCanvasRenderer.render(context, 250, 250, "", style)
+        try {
+            assertTrue("信纸没有画出出处", InkDiff(small, blank).total > 0)
+            assertTrue("正文字号变化后信纸出处大小发生变化", samePixels(small, large))
+            assertFalse("切换正文字体后信纸出处字形没有跟随", samePixels(small, sans))
+        } finally {
+            small.recycle()
+            large.recycle()
+            sans.recycle()
+            blank.recycle()
+        }
+    }
+
     // ── 工具 ────────────────────────────────────────────────────────────
 
     private fun rowMeanLuminance(bitmap: Bitmap, y: Int): Double {
@@ -418,6 +437,25 @@ class RuledLetterStyleTest {
 
         private fun luminanceOf(color: Int): Double =
             0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)
+    }
+
+    private fun renderOnlySource(textStyle: WidgetStyle): Bitmap =
+        WidgetCanvasRenderer.render(
+            context = context,
+            widthDp = 250,
+            heightDp = 250,
+            content = "",
+            style = textStyle,
+            source = "汪曾祺",
+        )
+
+    private fun samePixels(a: Bitmap, b: Bitmap): Boolean {
+        if (a.width != b.width || a.height != b.height) return false
+        val left = IntArray(a.width * a.height)
+        val right = IntArray(b.width * b.height)
+        a.getPixels(left, 0, a.width, 0, 0, a.width, a.height)
+        b.getPixels(right, 0, b.width, 0, 0, b.width, b.height)
+        return left.contentEquals(right)
     }
 
     private fun luminance(color: Int): Double =

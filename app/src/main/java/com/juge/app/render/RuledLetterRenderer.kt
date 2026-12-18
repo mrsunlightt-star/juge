@@ -78,7 +78,7 @@ internal object RuledLetterRenderer {
         val textWidth = (width * (TEXT_RIGHT_FRACTION - TEXT_LEFT_FRACTION)).coerceAtLeast(1f)
         if (pitch <= 0f) return
 
-        // 有出处时，正文少排一行：最后一条可写横线让给出处（字号约 64%）
+        // 有出处时，正文少排一行：最后一条可写横线让给出处（固定 16sp）
         val hasSource = source.isNotBlank()
         val bodyLines = if (hasSource) (MAX_LINES - 1).coerceAtLeast(1) else MAX_LINES
 
@@ -121,13 +121,7 @@ internal object RuledLetterRenderer {
         canvas.restore()
 
         if (hasSource) {
-            val sourcePaint = CardTextRenderer.createTextPaint(
-                style, scene.context, (textSize * 0.64f).coerceAtLeast(1f)
-            ).apply {
-                // 与普通卡片的出处同一套视觉：字间距收 40%、整体 72% 不透明度
-                letterSpacing = style.letterSpacing * 0.6f
-                alpha = (0.72f * 255f).toInt().coerceIn(0, 255)
-            }
+            val sourcePaint = CardTextRenderer.createSourceTextPaint(scene)
             val sourceText = TextUtils.ellipsize(source, sourcePaint, textWidth, TextUtils.TruncateAt.END)
                 .toString()
             if (sourceText.isNotEmpty()) {

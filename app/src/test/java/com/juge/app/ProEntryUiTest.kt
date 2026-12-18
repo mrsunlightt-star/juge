@@ -52,6 +52,7 @@ class ProEntryUiTest {
         onOpenPro: () -> Unit,
         onRecover: () -> Unit = {},
         onOpenRedeem: (() -> Unit)? = null,
+        onImportQuotes: () -> Unit = {},
         onExportQuotes: () -> Unit = {},
     ) {
         compose.setContent {
@@ -70,6 +71,7 @@ class ProEntryUiTest {
                     onActivate = onOpenPro,
                     onRecover = onRecover,
                     onOpenRedeem = onOpenRedeem,
+                    onImportQuotes = onImportQuotes,
                     onExportQuotes = onExportQuotes,
                     onOpenDoc = {},
                 )
@@ -248,13 +250,24 @@ class ProEntryUiTest {
     }
 
     @Test
-    fun `导出全部金句不依赖 PRO 激活`() {
+    fun `金句导入导出不依赖 PRO 激活并从同一个入口进入`() {
+        var imported = false
         var exported = false
-        setMinePage(isActivated = false, onOpenPro = {}, onExportQuotes = { exported = true })
+        setMinePage(
+            isActivated = false,
+            onOpenPro = {},
+            onImportQuotes = { imported = true },
+            onExportQuotes = { exported = true },
+        )
 
-        compose.onNodeWithText("导出全部金句").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Markdown 文件（.md）").assertIsDisplayed()
-        compose.onNodeWithText("导出全部金句").performClick()
+        compose.onNodeWithText("金句导入/导出").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Markdown / 文本文件").assertIsDisplayed()
+        compose.onNodeWithText("金句导入/导出").performClick()
+        compose.onNodeWithText("导入金句").performClick()
+        assertTrue("免费用户也应能导入本机金句", imported)
+
+        compose.onNodeWithText("金句导入/导出").performClick()
+        compose.onNodeWithText("导出金句").performClick()
         assertTrue("免费用户也应能导出本机金句", exported)
     }
 

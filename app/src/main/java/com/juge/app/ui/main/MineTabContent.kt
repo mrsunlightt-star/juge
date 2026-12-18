@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,9 @@ import com.juge.app.BuildConfig
 import com.juge.app.data.ThemeMode
 import com.juge.app.data.TrialManager
 import com.juge.app.pay.ProProduct
+import com.juge.app.ui.AppDialog
+import com.juge.app.ui.AppDialogHeader
+import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppFormRow
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppSectionGroup
@@ -83,6 +87,7 @@ import com.juge.app.ui.theme.premiumGoldInk
 import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.successGreen
 import com.juge.app.ui.theme.surfaceRaised
+import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textSecondary
 import com.juge.app.ui.theme.textGray
@@ -117,12 +122,14 @@ internal fun MineTabContent(
     activationRecord: TrialManager.ActivationRecord?,
     isRecovering: Boolean,
     isExportingQuotes: Boolean,
+    isImportingQuotes: Boolean = false,
     onThemeModeChange: (ThemeMode) -> Unit,
     onActivate: () -> Unit,
     onRecover: () -> Unit,
     /** 未激活时直接打开「激活码兑换」弹窗：网页付款回跳失败的人不必先点支付 */
     onOpenRedeem: (() -> Unit)? = null,
     onExportQuotes: () -> Unit,
+    onImportQuotes: () -> Unit = {},
     // 字号三档：与主题同属外观偏好，默认值让既有调用方无需改动
     fontSize: AppFontSize = AppFontSize.STANDARD,
     onFontSizeChange: (AppFontSize) -> Unit = {},
@@ -136,6 +143,7 @@ internal fun MineTabContent(
     onSwipeBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    var showQuoteTransferDialog by rememberSaveable { mutableStateOf(false) }
     // 只有本机确实存过崩溃记录才显示这一组：绝大多数用户看不到额外节点，
     // 也不打扰正常使用；每次进入页面重新查一次目录。
     var hasCrashReports by remember {
@@ -178,8 +186,8 @@ internal fun MineTabContent(
         }
 
         // 分组标题已去掉（2026-12 用户要求）：只保留内容与分组底部发丝线。
-        // 主题、字号、导出同属「外观与本机数据」，沿用鸿蒙版的三行排布；
-        // 导出不再挂在会员卡里——它读的是本机数据，不是 PRO 权益。
+        // 主题、字号、金句导入/导出同属「外观与本机数据」；
+        // 导入和导出都读写本机数据，不是 PRO 权益。
         AppSectionGroupPlain {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -205,9 +213,10 @@ internal fun MineTabContent(
                     modifier = Modifier.width(204.dp),
                 )
             }
-            ExportQuotesRow(
+            QuoteTransferRow(
                 isExporting = isExportingQuotes,
-                onExport = onExportQuotes,
+                isImporting = isImportingQuotes,
+                onClick = { showQuoteTransferDialog = true },
             )
         }
 
@@ -332,6 +341,19 @@ internal fun MineTabContent(
         // 备案号：「我的」页是全 App 唯一的展示位置（协议与字体许可在上面的「关于」分组）。
         IcpFooter()
     }
+
+    QuoteTransferDialog(
+        show = showQuoteTransferDialog,
+        onDismiss = { showQuoteTransferDialog = false },
+        onImport = {
+            showQuoteTransferDialog = false
+            onImportQuotes()
+        },
+        onExport = {
+            showQuoteTransferDialog = false
+            onExportQuotes()
+        },
+    )
 }
 
 /**
@@ -541,16 +563,15 @@ private fun FontSizeSelector(
     }
 }
 
-/**
- * 导出全部金句：Markdown 是本机数据的通用能力，不再放在会员卡里、也不受 PRO 限制。
- * 一行标题 + 格式说明 + 右侧箭头，与「我的」页其他设置行同一节奏。
- */
+/** 导入、导出共用一个入口，具体操作在弹窗里二选一。 */
 @Composable
-private fun ExportQuotesRow(
+private fun QuoteTransferRow(
     isExporting: Boolean,
-    onExport: () -> Unit,
+    isImporting: Boolean,
+    onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val busy = isExporting || isImporting
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -558,12 +579,12 @@ private fun ExportQuotesRow(
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
-                enabled = !isExporting,
+                enabled = !busy,
                 role = Role.Button,
-                onClickLabel = "导出全部金句为 Markdown 文件",
-                onClick = onExport,
+                onClickLabel = "打开金句导入或导出选项",
+                onClick = onClick,
             )
-            .bouncyPress(interaction, enabled = !isExporting)
+            .bouncyPress(interaction, enabled = !busy)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -572,12 +593,16 @@ private fun ExportQuotesRow(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             AppText(
-                text = if (isExporting) "正在导出…" else "导出全部金句",
+                text = when {
+                    isExporting -> "正在导出…"
+                    isImporting -> "正在导入…"
+                    else -> "金句导入/导出"
+                },
                 role = AppTextRole.bodyStrong,
-                color = if (isExporting) textTertiary else textPrimary,
+                color = if (busy) textTertiary else textPrimary,
             )
             AppText(
-                text = "Markdown 文件（.md）",
+                text = "Markdown / 文本文件",
                 role = AppTextRole.caption,
                 color = textTertiary,
             )
@@ -586,7 +611,103 @@ private fun ExportQuotesRow(
         AppIcon(
             res = AppIcons.chevronRight,
             contentDescription = null,
-            tint = if (isExporting) textTertiary else accentBlue,
+            tint = if (busy) textTertiary else accentBlue,
+            size = 18.dp,
+        )
+    }
+}
+
+@Composable
+private fun QuoteTransferDialog(
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onImport: () -> Unit,
+    onExport: () -> Unit,
+) {
+    AppDialog(
+        visible = show,
+        onDismissRequest = onDismiss,
+    ) {
+        AppDialogSurface {
+            AppDialogHeader(
+                title = "金句导入 / 导出",
+                onClose = onDismiss,
+            )
+            AppText(
+                text = "请选择要执行的操作",
+                role = AppTextRole.bodySecondary,
+            )
+            QuoteTransferOption(
+                glyph = "↓",
+                title = "导入金句",
+                description = "从 Markdown 或文本文件导入，重复项自动跳过",
+                onClick = onImport,
+            )
+            QuoteTransferOption(
+                glyph = "↑",
+                title = "导出金句",
+                description = "将全部金句导出为 Markdown 文件",
+                onClick = onExport,
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuoteTransferOption(
+    glyph: String,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(AppShape.track)
+            .background(surfaceSubtle)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = title,
+                onClick = onClick,
+            )
+            .bouncyPress(interaction)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(AppShape.button)
+                .background(panelTrack),
+            contentAlignment = Alignment.Center,
+        ) {
+            AppText(
+                text = glyph,
+                role = AppTextRole.bodyStrong,
+                color = accentBlue,
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            AppText(text = title, role = AppTextRole.bodyStrong)
+            AppText(
+                text = description,
+                role = AppTextRole.caption,
+                color = textSecondary,
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        AppIcon(
+            res = AppIcons.chevronRight,
+            contentDescription = null,
+            tint = accentBlue,
             size = 18.dp,
         )
     }

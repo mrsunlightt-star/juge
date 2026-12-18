@@ -52,6 +52,8 @@ object AppIcons {
     val edit = R.drawable.ic_ip_edit
     val write = R.drawable.ic_ip_write
     val list = R.drawable.ic_ip_list
+    /** 置顶：顶线 + 上箭头（IconPark ToTop） */
+    val toTop = R.drawable.ic_ip_to_top
     /** 代码/许可：开源许可页的图标 */
     val code = R.drawable.ic_ip_code
 

@@ -1074,16 +1074,16 @@ internal object WidgetStyleCatalog {
             presetImageResName = "ruled_letter",
             authorSignature = "—— 信纸"
         ),
-        // 帖文 (PRO)：设计稿 `帖文.svg` / `帖文.png`（244×254 画布）——白色方卡
+        // 帖文 (PRO)：设计稿 `帖文 1218.svg`（244×254 画布）——白色方卡
         // `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`（左右留 2px、上下留 1/3px 放
         // `dilate 1 / dy=1 / σ=0.5 / 10% (95,88,88)` 投影）。卡上一行是信息栏：
-        // 左上角 25×25 圆角头像（内嵌猫咪图，带 `dy=1 / σ=0.5 / 25% 黑` 投影）、
-        // 右上角竖排三点更多菜单，栏下一条 0.3px #DDDCDC 分隔线；底部一排矢量图标
+        // 左上角 32×33 圆角头像（内嵌猫咪图，带 `dy=1 / σ=0.5 / 25% 黑` 投影）、
+        // 右上角竖排三点更多菜单；1218 稿已移除旧稿的细分隔线；底部一排矢量图标
         // （爱心 #FC5151、评论 / 收藏 / 发送 #79747E）。
         //
-        // 走**路线 A**：卡面、投影、分隔线与图标都由 `PostRenderer` 现画，只有头像是一张
-        // 内置位图（`post_avatar`，可被用户的自定义图替换，按 1:1 裁切后铺进头像框）。
-        // 正文落在分隔线以下、
+        // 走**路线 A**：卡面、投影、头像框与图标都由 `PostRenderer` 现画，只有头像是一张
+        // 内置位图（`post_avatar`，可被用户的自定义图替换，按 32:33 裁切后铺进头像框）。
+        // 正文落在头像栏以下、
         // 动作栏以上的整片留白；归类明信片风格、默认 4×4。
         WidgetStyle(
             presetId = "p_post",
@@ -1122,6 +1122,70 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             presetImageResName = "seven_days",
             authorSignature = "—— 7 天"
+        ),
+        // 花 (PRO)：设计稿 250×121（`花.svg` / `花.png`）——白色直角卡
+        // `rect x=9 y=10 w=235 h=103`，卡外留 `dy=4 / σ=2 / 10% 黑` 投影；
+        // 左上角一组 30×29 的多色花形路径（`x=4~34 / y=5~34`，导出为矢量 `flower`）。
+        // 卡面与投影由 `FlowerRenderer` 按设计稿比例现画，卡面底色可换、可铺自定义背景图；
+        // 花形保留原稿的 5 种颜色，不做单色染色。正文落在花形下方的卡面留白区。
+        // 归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_flower",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.FLOWER,
+            cornerRadiusDp = 0f, // 设计稿卡片为直角；仍允许用户手动调圆角
+            backgroundColor = Color.WHITE, // 设计稿白卡，可换色
+            backgroundOpacity = 1f,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 19f,
+            fontColor = Color.parseColor("#2F2A24"), // 暖深灰：压在白色卡面上
+            textAlign = "CENTER",
+            showCardShadow = false, // 投影由 FlowerRenderer 按设计稿画在卡面外沿
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 花"
+        ),
+        // 悬浮直角 (PRO)：设计稿 249×124（`悬浮直角.svg` / `悬浮直角.png`）——
+        // #C3967B 满幅底面 + 一张白色直角悬浮卡（`x 4~244 / y 4~119`），
+        // 卡外带 `dx=1 / dy=1 / σ=2 / 25% 黑` 投影。
+        // 底面跟「小组件背景颜色」走（默认 #C3967B），白卡与投影由
+        // `FloatingRightAngleRenderer` 现画；自定义背景图只铺进白卡。
+        // 正文落在白卡内部，四周不贴边。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_floating_right_angle",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.FLOATING_RIGHT_ANGLE,
+            cornerRadiusDp = 0f, // 设计稿白卡与底面都是直角；仍允许用户手动调圆角
+            backgroundColor = Color.parseColor("#C3967B"), // 设计稿底面棕色，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP, // 自定义图只铺进白卡，居中裁切
+            font = WidgetFont.DEFAULT,
+            fontSizeSp = 19f,
+            fontColor = Color.parseColor("#2B2B2B"), // 暖深灰：压在白色悬浮卡上
+            textAlign = "CENTER",
+            showCardShadow = false, // 投影由 FloatingRightAngleRenderer 按设计稿画在白卡外沿
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 悬浮直角"
+        ),
+        // 福 (PRO)：设计稿 `福.svg` / `福.png`（258×133 画布）——白色 250×125 卡片，
+        // 左侧红色 92×113 福块（#F91A1A，带 dx1 / dy2 / σ1 / 25% 黑投影），
+        // 福块内是黑色书法「福」字 SVG 矢量轮廓；右侧白色留白排正文。
+        // 卡面外沿带 dy4 / σ2 / 25% 黑投影；卡面、福块与投影都由 `FuCardRenderer`
+        // 按设计稿比例绘制，无整幅素材。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_fu",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.FU_CARD,
+            cornerRadiusDp = 0f, // 设计稿卡面为直角
+            backgroundColor = Color.WHITE, // 白色卡面，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#242424"), // 近黑：压在白色右侧留白上
+            textAlign = "CENTER",
+            showCardShadow = false, // 卡面投影由 FuCardRenderer 按设计稿画在外沿
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 福"
         ),
     )
 
@@ -1331,6 +1395,9 @@ internal object WidgetStyleCatalog {
         "泛黄旧纸" to (PRESETS.firstOrNull { it.presetId == "p_yellowed_paper" } ?: PRESETS[0]),
         "弹窗提醒" to (PRESETS.firstOrNull { it.presetId == "p_popup_reminder" } ?: PRESETS[0]),
         "浮动" to (PRESETS.firstOrNull { it.presetId == "p_floating_photo" } ?: PRESETS[0]),
+        "花" to (PRESETS.firstOrNull { it.presetId == "p_flower" } ?: PRESETS[0]),
+        "悬浮直角" to (PRESETS.firstOrNull { it.presetId == "p_floating_right_angle" } ?: PRESETS[0]),
+        "福" to (PRESETS.firstOrNull { it.presetId == "p_fu" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -1350,7 +1417,8 @@ internal object WidgetStyleCatalog {
     val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
         "书香书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
         "蓝色便签明信片" to (PRESETS.firstOrNull { it.presetId == "p_blue_postcard" } ?: PRESETS[0]),
-        // 帖文：2026-12-06 新增的代码绘制明信片。卡面、头像、分隔线与底部动作栏
+        // 帖文：2026-12-06 新增的代码绘制明信片，2026-12-18 按 1218 稿放大头像并移除分隔线。
+        // 卡面、头像与底部动作栏
         // 都在渲染时按比例现画，归在「代码绘制」组。
         "帖文" to (PRESETS.firstOrNull { it.presetId == "p_post" } ?: PRESETS[0]),
         "梦想之书" to (PRESETS.firstOrNull { it.presetId == "p_dream_book" } ?: PRESETS[0]),
@@ -1477,6 +1545,9 @@ internal object WidgetStyleCatalog {
         "p_ruled_letter" to "信纸",
         "p_post" to "帖文",
         "p_seven_days" to "7 天",
+        "p_flower" to "花",
+        "p_floating_right_angle" to "悬浮直角",
+        "p_fu" to "福",
     )
 
     /**

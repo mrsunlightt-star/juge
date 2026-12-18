@@ -108,6 +108,12 @@ class PresetDisplaySizeTest {
             "p_post" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：7 天归类明信片风格，设计稿 245×245（`7 天.svg`）、默认 4:4
             "p_seven_days" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：悬浮直角归类经典风格，设计稿 249×124（`悬浮直角.svg`）、默认 4:2
+            "p_floating_right_angle" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：福归类经典风格，设计稿 258×133（`福.svg`）、默认 4:2
+            "p_fu" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：花归类经典风格，设计稿 250×121（`花.svg`）、默认 4:2
+            "p_flower" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

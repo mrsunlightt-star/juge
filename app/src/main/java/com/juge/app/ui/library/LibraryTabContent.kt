@@ -385,23 +385,23 @@ fun LibraryTabContent(
         // 复用既有弹窗链路：编辑走 EditReminderDialog，删除走各自的二次确认弹窗。
         val contextMenuItems = when {
             quoteMenuFor != null -> listOf(
-                // 用户 2026-12 定档：长按菜单固定四项、**不带图标**
-                AppMenuItem(R.drawable.ic_symbol_edit_square, "编辑", accentBlue, showIcon = false) {
+                // 主界面长按菜单：统一用 IconPark 线性图标（带图标展示，tint 跟随日/夜主题）
+                AppMenuItem(AppIcons.edit, "编辑", accentBlue) {
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) onEditReminderRequest(target)
                 },
-                AppMenuItem(R.drawable.ic_symbol_edit_square, "置顶", accentBlue, showIcon = false) {
+                AppMenuItem(AppIcons.toTop, "置顶", accentBlue) {
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) onPinReminder(target.id)
                 },
-                AppMenuItem(R.drawable.ic_symbol_checklist, "多选", accentBlue, showIcon = false) {
+                AppMenuItem(AppIcons.list, "多选", accentBlue) {
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) selection.enter(target.id)
                 },
-                AppMenuItem(R.drawable.ic_symbol_delete, "删除", dangerRed, dangerRed, showIcon = false) {
+                AppMenuItem(AppIcons.delete, "删除", dangerRed, dangerRed) {
                     val target = quoteMenuFor
                     closeMenu()
                     if (target != null) deletingReminderId = target.id
