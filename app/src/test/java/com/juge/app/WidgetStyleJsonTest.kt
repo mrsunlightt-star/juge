@@ -151,62 +151,6 @@ class WidgetStyleJsonTest {
     }
 
     @Test
-    fun `改版前的可爱四小只存档迁移到当前形状与铺图方式`() {
-        // 构造一份「上一版」的存档：形状与铺图方式都是改版前的取值，其余字段与现预设一致。
-        // 这就是桌面上老组件的实际数据——形状合法、只是过时，safeEnum 兜不住
-        val current = WidgetStyle.PRESETS.first { it.presetId == "p_cute_four_kids" }
-        val legacyJson = org.json.JSONObject(current.toJsonString()).apply {
-            put("shape", WidgetShape.SPLIT_CARD_HORIZONTAL.name)
-            put("bgImageScaleMode", com.juge.app.data.ImageScaleMode.CENTER_FIT.name)
-        }.toString()
-
-        val parsed = WidgetStyle.fromJsonString(legacyJson)
-        assertEquals(WidgetShape.CUTE_FOUR_KIDS, parsed.shape)
-        assertEquals(com.juge.app.data.ImageScaleMode.STRETCH, parsed.bgImageScaleMode)
-        // 用户没微调过的旧存档，读出来应与当前预设**完全一致**（渲染输入自然也对齐）
-        assertEquals(current, parsed)
-        // 迁移必须幂等：用户微调后样式会被写回存档，再读出来不该继续变
-        assertEquals(parsed, WidgetStyle.fromJsonString(parsed.toJsonString()))
-    }
-
-    @Test
-    fun `用户自己选过铺图方式的存档只迁移形状`() {
-        val current = WidgetStyle.PRESETS.first { it.presetId == "p_cute_four_kids" }
-        val customizedJson = org.json.JSONObject(current.toJsonString()).apply {
-            put("shape", WidgetShape.SPLIT_CARD_HORIZONTAL.name)
-            put("bgImageScaleMode", com.juge.app.data.ImageScaleMode.TILE.name) // 用户手动选的
-        }.toString()
-
-        val parsed = WidgetStyle.fromJsonString(customizedJson)
-        // 形状不是用户可调项（界面上没有形状选择器），存档里是旧值就一定过时
-        assertEquals(WidgetShape.CUTE_FOUR_KIDS, parsed.shape)
-        // 铺图方式是用户可调项：值不等于旧版预设值，说明用户选过，必须保留
-        assertEquals(com.juge.app.data.ImageScaleMode.TILE, parsed.bgImageScaleMode)
-    }
-
-    @Test
-    fun `当前四小只预设保留用户选择的居中适应`() {
-        val style = WidgetStyle.PRESETS.first { it.presetId == "p_cute_four_kids" }.copy(
-            bgImageScaleMode = com.juge.app.data.ImageScaleMode.CENTER_FIT,
-            backgroundImagePath = "/data/user/0/app/files/bg_images/custom.png"
-        )
-        assertEquals(style, WidgetStyle.fromJsonString(style.toJsonString()))
-    }
-
-    @Test
-    fun `旧预设迁移后仍可重新选择居中适应`() {
-        val current = WidgetStyle.PRESETS.first { it.presetId == "p_cute_four_kids" }
-        val legacy = current.copy(
-            shape = WidgetShape.SPLIT_CARD_HORIZONTAL,
-            bgImageScaleMode = com.juge.app.data.ImageScaleMode.CENTER_FIT
-        )
-        val migrated = WidgetStyle.fromJsonString(legacy.toJsonString())
-        assertEquals(current, migrated)
-        val customized = migrated.copy(bgImageScaleMode = com.juge.app.data.ImageScaleMode.CENTER_FIT)
-        assertEquals(customized, WidgetStyle.fromJsonString(customized.toJsonString()))
-    }
-
-    @Test
     fun `旧存档自动补上方版素材字段`() {
         val plushForest = WidgetStyle.PRESETS.first { it.presetId == "p_plush_forest" }
         val legacyJson = org.json.JSONObject(plushForest.toJsonString())

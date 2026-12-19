@@ -76,7 +76,7 @@ internal object PictureWorldRenderer {
     /**
      * 形状 → 图片容器宽高比。
      *
-     * 入口留在 [CardWindowRenderer.imageAspectRatio]（卡片分享同走一条路，裁图规则只有一处）；
+     * 入口留在 [CardWindowRenderer.imageAspectRatio]（多款图片容器同走一条路，裁图规则只有一处）；
      * 这里保留同名转发，是为了让「画中世界自己的容器比例」有一个明确的读处。
      */
     fun imageAspectRatio(shape: WidgetShape): Float? =
@@ -86,7 +86,7 @@ internal object PictureWorldRenderer {
      * 画图片容器：先按「背景不透明度」铺一层底色（图片缺省或比例多出的部分不至于透出壁纸），
      * 再把图片按 [com.juge.app.data.ImageScaleMode] 铺进容器并裁圆角，最后补 1px 描边。
      *
-     * 绘制本身与卡片分享共用 [CardWindowRenderer.drawImageWindow]，这里只提供几何。
+     * 绘制本身与其他图片容器款共用 [CardWindowRenderer.drawImageWindow]，这里只提供几何。
      */
     fun drawImageWindow(scene: RenderScene) {
         CardWindowRenderer.drawImageWindow(

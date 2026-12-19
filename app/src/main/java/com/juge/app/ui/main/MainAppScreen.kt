@@ -1,7 +1,8 @@
 package com.juge.app.ui.main
 
 import android.content.Context
-import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
@@ -764,11 +765,15 @@ fun MainAppScreen(
         onLegalDismiss = { showLegalDoc = null },
         onOpenLegal = { key ->
             if (key == "contact") {
-                // 客服邮箱：交给系统邮件应用，选谁发由用户决定；没有邮件应用时退回复制提示
-                val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${com.juge.app.data.LegalDocs.EMAIL}"))
-                    .putExtra(Intent.EXTRA_SUBJECT, "句阁 · 会员问题")
-                runCatching { context.startActivity(mail) }
-                    .onFailure { Toast.makeText(context, "请联系 ${com.juge.app.data.LegalDocs.EMAIL}", Toast.LENGTH_LONG).show() }
+                // 客服入口统一复制邮箱并给出明确回执，不依赖设备是否装了邮件应用。
+                val email = com.juge.app.data.LegalDocs.EMAIL
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("句阁客服邮箱", email))
+                    Toast.makeText(context, "客服邮箱已复制：$email", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(context, "请联系 $email", Toast.LENGTH_LONG).show()
+                }
             } else {
                 showLegalDoc = key
             }

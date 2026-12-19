@@ -26,6 +26,13 @@ class UserColorPresetsTest {
     }
 
     @Test
+    fun `内置字体颜色第五个预设是纯白色`() {
+        assertEquals(5, ColorPresets.FONT_COLORS.size)
+        assertEquals(Color.WHITE, Color.parseColor(ColorPresets.FONT_COLORS.last()))
+        assertEquals(5, ColorPresets.FONT_COLORS.map(Color::parseColor).distinct().size)
+    }
+
+    @Test
     fun `删除的内置字体色可重新添加且不重复`() {
         val color = Color.parseColor(ColorPresets.FONT_COLORS.first())
         assertFalse(color in UserColorPresets.deleteFontColor(context, color))

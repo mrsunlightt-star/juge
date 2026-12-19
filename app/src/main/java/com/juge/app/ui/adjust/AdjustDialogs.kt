@@ -54,7 +54,7 @@ internal fun BackgroundCropDialog(
     cropUri: Uri?,
     selectedWidgetId: Int,
     /**
-     * 当前风格形状：图片只铺在卡面某块容器里时（画中世界、卡片分享），
+     * 当前风格形状：图片只铺在卡面某块容器里时（画中世界、3 号卡片等），
      * 裁剪按那块区域的宽高比出图。
      */
     imageAspectShape: WidgetShape,
@@ -69,7 +69,7 @@ internal fun BackgroundCropDialog(
             widgetHeightDp,
             // 图片只铺在卡面某块容器里的形状：按容器宽高比裁，
             // 否则裁切框里看到的是整卡比例的图，铺进容器时被拉伸。
-            // 两个入口都由同一处解析（画中世界与卡片分享的图片容器）
+            // 两个入口都由同一处解析（如画中世界与 3 号卡片的图片容器）
             aspectOverride = widgetImageAspectRatio(imageAspectShape)
         )
         CropImageHelper.ImageCropDialog(

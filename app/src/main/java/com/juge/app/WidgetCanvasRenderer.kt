@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardTextRenderer
-import com.juge.app.render.LiquidGlassRenderer
 import com.juge.app.render.RenderScene
 import com.juge.app.render.RuledLetterRenderer
 import com.juge.app.render.WidgetRenderPipeline
@@ -122,19 +121,7 @@ object WidgetCanvasRenderer {
             // 5. 纸张纹理与卡片描边
             WidgetRenderPipeline.drawTextureAndBorder(scene)
             // 6. 正文
-            if (style.shape == WidgetShape.LIQUID_GLASS) {
-                // 液态玻璃：正文单独成层，固定 100% 不透明合成。
-                // 不能和玻璃一起走整卡 alpha——玻璃的 backgroundOpacity 默认 0.1，
-                // 文字会被一起打到 10%，桌面观感上几乎消失。
-                val textLayer = LiquidGlassRenderer.drawTextLayer(scene)
-                if (textLayer != null) {
-                    try {
-                        LiquidGlassRenderer.compositeTextLayer(scene.canvas, textLayer)
-                    } finally {
-                        if (!textLayer.isRecycled) textLayer.recycle()
-                    }
-                }
-            } else if (style.shape == WidgetShape.RULED_LETTER) {
+            if (style.shape == WidgetShape.RULED_LETTER) {
                 // 信纸：正文逐行落在纸上的横线之间，由 RuledLetterRenderer 排（普通 StaticLayout
                 // 按 fontSpacing 连续排，字号一调就跨线，做不到「每行卡在一个间隔里」）。
                 RuledLetterRenderer.drawContent(scene)
@@ -191,20 +178,22 @@ object WidgetCanvasRenderer {
     // +1 THUMB_DISK_VERSION**：磁盘文件按「版本号 + presetId + 尺寸」寻址，
     // 版本不变就会继续沿用旧图。不把样式 JSON 哈希进 key，是因为 org.json 的
     // key 顺序跨进程不稳定，哈希不可靠。
-    // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增液态玻璃（已于 v30 下架）
+    // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增一款已下架的风格
     // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧缩略图仍带半透明粉底
     // v26：新增彩色便签（新 presetId，旧缓存里没有它）
     // v27：新增梦想之书（新 presetId，旧缓存里没有它）
     // v28：新增撕边照片卡（新 presetId，旧缓存里没有它）
-    // v29：新增泛黄旧纸（新 presetId，旧缓存里没有它）
-    // v30：下架液态玻璃（缩略图衬底一并删除，旧图仍带渐变衬底）
-    // v31：液态玻璃重新上架，且正文改为独立 100% 不透明层
+    // v29：新增一款已下架的风格（新 presetId，旧缓存里没有它）
+    // v30：下架该风格并清理缩略图衬底
+    // v31：该风格重新上架并调整正文层
     // v32：新增弹窗提醒与浮动（新 presetId，旧缓存里没有它们）
     // v33：浮动三层相框去掉了不透明白底，旧缩略图仍是纯白相框
     // v34：新增信纸（新 presetId，旧缓存里没有它）
     // v35：新增帖文（新 presetId，旧缓存里没有它）
     // v36：新增福（新 presetId，旧缓存里没有它）
-    private const val THUMB_DISK_VERSION = 36
+    // v37：下架一批风格，缩略图与衬底一并删除
+    // v38：继续下架 2 款风格，清理对应缩略图缓存
+    private const val THUMB_DISK_VERSION = 38
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     /** 缩略图 tmp 30 分钟后视为写盘中断的残留（正常 compress + rename 远用不了这么久） */
@@ -455,15 +444,17 @@ object WidgetCanvasRenderer {
     // 界面看起来就是"改了没生效"（今天就踩到了：WATER 衔接改了接缝，App 内预览仍显示旧图）。
     // 所以文件名前缀必须带版本号，**改动绘制逻辑 / 预设视觉定义 / 素材后 +1** ——
     // 与缩略图缓存那条 THUMB_DISK_VERSION 是同一个规矩。
-    // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增液态玻璃（已于 v30 下架）
+    // v22：新增 3 号卡片；v23：新增 2 号卡片；v24：新增一款已下架的风格
     // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧预览图仍带半透明粉底
-    // v26：下架液态玻璃（预览缓存里可能还留着玻璃卡；样式指纹不变也会命中）
-    // v27：液态玻璃重新上架，且正文改为独立 100% 不透明层
+    // v26：下架该风格并清理旧预览缓存
+    // v27：该风格重新上架并调整正文层
     // v28：新增信纸（正文字号会自动收敛到横线间距，旧图不存在）
     // v29：新增帖文（新 presetId，旧缓存里没有它）
     // v30：卡片底部新增出处小字，旧预览图里没有这一行
     // v31：新增福（新 presetId，旧缓存里没有它）
-    private const val PREVIEW_DISK_VERSION = 31
+    // v32：下架一批风格，旧预览图不再生成
+    // v33：继续下架 2 款风格，清理对应预览缓存
+    private const val PREVIEW_DISK_VERSION = 33
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 

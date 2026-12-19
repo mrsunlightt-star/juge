@@ -12,14 +12,14 @@ import com.juge.app.render.WidgetRenderKernel.getPresetImage
 /**
  * 「卡面里嵌一块图片容器」这条路线（`ShapeFamily.CARD_WINDOW`）的共用绘制。
  *
- * 三款风格走同一条路：**画中世界**（图 + 图下文本板）、**卡片分享**（图 + 正文 + 底部数据栏）与
- * **双栏杂志**（两扇并排窗口 + 下方正文区）。
+ * 多款风格走同一条路：**画中世界**（图 + 图下文本板）、**双栏杂志**（两扇并排窗口 + 下方正文区）、
+ * **3 号卡片 / 2 号卡片 / 1 号卡片**（带不同容器比例的图片窗口 + 卡面正文区）与
+ * **撕边照片卡**（照片只铺进撕边路径）。
  * 它们的差别只有几何与有没有额外的装饰条；窗口本身的画法完全一致——底色打底、图片铺满、
  * 容器内描边、自定义图随本次渲染回收。抽在这里，各款的容器画法只有一份，
  * 不会出现「改了一款、另一款细节不一致」。
  *
- * 几何仍由各自的渲染器声明（[PictureWorldRenderer] / [ShareCardRenderer] /
- * [MagazineSplitRenderer]），
+ * 几何仍由各自的渲染器声明（如 [PictureWorldRenderer] / [MagazineSplitRenderer]），
  * 绘制与排版共用同一份矩形，这一点是当年 `picture_world` 正文区与容器对不上的根因。
  */
 internal object CardWindowRenderer {
@@ -27,7 +27,6 @@ internal object CardWindowRenderer {
     /** 卡面里有图片容器的形状 → 容器宽高比；没有容器的形状返回 null（裁图按组件整体比例走） */
     fun imageAspectRatio(shape: WidgetShape): Float? = when (shape) {
         WidgetShape.PICTURE_WORLD -> PictureWorldRenderer.imageAspectRatio()
-        WidgetShape.SHARE_CARD -> ShareCardRenderer.imageAspectRatio()
         WidgetShape.CARD_NO3 -> CardNo3Renderer.imageAspectRatio()
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.CARD_NO1 -> CardNo1Renderer.imageAspectRatio()
@@ -47,12 +46,6 @@ internal object CardWindowRenderer {
     fun drawCardWindowChrome(scene: RenderScene) {
         when (scene.style.shape) {
             WidgetShape.PICTURE_WORLD -> PictureWorldRenderer.drawImageWindow(scene)
-            WidgetShape.SHARE_CARD -> {
-                ShareCardRenderer.drawImageWindow(scene)
-                // 数据栏在卡片底部、正文区下方，两者几何上不重叠；先画栏再画正文，
-                // 长文本万一越过安全区也不会盖住图标
-                ShareCardRenderer.drawStatsBar(scene)
-            }
             WidgetShape.CARD_NO3 -> CardNo3Renderer.drawImageWindow(scene)
             WidgetShape.CARD_NO2 -> {
                 CardNo2Renderer.drawImageWindow(scene)
@@ -80,7 +73,7 @@ internal object CardWindowRenderer {
      * @param clipPath      自定义裁剪路径（设计稿是异形窗口时用）；
      *                      null 表示按 [rect] + [radiusDp] 的圆角矩形裁剪
      * @param outlineDp     窗口外沿的描边宽度（dp）；0 表示不画。
-     *                      与 [borderDp] 的区别：border 是**容器内圈**（如卡片分享的 1px 灰框），
+     *                      与 [borderDp] 的区别：border 是**容器内圈**（如设计稿的 1px 灰框），
      *                      outline 是**设计稿画在路径上的那根线**
      * @param outlineColor  outline 的颜色
      * @param clipToCard    先把窗口裁到卡面路径内（窗口出血到卡片边的款用：
@@ -142,7 +135,7 @@ internal object CardWindowRenderer {
         canvas.save()
         // 窗口出血到卡片边的款先把窗口裁到卡面路径内：预设是 0 圆角，
         // 但圆角步进器对它们开着，用户调大圆角时方角窗口会从圆角外沿探出来。
-        // 只对它们加这一层——给窗口本来就在卡面内部的款（画中世界 / 卡片分享）也叠一层
+        // 只对它们加这一层——给窗口本来就在卡面内部的款（如画中世界）也叠一层
         // 圆角裁剪，会在窗口边界多出一圈抗锯齿，逐像素基线会整体偏移。
         if (clipToCard) canvas.clipPath(scene.outerPath)
         canvas.clipPath(windowPath)

@@ -13,7 +13,6 @@ import com.juge.app.data.QuoteAttribution
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.BlueNoteRenderer.drawBlueNoteChrome
-import com.juge.app.render.BluePostcardRenderer.drawChrome as drawBluePostcardChrome
 import com.juge.app.render.BookshelfRenderer.drawBookshelfChrome
 import com.juge.app.render.FeatherRenderer.drawFeatherLetterPath
 import com.juge.app.render.PaperRenderer.drawPaperTexture
@@ -220,8 +219,7 @@ internal object WidgetRenderPipeline {
 
         // 绘制卡片软阴影（移至 clip 外部以防被气泡边界截断）。
         // 整幅透明底的形状没有卡片外框，阴影只该跟着各自的文本框走，因此在家族绘制里单独处理。
-        // 透明顶部的形状（跨栏小子）要跳过整卡投影，否则会在抠图周围画出一圈圆角矩形。
-        if (style.showCardShadow && !traits.transparentCard && !traits.transparentTop) {
+        if (style.showCardShadow && !traits.transparentCard) {
             val designShadow = traits.cardShadow
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = scene.effectiveBgColor
@@ -413,8 +411,6 @@ internal object WidgetRenderPipeline {
                 scene.canvas, scene.targetWidth.toFloat(), scene.targetHeight.toFloat(),
                 scene.outerRect, scene.outerPath, scene.densityScale, scene.style, scene.context
             )
-            // 蓝色便签明信片：白卡上补底部蓝色签条与白色手写字
-            ShapeFamily.BLUE_POSTCARD -> drawBluePostcardChrome(scene)
             // 彩色便签：蓝紫圆角卡面（含设计稿投影与自定义背景图）与左上角矢量字
             ShapeFamily.COLOR_NOTE -> ColorNoteRenderer.drawChrome(scene)
             // 花：白色卡面（含设计稿投影与自定义背景图）与左上角多色花形矢量
@@ -431,8 +427,6 @@ internal object WidgetRenderPipeline {
             ShapeFamily.FLOATING -> FloatingPhotoRenderer.drawChrome(scene)
             // 梦想之书：橙色封套 + 奶油内衬 + 白色书页 + 居中装订线
             ShapeFamily.DREAM_BOOK -> DreamBookRenderer.drawChrome(scene)
-            // 液态玻璃：板身（半透明底色）已由 drawCardBackground 铺好，这里只叠玻璃质感
-            ShapeFamily.GLASS -> LiquidGlassRenderer.drawChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板
             ShapeFamily.BOOKSHELF -> drawBookshelfChrome(
                 scene.canvas, scene.outerRect, scene.densityScale, scene.style, scene.context
@@ -510,7 +504,7 @@ internal object WidgetRenderPipeline {
     }
 
     /**
-     * 画框卡片族（雪落宫墙/深海鲸歌/夏天的海/夏日荷花）：卡纸由背景色铺好
+     * 画框卡片族（雪落宫墙/深海鲸歌）：卡纸由背景色铺好
      *（含纸张颗粒），这里叠相框与点缀层
      */
     private fun drawFramedCardChrome(scene: RenderScene) {

@@ -32,7 +32,7 @@
     ./tools/adb_ui.py dump                          # 打印当前界面上所有带文本的节点
     ./tools/adb_ui.py find 经典风格                 # 打印该节点坐标
     ./tools/adb_ui.py tap 个性定制                  # 点它（默认精确匹配，可用 --contains 模糊）
-    ./tools/adb_ui.py scroll-to 复古纸张 --axis x --anchor 经典风格   # 横向翻到它
+    ./tools/adb_ui.py scroll-to 拟真报纸风 --axis x --anchor 经典风格   # 横向翻到它
     ./tools/adb_ui.py scroll-to 组件风格 --axis y --direction up      # 纵向翻到它
 
 `--direction down` 看后面的内容、`up` 看前面的内容——不要再用 `--from-y/--to-y` 的大小去猜方向。

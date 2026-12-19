@@ -22,10 +22,9 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 /**
- * 复古纸张 / 拟真报纸风：两款横版整幅贴图风格（产品要求默认 4:2）。
+ * 拟真报纸风：横版整幅贴图风格（产品要求默认 4:2）。
  *
- * 2026-11-29 产品下架「纸条」（`p_note_slip` / `NOTE_SLIP` / `note_slip` 素材一并删除），
- * 本测试随之从三款收成两款；2026-12-05 再下架「便签」，从三款收成两款。
+ * 同类纸面贴图款陆续下架后，本测试只保留在售的拟真报纸风。
  *
  * 锁住四件事：
  * 1. 素材是 2048×1024 真透明（2:1，与 4×2 卡面一致）；
@@ -49,17 +48,8 @@ class PaperNoteStyleTest {
     )
 
     private val cases = listOf(
-        Case("p_retro_paper", "复古纸张", WidgetShape.RETRO_PAPER, "retro_paper", R.drawable.retro_paper),
         Case("p_newspaper", "拟真报纸风", WidgetShape.NEWSPAPER, "newspaper", R.drawable.newspaper),
     )
-
-    /**
-     * 正文框内 16px 方块的平均亮度下限。
-     *
-     * 纸面（复古纸张）方块均值最低 158.4；压到钢笔时掉到 12.4。
-     * 取 130 是两者之间的安全性折中。
-     */
-    private val PAPER_MIN_BLOCK_LUMINANCE = 130.0
 
     private fun styleOf(presetId: String): WidgetStyle =
         WidgetStyle.PRESETS.single { it.presetId == presetId }
@@ -103,7 +93,7 @@ class PaperNoteStyleTest {
     }
 
     @Test
-    fun `两款都归类经典风格并默认四比二`() {
+    fun `拟真报纸风归类经典风格并默认四比二`() {
         for (case in cases) {
             val (name, style) = WidgetStyle.CLASSIC_PRESETS.single { it.first == case.displayName }
             assertEquals(case.presetId, style.presetId)
@@ -155,7 +145,6 @@ class PaperNoteStyleTest {
         // 纸的上沿在 5% 左右，正文顶部不能压到纸外。
         val expected = mapOf(
             // 形状 → (左边, 右边, 上边 to 高度)：TextBox.height 是可用高度，不是下沿
-            WidgetShape.RETRO_PAPER to Triple(0.07f, 0.88f, 0.20f to 0.57f),
             WidgetShape.NEWSPAPER to Triple(0.19f, 0.91f, 0.15f to 0.71f),
         )
         for (case in cases) {
@@ -181,17 +170,13 @@ class PaperNoteStyleTest {
                 // 「纸 + 笔」两款的笔压在右下角，正文右界必须留在它左边；
                 // 报纸风的装饰是四周的文字环，右环从 95% 起。
                 // 具体到哪一条线不写死：下方 `正文框内没有钢笔像素` 用素材实测兜底。
-                val maxRight = if (case.shape == WidgetShape.NEWSPAPER) 0.92f else 0.95f
+                val maxRight = 0.92f
                 assertTrue(
                     "${case.displayName} 正文右界压到右侧装饰：${(box.left + box.width) / bitmap.width}",
                     (box.left + box.width) / bitmap.width <= maxRight,
                 )
-                // 纸面上沿约 4%；复古纸张左上角的「NOTE」字样占到 y 19%，正文顶部必须让它
-                val minTop = when (case.shape) {
-                    WidgetShape.RETRO_PAPER -> 0.18f      // 左上角 NOTE 占到 y 16.8%
-                    WidgetShape.NEWSPAPER -> 0.14f        // 上环到 y 8.3%，铅笔到 y 38.1%
-                    else -> 0.10f
-                }
+                // 上环到 y 8.3%，铅笔到 y 38.1%
+                val minTop = 0.14f
                 assertTrue(
                     "${case.displayName} 正文顶部贴到纸边或压到左上角装饰",
                     box.top / bitmap.height >= minTop,
@@ -205,98 +190,10 @@ class PaperNoteStyleTest {
     }
 
     /**
-     * 正文框必须整片落在纸面上，**不能压到钢笔** —— 这条是「右侧一片纸面白空」问题的防线。
-     *
-     * 2026-11-29 真机反馈复古纸张右侧一大片纸面不显示文字：上一版把右边界写死在 62%，
-     * 比钢笔的实际左沿（67.3%）还保守得多，右侧 26% 的纸面白空。修法是把正文框扩到纸面上，
-     * 于是这里不再靠写死的百分比兜底，而是**直接扫素材像素**：
-     *
-     * 判据用「16px 方块的平均亮度」而不是单像素亮度——纸面有折痕、做旧斑点、暗角，
-     * 单像素最低能到 108（纸本身的污渍），会误报；钢笔笔身是成片的深色，方块均值会掉到 20 以下。
-     * 实测（2048×1024 画布）：
-     *   · 复古纸张正确框内方块均值最低 158.4；
-     *   · 把框拉到压住钢笔，方块均值掉到 12.4；
-     *   · 便签正确框内最低 246.2。
-     * 故阈值取 130，两侧都有充足余量。
-     */
-    @Test
-    fun `正文框整片落在纸面上不压钢笔`() {
-        // 报纸风的装饰是四周文字环 + 左上铅笔，构图完全不同，不参与这条判定
-        for (case in cases.filter { it.shape != WidgetShape.NEWSPAPER }) {
-            val style = styleOf(case.presetId)
-            val options = BitmapFactory.Options().apply { inScaled = false }
-            val bitmap = context.resources.openRawResource(case.drawableId).use {
-                BitmapFactory.decodeStream(it, null, options)
-            } ?: error("${case.displayName} 素材无法解码")
-            val sceneBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-            try {
-                val box = CardTextRenderer.textBoxFor(
-                    RenderScene(
-                        context = context,
-                        content = "",
-                        style = style,
-                        scale = 1f,
-                        densityScale = 1f,
-                        targetWidth = bitmap.width,
-                        targetHeight = bitmap.height,
-                        bitmap = sceneBitmap,
-                    )
-                )
-                val x0 = box.left.toInt().coerceIn(0, bitmap.width - 1)
-                val x1 = (box.left + box.width).toInt().coerceIn(x0 + 1, bitmap.width)
-                val y0 = box.top.toInt().coerceIn(0, bitmap.height - 1)
-                val y1 = (box.top + box.height).toInt().coerceIn(y0 + 1, bitmap.height)
-
-                val pixels = IntArray(bitmap.width * bitmap.height)
-                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-
-                val block = 16
-                val stride = block / 2
-                var worst = 255.0
-                var worstAt = ""
-                var y = y0
-                while (y + block <= y1) {
-                    var x = x0
-                    while (x + block <= x1) {
-                        var sum = 0.0
-                        var counted = 0
-                        for (dy in 0 until block) {
-                            for (dx in 0 until block) {
-                                val pixel = pixels[(y + dy) * bitmap.width + x + dx]
-                                if (Color.alpha(pixel) < 200) continue
-                                sum += (Color.red(pixel) + Color.green(pixel) + Color.blue(pixel)) / 3.0
-                                counted++
-                            }
-                        }
-                        // 透明占掉一半以上的方块（纸外）不计：那不是正文区
-                        if (counted >= block * block / 2) {
-                            val mean = sum / counted
-                            if (mean < worst) {
-                                worst = mean
-                                worstAt = "($x,$y)"
-                            }
-                        }
-                        x += stride
-                    }
-                    y += stride
-                }
-                assertTrue(
-                    "${case.displayName} 正文框压到钢笔或落到纸外：最暗方块均值 ${"%.1f".format(worst)}" +
-                        " 在 $worstAt，框 x $x0~$x1 / y $y0~$y1",
-                    worst >= PAPER_MIN_BLOCK_LUMINANCE,
-                )
-            } finally {
-                sceneBitmap.recycle()
-                bitmap.recycle()
-            }
-        }
-    }
-
-    /**
      * 纸面必须左右居中：素材的构图是「纸居中 + 右下角压一支笔」，笔会伸出纸的右边界。
      *
      * 2026-11-29 真机反馈「组件左边透明间距比右边小，看起来倾向左边」——根因是入库时
-     * 按整图 alpha 包围盒裁切，右边界被外伸的笔撑开，裁完纸面偏左（复古纸张左右差 5.2%）。
+     * 按整图 alpha 包围盒裁切，右边界被外伸的笔撑开，裁完纸面会偏左。
      * 现在入库只裁上下透明边、x 方向保留完整画布，这条测试钉住这一点。
      */
     @Test

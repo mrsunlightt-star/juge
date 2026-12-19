@@ -96,33 +96,20 @@ enum class WidgetShape(val displayName: String) {
     SPLIT_CARD_HORIZONTAL("左右分割明信片"),
     FEATHER_LETTER("羽毛信纸"),
     BLUE_NOTE("蓝色便签"),
-    NIUPI_SHOUZHANG("撕边牛皮手账"),
     CLASSROOM_BLACKBOARD("教室黑板"),
     BOOKSHELF("书香书架"),
     PLUSH_FOREST("毛绒森林"),
     WEATHER_BOX("天气盒子"),
     WINTER_PALACE("雪落宫墙"),
     DEEP_SEA("深海鲸歌"),
-    SUMMER_SEA("夏天的海"),
-    SUMMER_LOTUS("夏日荷花"),
     // 春天与小狗：浅色毛绒花框 + 顶部探头小狗、树花与彩纸（整幅抠图素材）
     SPRING_DOG("春天与小狗"),
     // 萌宠乐园：整幅毛毡风插画——粉色花边毛毡框 + 框顶六只毛毡小动物（猫狗兔鼠狐熊猫），
     // 框内奶油毛毡面板放正文。素材原稿是纯白底（同样被压成无 alpha 的 RGB），已抠掉。
     PET_PARK("萌宠乐园"),
-    // 可爱四小只（2026-10-07 改版）：四个圆形头像**横排**在卡片左下角（原来是左侧 2×2 网格），
-    // 正文落在头像上方整幅留白区。头像方块几何取自设计稿 1824×912：
-    // 每块 170×151、1px #C9C9C9 描边、圆角 3，横排于 x 49/239/429/619、y 689。
-    CUTE_FOUR_KIDS("可爱四小只"),
-    // 跨栏小子：明信片——上半是跨栏少年 + 栏杆的**真透明抠图**（不规则形状，透出壁纸），
-    // 下半是素材自带的白色记分牌正文框（素材 1536×1536：牌面 x 186~1356 / y 670~1405）。
-    // 牌面与牌角圆角都在素材里，不铺背景色；牌角本身是圆角，不强制直角。
-    HURDLE_BOY("跨栏小子"),
     // 蓝色鲸鱼：4×2 萌宠卡——浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼，
     // 卡面与描边都烘在素材里（设计稿 250×110），右上/左上留白放正文。
     BLUE_WHALE("蓝色鲸鱼"),
-    // 春天到了：2048×2048 真透明萌宠花框，中央自带浅色卡面，正文直接落在卡面内。
-    SPRING_ARRIVAL("春天到了"),
     // Q萌海盗团：2048×2048 真透明萌宠花框，中央是透明窗口；同样由代码补正文承托层。
     Q_PIRATE_CREW("Q萌海盗团"),
     // 中华田园犬：2176×1088 真透明萌宠花框，黄色骨头/爪印边框 + 顶部探头小狗；
@@ -140,9 +127,6 @@ enum class WidgetShape(val displayName: String) {
     // 胆小者：2176×1088 整幅暗黑奇幻边框，触须、眼睛与铜色符号都在素材里。
     // 素材本身铺满 4×2 卡面，不依赖透明底；正文落在中央深色净空区。
     TIMID_ONE("胆小者"),
-    // 复古纸张：2048×1024 真透明牛皮纸 + 右下角钢笔，纸面自带折痕与做旧斑点。
-    // 纸的边缘不规则、四角是纸角，强制直角；正文落在左侧纸面，右侧避开钢笔。
-    RETRO_PAPER("复古纸张"),
     // 拟真报纸风：2048×1024 真透明报纸，四周边缘排着报纸排版文字（围成环），
     // 中央是一大块干净纸面，左上角斜放一支铅笔；正文落在中央净空区。
     NEWSPAPER("拟真报纸风"),
@@ -150,11 +134,6 @@ enum class WidgetShape(val displayName: String) {
     // 文本容器。卡面与文本容器是同一块底色（`backgroundColor` 铺满整卡），
     // 图片容器只承载图片，图片可被用户替换。归类明信片风格、默认 4×4。
     PICTURE_WORLD("画中世界"),
-    // 卡片分享：社交卡片——上方图片容器（1px #C9C9C9 描边、圆角 3、可换图），
-    // 中间留白正文区，底部一条矢量「互动数据栏」（爱心/评论/转发/分享 + 数字）。
-    // 卡面底色整卡可换（正文区与卡面同色），投影按设计稿 dy=2/blur=2/25% 黑。
-    // 与画中世界同走「卡面 + 图片容器」路线，差别在比例与这条数据栏。归类明信片风格、默认 4×4。
-    SHARE_CARD("卡片分享"),
     // 现代都市：2048×2048 真透明手绘城市卡，上半是城市线稿，下半是带细边的空白正文框。
     // 素材自带卡面、边框与投影，不铺背景色；归类明信片风格、默认 4×4。
     MODERN_CITY("现代都市"),
@@ -162,12 +141,6 @@ enum class WidgetShape(val displayName: String) {
     // 正文落在气泡内胆，左下角尾巴不参与排版。
     // 归类经典风格、默认 4×2。
     DIALOGUE("对话"),
-    // 液态玻璃：设计稿 250×125（`液态玻璃.svg`）——一块 10% 白的圆角玻璃板，
-    // 其余质感（镜面、左上反光点、底沿内阴影、受光/背光棱）由 `LiquidGlassRenderer` 叠画。
-    // 板身走 `backgroundColor + backgroundOpacity`，玻璃质感不跟随不透明度。
-    // **正文单独成层、固定 100% 不透明**，不随玻璃浓度、投影与色彩变化；
-    // 归类经典风格、默认 4×2。
-    LIQUID_GLASS("液态玻璃"),
     // 情意绵绵：2048×2048 真透明纸雕明信片，上半是夜景人物，下半是米色纸面。
     // 素材自带卡框与纸面，不铺背景色；归类明信片风格、默认 4×4。
     ROMANTIC("情意绵绵"),
@@ -194,18 +167,10 @@ enum class WidgetShape(val displayName: String) {
     // 牵着一只风筝，上半留白承载正文。卡面与线稿都在素材里，不铺背景色；
     // 归类明信片风格、默认 4×4。
     KITE_GIRL("放风筝的小女孩"),
-    // 蓝色便签明信片：250×250 设计稿——白色方形卡面上，底部一条 #07A4FF 圆角签条
-    // 写着一行白色手写字，上方整片留白承载正文。卡面与签条由代码绘制（路线 A）；
-    // 与旧款 BLUE_NOTE（蓝底 + 顶部 NOTE）不是同一款，归类明信片风格、默认 4×4。
-    BLUE_POSTCARD("蓝色便签明信片"),
     // 你好企鹅：2048×2048 真透明整幅贴图——木框留言板上方趴着两只企鹅与两位女孩，
     // 奶油色板面留白承载正文。卡面、木框、角色与四角螺丝都在素材里，不铺背景色；
     // 归类明信片风格、默认 4×4。
     HELLO_PENGUIN("你好企鹅"),
-    // 泛黄旧纸：2048×1024 真透明整幅贴图——泛黄纸面带纤维纹理与斑驳做旧，
-    // 纸面外是一圈投影留白。纸面与投影都在素材里，不铺背景色、强制直角；
-    // 归类经典风格、默认 4×2。
-    YELLOWED_PAPER("泛黄旧纸"),
     // 彩色便签：258×133 设计稿——#6F8BEF 蓝底圆角卡 + 左上白色「#1」矢量字形。
     // 卡面与角标都由代码绘制（路线 A），左上角标严格按设计稿字形轮廓还原；
     // 归类经典风格、默认 4×2。
@@ -397,7 +362,7 @@ data class WidgetStyle(
     val bestDisplaySize: WidgetDisplaySize = WidgetDisplaySize.WIDE_4X2
 ) {
     /**
-     * 主体四周透明的形状（羽毛信纸/撕纸/牛皮/书架）不支持背景色：
+     * 主体四周透明的形状（羽毛信纸/撕纸/书架）不支持背景色：
      * 统一清空为透明，否则背景色会在主体外围露出一圈包裹卡片。
      */
     fun withoutUnsupportedBackgroundColor(): WidgetStyle =
@@ -407,17 +372,11 @@ data class WidgetStyle(
      * 套用预设时把用户当前调好的圆角 / 背景不透明度接过来。
      *
      * 这两项是**用户偏好**，换风格时应当保留（把不透明度调到 70% 的用户，换一款风格还是 70%）。
-     *
-     * 唯一例外是液态玻璃：0.1 是设计稿的材质定义，套用它不能被上一个风格的 100% 垫成白卡，
-     * 玻璃的浓度也不能反向带给别的风格。所以只有双方都不把不透明度当材质定义时才继承。
      */
     fun withInheritedUserTuningFrom(previous: WidgetStyle): WidgetStyle {
-        val inheritOpacity =
-            WidgetStyle.inheritsBackgroundOpacity(shape) &&
-                WidgetStyle.inheritsBackgroundOpacity(previous.shape)
         return copy(
             cornerRadiusDp = previous.cornerRadiusDp,
-            backgroundOpacity = if (inheritOpacity) previous.backgroundOpacity else backgroundOpacity,
+            backgroundOpacity = previous.backgroundOpacity,
         )
     }
 
@@ -599,32 +558,6 @@ data class WidgetStyle(
         }
 
         /**
-         * 预设改版记录：一款预设被重新设计后，**上一版**的形状与铺图方式。
-         *
-         * 只用来识别旧存档——当前预设定义里已经不再有这些取值，命中即说明这份存档
-         * 来自改版之前。新增一条 = 某款预设改到了「形状 / 铺图方式」这一层，
-         * 需要已落桌面的旧组件跟着走（见 [caughtUpWithPreset]）。
-         */
-        private data class PresetLegacyLook(
-            val presetId: String,
-            /** 上一版的形状；只作为识别特征，不再被任何预设使用 */
-            val shape: WidgetShape,
-            /** 上一版的铺图方式；null 表示这次改版没动它，不参与迁移 */
-            val bgImageScaleMode: ImageScaleMode? = null
-        )
-
-        private val PRESET_LEGACY_LOOKS = listOf(
-            // 可爱四小只 2026-10-07 改版：四个头像从「左侧 2×2 网格」的左右分割卡
-            // （SPLIT_CARD_HORIZONTAL + 等比完整显示）改成「左下角横排一排」
-            // （CUTE_FOUR_KIDS + 拉伸铺满整卡）。presetId 不变，老组件靠这条迁移跟上。
-            PresetLegacyLook(
-                presetId = "p_cute_four_kids",
-                shape = WidgetShape.SPLIT_CARD_HORIZONTAL,
-                bgImageScaleMode = ImageScaleMode.CENTER_FIT
-            ),
-        )
-
-        /**
          * 已下架预设的就近替代款（旧 presetId → 替代预设的 presetId）。
          *
          * 预设从列表删除后，已保存 / 已落桌面的旧样式副本还拿着旧 id：渲染器按存档字段
@@ -674,21 +607,22 @@ data class WidgetStyle(
             // 体例、同默认 4×4 的情意绵绵，正文落点几乎不变。
             "p_memory_harbor" to "p_romantic",
             // 2026-11-29 下架：纸条整款删除（形状 NOTE_SLIP 与素材 note_slip 一并删除），
-            // 旧组件整份迁到同为经典行「纸 + 笔」、同画布 2048×1024、同默认 4×2 的复古纸张，
+            // 旧组件整份迁到同为经典行「纸 + 笔」、同画布 2048×1024、同默认 4×2 的拟真报纸风，
             // 桌面上只差一张纸的观感，正文落点也几乎不变。
-            "p_note_slip" to "p_retro_paper",
+            "p_note_slip" to "p_newspaper",
             // 2026-12-03 下架：太空小狗整款删除（形状 SPACE_DOG 与素材 space_dog 一并删除），
             // 旧组件迁到同为 4×4 透明萌宠花框、中央窗口承载正文的 Q 萌海盗团。
             "p_space_dog" to "p_q_pirate_crew",
-            // 2026-12-03 下架：绿色便签整款删除（形状 GREEN_NOTE 与专属代码渲染一并删除），
-            // 旧组件迁到同为 4×4 卡片 + 正文区、支持卡面投影与图片容器的卡片分享。
-            "p_green_note" to "p_share_card",
+            // 2026-12-03 下架：绿色便签整款删除（形状 GREEN_NOTE 与专属代码渲染一并删除）。
+            // 原迁到卡片分享；卡片分享下架后改迁同为 4×4、可换底并带图片区与下方正文区的
+            // 撕边照片卡。
+            "p_green_note" to "p_tear_photo",
             // 2026-12-05 下架：便签 / 波浪 / 得意doro 三款整款删除（形状、渲染器与素材一并删除），
             // 旧组件按观感最近的在售款迁移：
-            //  · 便签（「纸 + 笔」横版贴图）→ 复古纸张（同为经典行、2048×1024、默认 4×2）
+            //  · 便签（「纸 + 笔」横版贴图）→ 拟真报纸风（同为经典行、2048×1024、默认 4×2）
             //  · 波浪（4×4 图片窗口 + 卡面正文）→ 3 号卡片（同为 4×4、图片窗口 + 下方正文区）
             //  · 得意doro（4×2 左图右文）→ 毛绒小狗（同为萌宠行、左右分割卡）
-            "p_sticky_note" to "p_retro_paper",
+            "p_sticky_note" to "p_newspaper",
             "p_wave_photo" to "p_card_no3",
             "p_deyi_doro" to "p_fluffy_dog",
             // 2026-12-03 下架：图嵌分栏整款删除（形状 SPLIT_IMAGE 与素材 split_image_rabbit
@@ -700,19 +634,38 @@ data class WidgetStyle(
             "p_healing_sunset" to "p_fight_club",
             "p_starry_forest" to "p_fight_club",
             "p_breaking_bad" to "p_fight_club",
+            // 2026-12-19 与鸿蒙同步下架 9 款（预设、形状、渲染器与素材一并删除）：
+            //  · 液态玻璃 → 纯色圆角（不继承 0.1 的玻璃材质浓度，只保留用户可调的圆角）
+            //  · 泛黄旧纸 / 复古纸张 → 拟真报纸风（同为经典行、4×2 纸面贴图款）
+            //  · 撕边牛皮手账 → 复古手账（同为经典行、4×2 纸张款）
+            //  · 夏天的海 → 深海鲸歌（同为明信片行、4×4 画框卡片）
+            //  · 夏日荷花 → 雪落宫墙（同为明信片行、4×4 画框卡片）
+            //  · 可爱四小只 → 春天与小狗（同为 4×2 萌宠行插画款）
+            //  · 春天到了 → 萌宠乐园（同为 4×4 萌宠花框）
+            //  · 跨栏小子 → 撕边照片卡（同为 4×4 明信片、上图下文体例）
+            "p_liquid_glass" to "p_pure_round",
+            "p_yellowed_paper" to "p_newspaper",
+            "p_retro_paper" to "p_newspaper",
+            "p_niupi_shouzhang" to "p_handbook_tape",
+            "p_summer_sea" to "p_deep_sea",
+            "p_summer_lotus" to "p_winter_palace",
+            "p_cute_four_kids" to "p_spring_dog",
+            "p_spring_arrival" to "p_pet_park",
+            "p_hurdle_boy" to "p_tear_photo",
+            // 2026-12-19 第二批下架 2 款：
+            //  · 蓝色便签明信片 → 梦想之书（同为 4×4、代码绘制的方形纸感明信片）
+            //  · 卡片分享 → 撕边照片卡（同为 4×4、可换底色并以上下分区承载图片与正文）
+            "p_blue_postcard" to "p_dream_book",
+            "p_share_card" to "p_tear_photo",
         )
 
         /**
          * 预设改版迁移（读档时调用）：把已保存 / 已落桌面的旧样式副本追上当前预设定义。
          *
          * 为什么需要它：`safeEnum` 只兜「字段值已经不合法」（如形状被下架），兜不住
-         * 「字段合法但过时」。预设改版后，桌面上的老组件会拿着旧形状去渲染**新素材**——
-         * 可爱四小只就是这么坏掉的：存档里还是左右分割卡，素材却已换成头像条。
+         * 「预设仍在售但字段缺省」。
          *
          * 字段的迁移边界不同，差别就在于**用户能不能自己调**：
-         * - **形状**不是用户可调项（界面上没有形状选择器，形状只随预设来），
-         *   存档里只要还是上一版的形状，就一定是过时的，直接换成当前预设的形状；
-         * - **铺图方式**用户可调，仅在形状尚未迁移且铺图方式仍为旧预设值时追平；
          * - **方版素材字段**（presetImageResNameSquare）用户不可调、又是后加的字段，
          *   旧存档没有它就会在 4×4 上继续用横版素材（纵向拉 76%），从当前预设补齐即可；
          * - **投影 / 描边**（showCardShadow、cardBorderWidthDp、cardBorderColor）用户不可调，
@@ -730,7 +683,9 @@ data class WidgetStyle(
                     ?: return this
                 return replacement.copy(
                     cornerRadiusDp = cornerRadiusDp,
-                    backgroundOpacity = backgroundOpacity
+                    // 液态玻璃的 0.1 是材质定义而非用户偏好，迁到纯色圆角时不带过去，
+                    // 否则新卡几乎全透、看起来像没渲染。
+                    backgroundOpacity = if (id == "p_liquid_glass") replacement.backgroundOpacity else backgroundOpacity
                 )
             }
             val current = PRESETS.firstOrNull { it.presetId == id } ?: return this
@@ -739,24 +694,8 @@ data class WidgetStyle(
                 cardBorderWidthDp = current.cardBorderWidthDp,
                 cardBorderColor = current.cardBorderColor
             )
-            PRESET_LEGACY_LOOKS.firstOrNull { it.presetId == id && it.shape == out.shape }?.let { legacy ->
-                out = out.copy(shape = current.shape)
-                val legacyMode = legacy.bgImageScaleMode
-                if (legacyMode != null &&
-                    out.bgImageScaleMode == legacyMode &&
-                    current.bgImageScaleMode != legacyMode
-                ) {
-                    out = out.copy(bgImageScaleMode = current.bgImageScaleMode)
-                }
-            }
             if (out.presetImageResNameSquare == null) {
                 out = out.copy(presetImageResNameSquare = current.presetImageResNameSquare)
-            }
-            // 液态玻璃曾以 0.2 上架、随后下架，现按新设计稿以 0.1 重新上架。
-            // 老存档里的 0.2 是旧稿的材质定义，追平到当前预设，避免同一款风格
-            // 在桌面与 App 内预览里浓度不一致。
-            if (id == "p_liquid_glass" && out.backgroundOpacity == 0.2f) {
-                out = out.copy(backgroundOpacity = current.backgroundOpacity)
             }
             // 中华田园犬的底板是 2026-11-27 才加的：此前它的中央窗口完全透壁纸，
             // 预设与存档里的 backgroundColor 都是全透明。底板加进来后，旧存档读档时若底色
@@ -783,14 +722,6 @@ data class WidgetStyle(
 
         fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
             WidgetStyleCatalog.hasSecondaryImageSlot(shape)
-
-        /** 套用预设时是否继承用户当前的背景不透明度（见 [withInheritedUserTuningFrom]） */
-        fun inheritsBackgroundOpacity(shape: WidgetShape): Boolean =
-            WidgetStyleCatalog.inheritsBackgroundOpacity(shape)
-
-        /** 缩略图是否需要一层壁纸衬托（半透明板身的形状，见 [WidgetStyleCatalog.needsPreviewBackdrop]） */
-        fun needsPreviewBackdrop(shape: WidgetShape): Boolean =
-            WidgetStyleCatalog.needsPreviewBackdrop(shape)
 
         fun isProPreset(style: WidgetStyle): Boolean = WidgetStyleCatalog.isProPreset(style)
 

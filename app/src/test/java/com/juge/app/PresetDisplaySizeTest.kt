@@ -27,26 +27,18 @@ class PresetDisplaySizeTest {
     @Test
     fun `文档写明尺寸的风格按文档定`() {
         val expected = linkedMapOf(
-            // 尺寸专属（style-guide §0.1 的「尺寸专属」表）
-            "p_cute_four_kids" to WidgetDisplaySize.WIDE_4X2,
-            // 青年雕塑（p_youth_sculpture）2026-11-25 下架、蜡笔彩虹框 / 可爱Doro /
-            // 小霸王游戏机 2026-11-27 下架，尺寸条目随之删除
-            // 产品点名：跨栏小子归类为明信片风格，默认 4×4（素材原生 1536×1536）
-            "p_hurdle_boy" to WidgetDisplaySize.SQUARE_4X4,
+            // 已下架风格的尺寸条目随之删除，这里只列仍在售的预设。
             // 产品点名：蓝色鲸鱼归类为萌宠风格，默认 4:2（设计稿 250×110）
             "p_blue_whale" to WidgetDisplaySize.WIDE_4X2,
             // 明信片行按 4×4 设计：天气盒子 + 画框卡片族
             "p_weather_box" to WidgetDisplaySize.SQUARE_4X4,
             "p_winter_palace" to WidgetDisplaySize.SQUARE_4X4,
             "p_deep_sea" to WidgetDisplaySize.SQUARE_4X4,
-            "p_summer_sea" to WidgetDisplaySize.SQUARE_4X4,
-            "p_summer_lotus" to WidgetDisplaySize.SQUARE_4X4,
             // 方版素材已交付：4×4 上不再把 1.75 的横版纵向拉 76%
             "p_plush_forest" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：萌宠乐园的最佳显示尺寸是 4:4
             "p_pet_park" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：三款新增萌宠花框均使用 2048×2048 透明素材，默认 4:4
-            "p_spring_arrival" to WidgetDisplaySize.SQUARE_4X4,
+            // 产品点名：Q萌海盗团使用 2048×2048 透明素材，默认 4:4
             "p_q_pirate_crew" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：中华田园犬 / 熊猫宝宝归类萌宠风格，素材原生 2176×1088，默认 4:2
             "p_chinese_rural_dog" to WidgetDisplaySize.WIDE_4X2,
@@ -61,9 +53,7 @@ class PresetDisplaySizeTest {
             "p_speed_motorcycle" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：胆小者归类经典风格，素材原生 2176×1088，默认 4:2
             "p_timid_one" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：复古纸张归类经典风格，素材原生 2048×1024，默认 4:2
             // 纸条（p_note_slip）2026-11-29、便签（p_sticky_note）2026-12-05 下架，条目随之删除
-            "p_retro_paper" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：拟真报纸风归类经典风格，素材原生 2880×1440（2:1），默认 4:2
             "p_newspaper" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：画中世界归类明信片风格，设计稿 250×250、默认 4:4
@@ -86,8 +76,6 @@ class PresetDisplaySizeTest {
             // 设计稿 250×250（`恐龙梦想.svg` / `放风筝的小女孩.svg`）、默认 4:4
             "p_dino_dream" to WidgetDisplaySize.SQUARE_4X4,
             "p_kite_girl" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：蓝色便签明信片归类明信片风格，设计稿 250×250（`蓝色便签.svg`）、默认 4:4
-            "p_blue_postcard" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：你好企鹅归类明信片风格，素材原生 2048×2048、默认 4:4
             "p_hello_penguin" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：彩色便签归类经典风格，设计稿 258×133（`彩色便签.svg`）、默认 4:2
@@ -96,8 +84,6 @@ class PresetDisplaySizeTest {
             "p_dream_book" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：撕边照片卡归类明信片风格，设计稿 1000×1000（`句阁 · 撕纸图片卡 4×4`）、默认 4:4
             "p_tear_photo" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：泛黄旧纸归类经典风格，设计稿 258×128（`泛黄旧纸.svg`）、默认 4:2
-            "p_yellowed_paper" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：弹窗提醒归类经典风格，设计稿 250×120（`弹窗提醒.svg`）、默认 4:2
             "p_popup_reminder" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：浮动归类经典风格，设计稿 254×129（`浮动.svg`）、默认 4:2

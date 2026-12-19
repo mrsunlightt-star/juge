@@ -46,8 +46,8 @@ def count_presets(catalog: str) -> list[str]:
 
     为什么不能 `grep -c 'presetId = "p_'`：`WidgetStyleCatalog.kt` 里除了
     `PRESETS`，还有 `illustrationStyle()` 这类模板函数，以及文档示例；
-    而 `WidgetStyle.kt` 的 `PRESET_LEGACY_LOOKS` / `REMOVED_PRESET_FALLBACKS`
-    里还留着**已下架**的 presetId 字面量。直接全文件 grep 会把它们算进来。
+    而 `WidgetStyle.kt` 的 `REMOVED_PRESET_FALLBACKS` 里还留着**已下架**的
+    presetId 字面量。直接全文件 grep 会把它们算进来。
     正确做法是只解析 `val PRESETS: List<WidgetStyle> = listOf(...)` 这一段。
     """
     start = catalog.index("val PRESETS: List<WidgetStyle> = listOf(")

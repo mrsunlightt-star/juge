@@ -135,24 +135,24 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
-    fun `重新上架的液态玻璃读档后保留玻璃形状与材质浓度`() {
-        // 2026-12-05 晚些时候按新设计稿重新上架：旧存档里的 0.2 应追平到当前预设的 0.1，
-        // 形状仍是玻璃，不能落回纯色圆角。
+    fun `2026-12-19 下架的液态玻璃读档后换成纯色圆角且不带材质浓度`() {
+        // 液态玻璃的 0.1 是设计稿的材质定义而非用户偏好：整款下架后迁到纯色圆角，
+        // 不透明度回到替代预设自己的 1.0，否则新卡几乎全透、看起来像没渲染。
         val json = """
             {
               "presetId": "p_liquid_glass",
               "shape": "LIQUID_GLASS",
               "cornerRadiusDp": 5.0,
               "backgroundColor": -1,
-              "backgroundOpacity": 0.2
+              "backgroundOpacity": 0.1
             }
         """.trimIndent()
         val migrated = WidgetStyle.fromJsonString(json)
-        assertEquals("p_liquid_glass", migrated.presetId)
-        assertEquals(WidgetShape.LIQUID_GLASS, migrated.shape)
+        assertEquals("p_pure_round", migrated.presetId)
+        assertEquals(WidgetShape.RECTANGLE, migrated.shape)
         // 用户可调的圆角保留
         assertEquals(5f, migrated.cornerRadiusDp)
-        assertEquals(0.1f, migrated.backgroundOpacity, 0.0001f)
+        assertEquals(1f, migrated.backgroundOpacity, 0.0001f)
     }
 
     @Test
@@ -209,7 +209,7 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
-    fun `2026-11-29 下架的纸条读档后换成同为纸笔的复古纸张`() {
+    fun `2026-11-29 下架的纸条读档后换成同为纸笔的拟真报纸风`() {
         // 纸条的形状 NOTE_SLIP、素材 note_slip 与预设一起删除。
         // 旧存档里形状名已非法（safeEnum 会兜成 RECTANGLE），若不整份迁移，
         // 桌面上那条组件会变成一张透明底的空卡 + 悬浮文字。
@@ -225,9 +225,9 @@ class RemovedPresetFallbackTest {
             }
         """.trimIndent()
         val migrated = WidgetStyle.fromJsonString(legacy)
-        assertEquals("p_retro_paper", migrated.presetId)
-        assertEquals(WidgetShape.RETRO_PAPER, migrated.shape)
-        assertEquals("retro_paper", migrated.presetImageResName)
+        assertEquals("p_newspaper", migrated.presetId)
+        assertEquals(WidgetShape.NEWSPAPER, migrated.shape)
+        assertEquals("newspaper", migrated.presetImageResName)
         // 用户可调项保留
         assertEquals(0.85f, migrated.backgroundOpacity)
     }
@@ -258,10 +258,41 @@ class RemovedPresetFallbackTest {
             }
             """.trimIndent()
         )
-        assertEquals("p_share_card", greenNote.presetId)
-        assertEquals(WidgetShape.SHARE_CARD, greenNote.shape)
-        assertEquals("share_card_image", greenNote.presetImageResName)
+        assertEquals("p_tear_photo", greenNote.presetId)
+        assertEquals(WidgetShape.TEAR_PHOTO, greenNote.shape)
+        assertEquals("tear_photo", greenNote.presetImageResName)
         assertEquals(0.75f, greenNote.backgroundOpacity)
+    }
+
+    @Test
+    fun `2026-12-19 下架的蓝色便签明信片与卡片分享迁移到相近在售款`() {
+        val removedToReplacement = mapOf(
+            "p_blue_postcard" to "p_dream_book",
+            "p_share_card" to "p_tear_photo",
+        )
+        removedToReplacement.forEach { (removedId, replacementId) ->
+            val migrated = WidgetStyle.fromJsonString(
+                """
+                {
+                  "presetId": "$removedId",
+                  "shape": "REMOVED_SHAPE",
+                  "cornerRadiusDp": 9.0,
+                  "backgroundOpacity": 0.8,
+                  "presetImageResName": "removed_asset"
+                }
+                """.trimIndent()
+            )
+            val replacement = WidgetStyle.PRESETS.first { it.presetId == replacementId }
+            assertEquals("$removedId 未迁移到 $replacementId", replacementId, migrated.presetId)
+            assertEquals("$removedId 应使用替代预设的形状", replacement.shape, migrated.shape)
+            assertEquals(
+                "$removedId 应使用替代预设的素材",
+                replacement.presetImageResName,
+                migrated.presetImageResName,
+            )
+            assertEquals(9f, migrated.cornerRadiusDp)
+            assertEquals(0.8f, migrated.backgroundOpacity)
+        }
     }
 
     @Test
@@ -304,7 +335,7 @@ class RemovedPresetFallbackTest {
     @Test
     fun `2026-12-05 下架的便签波浪得意doro迁移到在售替代款`() {
         val removedToReplacement = mapOf(
-            "p_sticky_note" to "p_retro_paper",
+            "p_sticky_note" to "p_newspaper",
             "p_wave_photo" to "p_card_no3",
             "p_deyi_doro" to "p_fluffy_dog",
         )
@@ -331,6 +362,49 @@ class RemovedPresetFallbackTest {
             // 用户可调项保留
             assertEquals(9f, migrated.cornerRadiusDp)
             assertEquals(0.8f, migrated.backgroundOpacity)
+        }
+    }
+
+    @Test
+    fun `2026-12-19 与鸿蒙同步下架的九款风格迁移到在售替代款`() {
+        val removedToReplacement = mapOf(
+            "p_liquid_glass" to "p_pure_round",
+            "p_yellowed_paper" to "p_newspaper",
+            "p_retro_paper" to "p_newspaper",
+            "p_niupi_shouzhang" to "p_handbook_tape",
+            "p_summer_sea" to "p_deep_sea",
+            "p_summer_lotus" to "p_winter_palace",
+            "p_cute_four_kids" to "p_spring_dog",
+            "p_spring_arrival" to "p_pet_park",
+            "p_hurdle_boy" to "p_tear_photo",
+        )
+        removedToReplacement.forEach { (removedId, replacementId) ->
+            val migrated = WidgetStyle.fromJsonString(
+                """
+                {
+                  "presetId": "$removedId",
+                  "shape": "REMOVED_SHAPE",
+                  "cornerRadiusDp": 9.0,
+                  "backgroundOpacity": 0.8,
+                  "presetImageResName": "removed_asset"
+                }
+                """.trimIndent()
+            )
+            val replacement = WidgetStyle.PRESETS.first { it.presetId == replacementId }
+            assertEquals("$removedId 未迁移到 $replacementId", replacementId, migrated.presetId)
+            assertEquals("$removedId 应使用替代预设的形状", replacement.shape, migrated.shape)
+            assertEquals(
+                "$removedId 应使用替代预设的素材",
+                replacement.presetImageResName,
+                migrated.presetImageResName,
+            )
+            // 用户可调项保留；液态玻璃的 0.1 是材质定义，迁移时不带过去
+            assertEquals(9f, migrated.cornerRadiusDp)
+            if (removedId == "p_liquid_glass") {
+                assertEquals(replacement.backgroundOpacity, migrated.backgroundOpacity, 0.0001f)
+            } else {
+                assertEquals(0.8f, migrated.backgroundOpacity)
+            }
         }
     }
 

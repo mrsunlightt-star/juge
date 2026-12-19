@@ -60,7 +60,7 @@ internal object MagazineSplitRenderer {
      * 正文区底部余量（dp）。
      *
      * 正文区下沿之外就是白卡本身、再往外是卡片边，没有别的东西要避开；
-     * 用默认的 8dp 会把 4×4 的三行预算白扣掉小半行（与画中世界 / 卡片分享同一处结论）。
+     * 用默认的 8dp 会把 4×4 的三行预算白扣掉小半行（与画中世界同一处结论）。
      */
     const val TEXT_BOTTOM_PADDING_DP = 4f
 

@@ -2,5 +2,5 @@
 # 拆 Activity 前后，截图像素与可见语义都应完全一致；删除本文件后重跑可重新生成（须人工确认）。
 # 字段: 场景 \t WxH \t 可见语义节点数 \t sha256[:16](截图) \t sha256[:16](语义摘要)
 dark-library	1233x2673	14	9337f238d125593b	f0d967322d169fbc
-dark-adjust	1233x2673	15	e3781f2406400d6f	4b4e992f72db4396
-dark-mine	1233x2673	23	f634aa9aeee73589	bfa78db548933a46
+dark-adjust	1233x2673	15	d010e70ae46ea05c	9715996d941869cc
+dark-mine	1233x2673	23	f634aa9aeee73589	807b22c37b794f69

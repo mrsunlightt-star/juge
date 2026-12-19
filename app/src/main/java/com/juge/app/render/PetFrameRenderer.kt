@@ -10,7 +10,7 @@ import kotlin.math.min
 /**
  * 透明花框：素材负责外框、角色与装饰，正文落在中央或下方窗口。
  *
- * 春天到了、熊猫宝宝自带浅色卡面；Q 萌海盗团的中央是真透明窗口，
+ * 熊猫宝宝自带浅色卡面；Q 萌海盗团的中央是真透明窗口，
  * 因此在正文下方补一层半透明浅色承托。中华田园犬的窗口同样由代码补一层底板，
  * 底板跟随「文本显示区背景颜色」（默认白色），让正文不再直接压在壁纸上。
  *
@@ -21,11 +21,9 @@ internal object PetFrameRenderer {
 
     private const val PANEL_ALPHA = 0.94f
 
-    // 两张萌宠方版入库时已裁掉透明外圈并补成 2048×2048，
+    // 萌宠方版入库时已裁掉透明外圈并补成 2048×2048，
     // 三张萌宠横版保持原生 2176×1088。下列比例均按各自画布实测，避免文字落偏。
     fun textRect(shape: WidgetShape, outerRect: RectF): RectF = when (shape) {
-        WidgetShape.SPRING_ARRIVAL ->
-            proportionalRect(outerRect, 0.1744f, 0.2339f, 0.8481f, 0.8739f)
         WidgetShape.Q_PIRATE_CREW ->
             proportionalRect(outerRect, 0.156f, 0.292f, 0.776f, 0.860f)
         // 2176×1088 横版素材：透明窗口实测 x 7.4%~92.6% / y 27.6%~88.4%，

@@ -10,9 +10,9 @@ import com.juge.app.data.WidgetShape
 import com.juge.app.render.WidgetRenderKernel.getPresetImage
 
 /**
- * 画框卡片族（雪落宫墙 / 深海鲸歌 / 夏天的海 / 夏日荷花）。同一族整卡设计：
- * 卡纸由「背景颜色」绘制（含纸张颗粒），木框照片按真实比例摆上方，点缀层（梅枝 / 鲸影 /
- * 浪花 / 荷影）贴右下角。相框带羽化卡纸边，点缀层是真透明抠图；任意组件宽高比下
+ * 画框卡片族（雪落宫墙 / 深海鲸歌）。同一族整卡设计：
+ * 卡纸由「背景颜色」绘制（含纸张颗粒），木框照片按真实比例摆上方，点缀层（梅枝 / 鲸影）
+ * 贴右下角。相框带羽化卡纸边，点缀层是真透明抠图；任意组件宽高比下
  * 都不露接缝。几何比例各自从设计稿实测。
  *
  * 新增一个画框风格 = 新增一条 [FramedCardSpec]，不必改渲染管线。
@@ -51,32 +51,13 @@ internal object FramedCardRenderer {
         frameShadow = 0x452A3648
     )
 
-    // 夏天的海：浅灰蓝卡纸 + 木框林间海径 + 浪花绿叶（设计稿 1508×1162）
-    private val SUMMER_SEA_SPEC = FramedCardSpec(
-        frameAsset = "summersea_frame", accentAsset = "summersea_accent",
-        frameAspect = 1280f / 677f, frameWFrac = 0.9463f,
-        woodTopFrac = 0.0508f, woodInset = 0.03444f,
-        accentAspect = 950f / 360f, accentWFrac = 950f / 1508f,
-        frameShadow = 0x43291F15
-    )
-
-    // 夏日荷花：淡紫卡纸 + 木框荷塘 + 荷影（设计稿 1512×1161）
-    private val SUMMER_LOTUS_SPEC = FramedCardSpec(
-        frameAsset = "lotus_frame", accentAsset = "lotus_accent",
-        frameAspect = 1280f / 674f, frameWFrac = 0.9444f,
-        woodTopFrac = 0.0500f, woodInset = 0.03453f,
-        accentAspect = 938f / 398f, accentWFrac = 0.6204f,
-        frameShadow = 0x42282838
-    )
-
     private const val FRAMED_CARD_TEXT_MIN_HEIGHT_DP = 24f   // 正文最小净高（扁组件保底一行）
 
     /** 画框卡片的家族成员 → 比例参数。非画框形状不应调用。 */
     fun specFor(shape: WidgetShape): FramedCardSpec = when (shape) {
         WidgetShape.WINTER_PALACE -> WINTER_PALACE_SPEC
         WidgetShape.DEEP_SEA -> DEEP_SEA_SPEC
-        WidgetShape.SUMMER_SEA -> SUMMER_SEA_SPEC
-        else -> SUMMER_LOTUS_SPEC
+        else -> error("FramedCardRenderer 只处理画框卡片形状：$shape")
     }
 
     class FramedCardLayout(

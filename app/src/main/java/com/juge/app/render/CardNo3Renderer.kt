@@ -16,7 +16,7 @@ import com.juge.app.data.WidgetShape
  *   不是整卡投影——这一条决定了形状**不进** `ShapeTraits.DESIGN_CARD_SHADOWS`；
  * - 正文区：画框以下（y 50%~100%）整片卡面，设计稿这里什么都没有，正文直接排在这片留白里。
  *
- * 与「画中世界」「卡片分享」的关系：同走 `ShapeFamily.CARD_WINDOW` 这条
+ * 与「画中世界」的关系：同走 `ShapeFamily.CARD_WINDOW` 这条
  * 「卡面 + 图片容器」路线，容器画法共用 [CardWindowRenderer.drawImageWindow]，
  * 本文件只声明几何与那层画框投影。
  *
@@ -52,7 +52,7 @@ internal object CardNo3Renderer {
      * 正文区底部余量（dp）。
      *
      * 正文区下沿之外就是卡面本身、再往外是卡片边，没有别的东西要避开；
-     * 默认的 8dp 会在 4×4 的三行预算里白扣掉小半行（与画中世界 / 卡片分享同一处结论）。
+     * 默认的 8dp 会在 4×4 的三行预算里白扣掉小半行（与画中世界同一处结论）。
      */
     const val TEXT_BOTTOM_PADDING_DP = 4f
 

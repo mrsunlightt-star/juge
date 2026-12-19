@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 两款萌宠花框是 4×4 组件，素材可视主体也必须铺满方形画布。
+ * 萌宠花框素材的可视主体必须铺满对应画布。
  *
  * 这里锁两层：素材透明外圈不能过大；正文安全区不能因为沿用旧透明边坐标又被缩窄。
  */
@@ -25,7 +25,6 @@ import org.robolectric.annotation.GraphicsMode
 class PetFrameLayoutTest {
 
     private val drawableByShape = mapOf(
-        WidgetShape.SPRING_ARRIVAL to R.drawable.spring_arrival,
         WidgetShape.Q_PIRATE_CREW to R.drawable.q_pirate_crew,
     )
 

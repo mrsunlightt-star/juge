@@ -118,18 +118,6 @@ internal object CardTextRenderer {
                 val cardTop = headerH
                 TextBox(paddingLeft, textWidth, cardTop, targetHeight - cardTop - footerH - 8f * densityScale)
             }
-            WidgetShape.BLUE_POSTCARD -> {
-                // 蓝色便签明信片：正文落在签条上方整片白色留白里（与签条绘制共用
-                // BluePostcardRenderer 的几何）。下沿之外就是签条，行数余量放到 4dp。
-                val rect = BluePostcardRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    BluePostcardRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
             WidgetShape.COLOR_NOTE -> {
                 // 彩色便签：正文落在左上「#1」角标下方的留白区（与卡面/角标共用
                 // ColorNoteRenderer 的几何）。下沿之外只有纯色卡面，行数余量放到 4dp。
@@ -225,19 +213,6 @@ internal object CardTextRenderer {
                     DreamBookRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
-            WidgetShape.LIQUID_GLASS -> {
-                // 液态玻璃：正文落在玻璃板内一圈，避开圆角、高光边与左上反光点。
-                // 下沿之外只有玻璃自身的底沿内阴影，底部余量放宽到 4dp。
-                // 这里只算几何；正文实际画在 LiquidGlassRenderer 的独立文字层上。
-                val rect = LiquidGlassRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    LiquidGlassRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
             WidgetShape.TEAR_PHOTO -> {
                 // 撕边照片卡：正文落在撕纸线以下的纸面（与照片路径/纤维线共用
                 // TearPhotoRenderer 的几何）。下沿之外就是纸面本身，行数余量放宽到 4dp。
@@ -249,16 +224,6 @@ internal object CardTextRenderer {
                     rect.height(),
                     TearPhotoRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
-            }
-            WidgetShape.NIUPI_SHOUZHANG -> {
-                // 竹青撕纸 / 撕边牛皮手账：纸即主体，文字居中留白避开撕边与右下阴影
-                val verticalInset = targetHeight * 0.11f
-                val lateral = targetWidth * 0.11f
-                val paddingLeft = lateral
-                val paddingRight = targetWidth - lateral
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                val cardTop = verticalInset
-                TextBox(paddingLeft, textWidth, cardTop, targetHeight - cardTop - verticalInset)
             }
             WidgetShape.CLASSROOM_BLACKBOARD -> {
                 // 教室黑板：文字写在绿色板面上，四周避开木框，底部让出粉笔槽
@@ -296,15 +261,6 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.27f, targetHeight * 0.55f)
             }
-            WidgetShape.CUTE_FOUR_KIDS -> {
-                // 可爱四小只：正文落在头像条**上方**的整幅留白区。
-                // 头像条占设计稿 1824×912 的 y 689~840（75.5%~92%），这里留 3.5% 间隔；
-                // 素材按 STRETCH 铺满，故比例与组件尺寸无关
-                val paddingLeft = targetWidth * 0.08f
-                val paddingRight = targetWidth * 0.92f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.10f, targetHeight * 0.62f)
-            }
             WidgetShape.PET_PARK -> {
                 // 萌宠乐园：正文落在毛毡框内的奶油面板里。比例取自素材实测
                 //（素材 2080×1184：面板内沿 x 77~1973 / y 404~1062），再各留一点余量不贴花边；
@@ -313,17 +269,6 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth * 0.92f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.38f, targetHeight * 0.49f)
-            }
-            WidgetShape.HURDLE_BOY -> {
-                // 跨栏小子：正文落在素材自带的白色记分牌里。
-                // 牌面实测（素材 1536×1536）：x 186~1356 / y 670~1405，
-                // 文字区与牌边再留约 10dp（左右）/ 13dp（上下）余量，不贴牌边与内沿，
-                // 牌角圆角也在此范围内。
-                // 素材按 STRETCH 铺满，故比例与组件尺寸无关。
-                val paddingLeft = targetWidth * 0.16f
-                val paddingRight = targetWidth * 0.84f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.49f, targetHeight * 0.37f)
             }
             WidgetShape.BLUE_WHALE -> {
                 // 蓝色鲸鱼：素材 2048×1024，右下角鲸鱼占 x 80%~100% / y 72.7%~100%；
@@ -351,25 +296,6 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.235f, targetHeight * 0.545f)
             }
-            WidgetShape.RETRO_PAPER -> {
-                // 复古纸张（2026-11-29 替换版素材）：牛皮纸 + 左上角「NOTE」字样 + 右下角钢笔。
-                // 素材 2048×1024（裁到内容框后拉伸铺满，四周透明边已去掉）：
-                // 「NOTE」占 x 4.6%~17.2% / y 8.0%~16.8%；
-                // 钢笔实测只压右下角：x 67.3%~100%、y 72.0%~100%，且 y<84% 的那一段全在 x 88% 右侧。
-                //
-                // 2026-11-29 真机反馈「右侧一大片纸面没显示文字」——上一版右边界写死 62%，
-                // 比钢笔的实际左沿（67.3%）还保守，右侧 26% 的纸面白空。现在改成：
-                //   · 右边界放到 88%，正好落在钢笔 y<84% 区段的左沿（钢笔最左 x 67.3% 出现在 y 95%，
-                //     那里已经在正文框下沿之外），正文框里一只钢笔像素都不压；
-                //   · 下边界从 84% 收到 77%，给钢笔留出上沿净空，长文本走到这里也不会贴住笔尖；
-                //   · 顶部仍让出 NOTE（下沿 16.8%），20% 起排。
-                // 文字宽度上限仍由 StaticLayout 的换行决定：安全区变宽后一行能放更多字，
-                // 不会出现「有空间但提前换行」。
-                val paddingLeft = targetWidth * 0.07f
-                val paddingRight = targetWidth * 0.88f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.20f, targetHeight * 0.57f)
-            }
             WidgetShape.NEWSPAPER -> {
                 // 拟真报纸风：素材 2048×1024（裁到内容框后拉伸铺满）。
                 // 报纸排版文字沿四周排成一圈：左环到 x 9.8%、右环从 x 97.1% 起、
@@ -380,15 +306,6 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth * 0.91f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.15f, targetHeight * 0.71f)
-            }
-            WidgetShape.YELLOWED_PAPER -> {
-                // 泛黄旧纸：素材 2048×1024（设计稿 258×128 按 4×2 铺满，纸面外是一圈投影留白）。
-                // 纸面占 x≈1.5%~98.5% / y 0~93.75%，纸面上没有装饰、只有纤维与斑驳。
-                // 正文左右各收 7%（避开纸边与投影）、上下各收 11%，整片纸面都能排字。
-                val paddingLeft = targetWidth * 0.07f
-                val paddingRight = targetWidth * 0.93f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.11f, targetHeight * 0.78f)
             }
             WidgetShape.MODERN_CITY -> {
                 // 现代都市：素材 2048×2048（入库已裁掉四周透明画布并等比补方）。
@@ -523,19 +440,6 @@ internal object CardTextRenderer {
                     PictureWorldRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
-            WidgetShape.SHARE_CARD -> {
-                // 卡片分享：正文落在图片容器与底部数据栏之间（与图片容器共用
-                // ShareCardRenderer 的几何）。正文区是一整块白卡、屏上不可见，
-                // 所以正文直接排到安全区边缘，行数预算的底部余量也从默认 8dp 放宽到 2dp。
-                val rect = ShareCardRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    ShareCardRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
             WidgetShape.CARD_NO3 -> {
                 // 3 号卡片：正文落在图片容器以下的整片卡面（与容器共用 CardNo3Renderer 的几何）。
                 // 这块区域之外没有任何装饰，底部余量同理放宽到 4dp。
@@ -585,7 +489,6 @@ internal object CardTextRenderer {
                     MagazineSplitRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
-            WidgetShape.SPRING_ARRIVAL,
             WidgetShape.Q_PIRATE_CREW,
             WidgetShape.CHINESE_RURAL_DOG,
             WidgetShape.PANDA_BABY,
@@ -608,9 +511,7 @@ internal object CardTextRenderer {
                 TextBox(paddingLeft, textWidth, cardTop, (outerRect.bottom - textPadY - cardTop).coerceAtLeast(1f))
             }
             WidgetShape.WINTER_PALACE,
-            WidgetShape.DEEP_SEA,
-            WidgetShape.SUMMER_SEA,
-            WidgetShape.SUMMER_LOTUS -> {
+            WidgetShape.DEEP_SEA -> {
                 // 画框卡片：正文落在相框下方的整幅留白带（与绘制层同一套布局）
                 val spec = FramedCardRenderer.specFor(style.shape)
                 val layout = FramedCardRenderer.framedCardRects(outerRect, densityScale, spec)

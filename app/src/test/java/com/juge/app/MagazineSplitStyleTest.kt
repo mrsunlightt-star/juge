@@ -279,7 +279,6 @@ class MagazineSplitStyleTest {
         assertTrue(WidgetStyle.hasSecondaryImageSlot(WidgetShape.MAGAZINE_SPLIT))
         listOf(
             WidgetShape.PICTURE_WORLD,
-            WidgetShape.SHARE_CARD,
             WidgetShape.CARD_NO3,
             WidgetShape.RECTANGLE,
         ).forEach { assertFalse("$it 只有一块图片容器", WidgetStyle.hasSecondaryImageSlot(it)) }

@@ -102,14 +102,14 @@ h1{margin:14px 0 0;font-family:var(--kai);font-size:clamp(32px,5vw,50px);line-he
 <main class="wrap">
   <span class="eyebrow">LEGAL / PRIVACY · HARMONYOS</span>
   <h1>隐私政策（HarmonyOS 版）</h1>
-  <p class="meta">生效日期：2026-12-09 · 运营主体：于都县虞都之南科技工作室（个体工商户）</p>
+  <p class="meta">生效日期：2026-12-19 · 运营主体：孙益民</p>
 
   <div class="doc">
     <p>本政策适用于 HarmonyOS 版《句阁》。我们遵循「最小必要」原则：核心功能完全在您的设备本地完成，不设账号，不收集手机号、姓名或邮箱。</p>
 
     <h2>一、我们收集哪些信息</h2>
     <p><strong>本应用不收集个人信息。</strong>不读取通讯录、位置、通话记录、短信、相册列表，也不读取 IMEI、MAC 地址、序列号等任何设备标识，不生成设备指纹。未接入广告、统计、推送、社交或地图 SDK。</p>
-    <p>唯一会离开设备的信息，是您主动购买或恢复 PRO 时由<strong>华为应用内支付</strong>处理的订单信息；应用本身不接触、不保存您的银行卡号、支付密码或华为账号密码。</p>
+    <p>支付是应用唯一会自动发起的网络访问：您主动购买或恢复 PRO 时，由<strong>华为应用内支付</strong>处理订单信息；应用本身不接触、不保存您的银行卡号、支付密码或华为账号密码。此外，只有您主动导出金句或诊断信息时，内容才会写入您明确选择的本地文件（见第三、五节）。</p>
 
     <h2>二、仅保存在您设备本地的信息</h2>
     <ul>
@@ -118,14 +118,14 @@ h1{margin:14px 0 0;font-family:var(--kai);font-size:clamp(32px,5vw,50px);line-he
       <li>PRO 激活状态与激活时间；</li>
       <li>崩溃诊断记录（见第五节）。</li>
     </ul>
-    <p>以上内容全部存放在应用私有沙箱内，不会上传到我们的服务器。清除应用数据或卸载应用会一并删除。</p>
+    <p>以上内容全部存放在应用私有沙箱内，不会上传到我们的服务器。本地内容仅在设备本机保存，直至您在系统设置中清除应用数据或卸载应用；华为应用内支付的订单与交易记录由华为按其隐私声明及适用法律保存。</p>
 
-    <h2>三、相册与导出</h2>
+    <h2>三、相册、导出与导入</h2>
     <p><strong>相册</strong>：只有您主动点击「选择本地图片」时，才会拉起系统图库选择器；应用只接收您明确选中的那一张图片，原图不上传，裁切结果保存在应用私有目录，仅用作卡片背景。</p>
-    <p><strong>导出</strong>：只有您主动点击「导出全部金句」时，才会拉起系统文件保存面板；应用只把金句正文写入您明确选择的 Markdown 文件，不扫描其他文件，也不会上传导出内容。</p>
+    <p><strong>导出与导入</strong>：只有您主动点击「金句导入/导出」，再选择对应操作时，才会拉起系统文件面板；导出只把金句正文写入您明确选择的 Markdown 文件，导入只读取您明确选择的 `.md` / `.txt` 文件。应用不扫描其他文件，也不会上传导入或导出内容。</p>
 
     <h2>四、华为应用内支付</h2>
-    <p>PRO 为一次性买断的非消耗型商品，通过<strong>华为应用内支付（IAP Kit）</strong>完成，运营方为华为终端有限公司。下单、扣款、订单归属与退款均由华为处理，适用华为的隐私政策与用户协议。</p>
+    <p>PRO 为一次性买断的非消耗型商品，通过<strong>华为应用内支付（IAP Kit，提供方：华为软件技术有限公司）</strong>完成。下单、扣款、订单归属与退款均由华为处理，适用华为的隐私政策与用户协议。</p>
     <p>应用在购买成功后会向华为校验订单凭据（JWS 签名），以确认权益并发货；恢复购买时会向华为查询该华为账号下的历史订单。应用不生成、不保存任何设备指纹，权益与您的华为账号绑定：同一华为账号下的设备可点「恢复购买」找回。</p>
 
     <h2>五、诊断信息</h2>
@@ -133,14 +133,14 @@ h1{margin:14px 0 0;font-family:var(--kai);font-size:clamp(32px,5vw,50px);line-he
 
     <h2>六、第三方 SDK 清单</h2>
     <ul>
-      <li><strong>华为应用内支付（IAP Kit）</strong>：运营方华为终端有限公司。使用目的：完成 PRO 购买、订单校验与恢复购买。处理的信息：华为账号标识与订单信息，均由华为在其服务内处理；应用侧只接收校验结果。隐私政策见华为开发者联盟。</li>
+      <li><strong>华为应用内支付（IAP Kit）</strong>：提供方华为软件技术有限公司。使用目的：完成 PRO 购买、订单校验与恢复购买。处理的信息：华为账号、订单与交易状态、设备与网络信息，均由华为按其隐私声明处理；应用侧只接收校验结果。隐私声明见 <a href="https://privacy-dre.dbankcdn.com/agreement/scope/huawei/iap/privacy-statement/cn_b0_20241022_11/default/privacy-statement-zh-cn.htm">华为应用内支付隐私声明</a>。</li>
     </ul>
     <p>除上述支付能力外，本应用未接入任何广告、统计、推送、社交或地图 SDK。</p>
 
     <h2>七、权限说明</h2>
     <ul>
       <li><code>ohos.permission.INTERNET</code>：仅用于向华为服务器校验订单与恢复购买；应用不上传金句或样式。</li>
-      <li>振动：仅在您调节字号、行距等数值时给出一次轻微触感反馈。</li>
+      <li><code>ohos.permission.VIBRATE</code>：仅在您调节字号、行距等数值时给出一次轻微触感反馈。</li>
     </ul>
     <p>应用不申请通讯录、位置、短信、麦克风、相机或外部存储权限。</p>
 
@@ -159,14 +159,14 @@ h1{margin:14px 0 0;font-family:var(--kai);font-size:clamp(32px,5vw,50px);line-he
     <p>本应用没有可对外提供的个人信息；仅在法律法规强制要求时，配合有权机关依法处理。</p>
 
     <h2>十一、政策更新与联系我们</h2>
-    <p>政策更新将在应用内公示。运营主体：于都县虞都之南科技工作室（个体工商户）<br>官方网站：https://puretxt.cn<br>联系邮箱：787415091@qq.com<br>客服时间：工作日 9:00–21:00，邮件 24 小时内回复</p>
+    <p>政策更新将在应用内公示。运营主体：孙益民<br>官方网站：https://puretxt.cn<br>联系邮箱：yimin777@outlook.com</p>
   </div>
 
   <p class="note">相关文档：<a href="terms.html">用户协议</a> · <a href="privacy.html">Android 版隐私政策</a></p>
 </main>
 
 <footer class="ft"><div class="wrap ft-in">
-  <span>© 2026 句阁 DeskQuotes · 于都县虞都之南科技工作室（个体工商户）</span>
+  <span>© 2026 句阁 DeskQuotes · 运营主体：孙益民</span>
   <span class="beian"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">赣ICP备2026021624号-1</a><a href="https://beian.mps.gov.cn/#/query/webSearch?code=36073102000250" target="_blank" rel="noreferrer"><img src="assets/police-beian.png" alt="公安联网备案图标" width="14" height="14" loading="lazy">赣公网安备36073102000250号</a></span>
 </div></footer>
 </body>

@@ -76,12 +76,12 @@ import kotlinx.coroutines.withContext
 /**
  * 全部风格页（补丁 4）。
  *
- * 现状 54 款风格只能靠四组横滑行找，既看不出总数与免费款，也记不住某款在第几行第几位。
+ * 全部风格只能靠四组横滑行找时，既看不出总数与免费款，也记不住某款在第几行第几位。
  * 这里给一个可搜索、可筛的全屏网格；横滑行本身**一行不改**，继续作为直觉入口。
  *
  * 关键约束（继承自项目已有教训）：
  * - 缩略图必须走 [PresetStyleTile] 里现有的缓存渲染入口（`renderThumbnail` 带磁盘缓存），
- *   不能在这里另起炉灶，否则 54 张图会把列表拖到掉帧；
+ *   不能在这里另起炉灶，否则整屏缩略图会把列表拖到掉帧；
  * - 选中即回填：点卡片后把样式交回定制页，落库路径与现状完全一致（不新建草稿）；
  * - 返回后选中态仍由父级的 `selectedStyle.presetId` 决定，本页不保留任何状态。
  */
@@ -117,7 +117,7 @@ internal fun StyleLibraryScreen(
             .distinctBy { it.second.presetId ?: it.second.presetImageResName ?: it.first }
             .map { StyleEntry(it.first, it.second) } +
             // 插画款（搏击俱乐部）只走「换插图」入口，不在任何横滑行里，但它是
-            // PRESETS 的一员——否则入口写「54 款」、网格只有 53 款。
+            // PRESETS 的一员——否则入口总数会与网格里的实际条目数不一致。
             WidgetStyle.ILLUSTRATION_PRESETS.map {
                 StyleEntry(it.second, WidgetStyle.illustrationStyle(it.first, WidgetStyle.DEFAULT))
             }

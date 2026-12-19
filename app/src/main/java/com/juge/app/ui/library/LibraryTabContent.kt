@@ -168,7 +168,7 @@ fun LibraryTabContent(
     var editCategorySelectionId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editCategorySelection = editCategorySelectionId?.let { id -> categories.find { it.id == id } }
 
-    // 全部金句库页（「→」）：全屏覆盖层，与个性定制页「全部 54 款」同一形态
+    // 全部金句库页（「→」）：全屏覆盖层，与个性定制页「全部风格」入口同一形态
     var showAllQuotes by rememberSaveable { mutableStateOf(false) }
     /** 从「全部金句」进入录入/编辑后，表单关闭时要回到这一页 */
     var reopenAllQuotesAfterForm by rememberSaveable { mutableStateOf(false) }
