@@ -1,6 +1,7 @@
 package com.juge.app.render
 
 import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
@@ -66,6 +67,8 @@ internal object CardTextRenderer {
         val height: Float,
         val bottomPaddingDp: Float = LINE_BUDGET_BOTTOM_PADDING_DP,
         val includeFontPad: Boolean = true,
+        /** 压在安全区内的右下角装饰块（组件位图坐标）；逐行排版与出处都要让到它左侧 */
+        val obstacles: List<RectF> = emptyList(),
     )
 
     /**
@@ -246,11 +249,36 @@ internal object CardTextRenderer {
                 TextBox(paddingLeft, textWidth, cardTop, (panel.bottom - textPadY - cardTop).coerceAtLeast(1f))
             }
             WidgetShape.PLUSH_FOREST -> {
-                // 毛绒森林：顶部毛绒小树/蘑菇与粉色花边不可压，正文落在奶油色毛绒面板内
-                val paddingLeft = targetWidth * 0.115f
-                val paddingRight = targetWidth * 0.885f
+                // 毛绒森林（2026-12-19 修正）：顶部小树/蘑菇与粉边不可压，正文落在奶油面板内。
+                // 方版 1536² 面板实测 y 26.4%~84.6%，小羊占右下 x 80%~95% / y 71%~84%；
+                // 宽版 1792×1024 面板 y 约 33.6%~91.8%，右下小羊约 x 82%~97% / y 75%~88%。
+                // 正文与出处遇到小羊时收到小羊左侧，避免出处掉进面板外的透明花边。
+                val useSquare = scene.useSquareAsset
+                val leftFrac = if (useSquare) 0.07f else 0.06f
+                val rightFrac = if (useSquare) 0.92f else 0.94f
+                val topFrac = if (useSquare) 0.29f else 0.36f
+                val bottomFrac = if (useSquare) 0.825f else 0.88f
+                val paddingLeft = targetWidth * leftFrac
+                val paddingRight = targetWidth * rightFrac
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.40f, targetHeight * 0.47f)
+                val obstacle = if (useSquare) {
+                    RectF(
+                        targetWidth * 0.80f, targetHeight * 0.71f,
+                        targetWidth * 0.95f, targetHeight * 0.84f,
+                    )
+                } else {
+                    RectF(
+                        targetWidth * 0.82f, targetHeight * 0.75f,
+                        targetWidth * 0.97f, targetHeight * 0.88f,
+                    )
+                }
+                TextBox(
+                    paddingLeft,
+                    textWidth,
+                    targetHeight * topFrac,
+                    targetHeight * (bottomFrac - topFrac),
+                    obstacles = listOf(obstacle),
+                )
             }
             WidgetShape.SPRING_DOG -> {
                 // 春天与小狗：正文落在白色面板中央，避开顶部小狗、花枝与右下角小人。
@@ -262,13 +290,32 @@ internal object CardTextRenderer {
                 TextBox(paddingLeft, textWidth, targetHeight * 0.27f, targetHeight * 0.55f)
             }
             WidgetShape.PET_PARK -> {
-                // 萌宠乐园：正文落在毛毡框内的奶油面板里。比例取自素材实测
-                //（素材 2080×1184：面板内沿 x 77~1973 / y 404~1062），再各留一点余量不贴花边；
-                // 素材按 STRETCH 铺满，故比例与组件尺寸无关
+                // 萌宠乐园（2026-12-19 修正）：正文落在毛毡框内的奶油面板里，不再压到底部花边。
+                // 方版 1536² 面板 y 约 34.6%~79.6%，右下毛绒小人占 x 80%~95% / y 68%~80%；
+                // 宽版 2080×1184 面板 y 约 33.8%~92%，小人占 x 76%~93% / y 74%~90%。
+                // 正文与出处纵向压到小人时退到其左侧，出处留在面板最底一行。
+                val useSquare = scene.useSquareAsset
                 val paddingLeft = targetWidth * 0.08f
                 val paddingRight = targetWidth * 0.92f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.38f, targetHeight * 0.49f)
+                val topFrac = 0.38f
+                val bottomFrac = if (useSquare) 0.78f else 0.89f
+                // 宽版 2080×1184 素材右下角是干净纸面，没有小动物装饰，不需要障碍块
+                val obstacles = if (useSquare) {
+                    listOf(RectF(
+                        targetWidth * 0.80f, targetHeight * 0.68f,
+                        targetWidth * 0.95f, targetHeight * 0.80f,
+                    ))
+                } else {
+                    emptyList()
+                }
+                TextBox(
+                    paddingLeft,
+                    textWidth,
+                    targetHeight * topFrac,
+                    targetHeight * (bottomFrac - topFrac),
+                    obstacles = obstacles,
+                )
             }
             WidgetShape.BLUE_WHALE -> {
                 // 蓝色鲸鱼：素材 2048×1024，右下角鲸鱼占 x 80%~100% / y 72.7%~100%；
@@ -297,15 +344,16 @@ internal object CardTextRenderer {
                 TextBox(paddingLeft, textWidth, targetHeight * 0.235f, targetHeight * 0.545f)
             }
             WidgetShape.NEWSPAPER -> {
-                // 拟真报纸风：素材 2048×1024（裁到内容框后拉伸铺满）。
-                // 报纸排版文字沿四周排成一圈：左环到 x 9.8%、右环从 x 97.1% 起、
-                // 上环到 y 8.3%、下环从 y 95.7% 起；左上角铅笔占 x 0%~24.8% / y 0.2%~38.1%。
-                // 正文落在环内那块干净纸面（x 19%~91% / y 15%~86%），
-                // 顶部让开上环与铅笔、右侧让开右环。
-                val paddingLeft = targetWidth * 0.19f
-                val paddingRight = targetWidth * 0.91f
+                // 拟真报纸风：素材 2048×1024，四周排版文字围成一圈、纸外透明。
+                // 2026-12-19 换素材后左上角铅笔已移除，纸面四周透明边与文字环内沿实测：
+                // 纸面 alpha 包围盒 x 2.9%~97.1% / y 6.4%~93.8%；
+                // 文字环内沿 x 5.5%~95.2% / y 13.7%~90.3%。
+                // 正文落在环内净空，并相对环内沿左右、上下各留约 3% / 2.3% 呼吸位
+                // （框中心 50.35% / 52% 与净空中心一致，不再为已移除的铅笔偏左留空）。
+                val paddingLeft = targetWidth * 0.085f
+                val paddingRight = targetWidth * 0.922f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.15f, targetHeight * 0.71f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.16f, targetHeight * 0.72f)
             }
             WidgetShape.MODERN_CITY -> {
                 // 现代都市：素材 2048×2048（入库已裁掉四周透明画布并等比补方）。
@@ -578,8 +626,9 @@ internal object CardTextRenderer {
         val body = scene.quoteBody
         val source = scene.quoteSource
 
-        // 出处：正文安全区右下角单独让出一行小字（固定 16sp、72% 不透明度、单行省略）。
-        // 没有出处时 sourceHeight = 0，布局与旧版逐像素一致。
+        // 出处：固定叠在正文安全区右下角（固定 16sp、72% 不透明度、单行省略）。
+        // 底部最后一行不再整行让给出处：正文也可以排到这一行，但末行遇到出处时
+        // 会收窄到出处左侧，保证出处始终留在右下角、不被正文挤掉。
         val hasSource = source.isNotBlank()
         // 没有出处时不创建第二支画笔：保持旧路径的分配与字体加载顺序完全不变
         val sourcePaint = if (hasSource) {
@@ -587,16 +636,46 @@ internal object CardTextRenderer {
         } else {
             null
         }
-        val sourceGap = if (sourcePaint != null) SOURCE_GAP_DP * densityScale else 0f
+        val sourceGap = if (sourcePaint != null) SOURCE_SHARED_GAP_DP * densityScale else 0f
         val sourceHeight = sourcePaint?.fontSpacing?.coerceAtMost(cardHeight * 0.30f)?.coerceAtLeast(1f) ?: 0f
-        val contentHeight = (cardHeight - sourceHeight - sourceGap).coerceAtLeast(1f)
+        val obstacleGap = OBSTACLE_TEXT_GAP_DP * densityScale
+        // 出处默认贴安全区右下角；安全区内有右下装饰块（小羊 / 毛绒小人）时先退到装饰块左侧
+        val sourceTop = box.top + cardHeight - sourceHeight
+        var sourceRight = box.left + box.width
+        for (obstacle in box.obstacles) {
+            val verticallyOverlaps = sourceTop < obstacle.bottom + obstacleGap &&
+                box.top + cardHeight > obstacle.top - obstacleGap
+            if (!verticallyOverlaps) continue
+            val obstacleIsOnRight = (obstacle.left + obstacle.right) / 2f >= box.left + box.width / 2f
+            if (obstacleIsOnRight) {
+                sourceRight = minOf(sourceRight, obstacle.left - obstacleGap)
+            }
+        }
+        sourceRight = sourceRight.coerceAtLeast(box.left + 1f)
+        val sourceBoxWidth = (sourceRight - box.left).coerceAtLeast(1f)
+        val sourceLayout = if (sourcePaint != null) {
+            buildSourceLayout(source, sourcePaint, sourceBoxWidth)
+        } else {
+            null
+        }
+        val sourceWidth = sourceLayout?.getLineWidth(0)?.coerceAtMost(sourceBoxWidth) ?: 0f
+        val sourceRect = if (sourceLayout != null) {
+            RectF(sourceRight - sourceWidth, sourceTop, sourceRight, sourceTop + sourceHeight)
+        } else {
+            null
+        }
+        // 2026-12-19：正文可用高度改为整块正文区（不再先扣掉出处那一行的高度）。
+        val contentHeight = cardHeight
 
         // 构建 StaticLayout 处理文本自动折行。
         // 文本行数超过显示区域可容纳的行数时，超出部分用省略号代替，
         // 而不是被画布底部硬裁切；空间足够时始终完整显示全部文本。
         val lineHeight = textPaint.fontSpacing * style.lineSpacingMultiplier
+        // 有出处时不再为出处预留底部余量：正文可以占用最底一行；
+        // 出处占据的是同一行的右端，由下方碰撞检测让出横向位置。
+        val bottomReserve = if (hasSource) 0f else box.bottomPaddingDp * densityScale
         val maxLines = if (lineHeight > 0f) {
-            ((contentHeight - box.bottomPaddingDp * densityScale) / lineHeight).toInt().coerceAtLeast(1)
+            ((contentHeight - bottomReserve) / lineHeight).toInt().coerceAtLeast(1)
         } else {
             1
         }
@@ -609,43 +688,273 @@ internal object CardTextRenderer {
         // 选「顶部对齐」也顶不上去，同时让 maxLines 按 fontSpacing 算出的行数排不下。
         // 其余形状沿用旧行为，避免改变已经按字体留白校过的 TOP 落点。
         val includeFontPad = box.includeFontPad
-        val fullLayout = StaticLayout.Builder.obtain(body, 0, body.length, textPaint, textWidth.toInt())
-            .setAlignment(textAlignment)
-            .setLineSpacing(0f, style.lineSpacingMultiplier)
-            .setIncludePad(includeFontPad)
-            .apply { if (isJustify) setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD) }
-            .build()
-        val staticLayout = if (fullLayout.lineCount > maxLines) {
-            StaticLayout.Builder.obtain(body, 0, body.length, textPaint, textWidth.toInt())
-                .setAlignment(textAlignment)
-                .setLineSpacing(0f, style.lineSpacingMultiplier)
-                .setIncludePad(includeFontPad)
-                .setMaxLines(maxLines)
-                .setEllipsize(android.text.TextUtils.TruncateAt.END)
-                .apply { if (isJustify) setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD) }
-                .build()
-        } else {
-            fullLayout
+        var flowLineCapacity = maxLines
+        fun fittedLayout(width: Float): StaticLayout {
+            flowLineCapacity = maxLines
+            val unrestricted = buildBodyLayout(
+                body = body,
+                paint = textPaint,
+                width = width,
+                alignment = textAlignment,
+                lineSpacingMultiplier = style.lineSpacingMultiplier,
+                includeFontPad = includeFontPad,
+                isJustify = isJustify,
+                maxLines = null,
+            )
+            if (!hasSource) {
+                // 无出处：保持旧版「超出可容纳行数才省略」的判定，长文渲染与历史版本逐像素一致
+                return if (unrestricted.lineCount > maxLines) {
+                    buildBodyLayout(
+                        body = body,
+                        paint = textPaint,
+                        width = width,
+                        alignment = textAlignment,
+                        lineSpacingMultiplier = style.lineSpacingMultiplier,
+                        includeFontPad = includeFontPad,
+                        isJustify = isJustify,
+                        maxLines = maxLines,
+                    )
+                } else {
+                    unrestricted
+                }
+            }
+            if (unrestricted.lineCount <= maxLines && unrestricted.height <= cardHeight) {
+                return unrestricted
+            }
+            var limit = maxLines
+            var limited = buildBodyLayout(
+                body = body,
+                paint = textPaint,
+                width = width,
+                alignment = textAlignment,
+                lineSpacingMultiplier = style.lineSpacingMultiplier,
+                includeFontPad = includeFontPad,
+                isJustify = isJustify,
+                maxLines = limit,
+            )
+            while (limit > 1 && limited.height > cardHeight) {
+                limit--
+                limited = buildBodyLayout(
+                    body = body,
+                    paint = textPaint,
+                    width = width,
+                    alignment = textAlignment,
+                    lineSpacingMultiplier = style.lineSpacingMultiplier,
+                    includeFontPad = includeFontPad,
+                    isJustify = isJustify,
+                    maxLines = limit,
+                )
+            }
+            flowLineCapacity = limit
+            return limited
         }
+        var staticLayout = fittedLayout(textWidth)
 
-        val totalContentHeight = staticLayout.height
-
-        canvas.save()
-        // 垂直落点：默认在**正文区**内垂直居中（有出处时，出处那一行已经从正文区扣掉）；
+        // 垂直落点：默认在**整块正文安全区**内垂直居中（底行可与出处共享，不再预扣一行）；
         // 用户在「垂直位置」选了顶部对齐时，从安全区最顶端 + 4dp 开始向下排。
         // 底部仍然受 maxLines/省略号保护，不会画出安全区。
         val topInset = 4f * densityScale
-        val textTop = if (style.verticalAlign.equals("TOP", ignoreCase = true)) {
-            box.top + topInset
-        } else {
-            (box.top + (contentHeight - totalContentHeight) / 2f).coerceAtLeast(box.top + topInset)
-        }
-        canvas.translate(box.left, textTop)
-        staticLayout.draw(canvas)
-        canvas.restore()
+        fun textTopFor(layoutHeight: Float): Float =
+            if (style.verticalAlign.equals("TOP", ignoreCase = true)) {
+                box.top + topInset
+            } else {
+                (box.top + (contentHeight - layoutHeight) / 2f).coerceAtLeast(box.top + topInset)
+            }
+        var textTop = textTopFor(staticLayout.height.toFloat())
 
-        if (sourcePaint != null) drawSource(scene, box, contentHeight, sourceGap, sourcePaint, source)
+        val hasObstacles = box.obstacles.isNotEmpty()
+
+        // 无装饰障碍的普通风格：正文已经排到最底一行时，末行不能压住右下角的出处，
+        // 收窄正文排版宽度，把出处宽度作为共享末行的右侧让位。
+        if (!hasObstacles && sourceRect != null && staticLayout.lineCount > 0) {
+            val sourceLeft = sourceRect.left - sourceGap
+            val collides = (0 until staticLayout.lineCount).any { line ->
+                val lineBottom = textTop + staticLayout.getLineBottom(line)
+                val lineRight = box.left + staticLayout.getLineRight(line)
+                lineBottom > sourceRect.top && lineRight > sourceLeft
+            }
+            if (collides) {
+                val narrowedWidth = (textWidth - sourceWidth - sourceGap).coerceAtLeast(1f)
+                staticLayout = fittedLayout(narrowedWidth)
+                textTop = textTopFor(staticLayout.height.toFloat())
+            }
+        }
+
+        // 带右下装饰块的风格（毛绒森林 / 萌宠乐园）：普通短句仍走原 StaticLayout；
+        // 一旦某一行会压到装饰块或出处，就逐行按可用宽度重排，只有与装饰块纵向
+        // 重叠的行才收窄，其余行继续用完整安全区宽度。
+        fun lineConflictsWithObstaclesOrSource(): Boolean {
+            for (line in 0 until staticLayout.lineCount) {
+                val lineTopAbs = textTop + staticLayout.getLineTop(line)
+                val lineBottomAbs = textTop + staticLayout.getLineBottom(line)
+                val lineRightAbs = box.left + staticLayout.getLineRight(line)
+                if (sourceRect != null &&
+                    lineBottomAbs > sourceRect.top && lineTopAbs < sourceRect.bottom &&
+                    lineRightAbs > sourceRect.left - sourceGap
+                ) {
+                    return true
+                }
+                for (obstacle in box.obstacles) {
+                    if (lineBottomAbs > obstacle.top && lineTopAbs < obstacle.bottom &&
+                        lineRightAbs > obstacle.left - obstacleGap
+                    ) {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+
+        val useObstacleLineFlow = hasObstacles && lineConflictsWithObstaclesOrSource()
+
+        if (useObstacleLineFlow) {
+            fun slotRightLimit(slotTop: Float, slotBottom: Float): Float {
+                var right = box.left + box.width
+                if (sourceRect != null &&
+                    slotBottom > sourceRect.top && slotTop < sourceRect.bottom
+                ) {
+                    right = minOf(right, sourceRect.left - sourceGap)
+                }
+                for (obstacle in box.obstacles) {
+                    if (slotBottom > obstacle.top && slotTop < obstacle.bottom) {
+                        right = minOf(right, obstacle.left - obstacleGap)
+                    }
+                }
+                return right
+            }
+
+            fun flowBody(startY: Float): List<Pair<String, Float>> {
+                val lines = ArrayList<Pair<String, Float>>()
+                var cursor = 0
+                for (slot in 0 until flowLineCapacity) {
+                    if (cursor >= body.length) break
+                    val slotTop = startY + slot * lineHeight
+                    val slotBottom = slotTop + lineHeight
+                    val width = (slotRightLimit(slotTop, slotBottom) - box.left).coerceAtLeast(1f)
+                    val rest = body.substring(cursor)
+                    // 用不带 maxLines/省略号限制的排版探测这一行真正能放下的字符数
+                    val probe = buildBodyLayout(
+                        body = rest,
+                        paint = textPaint,
+                        width = width,
+                        alignment = textAlignment,
+                        lineSpacingMultiplier = style.lineSpacingMultiplier,
+                        includeFontPad = includeFontPad,
+                        isJustify = false,
+                        maxLines = null,
+                    )
+                    val lineEnd = probe.getLineEnd(0).coerceAtLeast(1).coerceAtMost(rest.length)
+                    if (lineEnd >= rest.length) {
+                        lines += rest to width
+                        cursor = body.length
+                        break
+                    }
+                    if (slot == flowLineCapacity - 1) {
+                        val ellipsized = android.text.TextUtils.ellipsize(
+                            rest, textPaint, width, android.text.TextUtils.TruncateAt.END,
+                        ).toString()
+                        lines += ellipsized to width
+                        cursor = body.length
+                        break
+                    }
+                    lines += rest.substring(0, lineEnd) to width
+                    cursor += lineEnd
+                }
+                return lines
+            }
+
+            val isTopAligned = style.verticalAlign.equals("TOP", ignoreCase = true)
+            var startY = if (isTopAligned) box.top + topInset else textTop
+            var flowed = flowBody(startY)
+            if (!isTopAligned) {
+                // 重新按实际行数居中；区域宽度依赖纵向位置，最多收敛几轮
+                for (round in 0 until 4) {
+                    val nextStart = (box.top + (contentHeight - flowed.size * lineHeight) / 2f)
+                        .coerceAtLeast(box.top + topInset)
+                    val nextFlow = flowBody(nextStart)
+                    startY = nextStart
+                    val stable = nextFlow.size == flowed.size
+                    flowed = nextFlow
+                    if (stable) break
+                }
+            }
+            val baselineOffset = if (staticLayout.lineCount > 0) {
+                staticLayout.getLineBaseline(0).toFloat()
+            } else {
+                -textPaint.fontMetrics.ascent
+            }
+            canvas.save()
+            for ((index, flowedLine) in flowed.withIndex()) {
+                val (text, width) = flowedLine
+                if (text.isEmpty()) continue
+                val lineLayout = buildBodyLayout(
+                    body = text,
+                    paint = textPaint,
+                    width = width,
+                    alignment = textAlignment,
+                    lineSpacingMultiplier = style.lineSpacingMultiplier,
+                    includeFontPad = includeFontPad,
+                    isJustify = isJustify,
+                    maxLines = 1,
+                )
+                val baseline = startY + baselineOffset + index * lineHeight
+                val lineTop = baseline - lineLayout.getLineBaseline(0)
+                canvas.save()
+                canvas.translate(box.left, lineTop)
+                lineLayout.draw(canvas)
+                canvas.restore()
+            }
+            canvas.restore()
+        } else {
+            canvas.save()
+            canvas.translate(box.left, textTop)
+            staticLayout.draw(canvas)
+            canvas.restore()
+        }
+
+        if (sourceLayout != null) {
+            drawSource(scene, box, cardHeight, sourceHeight, sourceLayout)
+        }
     }
+
+    /** 正文的 StaticLayout 构建：保留对齐、行距、两端对齐与超行省略号的原规则 */
+    private fun buildBodyLayout(
+        body: String,
+        paint: TextPaint,
+        width: Float,
+        alignment: Layout.Alignment,
+        lineSpacingMultiplier: Float,
+        includeFontPad: Boolean,
+        isJustify: Boolean,
+        maxLines: Int?,
+    ): StaticLayout =
+        StaticLayout.Builder.obtain(body, 0, body.length, paint, width.toInt().coerceAtLeast(1))
+            .setAlignment(alignment)
+            .setLineSpacing(0f, lineSpacingMultiplier)
+            .setIncludePad(includeFontPad)
+            .apply {
+                if (maxLines != null) {
+                    setMaxLines(maxLines)
+                    setEllipsize(android.text.TextUtils.TruncateAt.END)
+                }
+                if (isJustify) setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD)
+            }
+            .build()
+
+    /** 出处的单行 StaticLayout：固定右下对齐、16sp 画笔、单行省略 */
+    private fun buildSourceLayout(
+        source: String,
+        paint: android.text.TextPaint,
+        width: Float,
+    ): StaticLayout =
+        StaticLayout.Builder
+            .obtain(source, 0, source.length, paint, width.toInt().coerceAtLeast(1))
+            .setAlignment(Layout.Alignment.ALIGN_OPPOSITE)
+            .setLineSpacing(0f, 1f)
+            .setIncludePad(false)
+            .setMaxLines(1)
+            .setEllipsize(android.text.TextUtils.TruncateAt.END)
+            .build()
 
     /**
      * 出处：正文安全区底边的单行小字。
@@ -653,35 +962,28 @@ internal object CardTextRenderer {
      * 字号固定为 16sp；字体、斜体、字间距与阴影跟随正文设置，
      * 字间距压到 60%、整体 72% 不透明度，让作者/书名退到引文之后；
      * **对齐方式固定为右下角**，不随正文的左/中/右/两端对齐移动；
-     * 超长单行省略，不占用正文的折行预算。
+     * 超长单行省略；底行与正文共享，正文遇到出处时已在排版阶段让出右侧宽度。
      */
     private fun drawSource(
         scene: RenderScene,
         box: TextBox,
-        contentHeight: Float,
-        gap: Float,
-        paint: android.text.TextPaint,
-        source: String,
+        cardHeight: Float,
+        sourceHeight: Float,
+        layout: StaticLayout,
     ) {
-        // 出处固定落在组件右下角，不跟随正文的左 / 中 / 右对齐
-        val alignment = Layout.Alignment.ALIGN_OPPOSITE
-        val layout = StaticLayout.Builder
-            .obtain(source, 0, source.length, paint, box.width.toInt().coerceAtLeast(1))
-            .setAlignment(alignment)
-            .setLineSpacing(0f, 1f)
-            .setIncludePad(false)
-            .setMaxLines(1)
-            .setEllipsize(android.text.TextUtils.TruncateAt.END)
-            .build()
-        val top = box.top + contentHeight + gap
+        // 出处固定落在正文安全区最底一行的右端，不跟随正文的左 / 中 / 右对齐
+        val top = box.top + cardHeight - sourceHeight
         scene.canvas.save()
         scene.canvas.translate(box.left, top)
         layout.draw(scene.canvas)
         scene.canvas.restore()
     }
 
-    /** 出处与正文之间留的呼吸：2dp，按渲染密度换算 */
-    private const val SOURCE_GAP_DP = 2f
+    /** 正文末行与出处共享底行时，两段文字之间保留的水平间距：6dp */
+    internal const val SOURCE_SHARED_GAP_DP = 6f
+
+    /** 正文 / 出处遇到右下装饰块时保留的间距：4dp */
+    private const val OBSTACLE_TEXT_GAP_DP = 4f
 
     /** 出处的不透明度：比正文退后一档，但仍保持可读 */
     private const val SOURCE_ALPHA = 0.72f

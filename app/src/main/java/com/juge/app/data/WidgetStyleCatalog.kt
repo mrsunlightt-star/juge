@@ -430,7 +430,7 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 胆小者"
         ),
         // 拟真报纸风 (PRO)：2048×1024 真透明报纸。报纸排版文字沿四周边缘围成一圈，
-        // 中央留出大块干净纸面，左上角斜放一支铅笔。
+        // 中央留出大块干净纸面承载正文。
         // 素材原生 2:1，整幅 STRETCH 铺满 4×2 零变形；不铺底色、强制直角。
         WidgetStyle(
             presetId = "p_newspaper",
@@ -678,13 +678,14 @@ internal object WidgetStyleCatalog {
             presetImageResName = "kite_girl",
             authorSignature = "—— 放风筝的小女孩"
         ),
-        // 你好企鹅 (PRO)：2048×2048 真透明整幅贴图，素材原生就是方图，按产品归类明信片、
-        // 默认 4×4。木框留言板与顶部两只企鹅、两位女孩、四角螺丝全部烘在素材里；
+        // 你好企鹅 (PRO)：2048×2048 真透明整幅贴图，素材原生就是方图，默认 4×4。
+        // 木框留言板与顶部两只企鹅、两位女孩、四角螺丝全部烘在素材里；
         // 木框内是一整片奶油色板面（约 x 6%~94% / y 33.5%~96%），正文落在板面内、
         // 四周避开木框与四角螺丝。因此不铺背景色、不叠加代码投影、强制直角。
+        // 2026-12-19 按产品要求归类萌宠风格（此前在明信片风格行），素材与渲染不变。
         WidgetStyle(
             presetId = "p_hello_penguin",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类萌宠风格、默认 4:4
             shape = WidgetShape.HELLO_PENGUIN,
             cornerRadiusDp = 0f, // 素材是整幅贴图，板面外没有可调的卡角
             backgroundColor = Color.TRANSPARENT, // 木框与板面都在素材里，铺底色会填掉透明外围
@@ -995,7 +996,7 @@ internal object WidgetStyleCatalog {
         WidgetShape.BIG_EYE_CAT,
         // 胆小者：整幅素材自带暗色卡面与边框，背景色不会改变最终观感
         WidgetShape.TIMID_ONE,
-        // 拟真报纸风：报纸与铅笔都在素材里，纸外透明处要透出壁纸
+        // 拟真报纸风：报纸与四周文字环都在素材里，纸外透明处要透出壁纸
         WidgetShape.NEWSPAPER,
         // 三款新手绘素材的卡面、边框、气泡与纸面都在图里，铺底色会填掉透明外围
         WidgetShape.MODERN_CITY,
@@ -1168,9 +1169,6 @@ internal object WidgetStyleCatalog {
         // 因此同样按组件真实渲染出缩略图——裁原图看不出正文安全区在哪。
         "恐龙梦想" to (PRESETS.firstOrNull { it.presetId == "p_dino_dream" } ?: PRESETS[0]),
         "放风筝的小女孩" to (PRESETS.firstOrNull { it.presetId == "p_kite_girl" } ?: PRESETS[0]),
-        // 你好企鹅：2026-12-05 新增的整幅贴图明信片。木框留言板与角色都在素材里，
-        // 正文安全区在木框内，因此同样按真实渲染出缩略图。
-        "你好企鹅" to (PRESETS.firstOrNull { it.presetId == "p_hello_penguin" } ?: PRESETS[0]),
         // 信纸：2026-12-06 新增整幅贴图明信片。正文按纸上的横线逐行排，
         // 只有真实渲染才看得出「字落在横线之间」，因此同样按组件真实渲染出缩略图。
         "信纸" to (PRESETS.firstOrNull { it.presetId == "p_ruled_letter" } ?: PRESETS[0]),
@@ -1186,6 +1184,8 @@ internal object WidgetStyleCatalog {
         "萌宠乐园" to (PRESETS.firstOrNull { it.presetId == "p_pet_park" } ?: PRESETS[0]),
         "蓝色鲸鱼" to (PRESETS.firstOrNull { it.presetId == "p_blue_whale" } ?: PRESETS[0]),
         "Q萌海盗团" to (PRESETS.firstOrNull { it.presetId == "p_q_pirate_crew" } ?: PRESETS[0]),
+        // 你好企鹅：2026-12-19 从明信片行移入萌宠行（整幅贴图木框留言板 + 企鹅与女孩）。
+        "你好企鹅" to (PRESETS.firstOrNull { it.presetId == "p_hello_penguin" } ?: PRESETS[0]),
         "中华田园犬" to (PRESETS.firstOrNull { it.presetId == "p_chinese_rural_dog" } ?: PRESETS[0]),
         "熊猫宝宝" to (PRESETS.firstOrNull { it.presetId == "p_panda_baby" } ?: PRESETS[0]),
         "春天与小狗" to (PRESETS.firstOrNull { it.presetId == "p_spring_dog" } ?: PRESETS[0]),

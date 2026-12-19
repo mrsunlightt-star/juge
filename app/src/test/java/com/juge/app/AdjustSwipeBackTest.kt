@@ -3,9 +3,11 @@ package com.juge.app
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -57,6 +59,18 @@ class AdjustSwipeBackTest {
         assertOnLibrary()
     }
 
+    /** 字号 / 行距 / 字间距三行只展示数值，不把 sp / 倍 / em 等单位写进界面 */
+    @Test
+    fun `字号行距字间距只显示数值不显示单位`() {
+        openAdjust()
+        compose.onNodeWithText("19").assertIsDisplayed()
+        compose.onNodeWithText("1.0").assertIsDisplayed()
+        compose.onNodeWithText("0.00").assertIsDisplayed()
+        listOf("19 sp", "1.0x", "0.00 em").forEach { withUnit ->
+            compose.onAllNodesWithText(withUnit).assertCountEquals(0)
+        }
+    }
+
     /** 金句输入框区域右滑：必须翻回「跃然纸上」 */
     @Test
     fun `金句输入框右滑返回跃然纸上`() {
@@ -96,10 +110,10 @@ class AdjustSwipeBackTest {
         val before = centerOf("字间距")
         rightSwipeAt(before)
         assertOnLibrary()
-        // 回到定制页确认值没被这次滑动改掉（字间距默认 0.00 em）
+        // 回到定制页确认值没被这次滑动改掉（字间距默认 0.00，界面只显示数值）
         compose.onNodeWithText("个性定制").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("0.00 em").assertIsDisplayed()
+        compose.onNodeWithText("0.00").assertIsDisplayed()
     }
 
     /** 形状面板的数值步进行右滑：必须翻回「跃然纸上」 */

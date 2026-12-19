@@ -22,10 +22,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 「你好企鹅」（`p_hello_penguin`）：2048×2048 真透明整幅贴图明信片。
+ * 「你好企鹅」（`p_hello_penguin`）：2048×2048 真透明整幅贴图萌宠卡。
  *
  * 产品要求（2026-12-05）：
- * 1. 归类到**明信片风格**；
+ * 1. 归类到**萌宠风格**（2026-12-19 由明信片风格行移入）；
  * 2. 默认尺寸 **4:4**；
  * 3. 木框留言板、两只企鹅、两位女孩与四角螺丝都在素材里——不铺背景色、
  *    不叠加代码投影、强制直角；
@@ -68,10 +68,14 @@ class HelloPenguinStyleTest {
     // ── 分类 / 尺寸 ────────────────────────────────────────────────────
 
     @Test
-    fun `归类明信片风格且默认四比四`() {
+    fun `归类萌宠风格且默认四比四`() {
         assertNotNull(
-            "你好企鹅 应出现在明信片风格行",
-            WidgetStyle.POSTCARD_RENDERED_PRESETS.firstOrNull { it.first == displayName },
+            "你好企鹅 应出现在萌宠风格行",
+            WidgetStyle.PET_PRESETS.firstOrNull { it.first == displayName },
+        )
+        assertTrue(
+            "你好企鹅 不应继续留在明信片风格行",
+            WidgetStyle.POSTCARD_RENDERED_PRESETS.none { it.first == displayName },
         )
         assertEquals(WidgetDisplaySize.SQUARE_4X4, style.bestDisplaySize)
         assertEquals(shape, style.shape)

@@ -78,15 +78,23 @@ internal object RuledLetterRenderer {
         val textWidth = (width * (TEXT_RIGHT_FRACTION - TEXT_LEFT_FRACTION)).coerceAtLeast(1f)
         if (pitch <= 0f) return
 
-        // 有出处时，正文少排一行：最后一条可写横线让给出处（固定 16sp）
+        // 2026-12-19：底行不再整行让给出处，正文可以写满全部 12 个横向间隔；
+        // 出处仍固定落在最底间隔的右端，末行正文遇到出处时让出右侧宽度。
         val hasSource = source.isNotBlank()
-        val bodyLines = if (hasSource) (MAX_LINES - 1).coerceAtLeast(1) else MAX_LINES
+        val bodyLines = MAX_LINES
 
         val requestedSize = style.fontSizeSp * scene.scale * CardTextRenderer.FONT_SIZE_SCALE
         val paint = CardTextRenderer.createTextPaint(style, scene.context, requestedSize)
         val textSize = fitTextSize(paint, requestedSize, pitch)
         if (textSize <= 0.5f) return
         paint.textSize = textSize
+
+        val sourcePaint = if (hasSource) CardTextRenderer.createSourceTextPaint(scene) else null
+        val sourceText = sourcePaint?.let {
+            TextUtils.ellipsize(source, it, textWidth, TextUtils.TruncateAt.END).toString()
+        }.orEmpty()
+        val sourceWidth = sourcePaint?.measureText(sourceText) ?: 0f
+        val sourceGap = CardTextRenderer.SOURCE_SHARED_GAP_DP * scene.densityScale
 
         val fullLayout = buildLayout(content, paint, textWidth, style, maxLines = null)
         val layout = if (fullLayout.lineCount > bodyLines) {
@@ -104,26 +112,33 @@ internal object RuledLetterRenderer {
         val canvas = scene.canvas
         canvas.save()
         for (line in 0 until drawnLines) {
-            val text = lineText(layout, content, line, paint, textWidth)
+            // 最底一行若与出处共享，只允许排到出处左侧；超出部分用省略号收尾
+            val sharesBottomLineWithSource = hasSource && line == MAX_LINES - 1
+            val lineLimit = if (sharesBottomLineWithSource) {
+                (textWidth - sourceWidth - sourceGap).coerceAtLeast(1f)
+            } else {
+                textWidth
+            }
+            var text = lineText(layout, content, line, paint, textWidth)
+            if (sharesBottomLineWithSource) {
+                text = TextUtils.ellipsize(text, paint, lineLimit, TextUtils.TruncateAt.END).toString()
+            }
             if (text.isEmpty()) continue
             val baseline = ruleY(line + 1, height) - descent - baselineGap
             val x = when (style.textAlign.uppercase()) {
                 "LEFT" -> left
-                "RIGHT" -> right - paint.measureText(text)
-                else -> (left + right) / 2f - paint.measureText(text) / 2f
+                "RIGHT" -> left + lineLimit - paint.measureText(text)
+                else -> left + (lineLimit - paint.measureText(text)) / 2f
             }
             canvas.save()
             // 兜底：即使字体度量与预期不符，也不让这一行的墨迹画到相邻间隔里
-            canvas.clipRect(left, ruleY(line, height), right, ruleY(line + 1, height))
+            canvas.clipRect(left, ruleY(line, height), left + lineLimit, ruleY(line + 1, height))
             canvas.drawText(text, x, baseline, paint)
             canvas.restore()
         }
         canvas.restore()
 
-        if (hasSource) {
-            val sourcePaint = CardTextRenderer.createSourceTextPaint(scene)
-            val sourceText = TextUtils.ellipsize(source, sourcePaint, textWidth, TextUtils.TruncateAt.END)
-                .toString()
+        if (sourcePaint != null) {
             if (sourceText.isNotEmpty()) {
                 val sourceBaseline = ruleY(MAX_LINES, height) - sourcePaint.fontMetrics.descent - baselineGap
                 // 出处固定右下角，不随正文对齐方式移动

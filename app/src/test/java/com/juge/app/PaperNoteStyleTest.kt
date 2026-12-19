@@ -30,7 +30,7 @@ import kotlin.math.abs
  * 1. 素材是 2048×1024 真透明（2:1，与 4×2 卡面一致）；
  * 2. 归类经典风格、默认 4:2、PRO；
  * 3. 纸外透明 → 不铺背景色、渲染层强制直角、圆角步进器禁用；
- * 4. 正文安全区落在纸面上，避开右下角的钢笔。
+ * 4. 正文安全区落在四周文字环内的净空纸面上，左右居中且不压到文字环。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -140,12 +140,12 @@ class PaperNoteStyleTest {
     }
 
     @Test
-    fun `正文落在纸面上并避开右下角的笔`() {
-        // 各款的笔都压在右侧下缘，正文右边界必须留在笔的左侧；
-        // 纸的上沿在 5% 左右，正文顶部不能压到纸外。
+    fun `正文落在文字环内的净空纸面上`() {
+        // 四周排版文字围成一圈：左环到 x 5.5%、右环从 x 95.2% 起、
+        // 上环到 y 13.7%、下环从 y 90.3% 起；正文在环内留出呼吸位并居中。
         val expected = mapOf(
             // 形状 → (左边, 右边, 上边 to 高度)：TextBox.height 是可用高度，不是下沿
-            WidgetShape.NEWSPAPER to Triple(0.19f, 0.91f, 0.15f to 0.71f),
+            WidgetShape.NEWSPAPER to Triple(0.085f, 0.922f, 0.16f to 0.72f),
         )
         for (case in cases) {
             val (leftRatio, rightRatio, vertical) = expected.getValue(case.shape)
@@ -167,15 +167,13 @@ class PaperNoteStyleTest {
                 assertEquals(rightRatio, (box.left + box.width) / bitmap.width, 0.001f)
                 assertEquals(vertical.first, box.top / bitmap.height, 0.001f)
                 assertEquals(vertical.second, box.height / bitmap.height, 0.001f)
-                // 「纸 + 笔」两款的笔压在右下角，正文右界必须留在它左边；
-                // 报纸风的装饰是四周的文字环，右环从 95% 起。
-                // 具体到哪一条线不写死：下方 `正文框内没有钢笔像素` 用素材实测兜底。
-                val maxRight = 0.92f
+                // 报纸风的装饰是四周的文字环，右环内沿从 95.2% 起，正文右界停在它左侧。
+                val maxRight = 0.925f
                 assertTrue(
                     "${case.displayName} 正文右界压到右侧装饰：${(box.left + box.width) / bitmap.width}",
                     (box.left + box.width) / bitmap.width <= maxRight,
                 )
-                // 上环到 y 8.3%，铅笔到 y 38.1%
+                // 上环内沿到 y 13.7%，正文顶部至少离开 14%
                 val minTop = 0.14f
                 assertTrue(
                     "${case.displayName} 正文顶部贴到纸边或压到左上角装饰",
@@ -183,6 +181,9 @@ class PaperNoteStyleTest {
                 )
                 assertTrue("${case.displayName} 正文宽度不足", box.width / bitmap.width >= 0.45f)
                 assertTrue("${case.displayName} 正文高度不足", box.height / bitmap.height >= 0.45f)
+                // 正文框水平中心与文字环内净空中心对齐（都是 50.35% 左右），不再为旧铅笔偏右
+                val boxCenter = (box.left + box.width / 2f) / bitmap.width
+                assertEquals("${case.displayName} 正文框应相对纸面净空居中", 0.5035f, boxCenter, 0.005f)
             } finally {
                 bitmap.recycle()
             }
@@ -190,11 +191,10 @@ class PaperNoteStyleTest {
     }
 
     /**
-     * 纸面必须左右居中：素材的构图是「纸居中 + 右下角压一支笔」，笔会伸出纸的右边界。
-     *
-     * 2026-11-29 真机反馈「组件左边透明间距比右边小，看起来倾向左边」——根因是入库时
-     * 按整图 alpha 包围盒裁切，右边界被外伸的笔撑开，裁完纸面会偏左。
-     * 现在入库只裁上下透明边、x 方向保留完整画布，这条测试钉住这一点。
+     * 纸面必须左右居中：2026-12-19 换新的透明素材后，纸面四周有透明边。
+     * 旧素材的构图是「纸居中 + 右下角压一支笔」，若按整图 alpha 包围盒裁切，
+     * 右边界会被外伸的笔撑开导致纸面偏左；新素材已去掉铅笔，但这条测试仍钉住
+     * 「纸面相对整幅画布左右居中」，防止后续换素材或二次裁切把纸面带偏。
      */
     @Test
     fun `纸面左右居中不被外伸的笔带偏`() {
@@ -204,7 +204,7 @@ class PaperNoteStyleTest {
                 BitmapFactory.decodeStream(it, null, options)
             } ?: error("${case.displayName} 素材无法解码")
             try {
-                // 只量纸面所在的水平带（y 15%~65%），避开右下角外伸的笔
+                // 只量纸面所在的水平带（y 15%~65%），避开上下两侧的文字环
                 val lefts = ArrayList<Float>()
                 val rights = ArrayList<Float>()
                 for (y in (bitmap.height * 0.15).toInt() until (bitmap.height * 0.65).toInt() step 4) {

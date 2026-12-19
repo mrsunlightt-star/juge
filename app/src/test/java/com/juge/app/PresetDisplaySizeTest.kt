@@ -76,7 +76,7 @@ class PresetDisplaySizeTest {
             // 设计稿 250×250（`恐龙梦想.svg` / `放风筝的小女孩.svg`）、默认 4:4
             "p_dino_dream" to WidgetDisplaySize.SQUARE_4X4,
             "p_kite_girl" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：你好企鹅归类明信片风格，素材原生 2048×2048、默认 4:4
+            // 产品点名：你好企鹅归类萌宠风格，素材原生 2048×2048、默认 4:4
             "p_hello_penguin" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：彩色便签归类经典风格，设计稿 258×133（`彩色便签.svg`）、默认 4:2
             "p_color_note" to WidgetDisplaySize.WIDE_4X2,

@@ -1,6 +1,6 @@
 # 句阁 UI 基线 —— 由 DarkUiBaselineTest 维护
 # 拆 Activity 前后，截图像素与可见语义都应完全一致；删除本文件后重跑可重新生成（须人工确认）。
 # 字段: 场景 \t WxH \t 可见语义节点数 \t sha256[:16](截图) \t sha256[:16](语义摘要)
-dark-library	1233x2673	14	9337f238d125593b	f0d967322d169fbc
-dark-adjust	1233x2673	15	d010e70ae46ea05c	9715996d941869cc
+dark-library	1233x2673	14	e939fd8f5f92ff8c	f0d967322d169fbc
+dark-adjust	1233x2673	15	d53598e169812438	9715996d941869cc
 dark-mine	1233x2673	21	d7eb1b9dca414769	3d2dbee77dc32c64

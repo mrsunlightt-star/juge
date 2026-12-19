@@ -251,7 +251,7 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.BIG_EYE_CAT,
     // 胆小者：触须、眼睛与铜色符号都贴着素材四角，圆角会切掉画面
     WidgetShape.TIMID_ONE,
-    // 拟真报纸风：报纸文字环与左上角铅笔都贴着画布边缘，圆角会切掉文字与笔尖
+    // 拟真报纸风：报纸文字环贴着画布边缘，圆角会切掉环上的排版文字
     WidgetShape.NEWSPAPER,
     // 三款新手绘素材的卡角、气泡边与纸雕外框都在素材里，再裁圆角会切掉画面
     WidgetShape.MODERN_CITY,
@@ -396,7 +396,7 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.TIMID_ONE,
     // 蓝色鲸鱼：浅灰卡面 + 蓝描边 + 右下鲸鱼全在素材里，装饰由素材提供
     WidgetShape.BLUE_WHALE,
-    // 拟真报纸风：报纸文字环、铅笔与纸面纹理全在素材里，装饰由素材提供
+    // 拟真报纸风：报纸文字环与纸面纹理全在素材里，装饰由素材提供
     WidgetShape.NEWSPAPER,
     // 现代都市 / 对话 / 情意绵绵：卡面、边框、气泡与纸雕装饰全在素材里
     WidgetShape.MODERN_CITY,

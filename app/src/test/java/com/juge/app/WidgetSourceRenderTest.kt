@@ -112,6 +112,43 @@ class WidgetSourceRenderTest {
         }
     }
 
+    /**
+     * 2026-12-19：底行不再整行让给出处。
+     *
+     * 正文可以排到最底一行；遇到右下角出处时末行让出出处宽度，出处仍固定在最右下角，
+     * 既不能因为正文变长而消失，也不能被正文字形压住。
+     */
+    @Test
+    fun `正文可以使用最底一行 但不会挤掉右下角出处`() {
+        val source = "刘慈欣《三体》"
+        for (align in listOf("LEFT", "CENTER", "RIGHT", "JUSTIFY")) {
+            val styled = style.copy(textAlign = align, verticalAlign = "TOP")
+            val longBody = RenderCases.LONG_TEXT
+            val onlySource = WidgetCanvasRenderer.render(context, 250, 120, "", styled, source)
+            val both = WidgetCanvasRenderer.render(context, 250, 120, longBody, styled, source)
+            try {
+                // 出处只占右下角；底行左侧原本应完全空白
+                assertEquals(
+                    "$align：只有出处时底行左侧不应有墨迹",
+                    0,
+                    darkPixelsInRegion(onlySource, 0f, 0.62f, 0.90f, 1f),
+                )
+                assertTrue(
+                    "$align：长正文应能使用最底一行的左侧区域",
+                    darkPixelsInRegion(both, 0f, 0.62f, 0.90f, 1f) > 20,
+                )
+                // 出处所在的右下角区域与「只有出处」逐像素一致：正文没有压进出处那一块
+                assertTrue(
+                    "$align：正文末行侵入了右下角出处区域",
+                    samePixelsInRegion(both, onlySource, 0.65f, 1f, 0.90f, 1f),
+                )
+            } finally {
+                onlySource.recycle()
+                both.recycle()
+            }
+        }
+    }
+
     /** 底部 20% 高度内的深色像素数：正文一行且居中时，这块区域本来应该是空白卡面 */
     private fun darkPixelsInBottomBand(bitmap: Bitmap, fromFraction: Float = 0f, toFraction: Float = 1f): Int {
         val y0 = (bitmap.height * 0.80f).toInt()
@@ -127,6 +164,53 @@ class WidgetSourceRenderTest {
             }
         }
         return dark
+    }
+
+    private fun darkPixelsInRegion(
+        bitmap: Bitmap,
+        xFrom: Float,
+        xTo: Float,
+        yFrom: Float,
+        yTo: Float,
+    ): Int = darkPixelsInRect(
+        bitmap,
+        (bitmap.width * xFrom).toInt(),
+        (bitmap.width * xTo).toInt(),
+        (bitmap.height * yFrom).toInt(),
+        (bitmap.height * yTo).toInt(),
+    )
+
+    private fun darkPixelsInRect(bitmap: Bitmap, x0: Int, x1: Int, y0: Int, y1: Int): Int {
+        var dark = 0
+        for (y in y0.coerceAtLeast(0) until y1.coerceAtMost(bitmap.height)) {
+            for (x in x0.coerceAtLeast(0) until x1.coerceAtMost(bitmap.width)) {
+                val color = bitmap.getPixel(x, y)
+                if (Color.alpha(color) < 16) continue
+                val luminance = 0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)
+                if (luminance < 150f) dark++
+            }
+        }
+        return dark
+    }
+
+    private fun samePixelsInRegion(
+        a: Bitmap,
+        b: Bitmap,
+        xFrom: Float,
+        xTo: Float,
+        yFrom: Float,
+        yTo: Float,
+    ): Boolean {
+        val x0 = (a.width * xFrom).toInt()
+        val x1 = (a.width * xTo).toInt()
+        val y0 = (a.height * yFrom).toInt()
+        val y1 = (a.height * yTo).toInt()
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                if (a.getPixel(x, y) != b.getPixel(x, y)) return false
+            }
+        }
+        return true
     }
 
     private fun render(content: String, source: String): Bitmap =

@@ -263,12 +263,13 @@ internal fun TextStyleCard(
 
         // 字号 / 行距 / 字间距：数值行 + 步进器（长按连发）。
         // 不再用横向滑条——滑条会和页面级右滑返回抢手势（见 AppNumberStepperRow 注释）。
+        // 三行只展示数值，不附带单位（sp / 倍 / em）。
         AppNumberStepperRow(
             label = "字体大小",
             value = selectedStyle.fontSizeSp,
             valueRange = 12f..48f,
             step = 1f,
-            format = { "${it.roundToInt()} sp" },
+            format = { "${it.roundToInt()}" },
             snap = { it.roundToInt().toFloat() },
             labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(fontSizeSp = it)) },
@@ -279,7 +280,7 @@ internal fun TextStyleCard(
             value = selectedStyle.lineSpacingMultiplier,
             valueRange = 0.5f..3f,
             step = 0.1f,
-            format = { "%.1fx".format(it) },
+            format = { "%.1f".format(it) },
             snap = { (it * 10f).roundToInt() / 10f },
             labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(lineSpacingMultiplier = it)) },
@@ -290,7 +291,7 @@ internal fun TextStyleCard(
             value = selectedStyle.letterSpacing,
             valueRange = 0f..0.5f,
             step = 0.05f,
-            format = { "%.2f em".format(it) },
+            format = { "%.2f".format(it) },
             snap = { (it * 100f).roundToInt() / 100f },
             labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(letterSpacing = it)) },
