@@ -384,7 +384,7 @@ private fun StyleGridCell(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp)
-                .background(cardBg, AppShape.card)
+                // 缩略图直接显示组件本身：不铺白色背板，透明区域透出页面底色
                 .border(
                     width = if (isSelected) 2.dp else 0.5.dp,
                     color = if (isSelected) selectBlue else borderBlue,
