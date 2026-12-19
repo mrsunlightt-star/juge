@@ -3,10 +3,12 @@ package com.juge.app
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.juge.app.data.WidgetDisplaySize
+import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardTextRenderer
 import com.juge.app.render.RenderScene
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -153,6 +155,69 @@ class TextSafeAreaRegressionTest {
                         "diffBounds=($minX,$minY)-($maxX,$maxY)",
                     0,
                     outside,
+                )
+            } finally {
+                blank.recycle()
+                filled.recycle()
+            }
+        }
+    }
+
+    @Test
+    fun `所有预设的正文都关闭字体首末行留白`() {
+        // 2026-12-19 用户反馈：安卓端几乎所有组件正文上下都多出一截空白。
+        // 根因是 StaticLayout 的 includePad 会在首行上方 / 末行下方补字体自带留白
+        //（思源系列可达 0.6 倍字号以上），既占安全区又让行数预算少排一行。
+        for (style in WidgetStyle.PRESETS) {
+            for ((w, h) in listOf(250 to 110, 250 to 250)) {
+                val box = boxOf(style, w, h)
+                assertFalse(
+                    "${style.presetId} ${w}x$h 仍开启 includeFontPad，正文上下会多出字体空白",
+                    box.includeFontPad,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `思源字体预设顶部对齐时首行墨迹贴着安全区上沿`() {
+        val sourceHanStyles = WidgetStyle.PRESETS.filter {
+            it.font == WidgetFont.SOURCE_HAN_SANS || it.font == WidgetFont.SOURCE_HAN_SERIF
+        }
+        assertTrue("应覆盖到思源字体预设", sourceHanStyles.size >= 5)
+        for (baseStyle in sourceHanStyles) {
+            val style = baseStyle.copy(verticalAlign = "TOP")
+            val blank = WidgetCanvasRenderer.render(context, 250, 250, "", style)
+            val filled = WidgetCanvasRenderer.render(context, 250, 250, "晚安，做个好梦。", style)
+            try {
+                val densityScale = blank.width / 250f
+                val scene = RenderScene(
+                    context = context,
+                    content = "",
+                    style = style,
+                    scale = context.resources.displayMetrics.density,
+                    densityScale = densityScale,
+                    targetWidth = blank.width,
+                    targetHeight = blank.height,
+                    bitmap = blank,
+                )
+                val box = CardTextRenderer.textBoxFor(scene)
+                var inkTop = Int.MAX_VALUE
+                for (y in 0 until blank.height) {
+                    for (x in 0 until blank.width) {
+                        val a = blank.getPixel(x, y)
+                        val b = filled.getPixel(x, y)
+                        val diff = abs(Color.red(a) - Color.red(b)) +
+                            abs(Color.green(a) - Color.green(b)) +
+                            abs(Color.blue(a) - Color.blue(b))
+                        if (diff > 40 && y < inkTop) inkTop = y
+                    }
+                }
+                assertTrue("${baseStyle.presetId} 应画出正文墨迹", inkTop != Int.MAX_VALUE)
+                val gapDp = (inkTop - box.top) / densityScale
+                assertTrue(
+                    "${baseStyle.presetId} 首行到安全区上沿仍有 ${gapDp}dp 空白，超过 12dp",
+                    gapDp <= 12f,
                 )
             } finally {
                 blank.recycle()

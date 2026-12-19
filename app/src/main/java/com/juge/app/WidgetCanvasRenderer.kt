@@ -197,7 +197,8 @@ object WidgetCanvasRenderer {
     // v40：正文回到各风格安全区，底行可与右下角出处共享
     // v41：毛绒森林 / 萌宠乐园修正安全区与右下装饰避让，出处回到面板底行
     // v42：拟真报纸风按移除铅笔后的新素材重算正文安全区
-    private const val THUMB_DISK_VERSION = 42
+    // v43：全风格关闭 includePad，正文去掉字体自带的首末行上下空白
+    private const val THUMB_DISK_VERSION = 43
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     /** 缩略图 tmp 30 分钟后视为写盘中断的残留（正常 compress + rename 远用不了这么久） */

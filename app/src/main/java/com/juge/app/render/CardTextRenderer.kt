@@ -57,8 +57,9 @@ internal object CardTextRenderer {
      * [bottomPaddingDp] 只影响「能排几行」的行数预算，不改变安全区本身的几何。
      *
      * [includeFontPad] 控制是否让 `StaticLayout` 在首行上方 / 末行下方补字体自带留白
-     *（`includePad`）。面板高度被素材画死、需要首行贴住上沿的形状把它关掉；
-     * 其余形状保持开启，避免改变已经按这段留白校过的 TOP 落点。
+     *（`includePad`）。默认关闭：开启后会在正文上、下各凭空多出一截空白（思源系列
+     * 字体可达 0.6 倍字号以上），既占掉安全区又让按 `fontSpacing` 算的行数预算少排一行。
+     * 所有风格统一走紧贴墨迹的行框，保住「文本有更多空间显示」。
      */
     class TextBox(
         val left: Float,
@@ -66,7 +67,7 @@ internal object CardTextRenderer {
         val top: Float,
         val height: Float,
         val bottomPaddingDp: Float = LINE_BUDGET_BOTTOM_PADDING_DP,
-        val includeFontPad: Boolean = true,
+        val includeFontPad: Boolean = false,
         /** 压在安全区内的右下角装饰块（组件位图坐标）；逐行排版与出处都要让到它左侧 */
         val obstacles: List<RectF> = emptyList(),
     )
@@ -375,10 +376,9 @@ internal object CardTextRenderer {
                         top = targetHeight * 0.67f,
                         height = targetHeight * 0.255f,
                         bottomPaddingDp = 0f,
-                        includeFontPad = false,
                     )
                 } else {
-                    TextBox(paddingLeft, textWidth, targetHeight * 0.685f, targetHeight * 0.235f, includeFontPad = false)
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.685f, targetHeight * 0.235f)
                 }
             }
             WidgetShape.DIALOGUE -> {
@@ -408,10 +408,9 @@ internal object CardTextRenderer {
                         top = targetHeight * 0.71f,
                         height = targetHeight * 0.23f,
                         bottomPaddingDp = 2f,
-                        includeFontPad = false,
                     )
                 } else {
-                    TextBox(paddingLeft, textWidth, targetHeight * 0.725f, targetHeight * 0.19f, 2f, false)
+                    TextBox(paddingLeft, textWidth, targetHeight * 0.725f, targetHeight * 0.19f, 2f)
                 }
             }
             WidgetShape.DINO_DREAM -> {
@@ -459,7 +458,7 @@ internal object CardTextRenderer {
                 // 信纸：正文落在纸面横线之间（几何与 RuledLetterRenderer 共用一份）。
                 // 实际排版由 RuledLetterRenderer 接管，这里只给其他调用方一个等价的几何。
                 val rect = RuledLetterRenderer.textRect(targetWidth, targetHeight)
-                TextBox(rect.left, rect.width(), rect.top, rect.height(), 0f, includeFontPad = false)
+                TextBox(rect.left, rect.width(), rect.top, rect.height(), 0f)
             }
             WidgetShape.SEVEN_DAYS -> {
                 // 7 天：素材 2048×2048（`7 天.svg` 245×245 按 8.36 倍栅格化）。
@@ -682,11 +681,11 @@ internal object CardTextRenderer {
         // 先按完整文本构建，用 lineCount 判断实际折行数是否超过显示区域可容纳行数。
         // 不能用显式换行符数量判断，否则无换行符的长文本永远不会触发省略号。
         //
-        // 现代都市 / 情意绵绵的窄面板关掉 includePad：它会在首行上方和末行下方
-        // 各加一段字体自带留白（CJK 字体常见可达 0.6 倍字号），这段留白不在
-        // fontSpacing 的行高里，却会被画进文本区——顶部凭空多出一行空白，
+        // 全风格统一关掉 includePad：开启时 StaticLayout 会在首行上方和末行下方
+        // 各加一段字体自带留白（CJK 字体常见可达 0.6 倍字号以上），这段留白不在
+        // fontSpacing 的行高里，却会被画进文本区——上下凭空多出一截空白，
         // 选「顶部对齐」也顶不上去，同时让 maxLines 按 fontSpacing 算出的行数排不下。
-        // 其余形状沿用旧行为，避免改变已经按字体留白校过的 TOP 落点。
+        // 关掉后行框、墨迹与行数预算回到同一把尺子，正文可以多吃一行。
         val includeFontPad = box.includeFontPad
         var flowLineCapacity = maxLines
         fun fittedLayout(width: Float): StaticLayout {
