@@ -35,7 +35,7 @@ import timber.log.Timber
 // 没有这两样的样式内缩只是白留一圈透壁纸的透明带。
 internal const val CARD_INSET_DP = 4f
 
-// 外框圆角的默认值：撕纸/信纸/椭圆的外框只是投影与底色的兜底形状，不跟随用户的圆角设置
+// 外框圆角的默认值：撕纸/羽毛信纸/椭圆的外框只是投影与底色的兜底形状，不跟随用户的圆角设置
 internal const val DEFAULT_OUTER_CORNER_RADIUS_DP = 16f
 
 // 「该用方版素材吗」的分界：目标比例低于它就算方形组件。
@@ -102,7 +102,7 @@ internal class RenderScene(
     val effectiveCornerRadiusDp: Float =
         if (traits.forcesSquareCorners) 0f else style.cornerRadiusDp
 
-    /** 形状裁切路径（内圈）：撕纸/信纸/椭圆各不相同 */
+    /** 形状裁切路径（内圈）：撕纸/羽毛信纸/椭圆各不相同 */
     val path = Path()
 
     /** 外框路径：投影、底色、背景图与外圈圆角都用它 */
@@ -154,7 +154,7 @@ internal class RenderScene(
      * 1. 形状裁切路径。
      *
      * 只对「纯圆角矩形」这一族做内缩：它们的内容完全按 rectF/outerRect 布局，内缩不会溢出；
-     * 其余形状（撕纸/八角/信纸/萌宠/像素/书架等）有各自按整幅位图绘制的装饰，保持满幅以免错位。
+     * 其余形状（撕纸/八角/羽毛信纸/萌宠/像素/书架等）有各自按整幅位图绘制的装饰，保持满幅以免错位。
      */
     private fun buildShapePaths() {
         when (traits.family) {

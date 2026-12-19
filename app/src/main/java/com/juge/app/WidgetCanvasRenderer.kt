@@ -3,11 +3,9 @@ package com.juge.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardTextRenderer
 import com.juge.app.render.RenderScene
-import com.juge.app.render.RuledLetterRenderer
 import com.juge.app.render.WidgetRenderPipeline
 import com.juge.app.render.WidgetRenderKernel.MIN_BITMAP_SIZE
 import timber.log.Timber
@@ -121,13 +119,7 @@ object WidgetCanvasRenderer {
             // 5. 纸张纹理与卡片描边
             WidgetRenderPipeline.drawTextureAndBorder(scene)
             // 6. 正文
-            if (style.shape == WidgetShape.RULED_LETTER) {
-                // 信纸：正文逐行落在纸上的横线之间，由 RuledLetterRenderer 排（普通 StaticLayout
-                // 按 fontSpacing 连续排，字号一调就跨线，做不到「每行卡在一个间隔里」）。
-                RuledLetterRenderer.drawContent(scene)
-            } else {
-                CardTextRenderer.drawContent(scene)
-            }
+            CardTextRenderer.drawContent(scene)
             // 7. 压在正文之上的叠加层（CRT / 手账胶带）
             WidgetRenderPipeline.drawTopOverlays(scene)
         } catch (t: Throwable) {
@@ -188,7 +180,7 @@ object WidgetCanvasRenderer {
     // v31：该风格重新上架并调整正文层
     // v32：新增弹窗提醒与浮动（新 presetId，旧缓存里没有它们）
     // v33：浮动三层相框去掉了不透明白底，旧缩略图仍是纯白相框
-    // v34：新增信纸（新 presetId，旧缓存里没有它）
+    // v34：新增一款已下架的风格（新 presetId，旧缓存里没有它）
     // v35：新增帖文（新 presetId，旧缓存里没有它）
     // v36：新增福（新 presetId，旧缓存里没有它）
     // v37：下架一批风格，缩略图与衬底一并删除
@@ -198,7 +190,9 @@ object WidgetCanvasRenderer {
     // v41：毛绒森林 / 萌宠乐园修正安全区与右下装饰避让，出处回到面板底行
     // v42：拟真报纸风按移除铅笔后的新素材重算正文安全区
     // v43：全风格关闭 includePad，正文去掉字体自带的首末行上下空白
-    private const val THUMB_DISK_VERSION = 43
+    // v44：下架信纸，清理对应缩略图缓存
+    // v45：出处回到最底一行、避让右下装饰；正文逐行让位（修复右侧大片留白）
+    private const val THUMB_DISK_VERSION = 45
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     /** 缩略图 tmp 30 分钟后视为写盘中断的残留（正常 compress + rename 远用不了这么久） */
@@ -453,7 +447,7 @@ object WidgetCanvasRenderer {
     // v25：恐龙梦想的粉底从 37% 改为 100% 不透明，旧预览图仍带半透明粉底
     // v26：下架该风格并清理旧预览缓存
     // v27：该风格重新上架并调整正文层
-    // v28：新增信纸（正文字号会自动收敛到横线间距，旧图不存在）
+    // v28：新增一款已下架的风格（旧图不存在）
     // v29：新增帖文（新 presetId，旧缓存里没有它）
     // v30：卡片底部新增出处小字，旧预览图里没有这一行
     // v31：新增福（新 presetId，旧缓存里没有它）
@@ -463,7 +457,9 @@ object WidgetCanvasRenderer {
     // v35：正文回到各风格安全区，底行可与右下角出处共享
     // v36：毛绒森林 / 萌宠乐园修正安全区与右下装饰避让，出处回到面板底行
     // v37：拟真报纸风按移除铅笔后的新素材重算正文安全区
-    private const val PREVIEW_DISK_VERSION = 37
+    // v38：下架信纸，清理对应预览缓存
+    // v39：出处回到最底一行、避让右下装饰；正文逐行让位（修复右侧大片留白）
+    private const val PREVIEW_DISK_VERSION = 39
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 

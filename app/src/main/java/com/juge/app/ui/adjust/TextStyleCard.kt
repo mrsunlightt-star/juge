@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetStyle
-import com.juge.app.data.WidgetShape
 import com.juge.app.ui.AppSectionGroupPlain
 import com.juge.app.ui.AppNumberStepperRow
 import com.juge.app.ui.AppSectionLabel
@@ -398,15 +397,5 @@ internal fun TextStyleCard(
             }
         }
 
-        // 信纸：正文行距由纸上的横线决定，字号也会自动收进横线间隔；
-        // 「行距 / 垂直位置」对它不生效。这里直接说明，避免用户以为调了没反应是坏了。
-        if (selectedStyle.shape == WidgetShape.RULED_LETTER) {
-            AppText(
-                text = "信纸风格按纸上的横线逐行书写：行距由横线间距决定，字号会自动收进横线之间，" +
-                    "「行距」与「垂直位置」对它不生效。",
-                role = AppTextRole.captionAccent,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }

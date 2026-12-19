@@ -24,8 +24,10 @@ internal object PetFrameRenderer {
     // 萌宠方版入库时已裁掉透明外圈并补成 2048×2048，
     // 三张萌宠横版保持原生 2176×1088。下列比例均按各自画布实测，避免文字落偏。
     fun textRect(shape: WidgetShape, outerRect: RectF): RectF = when (shape) {
+        // 2176×…：右下角海盗少女从 x 73.5% / y 60% 起压进奶油面板，底部面板留白到 y 88.5%；
+        // 正文与出处压到她时退到左侧，出处留在面板最底一行而不是悬在她上方。
         WidgetShape.Q_PIRATE_CREW ->
-            proportionalRect(outerRect, 0.156f, 0.292f, 0.776f, 0.860f)
+            proportionalRect(outerRect, 0.156f, 0.292f, 0.776f, 0.885f)
         // 2176×1088 横版素材：透明窗口实测 x 7.4%~92.6% / y 27.6%~88.4%，
         // 正文再向内留一点，避免贴住骨头、爪印与窗口圆角。
         // 窗口内由 [textBackingRect] 铺可换色底板（默认白色），正文落在这块底板上。
@@ -38,6 +40,19 @@ internal object PetFrameRenderer {
         WidgetShape.BIG_EYE_CAT ->
             proportionalRect(outerRect, 0.19f, 0.17f, 0.53f, 0.82f)
         else -> error("PetFrameRenderer 只处理透明花框形状：$shape")
+    }
+
+    /**
+     * 压在正文安全区内的右下角装饰块（比例按各自素材实测）。
+     *
+     * 目前只有 Q 萌海盗团：右下角海盗少女的帽子、旗杆与身体从 x 73.5% / y 60% 起
+     * 伸进奶油面板；正文行与出处遇到她时退到左侧，不会被她挡住。
+     */
+    fun obstacleRects(shape: WidgetShape, outerRect: RectF): List<RectF> = when (shape) {
+        WidgetShape.Q_PIRATE_CREW -> listOf(
+            proportionalRect(outerRect, 0.735f, 0.60f, 1.0f, 1.0f),
+        )
+        else -> emptyList()
     }
 
     fun drawTextBacking(scene: RenderScene) {

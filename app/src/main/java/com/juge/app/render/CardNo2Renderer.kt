@@ -22,8 +22,9 @@ import com.juge.app.data.WidgetShape
  * - 星标：右下角 `rect x=226.5 y=98.5 width=21 height=21 rx=10.5 stroke=#CAC4D0`
  *   + 星形路径 `#49454F`（由 `tools/svg_to_vectordrawable.py` 导出成 `card_no2_badge`）——
  *   它压在卡面上，正文不能压上去；
- * - 正文区：图片容器右侧那片米色留白（x 39.6% 之后），设计稿这里什么都没有，
- *   正文直接排在这片留白里，下沿收在星标上方。
+ * - 正文区：图片容器右侧那片米色留白（x 39.6% 之后），设计稿这里什么都没有。
+ *   正文直接排在这片留白里，一直落到卡面最底一行；右下角星标由排版层登记为障碍块，
+ *   正文末行与出处压到星标时退到星标左侧（不再整块悬在星标上方）。
  *
  * 与「3 号卡片」的关系：同走 `ShapeFamily.CARD_WINDOW` 这条「卡面 + 图片容器」路线，
  * 容器画法共用 [CardWindowRenderer.drawImageWindow]，两者都只把投影挂在**画框**上；
@@ -58,24 +59,26 @@ internal object CardNo2Renderer {
     private const val IMAGE_BOTTOM = 115f / CANVAS_HEIGHT
 
     /**
-     * 正文安全区：图片容器右侧的整片米色留白，下沿收在星标上方。
+     * 正文安全区：图片容器右侧的整片米色留白，一直落到卡面最底一行。
      *
      * - 左边从容器右沿（x 99）再让 6px 呼吸位，避开画框投影往右探出的那 2px；
-     * - 右边留 4%（y 向同理不留到边），不贴卡片圆角，也给星标右移的余量；
-     * - 下沿收在 78%（星标上沿 98.5/120 = 82%），正文再往下压会碰到圆形星标。
+     * - 右边留 4%，不贴卡片圆角；
+     * - 下沿在 114/120（95%），给卡片底边留 6px；右下角星标（x 226.5~247.5 /
+     *   y 98.5~119.5）由 CardTextRenderer 作为障碍块传入：纵向压到星标的正文行与
+     *   出处都会退到星标左侧，既不会压住星标，也不必把整块正文区缩到星标上方。
      *
      * 比例写死，所以 4×2 与桌面上被拖成别的比例时，正文与容器、星标的相对位置都不变。
      */
     private const val TEXT_LEFT = 105f / CANVAS_WIDTH
     private const val TEXT_TOP = 10f / CANVAS_HEIGHT
     private const val TEXT_RIGHT = 240f / CANVAS_WIDTH
-    private const val TEXT_BOTTOM = 94f / CANVAS_HEIGHT
+    private const val TEXT_BOTTOM = 114f / CANVAS_HEIGHT
 
     /**
      * 正文区底部余量（dp）。
      *
-     * 正文区下沿之外是卡面本身、再往外是卡片边，没有别的东西要避（星标还隔着 4px）；
-     * 默认的 8dp 会在 4×2 的两行预算里白扣掉小半行（与画中世界 / 3 号卡片同一处结论）。
+     * 星标由障碍块避让，不再靠缩小正文区；默认的 8dp 会在 4×2 的行数预算里白扣掉
+     * 小半行（与画中世界 / 3 号卡片同一处结论）。
      */
     const val TEXT_BOTTOM_PADDING_DP = 4f
 

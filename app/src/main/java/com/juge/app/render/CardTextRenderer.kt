@@ -70,6 +70,20 @@ internal object CardTextRenderer {
         val includeFontPad: Boolean = false,
         /** 压在安全区内的右下角装饰块（组件位图坐标）；逐行排版与出处都要让到它左侧 */
         val obstacles: List<RectF> = emptyList(),
+        /**
+         * 只约束出处的右下角装饰块，默认与 [obstacles] 相同。
+         *
+         * 画框卡片的梅枝 / 鲸影很淡，正文可以按设计压在虚影上，但出处小字必须停在
+         * 装饰左侧（不能被装饰盖住，也不能悬在装饰上方占正文的行）。
+         */
+        val sourceObstacles: List<RectF> = obstacles,
+        /**
+         * 出处的落点框（组件位图坐标）；为空时与正文安全区共用右下角。
+         *
+         * 放风筝的小女孩这类「正文在上方、下方整片是插画」的风格，正文安全区停在线稿上方，
+         * 出处则单独锚在卡面最底一行的右端，不再悬在线稿 / 风筝上方。
+         */
+        val sourceFrame: RectF? = null,
     )
 
     /**
@@ -109,7 +123,19 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth - rightLateral
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 val cardTop = verticalInset // 顶部让出信封尖角
-                TextBox(paddingLeft, textWidth, cardTop, targetHeight - cardTop - targetHeight * 0.14f)
+                // 右下角羽毛笔在底部向左探进正文安全区（x 约 69.5% 起、y 约 72% 以下）：
+                // 正文末行与出处遇到它时退到笔的左侧，出处留在纸面最底一行。
+                val quill = RectF(
+                    targetWidth * 0.695f, targetHeight * 0.72f,
+                    targetWidth, targetHeight,
+                )
+                TextBox(
+                    paddingLeft,
+                    textWidth,
+                    cardTop,
+                    targetHeight - cardTop - targetHeight * 0.14f,
+                    obstacles = listOf(quill),
+                )
             }
             WidgetShape.BLUE_NOTE -> {
                 // 蓝色便签：顶部让出 NOTE + 信息钮，底部让出米白签条
@@ -251,8 +277,8 @@ internal object CardTextRenderer {
             }
             WidgetShape.PLUSH_FOREST -> {
                 // 毛绒森林（2026-12-19 修正）：顶部小树/蘑菇与粉边不可压，正文落在奶油面板内。
-                // 方版 1536² 面板实测 y 26.4%~84.6%，小羊占右下 x 80%~95% / y 71%~84%；
-                // 宽版 1792×1024 面板 y 约 33.6%~91.8%，右下小羊约 x 82%~97% / y 75%~88%。
+                // 方版 1536² 面板实测 y 26.4%~84.6%，小羊占右下 x 77.5%~93% / y 69%~84%；
+                // 宽版 1792×1024 面板 y 约 33.6%~91.8%，右下小羊约 x 82%~97% / y 70%~90%。
                 // 正文与出处遇到小羊时收到小羊左侧，避免出处掉进面板外的透明花边。
                 val useSquare = scene.useSquareAsset
                 val leftFrac = if (useSquare) 0.07f else 0.06f
@@ -264,13 +290,13 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 val obstacle = if (useSquare) {
                     RectF(
-                        targetWidth * 0.80f, targetHeight * 0.71f,
-                        targetWidth * 0.95f, targetHeight * 0.84f,
+                        targetWidth * 0.775f, targetHeight * 0.69f,
+                        targetWidth * 0.93f, targetHeight * 0.84f,
                     )
                 } else {
                     RectF(
-                        targetWidth * 0.82f, targetHeight * 0.75f,
-                        targetWidth * 0.97f, targetHeight * 0.88f,
+                        targetWidth * 0.82f, targetHeight * 0.70f,
+                        targetWidth * 0.97f, targetHeight * 0.90f,
                     )
                 }
                 TextBox(
@@ -285,15 +311,30 @@ internal object CardTextRenderer {
                 // 春天与小狗：正文落在白色面板中央，避开顶部小狗、花枝与右下角小人。
                 // 白面板实测为 x 10.6%~92.0% / y 18.0%~88.1%；
                 // 左侧毛绒树伸进面板约 20%，因此正文从 20% 起。
+                // 右下角小人占 x 82%~91% / y 63%~89%：正文与出处在底行遇到小人时
+                // 退到小人左侧；正文区下沿放到白面板底部（87.5%），出处不再悬在
+                // 小人上方占用正文行。
                 val paddingLeft = targetWidth * 0.20f
                 val paddingRight = targetWidth * 0.90f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.27f, targetHeight * 0.55f)
+                val topFrac = 0.27f
+                val bottomFrac = 0.875f
+                val littlePerson = RectF(
+                    targetWidth * 0.82f, targetHeight * 0.63f,
+                    targetWidth * 0.92f, targetHeight * 0.90f,
+                )
+                TextBox(
+                    paddingLeft,
+                    textWidth,
+                    targetHeight * topFrac,
+                    targetHeight * (bottomFrac - topFrac),
+                    obstacles = listOf(littlePerson),
+                )
             }
             WidgetShape.PET_PARK -> {
                 // 萌宠乐园（2026-12-19 修正）：正文落在毛毡框内的奶油面板里，不再压到底部花边。
-                // 方版 1536² 面板 y 约 34.6%~79.6%，右下毛绒小人占 x 80%~95% / y 68%~80%；
-                // 宽版 2080×1184 面板 y 约 33.8%~92%，小人占 x 76%~93% / y 74%~90%。
+                // 方版 1536² 面板 y 约 34.6%~79.6%，右下毛绒小人占 x 78.5%~94% / y 67%~81%；
+                // 宽版 2080×1184 面板 y 约 33.8%~92%，右下同样有毛绒小人（x 82.5%~97% / y 70%~90%）。
                 // 正文与出处纵向压到小人时退到其左侧，出处留在面板最底一行。
                 val useSquare = scene.useSquareAsset
                 val paddingLeft = targetWidth * 0.08f
@@ -301,14 +342,16 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 val topFrac = 0.38f
                 val bottomFrac = if (useSquare) 0.78f else 0.89f
-                // 宽版 2080×1184 素材右下角是干净纸面，没有小动物装饰，不需要障碍块
                 val obstacles = if (useSquare) {
                     listOf(RectF(
-                        targetWidth * 0.80f, targetHeight * 0.68f,
-                        targetWidth * 0.95f, targetHeight * 0.80f,
+                        targetWidth * 0.785f, targetHeight * 0.67f,
+                        targetWidth * 0.94f, targetHeight * 0.81f,
                     ))
                 } else {
-                    emptyList()
+                    listOf(RectF(
+                        targetWidth * 0.825f, targetHeight * 0.70f,
+                        targetWidth * 0.97f, targetHeight * 0.90f,
+                    ))
                 }
                 TextBox(
                     paddingLeft,
@@ -319,12 +362,26 @@ internal object CardTextRenderer {
                 )
             }
             WidgetShape.BLUE_WHALE -> {
-                // 蓝色鲸鱼：素材 2048×1024，右下角鲸鱼占 x 80%~100% / y 72.7%~100%；
-                // 正文落在 18%~70%，左右各留 8%，不压鲸鱼和描边
+                // 蓝色鲸鱼：素材 2048×1024，右下角鲸鱼占 x 83.5%~97% / y 66.5%~95%；
+                // 正文安全区覆盖卡面留白（x 8%~92% / y 18%~93%），把鲸鱼登记为障碍块：
+                // 只有纵向压到鲸鱼的行和出处退到鲸鱼左侧，出处留在卡面最底一行，
+                // 不再悬在鲸鱼上方多占一行正文。
                 val paddingLeft = targetWidth * 0.08f
                 val paddingRight = targetWidth * 0.92f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.18f, targetHeight * 0.52f)
+                val topFrac = 0.18f
+                val bottomFrac = 0.93f
+                val whale = RectF(
+                    targetWidth * 0.835f, targetHeight * 0.665f,
+                    targetWidth * 0.97f, targetHeight * 0.95f,
+                )
+                TextBox(
+                    paddingLeft,
+                    textWidth,
+                    targetHeight * topFrac,
+                    targetHeight * (bottomFrac - topFrac),
+                    obstacles = listOf(whale),
+                )
             }
             WidgetShape.SPEED -> {
                 // 极速 / 极速机车：透明外圈已在入库时裁掉，仪表框会铺满整卡。
@@ -438,10 +495,24 @@ internal object CardTextRenderer {
                 // 小女孩与风筝的线稿只占左下角（实测 x 39.5%~64.3% / y 64.2%~98.4%，
                 // 风筝与线在最上一段），画面上半 60% 是整片深灰留白，正文就落在这里。
                 // 四周各留 10%、底部停在 56%（线稿最高点之上 8%），保证一个字都不压到画。
+                // 出处单独锚在卡面最底一行右端（y 80%~93.5%），位于风筝下方、小女孩右侧，
+                // 既不在装饰上方，也不与线稿相交。
                 val paddingLeft = targetWidth * 0.10f
                 val paddingRight = targetWidth * 0.90f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.08f, targetHeight * 0.48f, 2f)
+                TextBox(
+                    paddingLeft,
+                    textWidth,
+                    targetHeight * 0.08f,
+                    targetHeight * 0.48f,
+                    2f,
+                    sourceFrame = RectF(
+                        targetWidth * 0.10f,
+                        targetHeight * 0.80f,
+                        targetWidth * 0.90f,
+                        targetHeight * 0.935f,
+                    ),
+                )
             }
             WidgetShape.HELLO_PENGUIN -> {
                 // 你好企鹅：素材 2048×2048（入库已裁掉透明外圈并补方）。
@@ -453,12 +524,6 @@ internal object CardTextRenderer {
                 val paddingRight = targetWidth * 0.915f
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.37f, targetHeight * 0.55f, 2f)
-            }
-            WidgetShape.RULED_LETTER -> {
-                // 信纸：正文落在纸面横线之间（几何与 RuledLetterRenderer 共用一份）。
-                // 实际排版由 RuledLetterRenderer 接管，这里只给其他调用方一个等价的几何。
-                val rect = RuledLetterRenderer.textRect(targetWidth, targetHeight)
-                TextBox(rect.left, rect.width(), rect.top, rect.height(), 0f)
             }
             WidgetShape.SEVEN_DAYS -> {
                 // 7 天：素材 2048×2048（`7 天.svg` 245×245 按 8.36 倍栅格化）。
@@ -500,8 +565,9 @@ internal object CardTextRenderer {
                 )
             }
             WidgetShape.CARD_NO2 -> {
-                // 2 号卡片：正文落在左侧图片容器右侧、右下角星标上方（与容器共用 CardNo2Renderer 的几何）。
-                // 这块区域之外没有装饰要避，底部余量同理放宽到 4dp。
+                // 2 号卡片：正文落在左侧图片容器右侧的整片卡面（与容器共用 CardNo2Renderer 的几何）。
+                // 右下角圆形星标登记为障碍块：正文与出处压到星标时退到星标左侧，
+                // 出处留在卡面最底一行而不是躲到星标上方。
                 val rect = CardNo2Renderer.textRect(outerRect)
                 TextBox(
                     rect.left,
@@ -509,6 +575,7 @@ internal object CardTextRenderer {
                     rect.top,
                     rect.height(),
                     CardNo2Renderer.TEXT_BOTTOM_PADDING_DP,
+                    obstacles = listOf(CardNo2Renderer.badgeRect(outerRect)),
                 )
             }
             WidgetShape.CARD_NO1 -> {
@@ -543,7 +610,13 @@ internal object CardTextRenderer {
                 // 透明花框共用 PetFrameRenderer 的窗口几何；素材按 STRETCH 铺满，
                 // 因此 4×2、4×4 与桌面上的其他比例都能保持正文与外框的相对位置一致。
                 val rect = PetFrameRenderer.textRect(style.shape, outerRect)
-                TextBox(rect.left, rect.width(), rect.top, rect.height())
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    obstacles = PetFrameRenderer.obstacleRects(style.shape, outerRect),
+                )
             }
             WidgetShape.WEATHER_BOX -> {
                 // 天气盒子：正文落在腔体下方的白色留白区。留白区从腔体下沿切起，
@@ -559,14 +632,23 @@ internal object CardTextRenderer {
             }
             WidgetShape.WINTER_PALACE,
             WidgetShape.DEEP_SEA -> {
-                // 画框卡片：正文落在相框下方的整幅留白带（与绘制层同一套布局）
+                // 画框卡片：正文落在相框下方的整幅留白带（与绘制层同一套布局）。
+                // 右下角梅枝 / 鲸影只约束出处：出处停在装饰墨迹左侧、留在留白带最底一行；
+                // 正文仍按原设计压在极淡的虚影上，不因出处让位而整体缩窄。
                 val spec = FramedCardRenderer.specFor(style.shape)
                 val layout = FramedCardRenderer.framedCardRects(outerRect, densityScale, spec)
                 val paddingLeft = layout.textRect.left
                 val paddingRight = layout.textRect.right
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 val cardTop = layout.textRect.top
-                TextBox(paddingLeft, textWidth, cardTop, (layout.textRect.bottom - layout.textRect.top).coerceAtLeast(1f))
+                val accentInk = FramedCardRenderer.accentInkRect(layout, spec)
+                TextBox(
+                    paddingLeft,
+                    textWidth,
+                    cardTop,
+                    (layout.textRect.bottom - layout.textRect.top).coerceAtLeast(1f),
+                    sourceObstacles = listOf(accentInk),
+                )
             }
             // 内容完全按 rectF / outerRect 布局的形状：通用内边距即可
             WidgetShape.RECTANGLE,
@@ -578,7 +660,25 @@ internal object CardTextRenderer {
             val paddingRight = targetWidth - 16f * densityScale
             // 卡片内缩后文字区域同步内缩，避免长文本越过卡片下沿
             val cardTop = scene.cardInset
-            TextBox(paddingLeft, paddingRight - paddingLeft, cardTop, targetHeight - 2f * scene.cardInset)
+            // 手账胶带：右下角粉色胶带压在卡面上（中心 W-24dp/H-16dp、70×18dp、旋转 18°），
+            // 用它的旋转外接矩形当障碍块，出处与末行停在胶带左侧。
+            val obstacles = if (style.shape == WidgetShape.HANDBOOK_TAPE) {
+                listOf(RectF(
+                    targetWidth - 60f * densityScale,
+                    targetHeight - 35.5f * densityScale,
+                    targetWidth,
+                    targetHeight,
+                ))
+            } else {
+                emptyList()
+            }
+            TextBox(
+                paddingLeft,
+                paddingRight - paddingLeft,
+                cardTop,
+                targetHeight - 2f * scene.cardInset,
+                obstacles = obstacles,
+            )
             }
         }
     }
@@ -636,22 +736,32 @@ internal object CardTextRenderer {
             null
         }
         val sourceGap = if (sourcePaint != null) SOURCE_SHARED_GAP_DP * densityScale else 0f
-        val sourceHeight = sourcePaint?.fontSpacing?.coerceAtMost(cardHeight * 0.30f)?.coerceAtLeast(1f) ?: 0f
+        // 出处固定 16sp：行高就是画笔的 fontSpacing。旧实现按 cardHeight 的 30% 截断，
+        // 在扁小安全区（如天气盒子拖成 4×2）会把行高算小、出处底边被画到安全区外。
+        val sourceHeight = sourcePaint?.fontSpacing?.coerceAtLeast(1f) ?: 0f
         val obstacleGap = OBSTACLE_TEXT_GAP_DP * densityScale
-        // 出处默认贴安全区右下角；安全区内有右下装饰块（小羊 / 毛绒小人）时先退到装饰块左侧
-        val sourceTop = box.top + cardHeight - sourceHeight
-        var sourceRight = box.left + box.width
-        for (obstacle in box.obstacles) {
+        val sourceFrame = box.sourceFrame ?: RectF(
+            box.left,
+            box.top,
+            box.left + box.width,
+            box.top + cardHeight,
+        )
+        // 出处默认贴安全区右下角；安全区内有右下装饰块（小羊 / 毛绒小人 / 鲸鱼 / 星标…）
+        // 时退到装饰块左侧，绝不压在装饰上，也不为它另起一行悬在装饰上方。
+        val sourceTop = sourceFrame.bottom - sourceHeight
+        var sourceRight = sourceFrame.right
+        val sourceCenterX = (sourceFrame.left + sourceFrame.right) / 2f
+        for (obstacle in box.sourceObstacles) {
             val verticallyOverlaps = sourceTop < obstacle.bottom + obstacleGap &&
-                box.top + cardHeight > obstacle.top - obstacleGap
+                sourceFrame.bottom > obstacle.top - obstacleGap
             if (!verticallyOverlaps) continue
-            val obstacleIsOnRight = (obstacle.left + obstacle.right) / 2f >= box.left + box.width / 2f
+            val obstacleIsOnRight = (obstacle.left + obstacle.right) / 2f >= sourceCenterX
             if (obstacleIsOnRight) {
                 sourceRight = minOf(sourceRight, obstacle.left - obstacleGap)
             }
         }
-        sourceRight = sourceRight.coerceAtLeast(box.left + 1f)
-        val sourceBoxWidth = (sourceRight - box.left).coerceAtLeast(1f)
+        sourceRight = sourceRight.coerceAtLeast(sourceFrame.left + 1f)
+        val sourceBoxWidth = (sourceRight - sourceFrame.left).coerceAtLeast(1f)
         val sourceLayout = if (sourcePaint != null) {
             buildSourceLayout(source, sourcePaint, sourceBoxWidth)
         } else {
@@ -663,13 +773,26 @@ internal object CardTextRenderer {
         } else {
             null
         }
-        // 2026-12-19：正文可用高度改为整块正文区（不再先扣掉出处那一行的高度）。
-        val contentHeight = cardHeight
 
         // 构建 StaticLayout 处理文本自动折行。
         // 文本行数超过显示区域可容纳的行数时，超出部分用省略号代替，
         // 而不是被画布底部硬裁切；空间足够时始终完整显示全部文本。
         val lineHeight = textPaint.fontSpacing * style.lineSpacingMultiplier
+        // 2026-12-19：正文通常可以使用整块正文区，底行与出处共享（只让出出处那段宽度）。
+        // 但出处被右侧装饰挤到左边、以致它左侧连约 3 个字都排不下时（画框卡片的
+        // 梅枝 / 鲸影、2 号卡片的星标），共享底行没有意义：正文改为排在出处行上方，
+        // 避免出现 1~2 个字的碎片行，也避免正文画到出处上。
+        val minShareWidth = textPaint.textSize * 3f
+        val bodyReachesSourceBand = sourceRect != null &&
+            box.top + cardHeight > sourceRect.top - sourceGap
+        val canShareSourceRow = sourceRect == null ||
+            !bodyReachesSourceBand ||
+            (sourceRect.left - sourceGap - box.left) >= minShareWidth
+        val contentHeight = if (canShareSourceRow) {
+            cardHeight
+        } else {
+            (cardHeight - sourceHeight - sourceGap).coerceAtLeast(1f)
+        }
         // 有出处时不再为出处预留底部余量：正文可以占用最底一行；
         // 出处占据的是同一行的右端，由下方碰撞检测让出横向位置。
         val bottomReserve = if (hasSource) 0f else box.bottomPaddingDp * densityScale
@@ -717,7 +840,7 @@ internal object CardTextRenderer {
                     unrestricted
                 }
             }
-            if (unrestricted.lineCount <= maxLines && unrestricted.height <= cardHeight) {
+            if (unrestricted.lineCount <= maxLines && unrestricted.height <= contentHeight) {
                 return unrestricted
             }
             var limit = maxLines
@@ -731,7 +854,7 @@ internal object CardTextRenderer {
                 isJustify = isJustify,
                 maxLines = limit,
             )
-            while (limit > 1 && limited.height > cardHeight) {
+            while (limit > 1 && limited.height > contentHeight) {
                 limit--
                 limited = buildBodyLayout(
                     body = body,
@@ -761,27 +884,10 @@ internal object CardTextRenderer {
             }
         var textTop = textTopFor(staticLayout.height.toFloat())
 
-        val hasObstacles = box.obstacles.isNotEmpty()
-
-        // 无装饰障碍的普通风格：正文已经排到最底一行时，末行不能压住右下角的出处，
-        // 收窄正文排版宽度，把出处宽度作为共享末行的右侧让位。
-        if (!hasObstacles && sourceRect != null && staticLayout.lineCount > 0) {
-            val sourceLeft = sourceRect.left - sourceGap
-            val collides = (0 until staticLayout.lineCount).any { line ->
-                val lineBottom = textTop + staticLayout.getLineBottom(line)
-                val lineRight = box.left + staticLayout.getLineRight(line)
-                lineBottom > sourceRect.top && lineRight > sourceLeft
-            }
-            if (collides) {
-                val narrowedWidth = (textWidth - sourceWidth - sourceGap).coerceAtLeast(1f)
-                staticLayout = fittedLayout(narrowedWidth)
-                textTop = textTopFor(staticLayout.height.toFloat())
-            }
-        }
-
-        // 带右下装饰块的风格（毛绒森林 / 萌宠乐园）：普通短句仍走原 StaticLayout；
-        // 一旦某一行会压到装饰块或出处，就逐行按可用宽度重排，只有与装饰块纵向
-        // 重叠的行才收窄，其余行继续用完整安全区宽度。
+        // 普通短句仍走原 StaticLayout；一旦某一行会压到装饰块或出处，就逐行按
+        // 可用宽度重排：只有与装饰块 / 出处纵向重叠的那一行才收窄，其余行继续
+        // 用完整安全区宽度。旧实现遇到出处碰撞会把**整个 StaticLayout**收窄到
+        // 出处左侧，导致每一行右侧都空出一大块（现代都市 / 情意绵绵的右栏留白）。
         fun lineConflictsWithObstaclesOrSource(): Boolean {
             for (line in 0 until staticLayout.lineCount) {
                 val lineTopAbs = textTop + staticLayout.getLineTop(line)
@@ -804,7 +910,7 @@ internal object CardTextRenderer {
             return false
         }
 
-        val useObstacleLineFlow = hasObstacles && lineConflictsWithObstaclesOrSource()
+        val useObstacleLineFlow = lineConflictsWithObstaclesOrSource()
 
         if (useObstacleLineFlow) {
             fun slotRightLimit(slotTop: Float, slotBottom: Float): Float {
@@ -825,11 +931,26 @@ internal object CardTextRenderer {
             fun flowBody(startY: Float): List<Pair<String, Float>> {
                 val lines = ArrayList<Pair<String, Float>>()
                 var cursor = 0
+                var lastStart = 0
+                var lastWidth = 0f
+                fun ellipsize(text: String, width: Float): String =
+                    android.text.TextUtils.ellipsize(
+                        text, textPaint, width, android.text.TextUtils.TruncateAt.END,
+                    ).toString()
                 for (slot in 0 until flowLineCapacity) {
                     if (cursor >= body.length) break
                     val slotTop = startY + slot * lineHeight
                     val slotBottom = slotTop + lineHeight
-                    val width = (slotRightLimit(slotTop, slotBottom) - box.left).coerceAtLeast(1f)
+                    val rawWidth = slotRightLimit(slotTop, slotBottom) - box.left
+                    // 这一行被装饰 / 出处挤得连一个字都放不下（例如深海鲸歌的鲸影
+                    // 几乎占满底行）：不再硬塞 1 个字，改为把省略号收在上一行末尾。
+                    if (rawWidth < textPaint.textSize) {
+                        if (lines.isNotEmpty()) {
+                            lines[lines.size - 1] = ellipsize(body.substring(lastStart), lastWidth) to lastWidth
+                        }
+                        return lines
+                    }
+                    val width = rawWidth
                     val rest = body.substring(cursor)
                     // 用不带 maxLines/省略号限制的排版探测这一行真正能放下的字符数
                     val probe = buildBodyLayout(
@@ -849,13 +970,12 @@ internal object CardTextRenderer {
                         break
                     }
                     if (slot == flowLineCapacity - 1) {
-                        val ellipsized = android.text.TextUtils.ellipsize(
-                            rest, textPaint, width, android.text.TextUtils.TruncateAt.END,
-                        ).toString()
-                        lines += ellipsized to width
+                        lines += ellipsize(rest, width) to width
                         cursor = body.length
                         break
                     }
+                    lastStart = cursor
+                    lastWidth = width
                     lines += rest.substring(0, lineEnd) to width
                     cursor += lineEnd
                 }
@@ -872,7 +992,8 @@ internal object CardTextRenderer {
                         .coerceAtLeast(box.top + topInset)
                     val nextFlow = flowBody(nextStart)
                     startY = nextStart
-                    val stable = nextFlow.size == flowed.size
+                    val stable = nextFlow.size == flowed.size &&
+                        nextFlow.map { it.first } == flowed.map { it.first }
                     flowed = nextFlow
                     if (stable) break
                 }
@@ -912,7 +1033,7 @@ internal object CardTextRenderer {
         }
 
         if (sourceLayout != null) {
-            drawSource(scene, box, cardHeight, sourceHeight, sourceLayout)
+            drawSource(scene, sourceFrame.left, sourceTop, sourceLayout)
         }
     }
 
@@ -962,18 +1083,16 @@ internal object CardTextRenderer {
      * 字间距压到 60%、整体 72% 不透明度，让作者/书名退到引文之后；
      * **对齐方式固定为右下角**，不随正文的左/中/右/两端对齐移动；
      * 超长单行省略；底行与正文共享，正文遇到出处时已在排版阶段让出右侧宽度。
+     * 落点由 `sourceFrame` 的底边与右端给出（大多数风格即正文安全区底行）。
      */
     private fun drawSource(
         scene: RenderScene,
-        box: TextBox,
-        cardHeight: Float,
-        sourceHeight: Float,
+        left: Float,
+        top: Float,
         layout: StaticLayout,
     ) {
-        // 出处固定落在正文安全区最底一行的右端，不跟随正文的左 / 中 / 右对齐
-        val top = box.top + cardHeight - sourceHeight
         scene.canvas.save()
-        scene.canvas.translate(box.left, top)
+        scene.canvas.translate(left, top)
         layout.draw(scene.canvas)
         scene.canvas.restore()
     }
@@ -1003,12 +1122,7 @@ internal object CardTextRenderer {
             alpha = (SOURCE_ALPHA * 255f).roundToInt().coerceIn(0, 255)
         }
 
-    /**
-     * 正文画笔：颜色、字体、粗细/斜体、字间距与阴影。
-     *
-     * 抽出来给 [RuledLetterRenderer] 复用——信纸只换了字号与落点，字形设置必须与普通正文
-     * 完全一致，否则「换风格后字体变粗/变斜」这类偏差会很难查。
-     */
+    /** 正文画笔：颜色、字体、粗细/斜体、字间距与阴影。 */
     internal fun createTextPaint(style: WidgetStyle, context: Context, textSizePx: Float): TextPaint =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = style.fontColor

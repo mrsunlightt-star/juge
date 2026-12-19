@@ -156,7 +156,7 @@ internal class ShapeTraits(
     /**
      * 外框圆角是否跟随用户的圆角设置。
      *
-     * 撕纸 / 信纸 / 椭圆的「外框」只是给投影和底色用的一个方形兜底，不是可见的卡片边框，
+     * 撕纸 / 羽毛信纸 / 椭圆的「外框」只是给投影和底色用的一个方形兜底，不是可见的卡片边框，
      * 用户也看不到它的圆角，因此固定用默认圆角。
      */
     val followsUserCornerRadius: Boolean
@@ -263,8 +263,6 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框与四角螺丝贴着素材边缘，裁圆角会切掉木框
     WidgetShape.HELLO_PENGUIN,
-    // 信纸：纸边与投影贴着素材边缘，裁圆角会把纸角与投影一起切平
-    WidgetShape.RULED_LETTER,
     // 7 天：卡面 rx=5 的四个圆角已经烘在素材里，再按用户圆角裁会切掉圆角外的透明留白
     WidgetShape.SEVEN_DAYS,
 )
@@ -297,8 +295,6 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框留言板外是透明区，铺底色会在框外露出一圈方角
     WidgetShape.HELLO_PENGUIN,
-    // 信纸：纸外是一圈投影留白，铺底色会在纸外露出方角
-    WidgetShape.RULED_LETTER,
     // 彩色便签：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
     WidgetShape.COLOR_NOTE,
     // 梦想之书：封套按设计稿在四周留投影边，卡外那圈必须透壁纸
@@ -408,8 +404,6 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框、角色与奶油板面都在素材里，装饰由素材提供
     WidgetShape.HELLO_PENGUIN,
-    // 信纸：纸面、横线与投影全在素材里；正文排版由 RuledLetterRenderer 单独接管
-    WidgetShape.RULED_LETTER,
     // 7 天：绿色卡面、7 个表情徽章与投影全在素材里，没有任何代码绘制的装饰
     WidgetShape.SEVEN_DAYS -> ShapeFamily.ROUND_RECT
 

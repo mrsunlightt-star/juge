@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
  *
  * - 出处固定在安全区最底一行右端；右下角有小羊 / 毛绒小人时退到装饰物左侧，不压装饰；
  * - 正文末行遇到装饰块或出处时同样让位，不再把字写到面板外的透明花边上；
- * - 萌宠乐园 4×2 宽版素材右下角没有小动物，出处仍贴安全区最右端。
+ * - 萌宠乐园 4×2 宽版素材右下角同样有毛绒小人（2026-12-19 实测），出处同样停在它左侧。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -46,7 +46,7 @@ class PlushPetSourcePlacementTest {
         Case("p_plush_forest", 250, 250, 0.07f, 0.92f, 0.29f, 0.825f, hasObstacle = true),
         Case("p_plush_forest", 250, 110, 0.06f, 0.94f, 0.36f, 0.88f, hasObstacle = true),
         Case("p_pet_park", 250, 250, 0.08f, 0.92f, 0.38f, 0.78f, hasObstacle = true),
-        Case("p_pet_park", 250, 110, 0.08f, 0.92f, 0.38f, 0.89f, hasObstacle = false),
+        Case("p_pet_park", 250, 110, 0.08f, 0.92f, 0.38f, 0.89f, hasObstacle = true),
     )
 
     @Test

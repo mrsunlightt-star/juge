@@ -28,7 +28,7 @@ import java.io.File
 
 /**
  * 2 号卡片（`p_card_no2`）：米色卡面 + 左侧一张带画框投影的竖版图片容器 + 右下角圆形星标，
- * 正文排在图片容器右侧、星标上方。
+ * 正文排在图片容器右侧的整片卡面；右下角星标作为障碍块，正文与出处压到它时退到左侧。
  *
  * 设计稿 `2 号卡片.svg` 是 250×120 画布，与 4×2 卡面同比例，因此几何断言直接锁设计稿的像素值：
  * 卡面 `<rect width=250 height=120 rx=5 fill=#F8E8CE>`、图片容器
@@ -108,16 +108,18 @@ class CardNo2StyleTest {
     }
 
     @Test
-    fun `正文安全区完全落在图片右侧与星标上方`() {
+    fun `正文安全区落在图片右侧并一直排到卡面底部 星标作为右下障碍块`() {
         val outer = RectF(0f, 0f, 1000f, 1000f)
         val image = CardNo2Renderer.imageRect(outer)
         val badge = CardNo2Renderer.badgeRect(outer)
         val text = CardNo2Renderer.textRect(outer)
 
         assertTrue("正文不得压到图片容器", text.left >= image.right)
-        assertTrue("正文不得压到右下角星标", text.bottom <= badge.top)
         assertTrue("正文不得越出卡片右沿", text.right <= outer.right)
         assertTrue("正文不得越出卡片下沿", text.bottom <= outer.bottom)
+        // 2026-12-19：出处与末行不再悬在星标上方，正文区要一直落到卡面底部一行；
+        // 星标本身由 CardTextRenderer 登记为障碍块，压在它纵向范围的行会收窄到星标左侧。
+        assertTrue("正文区下沿应落到星标纵向范围所在的最底行", text.bottom > badge.top)
         assertTrue("正文区应保留足够宽度", text.width() / outer.width() >= 0.45f)
         assertTrue("正文区应保留足够高度", text.height() / outer.height() >= 0.55f)
     }

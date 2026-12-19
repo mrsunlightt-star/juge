@@ -296,6 +296,33 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
+    fun `2026-12-19 下架的信纸读档后换成拟真报纸风`() {
+        // 信纸的形状 RULED_LETTER、RuledLetterRenderer 与素材 ruled_letter 随预设一并删除。
+        // 旧存档整份迁到同为纸面贴图、文字落在纸上的拟真报纸风，保留用户可调项。
+        val migrated = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_ruled_letter",
+              "shape": "RULED_LETTER",
+              "cornerRadiusDp": 0.0,
+              "backgroundOpacity": 0.85,
+              "backgroundColor": 0,
+              "presetImageResName": "ruled_letter",
+              "textAlign": "LEFT"
+            }
+            """.trimIndent()
+        )
+        val replacement = WidgetStyle.PRESETS.first { it.presetId == "p_newspaper" }
+        assertEquals("p_newspaper", migrated.presetId)
+        assertEquals(replacement.shape, migrated.shape)
+        assertEquals(replacement.presetImageResName, migrated.presetImageResName)
+        assertNotEquals("ruled_letter", migrated.presetImageResName)
+        // 用户可调项保留
+        assertEquals(0.0f, migrated.cornerRadiusDp)
+        assertEquals(0.85f, migrated.backgroundOpacity)
+    }
+
+    @Test
     fun `2026-12-03 下架的图嵌分栏和四款旧明信片迁移到在售款`() {
         val removedToReplacement = mapOf(
             "p_split_image" to "p_card_no2",

@@ -810,32 +810,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "floating_photo",
             authorSignature = "—— 浮动"
         ),
-        // 信纸 (PRO)：设计稿 `信.svg` / `信.png`（251×258 画布）——一张带 13 条手绘横线的
-        // 做旧米色信纸，纸面 `x≈1.6%~98.4% / y 0~96.8%`，其余留给 `dy=4 / σ=2 / 25% 黑` 投影。
-        // 纸面、横线与投影都烘在素材里（2048×2048，透明区做了颜色外扩），因此不铺背景色、
-        // 不叠加代码投影、强制直角。
-        //
-        // **正文按横线排**：横线 pitch = 143/2048 ≈ 6.98% 卡高，首条在 y=215/2048 ≈ 10.5%。
-        // 正文由 `RuledLetterRenderer` 单独排版——字号上限取「行高 ≤ 两线间距」的那一档，
-        // 每一行都落在相邻两条横线之间（基线压在下一条横线上），行首贴左、越过纸边自动换行。
-        // 归类明信片风格、默认 4×4。
-        WidgetStyle(
-            presetId = "p_ruled_letter",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
-            shape = WidgetShape.RULED_LETTER,
-            cornerRadiusDp = 0f, // 纸面与投影的边都在素材里，没有可调的卡角
-            backgroundColor = Color.TRANSPARENT, // 纸外是投影留白，铺底色会盖住那圈透明边
-            backgroundOpacity = 1f,
-            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与 4×4 卡面同为 1:1
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#3B302A"), // 暖棕墨色：压在米色纸面上
-            textAlign = "LEFT", // 手写方向从左往右，逐行贴横线起点
-            showCardShadow = false, // 素材自带投影，再叠一层会在纸外多出一圈方角
-            cardBorderWidthDp = 0f,
-            presetImageResName = "ruled_letter",
-            authorSignature = "—— 信纸"
-        ),
         // 帖文 (PRO)：设计稿 `帖文 1218.svg`（244×254 画布）——白色方卡
         // `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`（左右留 2px、上下留 1/3px 放
         // `dilate 1 / dy=1 / σ=0.5 / 10% (95,88,88)` 投影）。卡上一行是信息栏：
@@ -1008,8 +982,6 @@ internal object WidgetStyleCatalog {
         WidgetShape.KITE_GIRL,
         // 你好企鹅：木框留言板与角色就是素材主体，板外透明处要透出壁纸
         WidgetShape.HELLO_PENGUIN,
-        // 信纸：纸面、横线与投影都在素材里，纸外透明处要透出壁纸
-        WidgetShape.RULED_LETTER,
         // 7 天：卡面与 7 个徽章都在素材里，卡外透明处要透出壁纸
         WidgetShape.SEVEN_DAYS
     )
@@ -1169,9 +1141,6 @@ internal object WidgetStyleCatalog {
         // 因此同样按组件真实渲染出缩略图——裁原图看不出正文安全区在哪。
         "恐龙梦想" to (PRESETS.firstOrNull { it.presetId == "p_dino_dream" } ?: PRESETS[0]),
         "放风筝的小女孩" to (PRESETS.firstOrNull { it.presetId == "p_kite_girl" } ?: PRESETS[0]),
-        // 信纸：2026-12-06 新增整幅贴图明信片。正文按纸上的横线逐行排，
-        // 只有真实渲染才看得出「字落在横线之间」，因此同样按组件真实渲染出缩略图。
-        "信纸" to (PRESETS.firstOrNull { it.presetId == "p_ruled_letter" } ?: PRESETS[0]),
         // 7 天：2026-12-06 新增整幅贴图明信片。绿色卡面 + 顶部 7 个表情徽章，
         // 正文安全区在徽章以下，同样按组件真实渲染出缩略图。
         "7 天" to (PRESETS.firstOrNull { it.presetId == "p_seven_days" } ?: PRESETS[0])
@@ -1249,7 +1218,6 @@ internal object WidgetStyleCatalog {
         "p_tear_photo" to "撕边照片卡",
         "p_popup_reminder" to "弹窗提醒",
         "p_floating_photo" to "浮动",
-        "p_ruled_letter" to "信纸",
         "p_post" to "帖文",
         "p_seven_days" to "7 天",
         "p_flower" to "花",

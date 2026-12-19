@@ -30,7 +30,13 @@ internal object FramedCardRenderer {
         val woodInset: Float,        // 木框上沿在补丁内的纵向占比
         val accentAspect: Float,     // 点缀层宽高比
         val accentWFrac: Float,      // 点缀层宽 / 卡宽（右下贴边）
-        val frameShadow: Int         // 相框投影色（#AARRGGBB）
+        val frameShadow: Int,        // 相框投影色（#AARRGGBB）
+        // 点缀层实际墨迹在自身矩形里的占比（由 alpha > 12 的像素包围盒实测）：
+        // 背景虚影四周有透明留白，只用整块 accentRect 会让出处退得过多。
+        val accentInkLeft: Float,
+        val accentInkTop: Float,
+        val accentInkRight: Float,
+        val accentInkBottom: Float,
     )
 
     // 雪落宫墙：米色卡纸 + 木框雪景宫墙 + 梅枝（设计稿 1570×1122）
@@ -39,7 +45,9 @@ internal object FramedCardRenderer {
         frameAspect = 1280f / 648f, frameWFrac = 0.9324f,
         woodTopFrac = 0.0392f, woodInset = 0.03504f,
         accentAspect = 950f / 360f, accentWFrac = 950f / 1570f,
-        frameShadow = 0x4D2E241C
+        frameShadow = 0x4D2E241C,
+        accentInkLeft = 0.234f, accentInkTop = 0.047f,
+        accentInkRight = 0.817f, accentInkBottom = 0.947f,
     )
 
     // 深海鲸歌：白蓝卡纸 + 木框深海日光海面 + 鲸影（设计稿 1509×1126）
@@ -48,7 +56,9 @@ internal object FramedCardRenderer {
         frameAspect = 1280f / 664f, frameWFrac = 0.9417f,
         woodTopFrac = 0.0293f, woodInset = 0.03523f,
         accentAspect = 915f / 405f, accentWFrac = 0.6064f,
-        frameShadow = 0x452A3648
+        frameShadow = 0x452A3648,
+        accentInkLeft = 0.037f, accentInkTop = 0.094f,
+        accentInkRight = 0.883f, accentInkBottom = 0.867f,
     )
 
     private const val FRAMED_CARD_TEXT_MIN_HEIGHT_DP = 24f   // 正文最小净高（扁组件保底一行）
@@ -65,6 +75,17 @@ internal object FramedCardRenderer {
         val accentRect: RectF,
         val textRect: RectF
     )
+
+    /** 点缀层实际墨迹的外接矩形（组件位图坐标）：出处排版据此退到装饰左侧 */
+    fun accentInkRect(layout: FramedCardLayout, spec: FramedCardSpec): RectF {
+        val accent = layout.accentRect
+        return RectF(
+            accent.left + accent.width() * spec.accentInkLeft,
+            accent.top + accent.height() * spec.accentInkTop,
+            accent.left + accent.width() * spec.accentInkRight,
+            accent.top + accent.height() * spec.accentInkBottom,
+        )
+    }
 
     /**
      * 相框按真实比例摆上方（宽随组件，超高时按"正文最小净高"收缩并保持居中）；

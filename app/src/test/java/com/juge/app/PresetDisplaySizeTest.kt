@@ -88,8 +88,6 @@ class PresetDisplaySizeTest {
             "p_popup_reminder" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：浮动归类经典风格，设计稿 254×129（`浮动.svg`）、默认 4:2
             "p_floating_photo" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：信纸归类明信片风格，设计稿 251×258（`信.svg`）、默认 4:4
-            "p_ruled_letter" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：帖文归类明信片风格，设计稿 244×254（`帖文.svg`）、默认 4:4
             "p_post" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：7 天归类明信片风格，设计稿 245×245（`7 天.svg`）、默认 4:4
