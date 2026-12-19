@@ -47,6 +47,15 @@ class TrialManager private constructor(context: Context) {
     private val signatureKey: String = getSignatureHash(appContext)
 
     /**
+     * 仅调试包的**内存**会员身份：调试包默认直接拥有会员身份（与鸿蒙 ProStore 同一约定），
+     * 「我的」页底部的会员状态开关可在本次进程内临时切到非会员，方便对照检验两种界面。
+     *
+     * 它不写入本机激活记录、不生成凭证，进程重启回到默认 `true`；
+     * Release 包（DEBUG=false）恒为 null，既不读取也不可写。
+     */
+    private var debugActivated: Boolean? = if (BuildConfig.DEBUG) true else null
+
+    /**
      * 一条激活记录，用于「我的」页展示激活时间与支付方式。
      */
     data class ActivationRecord(
@@ -58,6 +67,7 @@ class TrialManager private constructor(context: Context) {
      * 是否已永久激活会员。
      *
      * 判定顺序（任一环不成立即 false）：
+     * 0. **调试包内存会员身份** —— 默认 true，可由「我的」页调试开关切换；Release 不读取
      * 1. APK 签名与首次锁定值一致 —— 挡住「换个签名重新打包后沿用激活状态」
      * 2. 三个布尔键一致 —— 挡住「只改一个键」
      * 3. checksum 匹配 —— 挡住「直接把布尔改成 true」
@@ -69,6 +79,11 @@ class TrialManager private constructor(context: Context) {
      * 只是数据迁移出问题」变成不可诊断的静默降级，留着记录才好排查。
      */
     fun isActivated(): Boolean {
+        // 0. 调试包默认会员身份：只改内存、不碰真实判定与激活记录；Release 包恒为 null。
+        if (BuildConfig.DEBUG) {
+            debugActivated?.let { return it }
+        }
+
         // 1. 签名验证：检查 APK 签名是否与首次锁定值一致
         if (!isSignatureValid()) {
             Timber.w("TrialManager: signature mismatch, treating as not activated")
@@ -175,6 +190,24 @@ class TrialManager private constructor(context: Context) {
         if (saved) Timber.i("TrialManager: activated via %s (credential verified)", payMethod)
         else Timber.w("TrialManager: activation commit failed")
         return saved
+    }
+
+    /**
+     * 调试包切换内存里的会员身份；不改写本机激活记录。Release 包忽略。
+     */
+    fun setDebugActivated(enabled: Boolean) {
+        if (BuildConfig.DEBUG) {
+            debugActivated = enabled
+        }
+    }
+
+    /**
+     * 仅测试用：清掉调试包默认会员身份，让安全判定用例回到真实本机记录路径。
+     */
+    internal fun clearDebugActivatedForTests() {
+        if (BuildConfig.DEBUG) {
+            debugActivated = null
+        }
     }
 
     /**

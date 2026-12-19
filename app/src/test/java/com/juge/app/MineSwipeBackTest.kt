@@ -69,7 +69,7 @@ class MineSwipeBackTest {
     @Test
     fun `我的页普通区域右滑返回个性定制`() {
         openMine()
-        rightSwipeAt(centerOf("会员"))
+        rightSwipeAt(centerOf("用户协议"))
         compose.onNodeWithText("组件风格").assertIsDisplayed()
     }
 

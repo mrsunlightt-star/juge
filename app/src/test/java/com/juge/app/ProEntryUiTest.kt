@@ -32,7 +32,8 @@ import org.robolectric.annotation.GraphicsMode
  * 产品规则（2026-12 合并付费墙信息后）：
  * - **未激活**：「我的」页会员卡直接展示权益与付款说明，支付按钮直接拉起支付宝；
  *   付费墙仍保留给「选中会员风格」和浏览器回跳等入口；
- * - **已激活**：同一张卡展示购买时间、找回与导出，不再出现支付按钮；
+ * - **已激活**：卡片默认收起为一行头部，点开查看购买时间、授权范围与找回入口，
+ *   不再出现支付按钮；
  * - **付费墙**：主按钮是「支付宝支付」，次要入口是「已购买过？用支付宝找回」。
  *
  * 只断言语义节点，不做截图基线：整屏截图由 [MainUiBaselineTest] 覆盖主界面本身。
@@ -54,6 +55,7 @@ class ProEntryUiTest {
         onOpenRedeem: (() -> Unit)? = null,
         onImportQuotes: () -> Unit = {},
         onExportQuotes: () -> Unit = {},
+        onDebugMembershipChange: ((Boolean) -> Unit)? = null,
     ) {
         compose.setContent {
             MyApplicationTheme {
@@ -74,6 +76,7 @@ class ProEntryUiTest {
                     onImportQuotes = onImportQuotes,
                     onExportQuotes = onExportQuotes,
                     onOpenDoc = {},
+                    onDebugMembershipChange = onDebugMembershipChange,
                 )
             }
         }
@@ -140,12 +143,33 @@ class ProEntryUiTest {
     fun `已激活时我的页展示永久会员与购买信息`() {
         setMinePage(isActivated = true, onOpenPro = {}, onOpenRedeem = {})
 
-        compose.onNodeWithText("PRO 永久会员").assertIsDisplayed()
+        compose.onNodeWithText("永久会员").assertIsDisplayed()
+        compose.onNodeWithText("PRO 永久会员").assertDoesNotExist()
         compose.onNodeWithText("已激活").assertIsDisplayed()
+        // 明细默认收起：头部只留名称、状态与箭头，点开后才展示购买信息
+        compose.onNodeWithText("购买时间").assertDoesNotExist()
+        compose.onNodeWithText("永久，无订阅费用").assertDoesNotExist()
+        compose.onNodeWithText("永久会员").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("购买时间").assertIsDisplayed()
         compose.onNodeWithText("永久，无订阅费用").assertIsDisplayed()
+        compose.onNodeWithText("授权范围").assertIsDisplayed()
         compose.onNodeWithText("支付宝支付 ${ProProduct.PRICE_TEXT}").assertDoesNotExist()
         compose.onNodeWithText("已有激活码？去激活").assertDoesNotExist()
+    }
+
+    @Test
+    fun `已激活会员卡明细可以收起再展开`() {
+        setMinePage(isActivated = true, onOpenPro = {})
+
+        compose.onNodeWithText("购买时间").assertDoesNotExist()
+        compose.onNodeWithText("永久会员").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("购买时间").assertIsDisplayed()
+
+        compose.onNodeWithText("永久会员").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("购买时间").assertDoesNotExist()
     }
 
     @Test
@@ -203,12 +227,15 @@ class ProEntryUiTest {
         val activatedAt = 1_767_000_000_000L
         setMinePage(isActivated = true, onOpenPro = {})
 
+        compose.onNodeWithText("永久会员").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("已激活").assertIsDisplayed()
         compose.onNodeWithText("永久，无订阅费用").assertIsDisplayed()
         // 标签必须是「购买时间」：换机找回时它显示的是当初付款的时间，不是找回的时间
         compose.onNodeWithText("购买时间").assertIsDisplayed()
         compose.onNodeWithText(formatActivationTime(activatedAt)).assertIsDisplayed()
         compose.onNodeWithText("支付宝").assertIsDisplayed()
+        compose.onNodeWithText("一台设备，换机可用支付宝找回迁移").assertIsDisplayed()
     }
 
     @Test
@@ -216,6 +243,8 @@ class ProEntryUiTest {
         var recovered = false
         setMinePage(isActivated = true, onOpenPro = {}, onRecover = { recovered = true })
 
+        compose.onNodeWithText("永久会员").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("已购买过？用支付宝找回").assertIsDisplayed()
         compose.onNodeWithText("已购买过？用支付宝找回").performClick()
         assertTrue("提示旁边的找回按钮必须可点", recovered)
@@ -244,6 +273,8 @@ class ProEntryUiTest {
             }
         }
 
+        compose.onNodeWithText("永久会员").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("正在核验…").assertIsDisplayed()
         compose.onNodeWithText("正在核验…").performClick()
         assertFalse("核验中不能重复发起找回", recovered)
@@ -290,7 +321,30 @@ class ProEntryUiTest {
             }
         }
 
+        compose.onNodeWithText("永久会员").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("已激活").assertIsDisplayed()
         compose.onNodeWithText("更早版本激活，未记录").assertIsDisplayed()
+    }
+
+    @Test
+    fun `调试会员状态开关仅在提供回调时出现并回传切换`() {
+        setMinePage(isActivated = true, onOpenPro = {})
+        compose.onNodeWithText("会员状态").assertDoesNotExist()
+    }
+
+    @Test
+    fun `调试会员状态开关可切到非会员界面`() {
+        var changed: Boolean? = null
+        setMinePage(
+            isActivated = true,
+            onOpenPro = {},
+            onDebugMembershipChange = { changed = it },
+        )
+
+        compose.onNodeWithText("会员状态").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("会员").assertIsDisplayed()
+        compose.onNodeWithText("会员状态").performClick()
+        assertFalse("开关应回传切到非会员", changed ?: true)
     }
 }

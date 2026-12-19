@@ -50,6 +50,8 @@ class TrialManagerTest {
         // 否则每个凭证用例都会在设备比对那一步失败。
         TestEntitlements.installTestDevice()
         resetTrialSingleton()
+        // 调试包默认直接拥有会员身份；安全判定用例要覆盖真实本机记录路径，先清掉这层内存覆盖。
+        TrialManager.getInstance(context).clearDebugActivatedForTests()
     }
 
     @After
@@ -61,6 +63,26 @@ class TrialManagerTest {
     @Test
     fun `初始状态未激活`() {
         assertFalse(TrialManager.getInstance(context).isActivated())
+    }
+
+    @Test
+    fun `调试包默认拥有会员身份且开关只改内存`() {
+        resetTrialSingletonOnly()
+        val tm = TrialManager.getInstance(context)
+
+        assertTrue("调试包默认应直接拥有会员身份", tm.isActivated())
+        assertNull("默认会员身份不生成激活记录", tm.activationRecord())
+        assertNull("默认会员身份不写权益凭证", tm.entitlement())
+
+        tm.setDebugActivated(false)
+        assertFalse("开关应能切到非会员界面", tm.isActivated())
+
+        tm.setDebugActivated(true)
+        assertTrue("开关应能切回会员界面", tm.isActivated())
+        assertNull("来回切换仍不写凭证", tm.entitlement())
+
+        val prefs = context.getSharedPreferences("trial_activation_v2_prefs", Context.MODE_PRIVATE)
+        assertTrue("调试开关不写任何本机激活键", prefs.all.isEmpty())
     }
 
     @Test
@@ -241,6 +263,12 @@ class TrialManagerTest {
     }
 
     private fun resetTrialSingleton() {
+        resetTrialSingletonOnly()
+        // 调试包默认直接拥有会员身份；安全判定用例要覆盖真实本机记录路径，先清掉这层内存覆盖。
+        TrialManager.getInstance(context).clearDebugActivatedForTests()
+    }
+
+    private fun resetTrialSingletonOnly() {
         runCatching {
             // Kotlin 把 companion 里的 @Volatile 属性提升为外层类的静态字段
             val field = Class.forName("com.juge.app.data.TrialManager")

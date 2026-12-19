@@ -1059,19 +1059,14 @@ fun MainAppScreen(
                                         )
                                     }
                                 },
-                                onDebugToggle = if (BuildConfig.DEBUG) {
+                                onDebugMembershipChange = if (BuildConfig.DEBUG) {
                                     { enabled ->
-                                        val changed = if (enabled) {
-                                            trialManager.activateDebug()
-                                        } else {
-                                            trialManager.resetActivation()
-                                            true
-                                        }
-                                        if (changed) {
-                                            isActivatedState = trialManager.isActivated()
-                                            activatedSnapshot = isActivatedState
-                                            ReminderWidgetProvider.triggerUpdateAllWidgets(context)
-                                        }
+                                        // 调试开关只改内存里的会员身份，不写本机激活记录；
+                                        // 关掉时激活记录一并从界面清空，打开后若无真实记录则显示「未记录」。
+                                        trialManager.setDebugActivated(enabled)
+                                        isActivatedState = enabled
+                                        activatedSnapshot = enabled
+                                        ReminderWidgetProvider.triggerUpdateAllWidgets(context)
                                     }
                                 } else {
                                     null

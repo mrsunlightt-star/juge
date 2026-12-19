@@ -2,8 +2,13 @@ package com.juge.app.ui.main
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.LocalIndication
@@ -33,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -46,10 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.AppFontSize
 import com.juge.app.data.CrashReporter
@@ -111,9 +120,9 @@ internal fun formatActivationTime(activatedAt: Long): String =
  * 主题一天最多切两次。放在页签行右侧会持续挤占导航宽度，收进「我的」既不丢入口，
  * 也让页签恢复三段等宽。
  *
- * PRO 视觉权重不降：会员卡仍是整页第一块、金色徽标 + 金色主按钮；未激活时按钮直接
- * 进入付费墙，已激活时在同一位置展示购买时间与找回/导出。开发包的模拟开关只挂在
- * [onDebugToggle] 非空时（正式包传 null，页面里不会出现这一组）。
+ * PRO 视觉权重不降：会员卡仍是整页第一块、金色徽标 + 金色主按钮；未激活时卡片直接
+ * 展示权益、付款说明与支付入口，已激活时默认收起为一行头部，点开再看购买明细与找回。
+ * 调试包底部的会员状态开关只在 [onDebugMembershipChange] 非空时显示（正式包传 null）。
  */
 @Composable
 internal fun MineTabContent(
@@ -135,7 +144,8 @@ internal fun MineTabContent(
     onFontSizeChange: (AppFontSize) -> Unit = {},
     onOpenDoc: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onDebugToggle: ((Boolean) -> Unit)? = null,
+    /** 仅调试包：内存中切换会员与非会员界面（不改写本机激活记录） */
+    onDebugMembershipChange: ((Boolean) -> Unit)? = null,
     /** Design Lab 专用：抽屉实底 / 毛玻璃对照开关 */
     isSolidAdjustSheet: Boolean = true,
     onSolidAdjustSheetChange: ((Boolean) -> Unit)? = null,
@@ -158,31 +168,25 @@ internal fun MineTabContent(
             .padding(horizontal = AppSpacing.screen)
             // targetSdk 37 在 Android 15+ 强制 edge-to-edge：底部内容让出系统导航栏
             .navigationBarsPadding()
-            .padding(top = 4.dp, bottom = 40.dp),
+            .padding(top = 12.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
     ) {
-        AppSectionGroup(title = "会员") {
-            // 会员是整页唯一的付费转化区，刻意用白卡从扁平分组里抬出来；
-            // 「会员」标题仍留在卡外，和「外观 / 关于」保持同一条左缘与节奏。
-            // 这是设计系统里「我的」页唯一的卡片例外，其余分组不跟着套卡。
-            // 卡片底部留白按用户定档减半：最后一行动作与卡片下缘更收
-            AppSectionCard(
-                contentPadding = PaddingValues(
-                    start = AppSpacing.cardPadding,
-                    top = AppSpacing.cardPadding,
-                    end = AppSpacing.cardPadding,
-                    bottom = AppSpacing.cardPadding / 2,
-                )
-            ) {
-                MembershipCard(
-                    isActivated = isActivated,
-                    activationRecord = activationRecord,
-                    isRecovering = isRecovering,
-                    onActivate = onActivate,
-                    onRecover = onRecover,
-                    onOpenRedeem = onOpenRedeem,
-                )
-            }
+        // 会员是整页唯一的付费转化区，刻意用白卡从扁平分组里抬出来；不再另画「会员」
+        // 分组标题，卡片直接作为页面第一块。展开/收起由 AnimatedVisibility 改高度，
+        // 卡片自身不再叠 animateContentSize，避免两套尺寸动画互相拖慢。
+        // 这是设计系统里「我的」页唯一的卡片例外，其余分组不跟着套卡。
+        AppSectionCard(
+            contentPadding = PaddingValues(AppSpacing.cardPadding),
+            animateSize = false,
+        ) {
+            MembershipCard(
+                isActivated = isActivated,
+                activationRecord = activationRecord,
+                isRecovering = isRecovering,
+                onActivate = onActivate,
+                onRecover = onRecover,
+                onOpenRedeem = onOpenRedeem,
+            )
         }
 
         // 分组标题已去掉（2026-12 用户要求）：只保留内容与分组底部发丝线。
@@ -261,85 +265,53 @@ internal fun MineTabContent(
             }
         }
 
-        if (onDebugToggle != null || onSolidAdjustSheetChange != null) {
+        if (onSolidAdjustSheetChange != null) {
             AppSectionGroup(title = "开发") {
-                if (onDebugToggle != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = isActivated,
-                                role = Role.Switch,
-                                onValueChange = onDebugToggle,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            AppText(text = "模拟 PRO 激活", role = AppTextRole.bodyStrong)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            AppText(
-                                text = "仅实验包可用，直接读写真实激活状态",
-                                role = AppTextRole.caption,
-                                color = textTertiary,
-                            )
-                        }
-                        Switch(
-                            checked = isActivated,
-                            onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                // 滑块用页面底色而不是纯白：夜间轨道是 successGreen #34D399，
-                                // 白滑块压上去只有 1.92:1（非文字元素要求 3:1）。
-                                // 页面底（日 #F4F1EA / 夜 #1A1A1A）对两种轨道都远超 3:1。
-                                checkedThumbColor = darkBg,
-                                checkedTrackColor = successGreen,
-                                // 未选中轨道是浅灰 disabledGray，滑块不能用页面底色
-                                // （日间只有 1.35:1）；换成二级灰，日 3.77:1 / 夜 3.47:1。
-                                uncheckedThumbColor = textGray,
-                                uncheckedTrackColor = disabledGray,
-                                uncheckedBorderColor = Color.Transparent,
-                            ),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = isSolidAdjustSheet,
+                            role = Role.Switch,
+                            onValueChange = onSolidAdjustSheetChange,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        AppText(text = "抽屉实底", role = AppTextRole.bodyStrong)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        AppText(
+                            text = "关闭后切回毛玻璃，重启 App 也保留选择",
+                            role = AppTextRole.caption,
+                            color = textTertiary,
                         )
                     }
-                }
-                if (onSolidAdjustSheetChange != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = isSolidAdjustSheet,
-                                role = Role.Switch,
-                                onValueChange = onSolidAdjustSheetChange,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            AppText(text = "抽屉实底", role = AppTextRole.bodyStrong)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            AppText(
-                                text = "关闭后切回毛玻璃，重启 App 也保留选择",
-                                role = AppTextRole.caption,
-                                color = textTertiary,
-                            )
-                        }
-                        Switch(
-                            checked = isSolidAdjustSheet,
-                            onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                // 与上面的激活开关同一套：滑块用页面底色，夜间不靠纯白
-                                checkedThumbColor = darkBg,
-                                checkedTrackColor = accentBlue,
-                                uncheckedThumbColor = textGray,
-                                uncheckedTrackColor = disabledGray,
-                                uncheckedBorderColor = Color.Transparent,
-                            ),
-                        )
-                    }
+                    Switch(
+                        checked = isSolidAdjustSheet,
+                        onCheckedChange = null,
+                        colors = SwitchDefaults.colors(
+                            // 滑块用页面底色而不是纯白：夜间轨道是亮色，白滑块压上去对比不足。
+                            // 未选中轨道是浅灰 disabledGray，滑块换成二级灰。
+                            checkedThumbColor = darkBg,
+                            checkedTrackColor = accentBlue,
+                            uncheckedThumbColor = textGray,
+                            uncheckedTrackColor = disabledGray,
+                            uncheckedBorderColor = Color.Transparent,
+                        ),
+                    )
                 }
             }
         }
 
         // 备案号：「我的」页是全 App 唯一的展示位置（协议与字体许可在上面的「关于」分组）。
         IcpFooter()
+
+        if (onDebugMembershipChange != null) {
+            DebugMembershipRow(
+                isActivated = isActivated,
+                onDebugMembershipChange = onDebugMembershipChange,
+            )
+        }
     }
 
     QuoteTransferDialog(
@@ -722,71 +694,154 @@ private fun MembershipCard(
     onRecover: () -> Unit,
     onOpenRedeem: (() -> Unit)?,
 ) {
+    // 已激活时默认收起为一行头部：名称、状态与箭头；购买明细和找回入口点开才显示。
+    var detailsOpen by rememberSaveable { mutableStateOf(false) }
+    val headerInteraction = remember { MutableInteractionSource() }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (detailsOpen) 180f else 0f,
+        animationSpec = AppMotion.standard(),
+        label = "memberChevron",
+    )
+
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
+        if (isActivated) {
+            Row(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    // 琥珀实心只留给支付按钮，徽标改描边——同页不再两次抢注意力
-                    .border(1.5.dp, premiumGoldDeep, CircleShape),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .bouncyPress(headerInteraction)
+                    .clickable(
+                        interactionSource = headerInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = if (detailsOpen) "收起会员详情" else "展开会员详情",
+                    ) {
+                        detailsOpen = !detailsOpen
+                    }
+                    .semantics {
+                        stateDescription = if (detailsOpen) "已展开" else "已收起"
+                    },
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                AppIcon(
-                    res = AppIcons.crown,
-                    contentDescription = null,
-                    tint = premiumGoldDeep,
-                    size = 22.dp,
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        // 琥珀实心只留给支付按钮，徽标改描边——同页不再两次抢注意力
+                        .border(1.5.dp, premiumGoldDeep, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppIcon(
+                        res = AppIcons.crown,
+                        contentDescription = null,
+                        tint = premiumGoldDeep,
+                        size = 18.dp,
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                AppText(
+                    text = "永久会员",
+                    role = AppTextRole.title,
                 )
+                Spacer(modifier = Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppText(
+                        text = "已激活",
+                        role = AppTextRole.label,
+                        color = successGreen,
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    AppIcon(
+                        res = AppIcons.chevronDown,
+                        contentDescription = null,
+                        tint = textSecondary,
+                        size = 18.dp,
+                        modifier = Modifier.rotate(chevronRotation),
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+
+            AnimatedVisibility(
+                visible = detailsOpen,
+                enter = expandVertically(
+                    animationSpec = AppMotion.emphasized(),
+                    expandFrom = Alignment.Top,
+                ) + fadeIn(animationSpec = AppMotion.standard()),
+                exit = shrinkVertically(
+                    animationSpec = AppMotion.emphasized(),
+                    shrinkTowards = Alignment.Top,
+                ) + fadeOut(animationSpec = AppMotion.fast()),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap)) {
+                    HorizontalDivider(color = borderBlue, thickness = 1.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.itemGap)) {
+                        MineInfoRow(
+                            label = "购买时间",
+                            value = activationRecord?.let { formatActivationTime(it.activatedAt) }
+                                ?: "更早版本激活，未记录",
+                        )
+                        MineInfoRow(
+                            label = "激活方式",
+                            value = activationRecord?.payMethod ?: "未记录",
+                        )
+                        MineInfoRow(label = "有效期", value = "永久，无订阅费用")
+                        MineInfoRow(
+                            label = "授权范围",
+                            value = "一台设备，换机可用支付宝找回迁移",
+                        )
+                    }
+                    // 找回是已付费用户的关键自助路径；不用实心按钮抢支付按钮——实心按钮只留给支付。
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        MembershipTextAction(
+                            text = if (isRecovering) "正在核验…" else "已购买过？用支付宝找回",
+                            onClick = onRecover,
+                            enabled = !isRecovering,
+                            contentPadding = PaddingValues(vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+        } else {
+            // 未激活：保留原购买引导展示，不套用折叠头部。
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        // 琥珀实心只留给支付按钮，徽标改描边——同页不再两次抢注意力
+                        .border(1.5.dp, premiumGoldDeep, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppIcon(
+                        res = AppIcons.crown,
+                        contentDescription = null,
+                        tint = premiumGoldDeep,
+                        size = 22.dp,
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    AppText(
+                        text = "免费版",
+                        role = AppTextRole.title,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    AppText(
+                        text = "升级后解锁全部内置风格",
+                        role = AppTextRole.caption,
+                        color = textTertiary,
+                    )
+                }
                 AppText(
-                    text = if (isActivated) "PRO 永久会员" else "免费版",
-                    role = AppTextRole.sectionTitleInk,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                AppText(
-                    text = if (isActivated) "全部风格与自定义背景图已解锁" else "升级后解锁全部内置风格",
-                    role = AppTextRole.caption,
+                    text = "待激活",
+                    role = AppTextRole.label,
                     color = textTertiary,
                 )
             }
-            AppText(
-                text = if (isActivated) "已激活" else "待激活",
-                role = AppTextRole.label,
-                color = if (isActivated) successGreen else textTertiary,
-            )
-        }
 
-        if (isActivated) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(borderBlue)
-            )
-            MineInfoRow(
-                label = "购买时间",
-                value = activationRecord?.let { formatActivationTime(it.activatedAt) }
-                    ?: "更早版本激活，未记录",
-            )
-            MineInfoRow(
-                label = "激活方式",
-                value = activationRecord?.payMethod ?: "未记录",
-            )
-            MineInfoRow(label = "有效期", value = "永久，无订阅费用")
-
-            // 导出读的是本机金句，不依赖 PRO：入口统一放在上方的外观分组里。
-            // 方案 B：找回是付费用户的关键路径，改成文字按钮——实心按钮只留给支付。
-            AppTextButton(
-                text = if (isRecovering) "正在核验…" else "已购买过？用支付宝找回",
-                onClick = onRecover,
-                enabled = !isRecovering,
-                color = accentBlue,
-            )
-        } else {
             AppText(
                 text = "一次性买断，永久有效；权益绑定付款时使用的支付宝账号。",
                 role = AppTextRole.micro,
@@ -842,6 +897,62 @@ private fun MembershipCard(
 }
 
 /**
+ * 调试包底部会员状态开关：只在 [onDebugMembershipChange] 非空时渲染（正式包不传）。
+ * 切换只改内存里的调试身份，不改写本机激活记录，方便对照检验会员与非会员两种界面。
+ */
+@Composable
+private fun DebugMembershipRow(
+    isActivated: Boolean,
+    onDebugMembershipChange: (Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(
+                    value = isActivated,
+                    role = Role.Switch,
+                    onValueChange = onDebugMembershipChange,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                AppText(text = "会员状态", role = AppTextRole.bodyStrong)
+                Spacer(modifier = Modifier.height(2.dp))
+                AppText(
+                    text = "仅调试包可见，用于切换检验会员与非会员界面",
+                    role = AppTextRole.caption,
+                    color = textTertiary,
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            AppText(
+                text = if (isActivated) "会员" else "非会员",
+                role = AppTextRole.label,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Switch(
+                checked = isActivated,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    // 与页内其他开关同一套对比度口径：滑块用页面底色，未选中轨道配二级灰。
+                    checkedThumbColor = darkBg,
+                    checkedTrackColor = accentBlue,
+                    uncheckedThumbColor = textGray,
+                    uncheckedTrackColor = disabledGray,
+                    uncheckedBorderColor = Color.Transparent,
+                ),
+            )
+        }
+    }
+}
+
+/**
  * 会员卡里的次级文字动作。
  *
  * 不用 Material `TextButton`：它为了 48dp 触控热区会在文字上下各留约 14dp，
@@ -853,6 +964,7 @@ private fun MembershipTextAction(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
 ) {
     val interaction = remember { MutableInteractionSource() }
     Text(
@@ -873,7 +985,7 @@ private fun MembershipTextAction(
                 onClick = onClick,
             )
             .bouncyPress(interaction, enabled = enabled)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(contentPadding),
     )
 }
 
