@@ -923,6 +923,48 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             authorSignature = "—— 福"
         ),
+        // 小猫咪 (PRO)：2048×1024 真透明萌宠横框——奶油色圆角边框 + 右上爪印/鱼骨 +
+        // 左下探头橘猫。框内窗口原本透明，由 PetFrameRenderer 在素材下先铺一层可换色
+        // 底板（默认纯白，跟随「文本显示区背景颜色」），素材随后压在最上层，框外仍透壁纸。
+        // 正文落在窗口内，右上爪印鱼骨与左下橘猫登记为障碍块。归类萌宠风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_little_kitten",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类萌宠风格、默认 4:2
+            shape = WidgetShape.LITTLE_KITTEN,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.WHITE, // 文本显示区底板：默认纯白，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#5E4338"), // 暖棕：压在白色窗口面板上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "little_kitten",
+            authorSignature = "—— 小猫咪"
+        ),
+        // 暗夜精灵 (PRO)：2048×1024 真透明萌宠横框——深色圆角边框 + 框内自带米色纸面，
+        // 左上趴着黑猫、右上挂着铜铃、右侧爪印/小鱼与底部猫须都烘在素材里。
+        // 不铺底板（素材自带纸面），整幅 STRETCH 铺满、框外透明；正文落在米色纸面上，
+        // 左上黑猫、右上铜铃与右侧爪印/小鱼登记为障碍块。归类萌宠风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_night_elf",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类萌宠风格、默认 4:2
+            shape = WidgetShape.NIGHT_ELF,
+            cornerRadiusDp = 0f,
+            backgroundColor = Color.TRANSPARENT,
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#3D312E"), // 深炭棕：压在米色纸面上
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "night_elf",
+            authorSignature = "—— 暗夜精灵"
+        ),
     )
 
     /**
@@ -983,7 +1025,11 @@ internal object WidgetStyleCatalog {
         // 你好企鹅：木框留言板与角色就是素材主体，板外透明处要透出壁纸
         WidgetShape.HELLO_PENGUIN,
         // 7 天：卡面与 7 个徽章都在素材里，卡外透明处要透出壁纸
-        WidgetShape.SEVEN_DAYS
+        WidgetShape.SEVEN_DAYS,
+        // 暗夜精灵：奶油纸面与边框都在素材里，框外透明处要透出壁纸；不铺底板。
+        // 小猫咪不在这份名单里：它的透明窗口由代码铺可换色底板（默认纯白），
+        // 与中华田园犬同一体例，见 [TEXT_AREA_BACKGROUND_SHAPES]。
+        WidgetShape.NIGHT_ELF
     )
 
     /**
@@ -996,6 +1042,8 @@ internal object WidgetStyleCatalog {
     private val TEXT_AREA_BACKGROUND_SHAPES = setOf(
         // 中华田园犬：中央窗口原始透明
         WidgetShape.CHINESE_RURAL_DOG,
+        // 小猫咪：框内窗口原始透明，代码先铺纯白（可换色）底板再压素材
+        WidgetShape.LITTLE_KITTEN,
     )
 
     /**
@@ -1159,6 +1207,9 @@ internal object WidgetStyleCatalog {
         "熊猫宝宝" to (PRESETS.firstOrNull { it.presetId == "p_panda_baby" } ?: PRESETS[0]),
         "春天与小狗" to (PRESETS.firstOrNull { it.presetId == "p_spring_dog" } ?: PRESETS[0]),
         "大眼猫咪" to (PRESETS.firstOrNull { it.presetId == "p_big_eye_cat" } ?: PRESETS[0]),
+        // 小猫咪 / 暗夜精灵：2026-12-19 新增的两款 4×2 萌宠横框，归入萌宠风格行。
+        "小猫咪" to (PRESETS.firstOrNull { it.presetId == "p_little_kitten" } ?: PRESETS[0]),
+        "暗夜精灵" to (PRESETS.firstOrNull { it.presetId == "p_night_elf" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     /** 产品排序：经典与萌宠行都先展示 4×2，再展示 4×4；同一尺寸内保持原列表顺序。 */
@@ -1223,6 +1274,8 @@ internal object WidgetStyleCatalog {
         "p_flower" to "花",
         "p_floating_right_angle" to "悬浮直角",
         "p_fu" to "福",
+        "p_little_kitten" to "小猫咪",
+        "p_night_elf" to "暗夜精灵",
     )
 
     /**

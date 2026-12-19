@@ -278,4 +278,7 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         // 你好企鹅：木框与四角螺丝贴着素材边缘，裁圆角会切掉木框
         shape != WidgetShape.HELLO_PENGUIN &&
         // 7 天：绿色卡面 rx=5 的圆角已烘在素材里，裁圆角会切掉卡角与徽章
-        shape != WidgetShape.SEVEN_DAYS
+        shape != WidgetShape.SEVEN_DAYS &&
+        // 小猫咪 / 暗夜精灵：横版萌宠花框的圆角边框与贴边装饰都在素材里，裁圆角会切到素材
+        shape != WidgetShape.LITTLE_KITTEN &&
+        shape != WidgetShape.NIGHT_ELF

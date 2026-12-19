@@ -98,6 +98,9 @@ class PresetDisplaySizeTest {
             "p_fu" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：花归类经典风格，设计稿 250×121（`花.svg`）、默认 4:2
             "p_flower" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：小猫咪 / 暗夜精灵归类萌宠风格，素材 2048×1024、默认 4:2
+            "p_little_kitten" to WidgetDisplaySize.WIDE_4X2,
+            "p_night_elf" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

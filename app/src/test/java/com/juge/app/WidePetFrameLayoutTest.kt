@@ -67,12 +67,20 @@ class WidePetFrameLayoutTest {
 
         val outerRect = RectF(0f, 0f, 2000f, 1000f)
         val textRect = PetFrameRenderer.textRect(shape, outerRect)
-        assertTrue("正文左侧离毛绒边框太近", textRect.left / outerRect.width() >= 0.18f)
+        // 2026-12-19：去掉正文左侧多余空白，从粉色卡面左沿 13% 起排；
+        // 左下沙发（x 7%~18.5% / y 69%~87.5%）登记为左侧障碍块，压到沙发的行自动右缩。
+        assertTrue("正文左侧离毛绒边框太近", textRect.left / outerRect.width() >= 0.125f)
+        assertTrue("正文左侧仍保留多余空白", textRect.left / outerRect.width() <= 0.14f)
         assertTrue("正文右侧进入猫咪区域", textRect.right / outerRect.width() <= 0.54f)
         assertTrue("正文顶部离边框太近", textRect.top / outerRect.height() >= 0.16f)
         assertTrue("正文底部离边框太近", textRect.bottom / outerRect.height() <= 0.83f)
         assertTrue("正文宽度不足", textRect.width() / outerRect.width() >= 0.32f)
         assertTrue("正文高度不足", textRect.height() / outerRect.height() >= 0.62f)
+        val obstacle = PetFrameRenderer.obstacleRects(shape, outerRect).single()
+        assertEquals(0.07f, obstacle.left / outerRect.width(), 0.001f)
+        assertEquals(0.185f, obstacle.right / outerRect.width(), 0.001f)
+        assertEquals(0.69f, obstacle.top / outerRect.height(), 0.001f)
+        assertEquals(0.875f, obstacle.bottom / outerRect.height(), 0.001f)
     }
 
     @Test

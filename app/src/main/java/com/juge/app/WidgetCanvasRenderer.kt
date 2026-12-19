@@ -192,7 +192,9 @@ object WidgetCanvasRenderer {
     // v43：全风格关闭 includePad，正文去掉字体自带的首末行上下空白
     // v44：下架信纸，清理对应缩略图缓存
     // v45：出处回到最底一行、避让右下装饰；正文逐行让位（修复右侧大片留白）
-    private const val THUMB_DISK_VERSION = 45
+    // v46：大眼猫咪去掉正文左侧多余空白，沙发作为左侧障碍块
+    // v47：新增小猫咪 / 暗夜精灵（新 presetId，旧缓存里没有它们）
+    private const val THUMB_DISK_VERSION = 47
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     /** 缩略图 tmp 30 分钟后视为写盘中断的残留（正常 compress + rename 远用不了这么久） */
@@ -459,7 +461,9 @@ object WidgetCanvasRenderer {
     // v37：拟真报纸风按移除铅笔后的新素材重算正文安全区
     // v38：下架信纸，清理对应预览缓存
     // v39：出处回到最底一行、避让右下装饰；正文逐行让位（修复右侧大片留白）
-    private const val PREVIEW_DISK_VERSION = 39
+    // v40：大眼猫咪去掉正文左侧多余空白，沙发作为左侧障碍块
+    // v41：新增小猫咪 / 暗夜精灵（新 presetId，旧缓存里没有它们）
+    private const val PREVIEW_DISK_VERSION = 41
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 

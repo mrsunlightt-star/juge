@@ -176,6 +176,27 @@ class SourceBottomRowLayoutTest {
         }
     }
 
+    @Test
+    fun `大眼猫咪去掉正文左侧多余空白 首行贴近粉色卡面左沿起排`() {
+        val style = WidgetStyle.PRESETS.single { it.presetId == "p_big_eye_cat" }
+        val blank = render(style, 250, 110, "", "")
+        val filled = render(style, 250, 110, body, "")
+        try {
+            val box = textBoxOf(style, 250, 110, blank)
+            assertEquals("正文左沿应贴近粉色卡面左沿（13%）", 0.13f, box.left / blank.width, 0.002f)
+            val bounds = diffBounds(blank, filled)
+            assertNotNull("大眼猫咪应画得出正文", bounds)
+            // 旧实现从 19% 起排，首行墨迹左沿也落在 19% 附近；现在应紧贴 13% 的左沿
+            assertTrue(
+                "大眼猫咪正文前仍有多余空白：首行左沿 ${bounds!!.left}/${blank.width}，安全区左沿 ${box.left}",
+                bounds.left - box.left <= 0.025f * blank.width,
+            )
+        } finally {
+            blank.recycle()
+            filled.recycle()
+        }
+    }
+
     private fun render(style: WidgetStyle, w: Int, h: Int, content: String, src: String): Bitmap =
         WidgetCanvasRenderer.render(context, w, h, content, style, src)
 

@@ -606,7 +606,9 @@ internal object CardTextRenderer {
             WidgetShape.Q_PIRATE_CREW,
             WidgetShape.CHINESE_RURAL_DOG,
             WidgetShape.PANDA_BABY,
-            WidgetShape.BIG_EYE_CAT -> {
+            WidgetShape.BIG_EYE_CAT,
+            WidgetShape.LITTLE_KITTEN,
+            WidgetShape.NIGHT_ELF -> {
                 // 透明花框共用 PetFrameRenderer 的窗口几何；素材按 STRETCH 铺满，
                 // 因此 4×2、4×4 与桌面上的其他比例都能保持正文与外框的相对位置一致。
                 val rect = PetFrameRenderer.textRect(style.shape, outerRect)
@@ -892,6 +894,7 @@ internal object CardTextRenderer {
             for (line in 0 until staticLayout.lineCount) {
                 val lineTopAbs = textTop + staticLayout.getLineTop(line)
                 val lineBottomAbs = textTop + staticLayout.getLineBottom(line)
+                val lineLeftAbs = box.left + staticLayout.getLineLeft(line)
                 val lineRightAbs = box.left + staticLayout.getLineRight(line)
                 if (sourceRect != null &&
                     lineBottomAbs > sourceRect.top && lineTopAbs < sourceRect.bottom &&
@@ -900,11 +903,11 @@ internal object CardTextRenderer {
                     return true
                 }
                 for (obstacle in box.obstacles) {
-                    if (lineBottomAbs > obstacle.top && lineTopAbs < obstacle.bottom &&
-                        lineRightAbs > obstacle.left - obstacleGap
-                    ) {
-                        return true
-                    }
+                    if (lineBottomAbs <= obstacle.top || lineTopAbs >= obstacle.bottom) continue
+                    val onRight =
+                        (obstacle.left + obstacle.right) / 2f >= box.left + box.width / 2f
+                    if (onRight && lineRightAbs > obstacle.left - obstacleGap) return true
+                    if (!onRight && lineLeftAbs < obstacle.right + obstacleGap) return true
                 }
             }
             return false
@@ -913,7 +916,9 @@ internal object CardTextRenderer {
         val useObstacleLineFlow = lineConflictsWithObstaclesOrSource()
 
         if (useObstacleLineFlow) {
-            fun slotRightLimit(slotTop: Float, slotBottom: Float): Float {
+            /** 某一行的可用横向区间：右半障碍收右边界，左半障碍（如沙发）推左边界 */
+            fun slotHorizontalBounds(slotTop: Float, slotBottom: Float): Pair<Float, Float> {
+                var left = box.left
                 var right = box.left + box.width
                 if (sourceRect != null &&
                     slotBottom > sourceRect.top && slotTop < sourceRect.bottom
@@ -922,17 +927,25 @@ internal object CardTextRenderer {
                 }
                 for (obstacle in box.obstacles) {
                     if (slotBottom > obstacle.top && slotTop < obstacle.bottom) {
-                        right = minOf(right, obstacle.left - obstacleGap)
+                        val onRight =
+                            (obstacle.left + obstacle.right) / 2f >= box.left + box.width / 2f
+                        if (onRight) {
+                            right = minOf(right, obstacle.left - obstacleGap)
+                        } else {
+                            left = maxOf(left, obstacle.right + obstacleGap)
+                        }
                     }
                 }
-                return right
+                return left to right
             }
 
-            fun flowBody(startY: Float): List<Pair<String, Float>> {
-                val lines = ArrayList<Pair<String, Float>>()
+            // Triple<行文本, 行宽, 行左起点>；常规行左起点是 box.left，压到左侧障碍的行右缩
+            fun flowBody(startY: Float): List<Triple<String, Float, Float>> {
+                val lines = ArrayList<Triple<String, Float, Float>>()
                 var cursor = 0
                 var lastStart = 0
                 var lastWidth = 0f
+                var lastLeft = box.left
                 fun ellipsize(text: String, width: Float): String =
                     android.text.TextUtils.ellipsize(
                         text, textPaint, width, android.text.TextUtils.TruncateAt.END,
@@ -941,12 +954,17 @@ internal object CardTextRenderer {
                     if (cursor >= body.length) break
                     val slotTop = startY + slot * lineHeight
                     val slotBottom = slotTop + lineHeight
-                    val rawWidth = slotRightLimit(slotTop, slotBottom) - box.left
+                    val (slotLeft, slotRight) = slotHorizontalBounds(slotTop, slotBottom)
+                    val rawWidth = slotRight - slotLeft
                     // 这一行被装饰 / 出处挤得连一个字都放不下（例如深海鲸歌的鲸影
                     // 几乎占满底行）：不再硬塞 1 个字，改为把省略号收在上一行末尾。
                     if (rawWidth < textPaint.textSize) {
                         if (lines.isNotEmpty()) {
-                            lines[lines.size - 1] = ellipsize(body.substring(lastStart), lastWidth) to lastWidth
+                            lines[lines.size - 1] = Triple(
+                                ellipsize(body.substring(lastStart), lastWidth),
+                                lastWidth,
+                                lastLeft,
+                            )
                         }
                         return lines
                     }
@@ -965,18 +983,19 @@ internal object CardTextRenderer {
                     )
                     val lineEnd = probe.getLineEnd(0).coerceAtLeast(1).coerceAtMost(rest.length)
                     if (lineEnd >= rest.length) {
-                        lines += rest to width
+                        lines += Triple(rest, width, slotLeft)
                         cursor = body.length
                         break
                     }
                     if (slot == flowLineCapacity - 1) {
-                        lines += ellipsize(rest, width) to width
+                        lines += Triple(ellipsize(rest, width), width, slotLeft)
                         cursor = body.length
                         break
                     }
                     lastStart = cursor
                     lastWidth = width
-                    lines += rest.substring(0, lineEnd) to width
+                    lastLeft = slotLeft
+                    lines += Triple(rest.substring(0, lineEnd), width, slotLeft)
                     cursor += lineEnd
                 }
                 return lines
@@ -1005,7 +1024,7 @@ internal object CardTextRenderer {
             }
             canvas.save()
             for ((index, flowedLine) in flowed.withIndex()) {
-                val (text, width) = flowedLine
+                val (text, width, left) = flowedLine
                 if (text.isEmpty()) continue
                 val lineLayout = buildBodyLayout(
                     body = text,
@@ -1020,7 +1039,7 @@ internal object CardTextRenderer {
                 val baseline = startY + baselineOffset + index * lineHeight
                 val lineTop = baseline - lineLayout.getLineBaseline(0)
                 canvas.save()
-                canvas.translate(box.left, lineTop)
+                canvas.translate(left, lineTop)
                 lineLayout.draw(canvas)
                 canvas.restore()
             }

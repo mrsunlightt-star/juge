@@ -265,6 +265,10 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.HELLO_PENGUIN,
     // 7 天：卡面 rx=5 的四个圆角已经烘在素材里，再按用户圆角裁会切掉圆角外的透明留白
     WidgetShape.SEVEN_DAYS,
+    // 小猫咪 / 暗夜精灵：横版萌宠花框的圆角边框、爪印、鱼骨与猫咪都贴着素材边缘，
+    // 再裁用户圆角会切掉边框与装饰
+    WidgetShape.LITTLE_KITTEN,
+    WidgetShape.NIGHT_ELF,
 )
 
 /**
@@ -309,6 +313,10 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.FU_CARD,
     // 7 天：徽章上方与卡面外侧都是透明区，铺底色会在卡外露出方角色块
     WidgetShape.SEVEN_DAYS,
+    // 小猫咪：外框与角色之外都是透明区，底色只由 PetFrameRenderer 铺在窗口内
+    WidgetShape.LITTLE_KITTEN,
+    // 暗夜精灵：框外透明、框内米色纸面自带，不铺任何整卡底色
+    WidgetShape.NIGHT_ELF,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -440,7 +448,10 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.CHINESE_RURAL_DOG,
     WidgetShape.PANDA_BABY,
     // 大眼猫咪：毛绒框、猫咪与房间装饰都由素材提供，正文几何走萌宠花框
-    WidgetShape.BIG_EYE_CAT -> ShapeFamily.PET_FRAME
+    WidgetShape.BIG_EYE_CAT,
+    // 小猫咪 / 暗夜精灵：框与角色装饰都由素材提供，正文几何与可选承托层走萌宠花框
+    WidgetShape.LITTLE_KITTEN,
+    WidgetShape.NIGHT_ELF -> ShapeFamily.PET_FRAME
 
     WidgetShape.TORN_PAPER -> ShapeFamily.TORN_PAPER
     WidgetShape.FEATHER_LETTER -> ShapeFamily.FEATHER_LETTER
