@@ -56,6 +56,7 @@ import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppFilterChip
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppText
+import com.juge.app.ui.DialogSystemBarsFollowTheme
 import com.juge.app.ui.presetThumbnailSize
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
@@ -102,6 +103,9 @@ internal fun StyleLibraryScreen(
     onApply: (WidgetStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // 全屏 Dialog 是独立窗口：状态栏图标要按主题单独设成深色，否则日间暖纸底上是白图标
+    DialogSystemBarsFollowTheme()
+
     val classic = remember {
         WidgetStyle.CLASSIC_PRESETS.map { StyleEntry(it.first, it.second) }
     }

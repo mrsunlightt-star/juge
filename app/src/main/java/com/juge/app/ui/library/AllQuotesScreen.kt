@@ -62,6 +62,7 @@ import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppMenuItem
 import com.juge.app.ui.AppText
+import com.juge.app.ui.DialogSystemBarsFollowTheme
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
@@ -112,6 +113,9 @@ internal fun AllQuotesScreen(
     onDeleteCategory: (Category) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // 与「全部风格」页相同：全屏 Dialog 的窗口独立于 Activity，状态栏图标明暗需自己跟随主题
+    DialogSystemBarsFollowTheme()
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val toast: (String) -> Unit = { message ->
