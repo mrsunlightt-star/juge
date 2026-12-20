@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.Color
  * 夜色模式：全部令牌收进 [AppPalette]（纯数据，日/夜两套实例，普通 JUnit 可直接测对比度），
  * 运行期经 [LocalAppPalette] 下发。文件底部的同名顶层 getter 是**唯一的取色入口**：
  * 令牌名字与迁移前完全一致，消费端 import 与调用点无感知；派生令牌
- * （textPrimary/textSecondary/dividerColor/gridLine）在 AppPalette 内按基础令牌计算。
+ * （textPrimary/textSecondary/dividerColor）在 AppPalette 内按基础令牌计算。
  *
  * 分层约定（2026-10 改版）：**App 内部页面不再画 1dp 边框**，页面/卡片/控件的层次全部由
  * 明度台阶表达——日间：页面 [Light.darkBg] → 卡片 [Light.cardBg] → 控件 [Light.surfaceSubtle]；
@@ -44,7 +44,7 @@ internal data class AppPalette(
     val accentBlue: Color,
     /** 强调色填充档（Material secondary 等需要 3:1 对比的非文字填充） */
     val accentFillStrong: Color,
-    /** 网站同款精细边框与网格线 */
+    /** 网站同款精细边框 */
     val borderBlue: Color,
     /** 抽屉拖拽把手 */
     val sheetHandle: Color,
@@ -89,7 +89,6 @@ internal data class AppPalette(
     val textPrimary: Color get() = textWhite
     val textSecondary: Color get() = textGray
     val dividerColor: Color get() = borderBlue
-    val gridLine: Color get() = accentBlue.copy(alpha = 0.12f)
 
     companion object {
         /** 日间调色板：无描边分层——页面比卡片深一档，控件靠明度台阶下沉 */
@@ -264,5 +263,3 @@ internal val textPrimary: Color @Composable get() = LocalAppPalette.current.text
 internal val textSecondary: Color @Composable get() = LocalAppPalette.current.textSecondary
 
 internal val dividerColor: Color @Composable get() = LocalAppPalette.current.dividerColor
-
-internal val gridLine: Color @Composable get() = LocalAppPalette.current.gridLine

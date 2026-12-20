@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- 主界面顶部薄荷绿，取自 MainScreenBackground 的渐变起点（#5EEAD4）。
-         系统启动画面用它作底色，退场时与主界面顶部同色，不再出现「白底一屏」。 -->
+    <!-- 系统启动画面底色（品牌浅蓝），Android 12+ 与低版本冷启动兜底共用。 -->
     <color name="splash_background">#42B8EC</color> <!-- selectBlue 同源：用户指定的明亮浅蓝 -->
 
-    <!-- 主界面底板色，与 ui/theme/AppColors.kt 的 darkBg (#EEF2F7) 保持一致。
-         两处必须同步修改，否则 Android 11 及以下的窗口底色会与 Compose 首屏差一档。 -->
+    <!-- 窗口兜底底色：Android 11 及以下冷启动时用，避免先闪一帧系统默认白底。
+         调整时与主界面底色一并核对，避免窗口底色与 Compose 首屏差一档。 -->
     <color name="app_background">#FAFBFD</color> <!-- 与抽屉面板 darkBg 同步 -->
 
 </resources>

@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -37,13 +36,9 @@ import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.darkBg
-import com.juge.app.ui.theme.gridLine
 
 /**
  * 主界面底板：顶部森林草地插画 + 平坦页面底色，内部套 Scaffold 与纵向 Column。
- * 2026-12 用户要求删除藏在插画下的极光渐变：背景只剩插画与纯色，不再有斜向色带。
- * 方格网只保留在**日间**的抽屉上沿以上（被顶图盖住，仅首帧兜底）；夜间不画网格——
- * 网格色是强调色 12%，在纯黑上会泛蓝，与中性黑背景冲突。
  *
  * 顶部预览区（顶栏 + 组件预览 + 提示行）固定铺森林草地插画，图像顶部是蓝天，
  * 因此顶栏文字保持白色并加一层暗压与文字阴影；页面其余部分是平坦的页面底色，
@@ -75,13 +70,9 @@ fun MainScreenBackground(
         modifier = Modifier.fillMaxSize(),
         color = darkBg
     ) {
-        // 网格/底色令牌在组合期解析成局部量：drawBehind 是绘制期 lambda，
+        // 页面底色令牌在组合期解析成局部量：drawBehind 是绘制期 lambda，
         // 不能直接调用 @Composable 取色。
         val pageBg = darkBg
-        val grid = gridLine
-        val darkThemeProgress = LocalAppDarkThemeProgress.current
-        // 网格随主题进度淡出，不能在布尔模式翻转时瞬间出现/消失。
-        val gridAlpha = (1f - darkThemeProgress).coerceIn(0f, 1f)
         Box(modifier = Modifier.fillMaxSize()) {
             // 背景层单独作为 hazeSource：它必须是抽屉的兄弟而不是祖先。
             // Haze 只采样「zIndex 低于最近祖先 source」的区域；source 作为祖先时
@@ -91,31 +82,8 @@ fun MainScreenBackground(
                     .fillMaxSize()
                     .then(if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier)
                     .drawBehind {
-                        // 1. 整屏平坦页面底色（极光渐变已在 2026-12 移除）
+                        // 整屏平坦页面底色
                         drawRect(color = pageBg)
-
-                        // 2. 网站同款精细方格网 (Subtle Clean Grid)
-                        //    只画在抽屉上沿以上：这一段被顶部插画完全盖住，
-                        //    仅在首帧/无图时作为兜底露出来。
-                        //    夜间跳过：网格色是强调色 12%，在纯黑上会泛蓝。
-                        val heroPx = heroHeight.toPx().coerceIn(0f, size.height)
-                        if (gridAlpha > 0f) {
-                            val stroke = 1.dp.toPx()
-                            val gridSize = 24.dp.toPx()
-                            val animatedGrid = grid.copy(alpha = grid.alpha * gridAlpha)
-
-                            var x = 0f
-                            while (x < size.width) {
-                                drawLine(animatedGrid, Offset(x, 0f), Offset(x, heroPx), stroke)
-                                x += gridSize
-                            }
-                            var y = 0f
-                            while (y < heroPx) {
-                                drawLine(animatedGrid, Offset(0f, y), Offset(size.width, y), stroke)
-                                y += gridSize
-                            }
-                        }
-
                     }
             ) {
                 HeroBackdrop(

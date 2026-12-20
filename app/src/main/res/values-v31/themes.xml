@@ -3,8 +3,7 @@
 
     <!-- Android 12+ 的系统启动画面（SplashScreen）。
          它由系统强制注入、应用无法移除，但外观可控：
-         背景为品牌浅蓝、居中图标换成透明图形（见 @mipmap/ic_launcher），
-         退场时直接接上同色的主界面首屏，视觉上不再有独立的一屏「启动页」。
+         背景为品牌浅蓝、居中图标换成透明图形（见 @mipmap/ic_launcher）。
 
          这里只用框架自带的 windowSplashScreen* 属性，因此不需要引入
          androidx.core:core-splashscreen 依赖；也不写 postSplashScreenTheme——

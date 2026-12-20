@@ -3,7 +3,7 @@
 
     <!-- 主界面主题。
          windowBackground 显式设为主界面底板色：Android 11 及以下没有系统启动画面，
-         不设的话冷启动会先闪一帧系统默认白底，再切到薄荷渐变的界面。 -->
+         不设的话冷启动会先闪一帧系统默认白底。 -->
     <style name="Theme.MyApplication" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/app_background</item>
     </style>
