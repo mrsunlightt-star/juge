@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -51,6 +52,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,6 +102,8 @@ import kotlinx.coroutines.launch
 internal fun AllQuotesScreen(
     reminders: List<Reminder>,
     categories: List<Category>,
+    /** 金句库是否已完成首次加载：未加载时不要拿首帧空列表对账选中集 */
+    isLoaded: Boolean = true,
     /** 金句 id → 正在使用它的组件编号（1 起） */
     widgetUsageByReminderId: Map<Long, List<Int>> = emptyMap(),
     onPick: (Reminder) -> Unit,
@@ -123,8 +127,8 @@ internal fun AllQuotesScreen(
     }
 
     var query by rememberSaveable { mutableStateOf("") }
-    var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
-    var favoriteOnly by remember { mutableStateOf(false) }
+    var selectedCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var favoriteOnly by rememberSaveable { mutableStateOf(false) }
     /** 0 = 当前手动顺序，1 = 按添加时间，2 = 按目录 */
     var sortMode by rememberSaveable { mutableStateOf(0) }
 
@@ -161,11 +165,19 @@ internal fun AllQuotesScreen(
             selectedCategoryId = null
         }
     }
-    // 列表更新（删除/移动/收藏）后把已经不存在的 id 从选中集里摘掉
-    LaunchedEffect(reminders) {
+    // 列表更新（删除/移动/收藏）后把已经不存在的 id 从选中集里摘掉。
+    // 必须等 isLoaded 之后再对账：旋转/改字号重建后首帧 reminders 为空列表，
+    // rememberSaveable 刚恢复出来的选中集会被立刻清空（与 LibraryTabContent 同一真机问题）。
+    LaunchedEffect(reminders, isLoaded) {
+        if (!isLoaded) return@LaunchedEffect
         if (selectedIds.isNotEmpty()) {
             val existing = reminders.mapTo(HashSet()) { it.id }
             selectedIds = selectedIds.filter { it in existing }
+        }
+        // 选中集已空时，批量删除/移动弹窗没有可操作对象，自动收起避免出现「删除这 0 条」
+        if (selectedIds.isEmpty()) {
+            showDeleteSelected = false
+            showMoveSelected = false
         }
     }
 
@@ -388,11 +400,15 @@ internal fun AllQuotesScreen(
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     AppFilterChip(
-                        selected = selectedCategoryId == null,
+                        selected = selectedCategoryId == null && !favoriteOnly && query.isBlank(),
                         label = "全部 ${reminders.size}",
                         textStyle = AppType.badge,
                         containerColor = surfaceSubtle,
-                        onClick = { selectedCategoryId = null },
+                        onClick = {
+                            selectedCategoryId = null
+                            favoriteOnly = false
+                            query = ""
+                        },
                     )
                     AppFilterChip(
                         selected = favoriteOnly,
@@ -484,8 +500,11 @@ internal fun AllQuotesScreen(
                         )
                     }
                 }
+            }
 
-                LazyColumn(
+            // 列表始终渲染：多选模式下顶部换成选择工具条，下方仍要能看到并勾选金句。
+            // 旧实现把 LazyColumn 放进了 else（非多选）分支，进入多选后整块列表消失。
+            LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -537,6 +556,7 @@ internal fun AllQuotesScreen(
                                         EmptyAction(text = "查看全部金句") {
                                             selectedCategoryId = null
                                             favoriteOnly = false
+                                            query = ""
                                         }
                                     }
                                 }
@@ -544,7 +564,6 @@ internal fun AllQuotesScreen(
                         }
                     }
                 }
-            }
         }
 
         val confirmOpen = deletingQuote != null || showDeleteSelected || showMoveSelected
@@ -552,6 +571,8 @@ internal fun AllQuotesScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    // 全屏 Dialog 没有系统栏自动让位：FAB 必须避开底部导航栏/手势条
+                    .navigationBarsPadding()
                     .padding(24.dp)
                     .size(56.dp)
                     .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
@@ -828,25 +849,41 @@ private fun QuoteRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (selectionActive) {
+                        // 整行就是一个复选开关：TalkBack 能读出已选/未选，热区覆盖整行
+                        Modifier.toggleable(
+                            value = selected,
+                            role = Role.Checkbox,
+                            onValueChange = { onToggleSelection() },
+                        ).semantics(mergeDescendants = true) {}
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(vertical = 14.dp),
             verticalAlignment = Alignment.Top,
         ) {
             if (selectionActive) {
                 SelectionMarker(
                     selected = selected,
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .clickable(onClickLabel = "选择这句金句") { onToggleSelection() },
+                    modifier = Modifier.padding(top = 2.dp),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
             }
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = if (selectionActive) "选择这句金句" else "应用这句金句",
-                    ) { onTap() },
+                    .then(
+                        if (selectionActive) {
+                            Modifier
+                        } else {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = "应用这句金句",
+                            ) { onTap() }
+                        }
+                    ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(

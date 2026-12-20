@@ -54,8 +54,11 @@ object AppPrefs {
      * 2026-12-07：按代码实际行为重写——补上「设备标识」「OpenID 而非用户号」「VIBRATE 权限」
      * 「通知留档 / 备份 / 日志的保存期限」「Markdown 导出」，并修正「回跳凭据 10 分钟有效」。
      * 老用户升级后会重新看到一次隐私弹窗，这是预期的。
+     *
+     * 2026-12-17：新增「通过系统文件选择器读取用户明确选择的 Markdown/文本文件用于导入金句」
+     * 的本地处理说明；同样需要让老用户重新看到并同意新版本。
      */
-    const val CURRENT_PRIVACY_VERSION = "2026-12-07"
+    const val CURRENT_PRIVACY_VERSION = "2026-12-17"
 
     /**
      * 拆分区（app_settings → consent_prefs）之前，用户实际同意过的最后一版政策。

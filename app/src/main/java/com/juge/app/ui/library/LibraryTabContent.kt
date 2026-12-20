@@ -207,7 +207,10 @@ fun LibraryTabContent(
 
     // 从「全部金句」进入录入/编辑时先收起全屏页：两层 Dialog 同时开着时，
     // 后组合的全句页会盖住表单。表单保存或取消后回到原页（与鸿蒙版同一路径）。
-    LaunchedEffect(editingReminder, showAddReminderDialog) {
+    // 必须等 isLoaded：旋转/重建后首帧 editingReminder 还没从库里解析出来是 null，
+    // 若此时就判定「表单已关闭」会把全部金句页提前重开并盖住编辑弹窗。
+    LaunchedEffect(isLoaded, editingReminder, showAddReminderDialog) {
+        if (!isLoaded) return@LaunchedEffect
         if (reopenAllQuotesAfterForm && editingReminder == null && !showAddReminderDialog) {
             showAllQuotes = true
             reopenAllQuotesAfterForm = false
@@ -275,7 +278,13 @@ fun LibraryTabContent(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // 列表视口让出底部系统导航栏：FAB 自己带了 navigationBarsPadding，
+                // 三键导航下若不把列表末端也抬到导航栏之上，最后一条仍会被 FAB 压住。
+                .navigationBarsPadding()
+        ) {
             if (selection.active) {
                 SelectionToolbar(
                     count = selection.selectedIds.size,
@@ -646,6 +655,7 @@ fun LibraryTabContent(
             AllQuotesScreen(
                 reminders = reminders,
                 categories = categories,
+                isLoaded = isLoaded,
                 widgetUsageByReminderId = widgetUsageByReminderId,
                 onPick = { reminder ->
                     onReminderClick(reminder)

@@ -1,10 +1,12 @@
 package com.juge.app
 
 import com.juge.app.data.Category
+import com.juge.app.data.QuoteLimits
 import com.juge.app.data.QuoteMarkdownExporter
 import com.juge.app.data.QuoteMarkdownImporter
 import com.juge.app.data.Reminder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuoteMarkdownImporterTest {
@@ -93,5 +95,60 @@ class QuoteMarkdownImporterTest {
         assertEquals(1, parsed.duplicates)
         assertEquals("同一句", parsed.quotes.single().content)
         assertEquals("苏轼", parsed.quotes.single().source)
+    }
+
+    @Test
+    fun `标题中的 C井号不被当作闭合标记吞掉`() {
+        val markdown = "## C#\n\n> 第一句\n\n## 文学 ##\n\n> 第二句"
+
+        val parsed = QuoteMarkdownImporter.parse(markdown)
+
+        assertEquals(listOf("C#", "文学"), parsed.quotes.map { it.categoryName })
+    }
+
+    @Test
+    fun `导入跳过超长正文与出处并计数`() {
+        val markdown = """
+            ## 文学
+
+            > ${"长".repeat(501)}
+
+            > 出处超长
+
+            > —— ${"作".repeat(121)}
+
+            > 正常保留
+
+            > —— 作者
+        """.trimIndent()
+
+        val parsed = QuoteMarkdownImporter.parse(markdown)
+
+        assertEquals(1, parsed.quotes.size)
+        assertEquals(2, parsed.invalid)
+        assertEquals("正常保留", parsed.quotes.single().content)
+        assertEquals("作者", parsed.quotes.single().source)
+    }
+
+    @Test
+    fun `正文里的破折号句子不会被默认解析拆成出处`() {
+        val parsed = QuoteMarkdownImporter.parse("生活——就是一场旅行")
+
+        assertEquals("生活——就是一场旅行", parsed.quotes.single().content)
+        assertEquals("", parsed.quotes.single().source)
+    }
+
+    @Test
+    fun `超过单次导入条数上限时截断并标记`() {
+        val text = buildString {
+            repeat(QuoteLimits.MAX_IMPORT_ITEMS + 5) { index ->
+                append("句").append(index).append('\n')
+            }
+        }
+
+        val parsed = QuoteMarkdownImporter.parse(text)
+
+        assertEquals(QuoteLimits.MAX_IMPORT_ITEMS, parsed.quotes.size)
+        assertTrue(parsed.truncated)
     }
 }

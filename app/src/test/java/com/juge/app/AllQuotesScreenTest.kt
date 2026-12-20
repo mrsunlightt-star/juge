@@ -4,13 +4,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
 import com.juge.app.ui.library.AllQuotesScreen
@@ -62,6 +69,7 @@ class AllQuotesScreenTest {
 
     private fun setScreen(
         items: () -> List<Reminder> = { listOf(first, second, third) },
+        isLoaded: () -> Boolean = { true },
         onToggleFavorite: (Reminder) -> Unit = {},
         onAdd: () -> Unit = {},
     ) {
@@ -70,6 +78,7 @@ class AllQuotesScreenTest {
                 AllQuotesScreen(
                     reminders = items(),
                     categories = listOf(poetry, prose),
+                    isLoaded = isLoaded(),
                     onPick = {},
                     onAddReminder = onAdd,
                     onToggleFavorite = onToggleFavorite,
@@ -139,5 +148,91 @@ class AllQuotesScreenTest {
 
         compose.onNodeWithContentDescription("录入新句").performClick()
         assertEquals(1, adds)
+    }
+
+    @Test
+    fun `收藏筛选开启时点全部会清空筛选恢复全部金句`() {
+        val items = listOf(first.copy(isFavorite = true), second, third)
+        setScreen(items = { items })
+
+        compose.onNodeWithText("★ 收藏 1").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("第二句").assertDoesNotExist()
+
+        compose.onNodeWithText("全部 3").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("第一句").assertExists()
+        compose.onNodeWithText("第二句").assertExists()
+        compose.onNodeWithText("第三句").assertExists()
+    }
+
+    @Test
+    fun `空态查看全部金句同时清空搜索关键字`() {
+        val items = listOf(first.copy(isFavorite = true), second, third)
+        setScreen(items = { items })
+
+        compose.onNodeWithText("★ 收藏 1").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("不存在")
+        compose.waitForIdle()
+        compose.onNodeWithText("没有匹配的金句").assertExists()
+
+        compose.onNodeWithText("查看全部金句").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("没有匹配的金句").assertDoesNotExist()
+        compose.onNodeWithText("第二句").assertExists()
+    }
+
+    @Test
+    fun `多选行带复选框语义和选中状态`() {
+        setScreen()
+
+        compose.onAllNodesWithContentDescription("更多金句操作").onFirst().performClick()
+        compose.onNodeWithText("多选").performClick()
+        compose.waitForIdle()
+
+        compose.onNode(hasText("第一句") and isToggleable()).assertIsOn()
+        compose.onNode(hasText("第二句") and isToggleable()).assertIsOff().performClick()
+        compose.onNode(hasText("第二句") and isToggleable()).assertIsOn()
+        compose.onAllNodesWithText("已选择 2 条").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun `旋转重建首帧列表未加载时不清空已选集合`() {
+        val restoration = StateRestorationTester(compose)
+        var items by mutableStateOf(listOf(first, second, third))
+        var loaded by mutableStateOf(true)
+        restoration.setContent {
+            MyApplicationTheme {
+                AllQuotesScreen(
+                    reminders = items,
+                    categories = listOf(poetry, prose),
+                    isLoaded = loaded,
+                    onPick = {},
+                    onRenameCategory = {},
+                    onDeleteCategory = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.onAllNodesWithContentDescription("更多金句操作").onFirst().performClick()
+        compose.onNodeWithText("多选").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("已选择 1 条").onFirst().assertIsDisplayed()
+
+        // 模拟旋转：新组合首帧库列表还没读回来（isLoaded=false、reminders 为空）
+        loaded = false
+        items = emptyList()
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("已选择 1 条").onFirst().assertExists()
+
+        // 读库完成，列表回来，选中项仍保留
+        items = listOf(first, second, third)
+        loaded = true
+        compose.waitForIdle()
+        compose.onAllNodesWithText("已选择 1 条").onFirst().assertIsDisplayed()
     }
 }

@@ -86,7 +86,12 @@ internal object FuCardRenderer {
 
     fun drawChrome(scene: RenderScene) {
         val alpha = scene.alpha
-        if (alpha <= 0) return
+        val bg = scene.bgBitmap
+        if (alpha <= 0) {
+            // 背景不透明度为 0 时本函数不绘制，但自定义背景图由本次渲染持有，仍要释放
+            if (bg != null && !scene.bgFromCache && !bg.isRecycled) bg.recycle()
+            return
+        }
         val canvas = scene.canvas
         val outer = scene.outerRect
         val card = cardRect(outer)
@@ -124,7 +129,6 @@ internal object FuCardRenderer {
         }
         canvas.drawPath(cardPath, cardPaint)
 
-        val bg = scene.bgBitmap
         if (bg != null && !bg.isRecycled) {
             val bgSave = canvas.save()
             canvas.clipPath(cardPath)

@@ -69,4 +69,21 @@ class PrivacyConsentMigrationTest {
 
         assertTrue(AppPrefs.isPrivacyAccepted(context))
     }
+
+    @Test
+    fun `同意过 2026-12-07 旧版政策的用户会重新看到弹窗`() {
+        context.getSharedPreferences("consent_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("legacy_split_done", true)
+            .putString("privacy_accepted_version", "2026-12-07")
+            .commit()
+
+        assertFalse(
+            "政策新增导入文件读取说明后，旧版同意记录不能视为同意当前版本",
+            AppPrefs.isPrivacyAccepted(context),
+        )
+
+        AppPrefs.setPrivacyAccepted(context)
+        assertTrue(AppPrefs.isPrivacyAccepted(context))
+    }
 }

@@ -1,5 +1,6 @@
 package com.juge.app.render
 
+import android.annotation.SuppressLint
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Build
@@ -752,6 +753,7 @@ internal object CardTextRenderer {
         // 时退到装饰块左侧，绝不压在装饰上，也不为它另起一行悬在装饰上方。
         val sourceTop = sourceFrame.bottom - sourceHeight
         var sourceRight = sourceFrame.right
+        var sourceLeft = sourceFrame.left
         val sourceCenterX = (sourceFrame.left + sourceFrame.right) / 2f
         for (obstacle in box.sourceObstacles) {
             val verticallyOverlaps = sourceTop < obstacle.bottom + obstacleGap &&
@@ -760,10 +762,15 @@ internal object CardTextRenderer {
             val obstacleIsOnRight = (obstacle.left + obstacle.right) / 2f >= sourceCenterX
             if (obstacleIsOnRight) {
                 sourceRight = minOf(sourceRight, obstacle.left - obstacleGap)
+            } else {
+                // 左半侧障碍（大眼猫咪的沙发、小猫咪的橘猫）同样收窄左边界，
+                // 否则长出处会压到插画上
+                sourceLeft = maxOf(sourceLeft, obstacle.right + obstacleGap)
             }
         }
-        sourceRight = sourceRight.coerceAtLeast(sourceFrame.left + 1f)
-        val sourceBoxWidth = (sourceRight - sourceFrame.left).coerceAtLeast(1f)
+        sourceLeft = sourceLeft.coerceAtMost(sourceFrame.right - 1f)
+        sourceRight = sourceRight.coerceAtLeast(sourceLeft + 1f)
+        val sourceBoxWidth = (sourceRight - sourceLeft).coerceAtLeast(1f)
         val sourceLayout = if (sourcePaint != null) {
             buildSourceLayout(source, sourcePaint, sourceBoxWidth)
         } else {
@@ -1026,6 +1033,15 @@ internal object CardTextRenderer {
             for ((index, flowedLine) in flowed.withIndex()) {
                 val (text, width, left) = flowedLine
                 if (text.isEmpty()) continue
+                val baseline = startY + baselineOffset + index * lineHeight
+                // 逐行避障时每行都是独立的单行布局，Android 的段末行不参与两端对齐，
+                // 单行布局的唯一一行就是末行——必须自己把非末行拉伸到可用宽度。
+                if (isJustify && index < flowed.lastIndex &&
+                    !text.endsWith("\n") && text.isNotBlank()
+                ) {
+                    drawJustifiedLine(canvas, text, textPaint, left, baseline, width)
+                    continue
+                }
                 val lineLayout = buildBodyLayout(
                     body = text,
                     paint = textPaint,
@@ -1036,7 +1052,6 @@ internal object CardTextRenderer {
                     isJustify = isJustify,
                     maxLines = 1,
                 )
-                val baseline = startY + baselineOffset + index * lineHeight
                 val lineTop = baseline - lineLayout.getLineBaseline(0)
                 canvas.save()
                 canvas.translate(left, lineTop)
@@ -1052,7 +1067,95 @@ internal object CardTextRenderer {
         }
 
         if (sourceLayout != null) {
-            drawSource(scene, sourceFrame.left, sourceTop, sourceLayout)
+            drawSource(scene, sourceLeft, sourceTop, sourceLayout)
+        }
+    }
+
+    /**
+     * 把一行文字按 [targetWidth] 两端对齐画到画布上（逐行避障路径专用）。
+     *
+     * Android 的 `JUSTIFICATION_MODE_INTER_WORD` 不拉伸段落末行；逐行路径每行都是
+     * `maxLines = 1` 的独立布局，唯一一行永远是末行，直接交给 StaticLayout 会让
+     * JUSTIFY 静默退化成左对齐。这里对非末行自己分配剩余空间：有空白时把余量均分到
+     * 空白间隙（拉丁按词、中文按空格分组），没有空白时（中文逐字）均分到字与字之间。
+     */
+    private fun drawJustifiedLine(
+        canvas: android.graphics.Canvas,
+        text: String,
+        paint: TextPaint,
+        left: Float,
+        baseline: Float,
+        targetWidth: Float,
+    ) {
+        val visible = text.trimEnd(' ', '\t', '\u3000', '\n', '\r')
+        if (visible.isEmpty()) return
+        val extra = targetWidth - paint.measureText(visible)
+        if (extra <= 0f) {
+            canvas.drawText(visible, left, baseline, paint)
+            return
+        }
+        val tokens = ArrayList<String>()
+        val isSpace = ArrayList<Boolean>()
+        val word = StringBuilder()
+        fun flushWord() {
+            if (word.isNotEmpty()) {
+                tokens += word.toString()
+                isSpace += false
+                word.setLength(0)
+            }
+        }
+        var cursor = 0
+        while (cursor < visible.length) {
+            val ch = visible[cursor]
+            when {
+                ch.isWhitespace() -> {
+                    flushWord()
+                    while (cursor < visible.length && visible[cursor].isWhitespace()) cursor++
+                    // 跳过行首空白；行内连续空白合并成一个可拉伸间隙
+                    if (tokens.isNotEmpty()) {
+                        tokens += " "
+                        isSpace += true
+                    }
+                }
+                ch.code < 128 -> {
+                    word.append(ch)
+                    cursor++
+                }
+                else -> {
+                    // 中文与全角标点逐字可断
+                    flushWord()
+                    tokens += ch.toString()
+                    isSpace += false
+                    cursor++
+                }
+            }
+        }
+        flushWord()
+        while (tokens.isNotEmpty() && isSpace.last()) {
+            tokens.removeAt(tokens.lastIndex)
+            isSpace.removeAt(isSpace.lastIndex)
+        }
+        if (tokens.isEmpty()) return
+        val hasSpaces = isSpace.any { it }
+        val gapCount = if (hasSpaces) {
+            isSpace.count { it }
+        } else {
+            (tokens.size - 1).coerceAtLeast(0)
+        }
+        val extraPerGap = if (gapCount > 0) extra / gapCount else 0f
+        var x = left
+        for (index in tokens.indices) {
+            if (!isSpace[index]) {
+                canvas.drawText(tokens[index], x, baseline, paint)
+                x += paint.measureText(tokens[index])
+            }
+            if (hasSpaces) {
+                if (isSpace[index]) {
+                    x += paint.measureText(" ") + extraPerGap
+                }
+            } else if (index < tokens.lastIndex) {
+                x += extraPerGap
+            }
         }
     }
 
@@ -1076,9 +1179,21 @@ internal object CardTextRenderer {
                     setMaxLines(maxLines)
                     setEllipsize(android.text.TextUtils.TruncateAt.END)
                 }
-                if (isJustify) setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD)
+                applyJustificationIfNeeded(isJustify)
             }
             .build()
+
+    /**
+     * API 26 才有的词间两端对齐。调用方 [isJustify] 已带 `SDK_INT >= O` 守卫，
+     * 这里单独收成小函数并抑制 Lint 的跨函数误报（NewApi / InlinedApi）。
+     */
+    @SuppressLint("NewApi", "InlinedApi")
+    private fun StaticLayout.Builder.applyJustificationIfNeeded(isJustify: Boolean): StaticLayout.Builder {
+        if (isJustify) {
+            setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD)
+        }
+        return this
+    }
 
     /** 出处的单行 StaticLayout：固定右下对齐、16sp 画笔、单行省略 */
     private fun buildSourceLayout(
@@ -1151,16 +1266,19 @@ internal object CardTextRenderer {
             val regular = style.font.getTypeface(context)
             val boldFace = if (style.fontBold) style.font.getTypeface(context, bold = true) else regular
             val realBold = style.fontBold && boldFace !== regular
-            typeface = boldFace
-
-            val styleFlags = when {
-                style.fontBold && style.fontItalic && !realBold -> android.graphics.Typeface.BOLD_ITALIC
-                style.fontBold && !realBold -> android.graphics.Typeface.BOLD
-                style.fontItalic -> android.graphics.Typeface.ITALIC
-                else -> android.graphics.Typeface.NORMAL
-            }
-            if (styleFlags != android.graphics.Typeface.NORMAL) {
-                typeface = android.graphics.Typeface.create(style.font.getTypeface(context), styleFlags)
+            typeface = when {
+                // 真 Bold 字库 + 斜体：以 Bold 面为基底合成斜体。
+                // 用 Regular 合成 BOLD_ITALIC / ITALIC 会把真 Bold 覆盖回普通字重。
+                realBold && style.fontItalic ->
+                    android.graphics.Typeface.create(boldFace, android.graphics.Typeface.ITALIC)
+                realBold -> boldFace
+                style.fontBold && style.fontItalic ->
+                    android.graphics.Typeface.create(regular, android.graphics.Typeface.BOLD_ITALIC)
+                style.fontBold ->
+                    android.graphics.Typeface.create(regular, android.graphics.Typeface.BOLD)
+                style.fontItalic ->
+                    android.graphics.Typeface.create(regular, android.graphics.Typeface.ITALIC)
+                else -> regular
             }
 
             // 字间距

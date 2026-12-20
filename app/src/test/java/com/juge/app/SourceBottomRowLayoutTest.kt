@@ -3,6 +3,7 @@ package com.juge.app
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.juge.app.data.WidgetStyle
+import com.juge.app.data.WidgetShape
 import com.juge.app.render.CardTextRenderer
 import com.juge.app.render.RenderScene
 import org.junit.Assert.assertEquals
@@ -90,6 +91,17 @@ class SourceBottomRowLayoutTest {
                         "$label 出处没有贴到可用右端：右沿 ${b.right}，可用右端 $rightLimit",
                         b.right >= rightLimit - 0.06f * blank.width,
                     )
+                    // 左下侧装饰（大眼猫咪的沙发、小猫咪的橘猫）同样要收窄出处左边界
+                    for (obstacle in box.sourceObstacles) {
+                        val overlaps = b.bottom > obstacle.top && b.top < obstacle.bottom
+                        val onRight = (obstacle.left + obstacle.right) / 2f >= (frame.left + frame.right) / 2f
+                        if (overlaps && !onRight) {
+                            assertTrue(
+                                "$label 出处压到左下装饰：出处左沿 ${b.left}，装饰右沿 ${obstacle.right}",
+                                b.left >= obstacle.right - 1f,
+                            )
+                        }
+                    }
 
                     // 正文与出处互不重叠：出处所在矩形区域内，带正文的渲染应与「只有出处」逐像素一致
                     assertTrue(
@@ -194,6 +206,80 @@ class SourceBottomRowLayoutTest {
         } finally {
             blank.recycle()
             filled.recycle()
+        }
+    }
+
+    @Test
+    fun `大眼猫咪与小猫咪的长出处避开左下装饰不压插画`() {
+        val longSource = "欧阳修《醉翁亭记》与苏轼《赤壁赋》"
+        for ((presetId, size) in listOf(
+            "p_big_eye_cat" to (250 to 110),
+            "p_little_kitten" to (250 to 110),
+        )) {
+            val style = WidgetStyle.PRESETS.single { it.presetId == presetId }
+            val blank = render(style, size.first, size.second, "", "")
+            val sourceOnly = render(style, size.first, size.second, "", longSource)
+            try {
+                val box = textBoxOf(style, size.first, size.second, blank)
+                val bounds = diffBounds(blank, sourceOnly)
+                assertNotNull("$presetId 应画出长出处", bounds)
+                val b = bounds!!
+                var checkedLeftObstacle = false
+                for (obstacle in box.sourceObstacles) {
+                    val overlaps = b.bottom > obstacle.top && b.top < obstacle.bottom
+                    val onRight = (obstacle.left + obstacle.right) / 2f >=
+                        (box.left + box.width / 2f)
+                    if (overlaps && !onRight) {
+                        checkedLeftObstacle = true
+                        assertTrue(
+                            "$presetId 长出处压到左侧装饰：出处左沿 ${b.left}，装饰右沿 ${obstacle.right}",
+                            b.left >= obstacle.right - 1f,
+                        )
+                    }
+                }
+                assertTrue("$presetId 应存在与出处纵向重叠的左侧装饰", checkedLeftObstacle)
+            } finally {
+                blank.recycle()
+                sourceOnly.recycle()
+            }
+        }
+    }
+
+    @Test
+    fun `逐行避障路径下两端对齐仍会拉伸非末行`() {
+        val longBody =
+            "The quick brown fox jumps over the lazy dog and keeps running through the " +
+                "quiet meadow while the evening light fades slowly away into the distance"
+        val longSource = "Alexander Hamilton and James Madison, The Federalist Papers"
+        fun style(align: String) = WidgetStyle(
+            shape = WidgetShape.RECTANGLE,
+            fontSizeSp = 20f,
+            fontColor = Color.BLACK,
+            backgroundColor = Color.WHITE,
+            textAlign = align,
+        )
+        val blank = render(style("JUSTIFY"), 250, 250, "", "")
+        val left = render(style("LEFT"), 250, 250, longBody, longSource)
+        val justify = render(style("JUSTIFY"), 250, 250, longBody, longSource)
+        try {
+            val box = textBoxOf(style("JUSTIFY"), 250, 250, blank)
+            val leftBounds = diffBounds(blank, left)!!
+            val justifyBounds = diffBounds(blank, justify)!!
+            val leftFirst = firstLineInkBounds(blank, left, leftBounds.top.toInt())!!
+            val justifyFirst = firstLineInkBounds(blank, justify, justifyBounds.top.toInt())!!
+            val boxRight = box.left + box.width
+            assertTrue(
+                "两端对齐首行应铺满可用宽度：右沿 ${justifyFirst.right}/$boxRight，左对齐右沿 ${leftFirst.right}",
+                justifyFirst.right >= boxRight - blank.width * 0.02f,
+            )
+            assertTrue(
+                "两端对齐应比左对齐更靠右：${justifyFirst.right} vs ${leftFirst.right}",
+                justifyFirst.right > leftFirst.right,
+            )
+        } finally {
+            blank.recycle()
+            left.recycle()
+            justify.recycle()
         }
     }
 

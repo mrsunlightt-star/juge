@@ -43,11 +43,18 @@ object QuoteAttribution {
 
         // 只削破折号与空白：引号、后引号、」都属于正文本身，
         // 削掉会把「…别人的梦。"」变成「…别人的梦。」，正文的收尾引号就丢了。
-        val body = text.substring(0, index).trimEnd(' ', '\u3000', '—')
+        val rawBefore = text.substring(0, index)
+        val body = rawBefore.trimEnd(' ', '\u3000', '—')
         val source = text.substring(index).trimStart('—', ' ', '\u3000')
         if (body.isBlank() || source.isBlank()) return text to ""
         if (source.length > MAX_SOURCE_LENGTH) return text to ""
         if (source.any { it in SENTENCE_MARKS }) return text to ""
+        // 与 [splitTrailing] 同一安全边界：没有空白隔开、也不在句末标点之后的破折号
+        // 是正文里的转折（「生活——就是一场旅行」），不能当署名分隔。
+        val explicitSeparator =
+            rawBefore.lastOrNull()?.let { it == ' ' || it == '\u3000' || it == '\t' } == true ||
+                body.lastOrNull()?.let { it in SENTENCE_ENDINGS } == true
+        if (!explicitSeparator) return text to ""
         return body to source
     }
 
@@ -64,7 +71,22 @@ object QuoteAttribution {
      *
      * @return (正文, 出处)；认不出时原样返回 (raw, "")
      */
-    fun splitTrailing(raw: String): Pair<String, String> {
+    fun splitTrailing(raw: String): Pair<String, String> = splitTrailing(raw, legacyMigration = false)
+
+    /**
+     * 会把拆分结果永久写回数据库的场景（如 v11 迁移）专用：在 [splitTrailing] 的
+     * 保守判定上再要求分隔足够明确、出处本身不像一句话。
+     *
+     * 迁移不能猜：`生活——就是一场旅行`、`生活。——就是一场旅行` 这类正常句子
+     * 一旦被拆成正文 + 出处，原文就永久丢了。这里只接受：
+     * - 破折号前有空白（`正文 —— 作者` / `正文 -- 作者` / `正文 － 作者`），或
+     * - 句末标点后紧跟书名式出处（`正文。——作者《书名》`），或
+     * - 独立成行的出处行（最后一行以破折号开头）；
+     * 且出处不含空白、连接号、句读标点。单个半角 `-` 不参与迁移。
+     */
+    fun splitForMigration(raw: String): Pair<String, String> = splitTrailing(raw, legacyMigration = true)
+
+    private fun splitTrailing(raw: String, legacyMigration: Boolean): Pair<String, String> {
         val text = raw.replace("\r\n", "\n").replace('\r', '\n')
         if (text.isEmpty()) return text to ""
         val lineStart = text.lastIndexOf('\n') + 1
@@ -83,6 +105,7 @@ object QuoteAttribution {
             val source = normalize(line.substring(runEnd))
             if (body.isBlank() || source.isBlank()) continue
             if (!looksLikeSource(line, runStart, runEnd, run)) continue
+            if (legacyMigration && !isHighConfidenceMigrationSource(line, runStart, run, source)) continue
             if (source.length > MAX_SOURCE_LENGTH) continue
             if (source.any { it in SENTENCE_MARKS }) continue
             return body to source
@@ -110,15 +133,34 @@ object QuoteAttribution {
     }
 
     private fun looksLikeSource(line: String, runStart: Int, runEnd: Int, run: String): Boolean {
-        // 两个及以上的破折号本身就是明确的署名分隔
-        if (run.length >= 2) return true
+        // 行首的破折号：独立的出处行（调用方已保证它前面有正文）
+        if (runStart <= 0) return true
         if (run == "-") {
             // 单个半角连字符只在两侧都有空白时才算署名分隔
             return hasSpaceBefore(line, runStart) && hasSpaceAfter(line, runEnd)
         }
+        // 两侧有空白是明确的署名分隔
         if (hasSpaceBefore(line, runStart) || hasSpaceAfter(line, runEnd)) return true
-        if (runStart <= 0) return false
+        // 无空白的破折号必须紧跟在句末标点之后；否则「生活——就是一场旅行」
+        // 这类正文里的转折会被误拆成出处
         return line[runStart - 1] in SENTENCE_ENDINGS
+    }
+
+    private fun isHighConfidenceMigrationSource(
+        line: String,
+        runStart: Int,
+        run: String,
+        source: String,
+    ): Boolean {
+        // 单个半角连字符在正文里太常见（范围、英文短语），迁移不接受
+        if (run == "-") return false
+        if (source.any { it.isWhitespace() || isDash(it) || it in SENTENCE_MARKS }) return false
+        if (runStart <= 0) return true
+        // 破折号前有空白：明确的分隔写法（正文 —— 作者）
+        if (hasSpaceBefore(line, runStart)) return true
+        // 无空白时只认句末标点后紧跟书名式出处（正文。——作者《书名》）
+        val precededBySentenceEnd = line[runStart - 1] in SENTENCE_ENDINGS
+        return precededBySentenceEnd && source.contains('《') && source.contains('》')
     }
 
     private fun hasSpaceBefore(line: String, at: Int): Boolean =

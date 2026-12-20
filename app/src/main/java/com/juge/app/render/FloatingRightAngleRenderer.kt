@@ -78,7 +78,12 @@ internal object FloatingRightAngleRenderer {
      */
     fun drawChrome(scene: RenderScene) {
         val alpha = scene.alpha
-        if (alpha <= 0) return
+        val bg = scene.bgBitmap
+        if (alpha <= 0) {
+            // 背景不透明度为 0 时本函数不绘制，但自定义背景图由本次渲染持有，仍要释放
+            if (bg != null && !scene.bgFromCache && !bg.isRecycled) bg.recycle()
+            return
+        }
 
         val canvas = scene.canvas
         val paper = paperRect(scene.outerRect)
@@ -117,7 +122,6 @@ internal object FloatingRightAngleRenderer {
         canvas.drawPath(paperPath, paperPaint)
 
         // 3. 自定义背景图只铺进白卡；预设图由缓存管理，自定义图随本次渲染释放
-        val bg = scene.bgBitmap
         if (bg != null && !bg.isRecycled) {
             val bgSave = canvas.save()
             canvas.clipPath(paperPath)

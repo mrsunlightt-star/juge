@@ -320,7 +320,9 @@ fun AppTextField(
                 .padding(horizontal = 14.dp, vertical = verticalPadding),
             verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
         ) {
-            Box(modifier = Modifier.weight(1f)) {
+            // 文本输入区挂按下标记：页面手势层据此知道这次拖动起手在输入框里，
+            // 长按拖选区时即使 pager 没动也不会被当成翻页（只观察、不消费事件）。
+            Box(modifier = Modifier.weight(1f).swipeBackTextInput()) {
                 // 文字层：在所有输入层之下，光标 / 选区 / 输入连接都画在它上面。
                 // matchParentSize 保证画布与文本区同尺寸同偏移；测量只在 drawWithCache 的
                 // build 阶段做（文本 / 样式 / 宽度 / 行数变化时），动画帧只重绘、不重测、不重组。

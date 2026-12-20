@@ -43,9 +43,6 @@ import com.juge.app.data.AppFontSize
 import com.juge.app.data.AppPrefs
 import com.juge.app.data.Category
 import com.juge.app.data.DbHelper
-import com.juge.app.data.QuoteImportFile
-import com.juge.app.data.QuoteImportFileTooLargeException
-import com.juge.app.data.QuoteMarkdownImporter
 import com.juge.app.data.QuoteMarkdownExporter
 import com.juge.app.data.QuoteText
 import com.juge.app.data.Reminder
@@ -81,6 +78,7 @@ import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.sheetHandle
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -90,12 +88,6 @@ import timber.log.Timber
 
 /** 半页兜底吸附的静默判定：位移停止这么久、且没有手指/动画，才认为真的停在了半页 */
 private const val PAGE_SETTLE_DEBOUNCE_MS = 120L
-
-private data class QuoteImportOutcome(
-    val message: String,
-    val categories: List<Category>? = null,
-    val reminders: List<Reminder>? = null,
-)
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -525,105 +517,64 @@ fun MainAppScreen(
             )
         }
     }
-    var isExportingQuotes by rememberSaveable { mutableStateOf(false) }
-    var isImportingQuotes by rememberSaveable { mutableStateOf(false) }
+    // 导入/导出忙碌状态与任务本体都在进程级 QuoteTransferManager 里：
+    // 不再用 rememberSaveable 保存瞬态忙碌标记，旋转后任务继续跑、状态由任务真实复位。
+    val isExportingQuotes = QuoteTransferManager.isExporting
+    val isImportingQuotes = QuoteTransferManager.isImporting
     val quoteExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(QuoteMarkdownExporter.MIME_TYPE),
     ) { uri: Uri? ->
         if (uri == null) {
-            isExportingQuotes = false
-            return@rememberLauncherForActivityResult
-        }
-        scope.launch {
-            try {
-                val markdown = withContext(Dispatchers.IO) {
-                    QuoteMarkdownExporter.buildMarkdown(
-                        categories = dbHelper.getAllCategories(),
-                        reminders = dbHelper.getAllReminders(),
-                    )
-                }
-                withContext(Dispatchers.IO) {
-                    QuoteMarkdownExporter.write(context, uri, markdown)
-                }
-                Toast.makeText(context, "金句已导出为 Markdown 文件", Toast.LENGTH_SHORT).show()
-            } catch (error: Exception) {
-                Timber.e(error, "export quotes markdown failed")
-                Toast.makeText(context, "导出失败，请重试", Toast.LENGTH_SHORT).show()
-            } finally {
-                isExportingQuotes = false
-            }
+            QuoteTransferManager.cancelExport()
+        } else {
+            QuoteTransferManager.exportTo(uri, context, dbHelper)
         }
     }
     val quoteImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
         if (uri == null) {
-            isImportingQuotes = false
-            return@rememberLauncherForActivityResult
+            QuoteTransferManager.cancelImport()
+        } else {
+            QuoteTransferManager.importFrom(uri, context, dbHelper)
         }
-        scope.launch {
-            try {
-                val outcome = withContext(Dispatchers.IO) {
-                    val text = QuoteImportFile.read(context, uri)
-                    val parsed = QuoteMarkdownImporter.parse(text)
-                    if (parsed.quotes.isEmpty()) {
-                        return@withContext QuoteImportOutcome("没有找到可导入的金句")
-                    }
+    }
 
-                    val stats = dbHelper.importQuotes(parsed.quotes)
-                    val skipped = parsed.duplicates + stats.duplicates
-                    if (stats.inserted == 0) {
-                        val message = if (skipped > 0) {
-                            "这些金句都已在文库里"
-                        } else {
-                            "没有找到可导入的金句"
-                        }
-                        return@withContext QuoteImportOutcome(message)
-                    }
-
-                    var message = "已导入 ${stats.inserted} 条金句"
-                    if (stats.categories > 0) {
-                        message += "、新建 ${stats.categories} 个分类"
-                    }
-                    if (skipped > 0) {
-                        message += "，跳过 $skipped 条重复"
-                    }
-                    QuoteImportOutcome(
-                        message = message,
-                        categories = dbHelper.getAllCategories(),
-                        reminders = dbHelper.getAllReminders(),
-                    )
-                }
-                outcome.categories?.let { categories = it }
-                outcome.reminders?.let { reminders = it }
-                Toast.makeText(context, outcome.message, Toast.LENGTH_SHORT).show()
-            } catch (error: QuoteImportFileTooLargeException) {
-                Toast.makeText(context, "文件超过 8MB，请拆分后再导入", Toast.LENGTH_SHORT).show()
-            } catch (error: Exception) {
-                Timber.e(error, "import quotes failed")
-                Toast.makeText(context, "导入失败，请重试", Toast.LENGTH_SHORT).show()
-            } finally {
-                isImportingQuotes = false
+    // 导入完成后按库中最新内容刷新界面。任务可能在旧 Activity 销毁后才完成，
+    // 新组合读到自增后的 libraryVersion 也会重读一次，不会停在导入前的列表。
+    LaunchedEffect(QuoteTransferManager.libraryVersion) {
+        if (QuoteTransferManager.libraryVersion == 0) return@LaunchedEffect
+        withContext(Dispatchers.IO) {
+            val cats = dbHelper.getAllCategories()
+            val rems = dbHelper.getAllReminders()
+            val configs = dbHelper.getAllWidgetConfigs()
+            withContext(Dispatchers.Main) {
+                categories = cats
+                reminders = rems
+                widgetConfigs = configs
             }
         }
     }
 
     // 先确认库里有金句，避免让用户先选完保存位置才被告知「没有可导出的内容」。
     val startExportQuotes: () -> Unit = {
-        if (!isExportingQuotes && !isImportingQuotes) {
+        if (QuoteTransferManager.beginExport()) {
             scope.launch {
                 try {
                     val hasQuotes = withContext(Dispatchers.IO) {
                         dbHelper.getAllReminders().any { it.content.isNotBlank() }
                     }
                     if (hasQuotes) {
-                        isExportingQuotes = true
                         quoteExportLauncher.launch(QuoteMarkdownExporter.SUGGESTED_FILE_NAME)
                     } else {
+                        QuoteTransferManager.cancelExport()
                         Toast.makeText(context, "还没有金句可导出", Toast.LENGTH_SHORT).show()
                     }
+                } catch (cancelled: CancellationException) {
+                    QuoteTransferManager.cancelExport()
+                    throw cancelled
                 } catch (error: Exception) {
-                    isExportingQuotes = false
+                    QuoteTransferManager.cancelExport()
                     Timber.e(error, "prepare quotes markdown export failed")
                     Toast.makeText(context, "导出失败，请重试", Toast.LENGTH_SHORT).show()
                 }
@@ -631,12 +582,11 @@ fun MainAppScreen(
         }
     }
     val startImportQuotes: () -> Unit = {
-        if (!isImportingQuotes && !isExportingQuotes) {
-            isImportingQuotes = true
+        if (QuoteTransferManager.beginImport()) {
             try {
                 quoteImportLauncher.launch(arrayOf("text/*"))
             } catch (error: Exception) {
-                isImportingQuotes = false
+                QuoteTransferManager.cancelImport()
                 Timber.e(error, "open quote import document picker failed")
                 Toast.makeText(context, "导入失败，请重试", Toast.LENGTH_SHORT).show()
             }

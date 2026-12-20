@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.library.longPressMenuDragGestures
 import com.juge.app.ui.swipeBackToPage
+import com.juge.app.ui.swipeBackTextInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -197,6 +200,78 @@ class GestureStateAuditTest {
         compose.runOnIdle { target = "B" }
         compose.onNodeWithTag("drag").performTouchInput { cancel() }
         compose.runOnIdle { assertEquals(listOf("cancel:B"), received) }
+    }
+
+    @Test
+    fun textSelectionDragInsideTextInputDoesNotNavigateBack() {
+        var backCount = 0
+        compose.setContent {
+            val pager = rememberPagerState(initialPage = 1, pageCount = { 3 })
+            Box(Modifier.size(300.dp, 100.dp).swipeBackToPage(
+                pagerState = pager,
+                onSwipeBack = { backCount++ },
+            )) {
+                HorizontalPager(pager, modifier = Modifier.fillMaxSize().testTag("pager")) { page ->
+                    Box(
+                        Modifier.fillMaxSize().testTag("input").swipeBackTextInput()
+                            .pointerInput(Unit) {
+                                // 模拟输入框 / 文本选区：消费指针，pager 不会移动
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        event.changes.forEach { if (it.pressed) it.consume() }
+                                    }
+                                }
+                            }
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("input").performTouchInput {
+            down(center)
+            repeat(6) {
+                advanceEventTime(16)
+                moveBy(Offset(60f, 0f))
+            }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals("输入框内拖动不能让页面翻走", 0, backCount)
+    }
+
+    @Test
+    fun consumingChildDragWithoutPagerMovementDoesNotNavigateBack() {
+        var backCount = 0
+        compose.setContent {
+            val pager = rememberPagerState(initialPage = 1, pageCount = { 3 })
+            Box(Modifier.size(300.dp, 100.dp).swipeBackToPage(
+                pagerState = pager,
+                onSwipeBack = { backCount++ },
+            )) {
+                HorizontalPager(pager, modifier = Modifier.fillMaxSize().testTag("pager")) { page ->
+                    Box(
+                        Modifier.fillMaxSize().testTag("child").pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { if (it.pressed) it.consume() }
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("child").performTouchInput {
+            down(center)
+            repeat(6) {
+                advanceEventTime(16)
+                moveBy(Offset(60f, 0f))
+            }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals("pager 没被推动的子控件拖动不能触发页面翻页", 0, backCount)
     }
 
     private fun swipeRight(tag: String) {

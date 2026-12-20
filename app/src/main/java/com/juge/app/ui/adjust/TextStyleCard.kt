@@ -1,6 +1,4 @@
 package com.juge.app.ui.adjust
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import com.juge.app.data.QuoteAttribution
 import com.juge.app.data.QuoteText
+import com.juge.app.data.QuoteLimits
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.borderBlue
 
@@ -22,9 +21,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +51,11 @@ import kotlin.math.roundToInt
 /** 与 [CheckChip] 的水平内边距一致：三行步进器标签要和「系统默认」胶囊里的文字同一起点 */
 private val StepperLabelIndent = 12.dp
 
+/** 同一次点击里正文失焦与出处聚焦可能先后回调；用上一次识别的输入做一次幂等保护 */
+private class SourceDetectionGuard {
+    var lastKey: String? = null
+}
+
 /** 文本内容与字形定制卡片：金句输入、字体、字号、加粗/倾斜/阴影、对齐方式。 */
 @Composable
 internal fun TextStyleCard(
@@ -68,13 +74,34 @@ internal fun TextStyleCard(
     // 超出上限时不再静默吞键：用户会以为输入法卡住了，其实每个字都被丢掉。
     // 先让文字进状态（编辑框里能看见），再在输入框下说明「只保存了前 500 字」。
     var overflowed by remember { mutableStateOf(false) }
+    var sourceOverflowed by remember { mutableStateOf(false) }
+    // onFocusChanged 在首次挂载时也会回调一次 isFocused=false；不能把它当成「用户离开了输入框」，
+    // 否则打开编辑页的瞬间就会自动拆句并落库。
+    var contentHadFocus by remember { mutableStateOf(false) }
+    var sourceHadFocus by remember { mutableStateOf(false) }
+
+    // 所有识别 / 规范化 / 样式提交都读「最新」组合值，而不是重启协程时捕获的旧闭包：
+    // 之前出处行上的 pointerInput 只在正文/出处变化时重启，调完字号、字体后再点出处行，
+    // 会把旧的 selectedStyle 写回数据库与桌面。这里统一用 rememberUpdatedState 兜底。
+    val latestStyle by rememberUpdatedState(selectedStyle)
+    val latestContent by rememberUpdatedState(selectedContent)
+    val latestSource by rememberUpdatedState(selectedSource)
+    val latestWidgetId by rememberUpdatedState(selectedWidgetId)
+    val latestReminderId by rememberUpdatedState(selectedReminderId)
+    val latestOnStyleStateChange by rememberUpdatedState(onStyleStateChange)
+    val latestOnContentStateChange by rememberUpdatedState(onContentStateChange)
+    val latestOnSourceStateChange by rememberUpdatedState(onSourceStateChange)
+    val latestOnStyleChange by rememberUpdatedState(onStyleChange)
+    val detectionGuard = remember { SourceDetectionGuard() }
+    // 每次重组（状态已更新）后清掉幂等键；只拦截同一帧内连续触发的重复回调
+    SideEffect { detectionGuard.lastKey = null }
 
     // 所有步进器 / 胶囊共用：先更新内存态（预览立即跟手），再按原有防抖链路落库
     fun applyStyle(newStyle: WidgetStyle) {
-        onStyleStateChange(newStyle)
-        onStyleChange(
-            selectedWidgetId, selectedReminderId,
-            QuoteText(selectedContent, selectedSource), newStyle,
+        latestOnStyleStateChange(newStyle)
+        latestOnStyleChange(
+            latestWidgetId, latestReminderId,
+            QuoteText(latestContent, latestSource), newStyle,
         )
     }
 
@@ -86,27 +113,33 @@ internal fun TextStyleCard(
      * 绝不覆盖，避免吞掉用户手填的署名。
      */
     fun detectSource() {
-        if (selectedSource.isNotBlank() || selectedContent.isBlank()) return
-        val (body, source) = QuoteAttribution.splitTrailing(selectedContent)
-        if (source.isBlank() || body == selectedContent) return
+        val content = latestContent
+        val currentSource = latestSource
+        if (currentSource.isNotBlank() || content.isBlank()) return
+        val (body, source) = QuoteAttribution.splitTrailing(content)
+        if (source.isBlank() || body == content) return
+        val key = content + "\u0000" + currentSource
+        if (detectionGuard.lastKey == key) return
+        detectionGuard.lastKey = key
         // 拆分只减少正文长度，不会改变「是否曾超出 500 字」这一事实，提示保持原样
-        val capped = body.take(500)
-        onContentStateChange(capped)
-        onSourceStateChange(source)
-        onStyleChange(
-            selectedWidgetId, selectedReminderId, QuoteText(capped, source), selectedStyle,
+        val capped = body.take(QuoteLimits.MAX_CONTENT_LENGTH)
+        latestOnContentStateChange(capped)
+        latestOnSourceStateChange(source)
+        latestOnStyleChange(
+            latestWidgetId, latestReminderId, QuoteText(capped, source), latestStyle,
         )
         Toast.makeText(context, "已识别出处，可在下方修改", Toast.LENGTH_SHORT).show()
     }
 
     /** 出处失焦时统一写法：去掉首尾空白与开头的破折号 */
     fun normalizeSource() {
-        val normalized = QuoteAttribution.normalize(selectedSource)
-        if (normalized != selectedSource) {
-            onSourceStateChange(normalized)
-            onStyleChange(
-                selectedWidgetId, selectedReminderId,
-                QuoteText(selectedContent, normalized), selectedStyle,
+        val currentSource = latestSource
+        val normalized = QuoteAttribution.normalize(currentSource)
+        if (normalized != currentSource) {
+            latestOnSourceStateChange(normalized)
+            latestOnStyleChange(
+                latestWidgetId, latestReminderId,
+                QuoteText(latestContent, normalized), latestStyle,
             )
         }
     }
@@ -154,7 +187,14 @@ internal fun TextStyleCard(
                 // 外层白卡承担输入框边界，内层不再画第二层白底
                 containerColor = Color.Transparent,
                 focusedContainerColor = Color.Transparent,
-                onFocusChange = { focused -> if (!focused) detectSource() },
+                onFocusChange = { focused ->
+                    if (focused) {
+                        contentHadFocus = true
+                    } else if (contentHadFocus) {
+                        contentHadFocus = false
+                        detectSource()
+                    }
+                },
             )
             // 字数提示留在卡内、正文下方
             AppText(
@@ -177,24 +217,13 @@ internal fun TextStyleCard(
                 color = borderBlue,
             )
             // 出处：可选、单行；失焦时去掉用户可能顺手写上的破折号。
-            // 按下出处行就先识别一次：真实使用中用户可能直接点进来修改，键盘/焦点
-            // 路径在个别机型上未必按顺序回调；这里只观察、不消费，不影响输入。
+            // 识别统一由正文失焦 / 出处聚焦驱动（见 detectSource）：
+            // 之前这里挂的 pointerInput 按下即识别且只按正文/出处重启，既会持有旧样式闭包，
+            // 又会在从出处行起手滚动页面时误触发。不要恢复这个监听。
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp)
-                    // 键上正文/出处：识别函数读的是当前组合的值，内容一变就重启这个轻量观察者
-                    .pointerInput(selectedContent, selectedSource) {
-                        awaitPointerEventScope {
-                            var wasPressed = false
-                            while (true) {
-                                val pressed = awaitPointerEvent(PointerEventPass.Initial)
-                                    .changes.any { it.pressed }
-                                if (pressed && !wasPressed) detectSource()
-                                wasPressed = pressed
-                            }
-                        }
-                    },
+                    .padding(start = 14.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppText("出处", role = AppTextRole.label)
@@ -202,11 +231,21 @@ internal fun TextStyleCard(
                 AppTextField(
                     value = selectedSource,
                     onValueChange = {
-                        if (it.length <= 120) {
-                            onSourceStateChange(it)
-                            onStyleChange(
-                                selectedWidgetId, selectedReminderId,
-                                QuoteText(selectedContent, it), selectedStyle,
+                        if (it.length <= QuoteLimits.MAX_SOURCE_LENGTH) {
+                            sourceOverflowed = false
+                            latestOnSourceStateChange(it)
+                            latestOnStyleChange(
+                                latestWidgetId, latestReminderId,
+                                QuoteText(latestContent, it), latestStyle,
+                            )
+                        } else {
+                            // 与正文框一致：先截到上限并保存，再把「被截了」明确告诉用户
+                            sourceOverflowed = true
+                            val capped = it.take(QuoteLimits.MAX_SOURCE_LENGTH)
+                            latestOnSourceStateChange(capped)
+                            latestOnStyleChange(
+                                latestWidgetId, latestReminderId,
+                                QuoteText(latestContent, capped), latestStyle,
                             )
                         }
                     },
@@ -214,12 +253,31 @@ internal fun TextStyleCard(
                     modifier = Modifier.weight(1f),
                     textStyle = AppType.body,
                     singleLine = true,
+                    isError = sourceOverflowed,
                     containerColor = Color.Transparent,
                     focusedContainerColor = Color.Transparent,
                     onFocusChange = { focused ->
-                        // 点进出处框也视为「正文已经写完」：先识别，再把焦点交给用户修改
-                        if (focused) detectSource() else normalizeSource()
+                        if (focused) {
+                            sourceHadFocus = true
+                            // 点进出处框也视为「正文已经写完」：先识别，再把焦点交给用户修改
+                            detectSource()
+                        } else if (sourceHadFocus) {
+                            sourceHadFocus = false
+                            normalizeSource()
+                        }
                     },
+                )
+            }
+            if (sourceOverflowed) {
+                AppText(
+                    text = "最多 ${QuoteLimits.MAX_SOURCE_LENGTH} 字，超出的部分未保存（当前已保留 ${selectedSource.length} 字）",
+                    role = AppTextRole.caption,
+                    color = dangerRed,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .padding(bottom = 6.dp),
+                    textAlign = TextAlign.End,
                 )
             }
         }

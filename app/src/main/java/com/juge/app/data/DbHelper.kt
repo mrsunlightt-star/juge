@@ -220,9 +220,10 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
     /**
      * 幂等补上 widget_config.source 列（v11），并把正文尾部的署名拆出来回填。
      *
-     * 回填用 [QuoteAttribution.splitTrailing]：只认最后一行的尾部破折号段，
-     * 且出处过长 / 含句读标点时不拆——与编辑页的自动识别完全同一套规则。
-     * 已有 source 的行不覆盖，用户单独填过的出处优先。
+     * 回填用 [QuoteAttribution.splitForMigration]：只拆分高置信度署名（空白分隔的
+     * `正文 —— 作者`、句末标点后的书名式出处、独立出处行），绝不把
+     * `生活——就是一场旅行` 这类正常句子永久改写。已有 source 的行不覆盖，
+     * 用户单独填过的出处优先。
      */
     private fun addWidgetConfigSourceColumn(db: SQLiteDatabase) {
         // 表还没建（极老结构）时无事可做：v5 的建表路径会把 source 一并建出来
@@ -240,11 +241,13 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         if (!hasColumn) {
             db.execSQL("ALTER TABLE widget_config ADD COLUMN source TEXT NOT NULL DEFAULT ''")
         }
-        // 回填：正文里还内嵌着署名的存量行拆成两列
+        // 回填：正文里还内嵌着署名的存量行拆成两列。
+        // 不在 SQL 里按字符集预筛（会漏单破折号，也会把正常破折号句子筛进来）：
+        // widget_config 行数很少，直接读所有 source 为空的行，用统一的高置信度规则判断。
         val pending = mutableListOf<Triple<Long, String, String>>()
         db.rawQuery(
             "SELECT id, content FROM widget_config " +
-                "WHERE (source IS NULL OR source = '') AND content LIKE '%——%'",
+                "WHERE source IS NULL OR source = ''",
             null,
         ).use { cursor ->
             val idIdx = cursor.getColumnIndexOrThrow("id")
@@ -252,7 +255,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idIdx)
                 val content = cursor.getString(contentIdx) ?: continue
-                val (body, source) = QuoteAttribution.splitTrailing(content)
+                val (body, source) = QuoteAttribution.splitForMigration(content)
                 if (source.isNotBlank() && body != content) pending += Triple(id, body, source)
             }
         }
@@ -645,12 +648,25 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             }
 
             var duplicates = 0
+            var invalid = 0
             val fresh = mutableListOf<ReminderImportItem>()
             items.forEach { item ->
                 val (body, extractedSource) = QuoteAttribution.resolve(item.content, item.source)
                 val content = body.trim()
                 if (content.isEmpty()) return@forEach
                 val source = QuoteAttribution.normalize(extractedSource)
+                // 与单条录入/编辑同一口径：正文最多 500 字、出处最多 120 字。
+                // 超限条目跳过并计数，不能把导入变成绕过长度校验的后门。
+                if (content.length > QuoteLimits.MAX_CONTENT_LENGTH ||
+                    source.length > QuoteLimits.MAX_SOURCE_LENGTH
+                ) {
+                    invalid++
+                    return@forEach
+                }
+                if (fresh.size >= QuoteLimits.MAX_IMPORT_ITEMS) {
+                    invalid++
+                    return@forEach
+                }
                 val key = QuoteMarkdownImporter.keyOf(content, source)
                 if (!seen.add(key)) {
                     duplicates++
@@ -664,7 +680,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
             }
             if (fresh.isEmpty()) {
                 db.setTransactionSuccessful()
-                return QuoteImportStats(duplicates = duplicates)
+                return QuoteImportStats(duplicates = duplicates, invalid = invalid)
             }
 
             var newCategories = 0
@@ -707,6 +723,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
                 inserted = fresh.size,
                 categories = newCategories,
                 duplicates = duplicates,
+                invalid = invalid,
             )
         } finally {
             db.endTransaction()

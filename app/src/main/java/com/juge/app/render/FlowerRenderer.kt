@@ -88,6 +88,7 @@ internal object FlowerRenderer {
         }
 
         val fillColor = scene.style.backgroundColor
+        val bg = scene.bgBitmap
         if (alpha > 0) {
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = fillColor
@@ -111,15 +112,16 @@ internal object FlowerRenderer {
             }
             canvas.drawPath(cardPath, cardPaint)
 
-            val bg = scene.bgBitmap
             if (bg != null && !bg.isRecycled) {
                 val bgSave = canvas.save()
                 canvas.clipPath(cardPath)
                 BgImageRenderer.drawBgImage(canvas, bg, card, scene.style)
                 canvas.restoreToCount(bgSave)
-                if (!scene.bgFromCache) bg.recycle()
             }
         }
+        // 自定义背景图由本次渲染持有，无论是否真的画了（含 alpha = 0 早退）都要释放；
+        // 预设图由缓存统一管理，不能回收
+        if (bg != null && !scene.bgFromCache && !bg.isRecycled) bg.recycle()
 
         val drawable = ContextCompat.getDrawable(scene.context, R.drawable.flower) ?: return
         val flower = glyphRect(scene.outerRect)

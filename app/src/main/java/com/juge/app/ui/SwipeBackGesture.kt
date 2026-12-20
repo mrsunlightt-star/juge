@@ -42,6 +42,8 @@ private const val SWIPE_BACK_DISTANCE_DP = 6
  * 观察者在 DOWN 的 Initial 阶段先取基线、子控件随后打点，所以基线一定在打点之前。
  */
 internal object SwipeBackControlUsage {
+    /** 横向滚动行收到按下的次数（用于区分“行没滚动、让位给翻页”与“没按在行上”） */
+    var downCount: Long = 0
     /** 控件的值/滚动位置真正发生变化的次数 */
     var valueChangeCount: Long = 0
     /**
@@ -51,6 +53,13 @@ internal object SwipeBackControlUsage {
      * 独占控件则是按下即归属控件，不再走那套判据。
      */
     var exclusiveDownCount: Long = 0
+    /**
+     * 文本输入框收到按下的次数（见 [swipeBackTextInput]）。
+     *
+     * 输入框内长按拖选区 / 拖光标时 pager 不会移动，但与「斜向起手被外层纵向列表
+     * 吃掉 slop」不同：那是用户在编辑文字，绝不能被当成翻页手势。
+     */
+    var textInputDownCount: Long = 0
 }
 
 /**
@@ -93,6 +102,7 @@ private fun Modifier.horizontalControlUsage(key: Any, value: () -> Int): Modifie
                     if (pressed) {
                         val now = currentValue()
                         if (!wasPressed) {
+                            SwipeBackControlUsage.downCount++
                             valueAtDragStart = now
                         } else if (now != valueAtDragStart) {
                             SwipeBackControlUsage.valueChangeCount++
@@ -106,6 +116,28 @@ private fun Modifier.horizontalControlUsage(key: Any, value: () -> Int): Modifie
     }
     return this.then(usageModifier)
 }
+
+/**
+ * 文本输入框的按下标记：只观察、不消费任何指针事件。
+ *
+ * 观察者据此把「输入框内长按拖选区导致 pager 没动」与「斜向起手外层纵向列表先吃 slop」
+ * 区分开——前者归输入框，后者才允许走斜向起手的翻页兜底。
+ */
+internal fun Modifier.swipeBackTextInput(): Modifier =
+    this.pointerInput(Unit) {
+        awaitPointerEventScope {
+            var wasPressed = false
+            while (true) {
+                // Initial 阶段父节点先取基线、子控件后打点，见 [horizontalControlUsage]
+                val pressed = awaitPointerEvent(PointerEventPass.Initial)
+                    .changes.any { it.pressed }
+                if (pressed && !wasPressed) {
+                    SwipeBackControlUsage.textInputDownCount++
+                }
+                wasPressed = pressed
+            }
+        }
+    }
 
 /**
  * 非滚动横向控件（如「我的」页的主题三档选择器）的页级手势独占标记。
@@ -154,10 +186,11 @@ internal fun Modifier.swipeBackControlExclusive(): Modifier =
  *
  * - 手势方向：横向、向右，越过 slop 后再走 6dp。方向按**整段手势**判，
  *   起手带纵向抖动或斜向弧线时不立即放弃，累计位移里横向占优即可；
- * - 关键判据：只要这次拖动没有被横向滚动行用掉（挂了 `horizontalControlUsage`
- *   的行没有滚动），就交给翻页——普通区域、滚到左端的横向行、以及斜向起手时
- *   外层纵向列表先吃掉 slop、pager 没被推动的情况都算在内。
- *   行“有没有动”由 [SwipeBackControlUsage] 打点。
+ * - 关键判据：这次拖动要让 pager 真的被推动才翻页（普通区域、滚到左端的横向行）；
+ *   行“有没有动”由 [SwipeBackControlUsage] 打点。例外只有两个：横向滚动行
+ *   自己消费了指针但没有滚动（已到左端）、以及斜向起手时外层纵向列表先吃掉 slop
+ *   导致 pager 没跟手（仅限非文本输入区域）。输入框内拖选区 / 光标时 pager 不会动，
+ *   不会触发翻页。
  *
  * 因为不消费事件，pager 的跟手、行的回卷、文本选择全部保持原样；
  * 我们只在松手瞬间决定要不要把“本来会弹回去”的拖动补成一次完整翻页。
@@ -168,8 +201,8 @@ internal fun Modifier.swipeBackToPage(
     pagerState: PagerState,
     onSwipeBack: () -> Unit,
     /**
-     * true：抽屉内容区——横向行自己滚动时让位；pager 有没有被推动不再作为判据
-     * （斜向起手时外层纵向列表先吃掉 slop，pager 不会动，但整段手势仍应翻页）。
+     * true：抽屉内容区——这次拖动要真的推动 pager 才翻页（横向行自己滚动时让位；
+     * 斜向起手被外层纵向列表先吃掉 slop 时放宽判据，但文本输入框内不适用）。
      * false：顶部预览区——只有 pager **没动** 才翻页（预览轮播还能翻时
      * 让轮播自己翻，单个组件或已在第一个预览时右滑返回）。
      */
@@ -190,8 +223,8 @@ internal fun Modifier.swipeBackToPage(
  *
  * 这里把同一个观察者挂到 pager 上处理左滑，判据与右滑返回一致：
  * - 累计位移横向占优、越过 slop 后再走 6dp；
- * - 且位移没有被横向滚动行用掉（行没滚动 / 已到最右端）——
- *   这次左滑对行无事可做，就交给翻页。
+ * - 且这次左滑真的推动了 pager、或落在已到最右端的横向行上 / 斜向起手被外层
+ *   纵向列表吃掉 slop（输入框内拖选区不翻页）。
  * 行自己滚动了就让位；独占控件（如「我的」页的三档选择器）按下即归属控件。
  * 不消费指针事件，pager 的跟手与行的回卷保持原样。
  */
@@ -237,8 +270,10 @@ private fun Modifier.swipePageObserver(
             // 在 Initial 阶段取 DOWN：比横向滚动行等子控件先看到按下，
             // 这样“本次手势是否按在控件上”的基线一定落在子控件打点之前
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val controlDownBaseline = SwipeBackControlUsage.downCount
             val controlValueBaseline = SwipeBackControlUsage.valueChangeCount
             val exclusiveDownBaseline = SwipeBackControlUsage.exclusiveDownCount
+            val textInputDownBaseline = SwipeBackControlUsage.textInputDownCount
             val startPosition = pagerState?.let {
                 it.currentPage + it.currentPageOffsetFraction
             } ?: 0f
@@ -247,6 +282,9 @@ private fun Modifier.swipePageObserver(
             } ?: 0f
             var deltaX = 0f
             var deltaY = 0f
+            val slop = viewConfiguration.touchSlop
+            var slopDirectionDecided = false
+            var verticalFirst = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Main)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -256,13 +294,20 @@ private fun Modifier.swipePageObserver(
                 val delta = change.positionChangeIgnoreConsumed()
                 deltaX += delta.x
                 deltaY += delta.y
+                if (!slopDirectionDecided) {
+                    if (abs(deltaY) > slop && abs(deltaY) > abs(deltaX)) {
+                        verticalFirst = true
+                        slopDirectionDecided = true
+                    } else if (abs(deltaX) > slop) {
+                        slopDirectionDecided = true
+                    }
+                }
             }
             // 方向按**整段手势**判，而不是「谁先越过 slop」。
             // 真机起手常常先往下沉几像素再横向划（从按钮、文字上起手尤其如此）；
             // 旧逻辑一旦看到纵向先过 slop 就永久放弃，同一段手势时灵时不灵。
             // 现在只要累计位移横向占优、越过 slop 后再走 6dp 就按横向处理；
             // 以纵向为主的手势仍然留给列表滚动。
-            val slop = viewConfiguration.touchSlop
             if (abs(deltaX) <= slop || abs(deltaX) <= abs(deltaY)) return@awaitEachGesture
             if (abs(deltaX) - slop < extraPx) return@awaitEachGesture
             val swipeRight = deltaX > 0f
@@ -278,10 +323,7 @@ private fun Modifier.swipePageObserver(
             if (SwipeBackControlUsage.valueChangeCount > controlValueBaseline) {
                 return@awaitEachGesture
             }
-            // 顶部预览区：预览轮播自己被推动时让给轮播。
-            // 内容区不要求 pager 真的动过——外层纵向列表先拿走手势（斜向起手）
-            // 时 pager 不会动，但整段手势仍是横向占优，应该照常翻页。
-            if (pagerState != null && !latestRequirePagerMovement) {
+            if (pagerState != null) {
                 if (pagePx <= 0f) return@awaitEachGesture
                 val currentPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction
                 val pagerMovedPx = if (swipeRight) {
@@ -289,7 +331,27 @@ private fun Modifier.swipePageObserver(
                 } else {
                     (currentPosition - startPosition) * pagePx
                 }
-                if (pagerMovedPx >= extraPx) return@awaitEachGesture
+                val pagerMoved = pagerMovedPx >= extraPx
+                if (latestRequirePagerMovement) {
+                    // 内容区：pager 必须真的被这次拖动推动。两个例外——
+                    // 1) 横向滚动行自己消费了指针、pager 不会动：只有行没滚动（已到左端）
+                    //    才把这次滑动交给翻页；行滚动了就继续让行回卷；
+                    // 2) 斜向起手：手指先纵向越过 slop，外层纵向列表吃掉了手势导致 pager
+                    //    没跟手——只限非文本输入区域。输入框内长按拖选区同样让 pager 不动，
+                    //    但那是编辑文字，不能当成翻页。
+                    if (!pagerMoved) {
+                        val controlPressed = SwipeBackControlUsage.downCount > controlDownBaseline
+                        val controlChanged = SwipeBackControlUsage.valueChangeCount > controlValueBaseline
+                        val handoffFromScrollRow = controlPressed && !controlChanged
+                        val startedInTextInput =
+                            SwipeBackControlUsage.textInputDownCount > textInputDownBaseline
+                        val outerVerticalListAteSlop = verticalFirst && !startedInTextInput
+                        if (!handoffFromScrollRow && !outerVerticalListAteSlop) return@awaitEachGesture
+                    }
+                } else {
+                    // 顶部预览区：预览轮播自己被推动时让给轮播
+                    if (pagerMoved) return@awaitEachGesture
+                }
             }
             if (swipeRight) latestOnSwipeBack?.invoke() else latestOnSwipeForward?.invoke()
         }

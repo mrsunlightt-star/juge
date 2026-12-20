@@ -104,4 +104,29 @@ class QuoteAttributionTest {
         assertEquals("刘慈欣《三体》", QuoteAttribution.normalize("  —— 刘慈欣《三体》  "))
         assertEquals("", QuoteAttribution.normalize("   "))
     }
+
+    @Test
+    fun `正文里的双破折号不被误拆成出处`() {
+        val raw = "生活——就是一场旅行"
+        val (body, source) = QuoteAttribution.split(raw)
+        assertEquals(raw, body)
+        assertEquals("", source)
+        assertEquals(raw to "", QuoteAttribution.splitTrailing(raw))
+        assertEquals(raw to "", QuoteAttribution.splitForMigration(raw))
+        // 句末标点后跟普通句子：日常显示拆分无法完全区分，但持久化迁移绝不落库改写
+        assertEquals("生活。——就是一场旅行" to "", QuoteAttribution.splitForMigration("生活。——就是一场旅行"))
+    }
+
+    @Test
+    fun `迁移只拆高置信度署名`() {
+        assertEquals("正文" to "作者", QuoteAttribution.splitForMigration("正文 — 作者"))
+        assertEquals("正文" to "作者", QuoteAttribution.splitForMigration("正文 -- 作者"))
+        assertEquals("正文。" to "作者《书名》", QuoteAttribution.splitForMigration("正文。——作者《书名》"))
+        assertEquals("第一行\n正文" to "作者", QuoteAttribution.splitForMigration("第一行\n正文\n—— 作者"))
+        // 单个半角连字符与无空白无标点的写法不参与自动迁移
+        assertEquals("正文 - 作者" to "", QuoteAttribution.splitForMigration("正文 - 作者"))
+        assertEquals("正文——作者" to "", QuoteAttribution.splitForMigration("正文——作者"))
+        // splitTrailing 同样收紧：无空白也不在句末标点后的破折号不拆
+        assertEquals("正文——作者" to "", QuoteAttribution.splitTrailing("正文——作者"))
+    }
 }

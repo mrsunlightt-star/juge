@@ -86,6 +86,15 @@ class DbHelperTest {
     }
 
     @Test
+    fun `正文里的普通双破折号句子写入时也不被拆成出处`() {
+        val categoryId = db.getAllCategories().first().id
+        val id = db.insertReminder("生活——就是一场旅行", categoryId)
+        val saved = db.getReminderById(id)!!
+        assertEquals("生活——就是一场旅行", saved.content)
+        assertEquals("", saved.source)
+    }
+
+    @Test
     fun `分类与金句可以正常读写`() {
         val catId = db.insertCategory("测试分类")
         assertTrue(catId > 0)
@@ -469,5 +478,78 @@ class DbHelperTest {
         val config = db.getWidgetConfigById(id)!!
         assertEquals("正文一句。", config.content)
         assertEquals("苏轼", config.source)
+    }
+
+    @Test
+    fun `v11迁移只拆分高置信度署名 不把正常句子永久改写`() {
+        resetDbSingleton()
+        val dbPath = context.getDatabasePath("reminders.db")
+        dbPath.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(dbPath, null).use { old ->
+            old.version = 10
+            old.execSQL(
+                """
+                CREATE TABLE widget_config (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    size_type TEXT NOT NULL DEFAULT '4x2',
+                    style_json TEXT,
+                    auto_created INTEGER NOT NULL DEFAULT 0
+                )
+                """.trimIndent()
+            )
+            fun insert(name: String, content: String) {
+                old.execSQL(
+                    "INSERT INTO widget_config (name, content, size_type, style_json) VALUES (?, ?, '4x2', '{}')",
+                    arrayOf(name, content),
+                )
+            }
+            insert("双破折号正文", "生活——就是一场旅行")
+            insert("句号后正文", "生活。——就是一场旅行")
+            insert("空格单破折号", "正文 — 作者")
+            insert("双连字符", "正文 -- 作者")
+            insert("书名式", "正文。——刘慈欣《三体》")
+            insert("单连字符", "正文 - 作者")
+        }
+
+        val upgraded = DbHelper.getInstance(context)
+        val configs = upgraded.getAllWidgetConfigs().associateBy { it.name }
+
+        assertEquals("生活——就是一场旅行", configs.getValue("双破折号正文").content)
+        assertEquals("", configs.getValue("双破折号正文").source)
+        assertEquals("生活。——就是一场旅行", configs.getValue("句号后正文").content)
+        assertEquals("", configs.getValue("句号后正文").source)
+        assertEquals("正文", configs.getValue("空格单破折号").content)
+        assertEquals("作者", configs.getValue("空格单破折号").source)
+        assertEquals("正文", configs.getValue("双连字符").content)
+        assertEquals("作者", configs.getValue("双连字符").source)
+        assertEquals("正文。", configs.getValue("书名式").content)
+        assertEquals("刘慈欣《三体》", configs.getValue("书名式").source)
+        assertEquals("正文 - 作者", configs.getValue("单连字符").content)
+        assertEquals("", configs.getValue("单连字符").source)
+    }
+
+    @Test
+    fun `批量导入跳过超长正文与出处并计数`() {
+        val category = db.getAllCategories().first().name
+        val stats = db.importQuotes(
+            listOf(
+                ReminderImportItem(content = "长".repeat(501), categoryName = category),
+                ReminderImportItem(
+                    content = "正常正文",
+                    source = "作".repeat(121),
+                    categoryName = category,
+                ),
+                ReminderImportItem(content = "可以导入的正文", source = "作者", categoryName = category),
+            )
+        )
+
+        assertEquals(1, stats.inserted)
+        assertEquals(2, stats.invalid)
+        val imported = db.getAllReminders().filter { it.content == "可以导入的正文" }
+        assertEquals(1, imported.size)
+        assertEquals("作者", imported.single().source)
+        assertTrue(db.getAllReminders().none { it.content == "正常正文" })
     }
 }
