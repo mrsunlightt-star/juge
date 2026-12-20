@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>句阁 DeskQuotes · 把阳光与力量，留在每天看得见的地方</title>
-<meta name="description" content="句阁是一款 Android 桌面金句与自律提醒小组件。54 款风格、54 种形状、12 款字体，内容全部本地保存，零广告、无统计 SDK；不设账号，联网只用于支付宝支付与权益找回，4×2 / 4×4 自由摆放。">
+<meta name="description" content="句阁是一款支持 Android 与 HarmonyOS 的桌面金句与自律提醒小组件。54 款风格、54 种形状、12 款字体，内容全部本地保存，零广告、无统计 SDK；不设账号，联网只用于支付与权益找回，4×2 / 4×4 自由摆放。">
 <meta name="theme-color" content="#FFFBF3">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -90,13 +90,26 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .ver{font-family:var(--hand);font-size:15px;color:var(--muted);white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;white-space:nowrap;transition:transform .18s,box-shadow .18s,background .18s;border-radius:999px}
 .btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px) scale(.98);transition-duration:.06s}
+.btn:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .btn-main{height:42px;padding:0 20px;background:var(--ink);color:#fff;font-size:13px;box-shadow:0 6px 16px rgba(74,59,46,.22)}
 .btn-main:hover{box-shadow:0 10px 22px rgba(74,59,46,.3)}
+.btn-main:active{box-shadow:0 3px 8px rgba(74,59,46,.24)}
 .btn-sun{background:var(--yellow);color:var(--ink);box-shadow:0 6px 16px rgba(154,110,18,.2)}
 .btn-sky{background:var(--sky);color:var(--ink)}
 .btn-ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
 .btn-ghost:hover{border-color:var(--brand)}
 .btn-lg{height:54px;padding:0 28px;font-size:14.5px}
+/* 下载按钮里的平台图标：沿用按钮胶囊，只给图标一枚马卡龙色圆章 */
+.dl-ico{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--ink)}
+.dl-ico svg{width:16px;height:16px;display:block}
+.dl-ico-android{background:var(--green);color:#2F6F46}
+.dl-ico-harmony{background:var(--sky);color:#155F85}
+.btn-dl-android:hover{box-shadow:0 10px 22px rgba(55,130,83,.3)}
+.btn-dl-android:active{box-shadow:0 3px 8px rgba(55,130,83,.24)}
+.btn-dl-harmony:hover{box-shadow:0 10px 22px rgba(27,123,166,.3)}
+.btn-dl-harmony:active{box-shadow:0 3px 8px rgba(27,123,166,.24)}
+.hero-act .btn-dl{padding:0 22px}
 .menu-btn{display:none;width:40px;height:40px;place-items:center;border-radius:50%;background:var(--bg-2)}
 .menu-btn svg{width:20px;height:20px}
 
@@ -207,6 +220,31 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .note h3{margin:16px 0 8px;font-family:var(--kai);font-size:17px;font-weight:700}
 .note p{margin:0;font-size:12.5px;line-height:1.9;color:var(--body)}
 
+/* ---------- 下载便签 ---------- */
+.dl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,3.4vw,38px);max-width:960px;margin:0 auto}
+.dl-card{position:relative;display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:var(--r-lg);padding:clamp(28px,3.4vw,38px) clamp(24px,3vw,34px) clamp(24px,2.8vw,30px);box-shadow:var(--sh);transform:rotate(-.7deg);transition:transform .22s,box-shadow .22s}
+.dl-card:nth-child(2){transform:rotate(.8deg)}
+.dl-card:hover{transform:translateY(-6px) rotate(0);box-shadow:var(--sh-lift);z-index:2}
+.dl-card.dl-android{background:#EDF7EE}
+.dl-card.dl-harmony{background:#EAF5FC}
+.dl-card .tape{width:96px}
+.dl-head{display:flex;align-items:center;gap:16px}
+.dl-badge{width:64px;height:64px;flex:none;border-radius:20px;background:#fff;border:1.5px solid rgba(74,59,46,.07);box-shadow:0 6px 16px rgba(74,59,46,.1);display:grid;place-items:center}
+.dl-badge svg{width:34px;height:34px;display:block}
+.dl-android .dl-badge{color:#2F6F46}
+.dl-harmony .dl-badge{color:#155F85}
+.dl-kicker{font-family:var(--hand);font-size:15.5px;line-height:1.2;color:var(--body)}
+.dl-card h3{margin:3px 0 0;font-family:var(--kai);font-size:clamp(24px,2.6vw,30px);line-height:1.25;font-weight:700}
+.dl-desc{margin:16px 0 0;font-size:13px;line-height:1.95;color:var(--body)}
+.dl-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.dl-meta .chip{font-size:13.5px;line-height:1.4;padding:4px 12px;background:rgba(255,255,255,.72);border-color:rgba(74,59,46,.1)}
+.dl-foot{margin-top:auto;padding-top:22px}
+.dl-foot .btn{width:100%}
+.dl-note{margin:11px 0 0;text-align:center;font-family:var(--hand);font-size:13.5px;line-height:1.5;color:var(--muted)}
+.dl-note a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
+.dl-note a:hover{color:var(--ink)}
+.dl-tip{text-align:center;margin-top:30px;font-family:var(--hand);font-size:17px;color:var(--muted)}
+
 /* ---------- 礼物卡 ---------- */
 .gift-wrap{display:flex;justify-content:center}
 .gift{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-lift);padding:clamp(30px,4vw,48px);max-width:860px;width:100%;overflow:hidden}
@@ -268,6 +306,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   .deck,.cards{grid-template-columns:repeat(2,1fr)}
   .notes{grid-template-columns:repeat(2,1fr)}
   .gift-in{grid-template-columns:1fr}
+  .dl-grid{grid-template-columns:1fr;max-width:560px}
   .price-tag{transform:none;max-width:360px;margin:0 auto}
 }
 @media(max-width:860px){
@@ -289,7 +328,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   .cyl-meta b{font-size:12px}
   .cyl-meta span{display:none}
   .deck,.cards,.notes{grid-template-columns:1fr}
-  .deck figure,.speccard,.note{transform:none!important}
+  .deck figure,.speccard,.note,.dl-card{transform:none!important}
+  .dl-card:hover{transform:none}
   .gift .perks{grid-template-columns:1fr}
   .btn-lg{height:50px;padding:0 22px}
   .qa-item summary{font-size:15px}
@@ -318,7 +358,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
            这里不能再写一个字面量 v，否则渲染成 vv1.2.0。占位数字也要带 v：
            JS 被 CSP 或网络问题阻断时，页面上看到的是 v1.0.0 而不是裸的 1.0.0。 -->
       <span class="ver" id="verBadge">v1.0.0</span>
-      <a class="btn btn-main" href="download/juge-latest.apk" download>免费下载</a>
+      <a class="btn btn-main" href="#download">免费下载</a>
       <button class="menu-btn" id="menuBtn" aria-label="菜单" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="#4A3B2E" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
@@ -341,11 +381,19 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
         </h1>
         <p class="dek">一句金句，一张小纸，就贴在你每天都会看见的桌面上。54 款风格、54 种形状、12 款字体——换一张纸，就换一种心情。</p>
         <div class="hero-act">
-          <a class="btn btn-main btn-lg" href="download/juge-latest.apk" download>下载 APK</a>
+          <a class="btn btn-main btn-lg btn-dl btn-dl-android" href="download/juge-latest.apk" download>
+            <span class="dl-ico dl-ico-android" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 10.6a6.6 6.6 0 0 1 13.2 0v.9H5.4z"/><path d="M8.2 6.4 7.3 4.3M15.8 6.4l.9-2.1"/><path d="M9.3 9.2h.01M14.7 9.2h.01" stroke-width="2.4"/><path d="M5.4 13.5h13.2v4.1a1.9 1.9 0 0 1-1.9 1.9H7.3a1.9 1.9 0 0 1-1.9-1.9z"/><path d="M3.4 13.8v3.7M20.6 13.8v3.7M9.6 19.5v1.7M14.4 19.5v1.7"/></svg></span>
+            <span>下载 Android 版</span>
+          </a>
+          <a class="btn btn-main btn-lg btn-dl btn-dl-harmony" href="download/juge-harmony-latest.hap" download>
+            <span class="dl-ico dl-ico-harmony" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.9 19.7 7.35v9.3L12 21.1 4.3 16.65v-9.3Z"/><path d="M9.1 8.2v7.6M14.9 8.2v7.6M9.1 12h5.8"/></svg></span>
+            <span>下载鸿蒙版</span>
+          </a>
           <a class="btn btn-sky btn-lg" href="buy.html">买断 PRO · ¥2.99</a>
         </div>
         <div class="hero-meta">
           <span class="chip">Android 7.0+</span>
+          <span class="chip">HarmonyOS 6.1.1+</span>
           <span class="chip">54 款风格</span>
           <span class="chip">12 款字体</span>
           <span class="chip">本地优先</span>
@@ -375,6 +423,66 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
       <span>零广告</span><i>✦</i><span>无统计 SDK</span><i>✦</i><span>本地保存</span><i>✦</i><span>不设账号</span>
     </div>
   </div>
+
+  <!-- 下载便签 -->
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-tag">00 · download</span>
+        <h2>安卓和鸿蒙，都能贴一张</h2>
+        <p>同一份句阁，分别适配 Android 与 HarmonyOS。选你手边的那一台，带走对应的安装包。</p>
+      </div>
+      <div class="dl-grid">
+        <article class="dl-card dl-android">
+          <span class="tape" aria-hidden="true"></span>
+          <div class="dl-head">
+            <span class="dl-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 10.6a6.6 6.6 0 0 1 13.2 0v.9H5.4z"/><path d="M8.2 6.4 7.3 4.3M15.8 6.4l.9-2.1"/><path d="M9.3 9.2h.01M14.7 9.2h.01" stroke-width="2.4"/><path d="M5.4 13.5h13.2v4.1a1.9 1.9 0 0 1-1.9 1.9H7.3a1.9 1.9 0 0 1-1.9-1.9z"/><path d="M3.4 13.8v3.7M20.6 13.8v3.7M9.6 19.5v1.7M14.4 19.5v1.7"/></svg></span>
+            <div>
+              <div class="dl-kicker">android · apk</div>
+              <h3>Android 版</h3>
+            </div>
+          </div>
+          <p class="dl-desc">支持 Android 7.0 及以上。下载 APK 安装包，桌面组件、54 款风格与本地保存都在这里。</p>
+          <div class="dl-meta">
+            <span class="chip" id="androidVer">v1.4.0</span>
+            <span class="chip" id="androidSize">38.3 MB</span>
+            <span class="chip">Android 7.0+</span>
+          </div>
+          <div class="dl-foot">
+            <a class="btn btn-main btn-lg btn-dl btn-dl-android" href="download/juge-latest.apk" download>
+              <span class="dl-ico dl-ico-android" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 10.6a6.6 6.6 0 0 1 13.2 0v.9H5.4z"/><path d="M8.2 6.4 7.3 4.3M15.8 6.4l.9-2.1"/><path d="M9.3 9.2h.01M14.7 9.2h.01" stroke-width="2.4"/><path d="M5.4 13.5h13.2v4.1a1.9 1.9 0 0 1-1.9 1.9H7.3a1.9 1.9 0 0 1-1.9-1.9z"/><path d="M3.4 13.8v3.7M20.6 13.8v3.7M9.6 19.5v1.7M14.4 19.5v1.7"/></svg></span>
+              <span>下载 Android 版</span>
+            </a>
+            <p class="dl-note">安装包直下 · 买断 PRO 用支付宝激活</p>
+          </div>
+        </article>
+        <article class="dl-card dl-harmony">
+          <span class="tape tape-pink" aria-hidden="true"></span>
+          <div class="dl-head">
+            <span class="dl-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.9 19.7 7.35v9.3L12 21.1 4.3 16.65v-9.3Z"/><path d="M9.1 8.2v7.6M14.9 8.2v7.6M9.1 12h5.8"/></svg></span>
+            <div>
+              <div class="dl-kicker">harmonyos · hap</div>
+              <h3>鸿蒙版</h3>
+            </div>
+          </div>
+          <p class="dl-desc">支持 HarmonyOS 6.1.1 及以上。下载 HAP 安装包，买断 PRO 通过华为应用内支付完成。</p>
+          <div class="dl-meta">
+            <span class="chip" id="harmonyVer">v1.3.1</span>
+            <span class="chip" id="harmonySize">31.0 MB</span>
+            <span class="chip">HarmonyOS 6.1.1+</span>
+          </div>
+          <div class="dl-foot">
+            <a class="btn btn-main btn-lg btn-dl btn-dl-harmony" href="download/juge-harmony-latest.hap" download>
+              <span class="dl-ico dl-ico-harmony" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.9 19.7 7.35v9.3L12 21.1 4.3 16.65v-9.3Z"/><path d="M9.1 8.2v7.6M14.9 8.2v7.6M9.1 12h5.8"/></svg></span>
+              <span>下载鸿蒙版</span>
+            </a>
+            <p class="dl-note">安装包直下 · <a href="privacy-harmony.html">鸿蒙版隐私政策</a> · <a href="terms-harmony.html">鸿蒙版用户协议</a></p>
+          </div>
+        </article>
+      </div>
+      <p class="dl-tip">同一颗把日子过好的心，换个系统也能用 ✿</p>
+    </div>
+  </section>
 
   <!-- 风格玩具箱 -->
   <section class="section" id="styles">
@@ -511,8 +619,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
       </div>
       <div class="foot-links">
         <div><b>产品</b><a href="#styles">风格玩具箱</a><a href="#type">字体卡</a><a href="#price">一次买断</a></div>
-        <div><b>帮助</b><a href="#quiet">小承诺</a><a href="buy.html">购买</a><a href="download/juge-latest.apk" download>下载 APK</a></div>
-        <div><b>合规</b><a href="terms.html">用户协议</a><a href="privacy.html">隐私政策</a><a href="mailto:787415091@qq.com">联系邮箱</a></div>
+        <div><b>帮助</b><a href="#quiet">小承诺</a><a href="buy.html">购买</a><a href="download/juge-latest.apk" download>Android 版下载</a><a href="download/juge-harmony-latest.hap" download>鸿蒙版下载</a></div>
+        <div><b>合规</b><a href="terms.html">用户协议</a><a href="privacy.html">隐私政策</a><a href="terms-harmony.html">鸿蒙版用户协议</a><a href="privacy-harmony.html">鸿蒙版隐私政策</a><a href="mailto:787415091@qq.com">联系邮箱</a></div>
       </div>
     </div>
     <!-- 经营者信息：销售数字内容须公示经营主体与客服渠道，见 buy.html 底部同款信息块。 -->
@@ -528,6 +636,6 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   </div>
 </footer>
 
-<script src="assets/js/site.182a01fa.js" defer></script>
+<script src="assets/js/site.486f428d.js" defer></script>
 </body>
 </html>

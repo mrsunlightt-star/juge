@@ -171,30 +171,24 @@
    * 比让用户对着空白页发呆好。
    */
   function showReturnButton(token) {
-    var act = document.querySelector('.act');
-    if (!act) return;
+    // 按钮预置在状态区正下方（#returnAct，HTML 里带说明文案），这里只负责
+    // 填入带 token 的深链并显示。早先它动态插在页面最底部的 .act 里，
+    // 第一屏看不见；但国产浏览器常拦截脚本自动发起的自定义 scheme 跳转，
+    // 用户实际要靠这个按钮走通激活，所以必须第一眼可见。
+    var bar = document.getElementById('returnAct');
+    var btn = document.getElementById('openAppBtn');
+    if (!bar || !btn) return;
+    btn.href = APP_SCHEME + '?token=' + encodeURIComponent(token);
+    bar.hidden = false;
 
     // 从 App 内进来的用户：App 已经装着、也刚付完款，
     // 「下载 APK」「返回购买页」这两个按钮对他没有意义，留着反而让人以为要走别的流程。
     // 用 class 而不是 hidden 特性：.btn 上的 display:flex 优先级高于 UA 的
     // [hidden]{display:none}，直接设 hidden 完全没效果（本文件踩过一次）。
-    Array.prototype.forEach.call(act.children, function (el) { el.classList.add('gone'); });
-
-    var btn = document.createElement('a');
-    btn.className = 'btn btn-primary';
-    btn.href = APP_SCHEME + '?token=' + encodeURIComponent(token);
-    btn.textContent = '打开句阁并完成激活';
-    act.insertBefore(btn, act.firstChild);
-
-    // 文案必须给「下一步怎么做」，而且不能骗人：
-    // 早先这里写的是「回到桌面手动打开句阁，会员会自动生效」—— 那是在假设
-    // 深链最终一定会到。它不会：唤起失败就是失败，用户回到 App 只会看到付费墙。
-    // 真正的兜底是页面下方那张激活码卡片（见上面 showVoucher 的调用）。
-    var hint = document.createElement('p');
-    hint.className = 'fine';
-    hint.textContent = '如果点击没有反应，请回到桌面打开句阁，在「PRO 会员」里点'
-      + '「付完没自动回来？用激活码激活」，输入本页下方的 16 位激活码即可。';
-    act.parentNode.insertBefore(hint, act.nextSibling);
+    var act = document.querySelector('.act');
+    if (act) {
+      Array.prototype.forEach.call(act.children, function (el) { el.classList.add('gone'); });
+    }
   }
 
   /**
@@ -394,7 +388,7 @@
             //
             // 所以这里两条一起给：先尝试唤起（主路径），再展开激活码卡片（兜底）。
             // 顺序不能反：卡片先展开会让「其实能自动跳」的用户误以为要手动输码。
-            setState('ok', '付款成功', '正在返回句阁完成激活…没跳过去？用下方的激活码手动激活。');
+            setState('ok', '付款成功', '正在返回句阁完成激活…没跳过去？点下方按钮重新打开；也可以下滑用激活码手动激活。');
             openApp(token);
             showReturnButton(token);
             showVoucher(data.credential, data.redeemCode);

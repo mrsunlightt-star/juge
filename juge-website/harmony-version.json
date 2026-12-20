@@ -1,0 +1,13 @@
+{
+  "app": "句阁 DeskQuotes",
+  "platform": "harmonyos",
+  "bundleName": "com.juge.quote",
+  "versionName": "1.3.1",
+  "versionCode": 1003001,
+  "fileName": "juge-harmony-latest.hap",
+  "url": "download/juge-harmony-latest.hap",
+  "bytes": 32513112,
+  "sizeText": "31.0 MB",
+  "sha256": "c97617d3d3e4c948f865310faddafe5e9ec26d468e56f51dc746d90175e83cf4",
+  "releasedAt": "2026-12-20T01:30:07Z"
+}

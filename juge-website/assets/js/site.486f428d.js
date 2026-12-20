@@ -35,12 +35,14 @@
        按钮改成直接的 <a href="download/…"> 与 buy.html 链接 —— 不需要脚本参与，
        即便 JS 被拦截（企业内网、极简浏览器）也照常可点。 */
 
-    // 版本号取自 version.json（由 release.sh 生成），而不是写死在 HTML 里。
+    // 版本号取自 version.json / harmony-version.json（由 release.sh / release-harmony.sh 生成），
+    // 而不是写死在 HTML 里。
     //
-    // 为什么值得多一次请求：写死的话每次发版都要手改 HTML 里的两处版本号，
+    // 为什么值得多一次请求：写死的话每次发版都要手改 HTML 里的版本号，
     // 而"页面说 1.0.0、实际下载到 1.1.0"这种不一致只有用户会碰到。
     // 失败时静默保留 HTML 里的兜底值 —— 版本号显示错不该影响任何功能。
     syncVersion();
+    syncHarmonyVersion();
     initCylinder();
   }
 
@@ -160,11 +162,44 @@
         var footer = document.getElementById('verFooter');
         if (footer) footer.textContent = v;
 
+        var dlVer = document.getElementById('androidVer');
+        if (dlVer) dlVer.textContent = 'v' + v;
+
+        var dlSize = document.getElementById('androidSize');
+        if (dlSize && info.sizeText) dlSize.textContent = info.sizeText;
+
         // 下载按钮的 title 补上体积：用户点之前能知道要下多大
         if (info.sizeText) {
           Array.prototype.forEach.call(
             document.querySelectorAll('a[href$="juge-latest.apk"]'),
             function (a) { a.title = 'APK · ' + info.sizeText; }
+          );
+        }
+      })
+      .catch(function () { /* 静默：版本号是锦上添花，不是功能 */ });
+  }
+
+  /**
+   * 鸿蒙版下载卡片的版本号 / 体积 / 下载按钮 title，来自 harmony-version.json。
+   * 与 Android 的 version.json 分开维护：两端版本节奏独立，不能混用一份清单。
+   */
+  function syncHarmonyVersion() {
+    if (!window.fetch) return;
+    fetch('harmony-version.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (info) {
+        if (!info || !info.versionName) return;
+
+        var dlVer = document.getElementById('harmonyVer');
+        if (dlVer) dlVer.textContent = 'v' + info.versionName;
+
+        var dlSize = document.getElementById('harmonySize');
+        if (dlSize && info.sizeText) dlSize.textContent = info.sizeText;
+
+        if (info.sizeText) {
+          Array.prototype.forEach.call(
+            document.querySelectorAll('a[href$="juge-harmony-latest.hap"]'),
+            function (a) { a.title = 'HAP · ' + info.sizeText; }
           );
         }
       })
