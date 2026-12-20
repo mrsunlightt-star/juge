@@ -152,9 +152,19 @@ fun BackgroundColorBlockedDialog(show: Boolean, onDismiss: () -> Unit) {
  * 读屏可调动作每按一次的步长：5%。
  *
  * 取色是连续量，但读屏用户没有「拖到某个像素」这回事，
- * 只能靠离散地一档一档挪——5% 在 200dp 高的面板上约 10dp，回退也只需连点几下。
+ * 只能靠离散地一档一档挪——5% 在 133dp 高的面板上约 6.7dp，回退也只需连点几下。
  */
 private const val SATURATION_STEP = 0.05f
+
+/**
+ * 顶部预览色块与取色板的高度。
+ *
+ * 2026-12 按用户反馈整体缩小弹窗：「上面两个大的色块」各压低 1/3——
+ * 预览 88dp → 59dp（88 × 2/3 ≈ 58.7），取色板 200dp → 133dp（200 × 2/3 ≈ 133.3）。
+ * 其余尺寸（标题、色相条、颜色编码、底部动作）保持原样，两处取整到最近的整 dp。
+ */
+private val ColorPreviewHeight = 59.dp
+private val SaturationValuePanelHeight = 133.dp
 
 private val HueGradient = listOf(
     Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red
@@ -167,14 +177,17 @@ private val HueGradient = listOf(
  * 2026-12 改版（用户反馈「只能靠数值滑杆选、面板太粗糙」）：
  * 原先只有三条 5dp 细渐变滑杆，用户看不到颜色长什么样，只能一格格拖数值。
  * 现在改成与系统 / 常见设计工具一致的 HSV 面板：
- * - 取色板：横向饱和度、纵向明度，200dp 高，点哪取哪；
+ * - 取色板：横向饱和度、纵向明度，133dp 高，点哪取哪；
  * - 色相条：24dp 胶囊轨道（原 5dp 看不清），白色滑块内嵌当前色相；
  * - 颜色编码保留，便于精确输入与复用已有色值。
  *
  * 2026-12 再调整（用户反馈「选色时视线被手指挡住，还要低头找预览」）：
- * 弹窗重排为「顶部固定预览 + 下方可滚动取色区」。预览是整块 88dp 色面 + 十六进制值，
+ * 弹窗重排为「顶部固定预览 + 下方可滚动取色区」。预览是整块 59dp 色面 + 十六进制值，
  * 手指在下方拖动时颜色变化始终在同一视线高度；取色区限高独立滚动，
  * 因此预览和底部「取消 / 添加」永远不会被面板顶出屏幕。
+ *
+ * 2026-12 再调整（用户反馈弹窗整体太大太长）：预览与取色板这两个大色块高度各压低 1/3
+ * （88dp → 59dp、200dp → 133dp），其它尺寸与联动逻辑全部不变。
  */
 @Composable
 fun ColorPickerDialog(
@@ -327,7 +340,7 @@ private fun ColorPreview(color: Int, hex: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(88.dp)
+            .height(ColorPreviewHeight)
             .clip(AppShape.card)
             .background(Color(color))
             .border(2.dp, surfaceSubtle, AppShape.card)
@@ -379,7 +392,7 @@ private fun SaturationValuePanel(
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
+            .height(SaturationValuePanelHeight)
             .clip(AppShape.card)
             // 自绘面板对读屏必须补语义，否则 TalkBack 只能读到一个名字、既改不了值也拿不到当前值：
             // progressBarRangeInfo 报取值范围与当前位置，stateDescription 报「饱和度 x% / 明度 y%」，
