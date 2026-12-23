@@ -466,6 +466,7 @@
 | `FLOATING_PHOTO` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 254×129 设计稿：粉色 #FEB2B2 卡（rx=5，可换色，卡外留投影边）+ 左侧三层白色 20% 叠层相框（112×108 / 106×100 / 97×90，各带 `dx=1 dy=1 / σ=0.5 / 25% 黑` 投影），最内层是可替换照片（`floating_photo`，≈1.225:1）；正文落在相框右侧。卡面与相框由 `FloatingPhotoRenderer` 绘制 |
 | `POST` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 244×254 设计稿 `帖文 1218.svg`：白色方卡 `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`（卡外留投影边，可换色）+ 左上角 32×33 圆角头像（内置 `post_avatar`，带 `dy=1 / σ=0.5 / 25% 黑` 投影，底边齐平顶部栏下沿）+ 右上角竖排三点菜单 + 底部点赞 `#FC5151` / 评论 / 收藏 / 分享 `#79747E` 矢量图标；1218 稿已移除旧分隔线。卡面、投影、头像框与图标全由 `PostRenderer` 绘制，无整幅素材 |
 | `SEVEN_DAYS` | 圆角矩形（**强制 0 圆角**） | ❌ | 245×245 设计稿：绿色卡面 `rect x=9 y=47 w=232 h=195 rx=5 fill=#5FC29B fill-opacity=0.94` + 顶部 7 个 28×21 表情徽章（圆角 4.5、白描边，x 11.5~237.5 / y 20.5~41.5，第 7 枚伸出卡面右缘），卡面与徽章都带 `dy=2 / σ=1 / 25% 黑` 投影。按 245×245 原样栅格化到 2048×2048 真透明素材，不铺背景色、不叠加代码投影 |
+| `CARD_NO5` | 圆角矩形（**强制 0 圆角**） | ❌ | 250×125 设计稿 `5 号卡片.svg`：整幅蓝调插画 `rect rx=5 fill-opacity=0.9`（蓝天、草地与仰躺读书的两人，内嵌 2176×1088 位图），按 4×2 栅格化为 2048×1024 真透明整幅贴图（卡角外透明、卡面 alpha 0.9 烘进素材）。整幅 `STRETCH`，不铺背景色、不叠加代码投影，正文落在上半蓝天留白 |
 | `FLOWER` | 圆角矩形（圆角跟随用户，预设 0） | ❌ | 250×121 设计稿：白色直角卡 `rect x=9 y=10 w=235 h=103`（卡外留 `dy=4 / σ=2 / 10% 黑` 投影与透明边），左上角一组 30×29 的多色花形矢量 `flower`。卡面、投影与花形由 `FlowerRenderer` 绘制，卡面底色可换、自定义图只铺进卡面；正文落在花形下方，不压装饰 |
 | `FLOATING_RIGHT_ANGLE` | 圆角矩形（圆角跟随用户，预设 0） | ❌ | 249×124 设计稿：棕色 #C3967B 满幅底面 + 白色直角悬浮卡 `x 4~244 / y 4~119`，卡外带 `dx=1 / dy=1 / σ=2 / 25% 黑` 投影。底面吃背景色，白卡、投影与只进白卡的自定义图由 `FloatingRightAngleRenderer` 绘制；底面无整卡贴图，正文落在白卡内部 |
 | `FU_CARD` | 圆角矩形（圆角跟随用户，预设 0） | ✅ | 258×133 设计稿：白色 250×125 直角卡（卡外留 `dy=4 / σ=2 / 25% 黑` 投影）+ 左侧 92×113 #F91A1A 红块（带 `dx=1 / dy=2 / σ=1 / 25% 黑` 投影）与黑色书法矢量 `fu_calligraphy`。卡面、投影与红块由 `FuCardRenderer` 绘制；卡面底色可换、自定义图只铺进白色卡面，正文落在红块右侧 |
@@ -529,6 +530,7 @@
 | ROMANTIC | 72.5% | 高 19% | 10% | 88.5% | 下半米色纸面内（实测 x 8.1%~89.9% / y 70.9%~92.5%），避开撕纸边、金色卡框与底部暗角；底部预留收到 2dp 以承载两行 |
 | `POST` | 17.3% | 高 67.7% | 4.9% | 95.1% | 头像栏（下沿 13.8%）以下、底部动作栏（最高点 89.2%）以上的整片卡面留白；左右各留 4.9%、下沿停在 85%，行数余量 4dp。几何见 `PostRenderer.textRect`，与卡面/图标绘制共用一份 |
 | `SEVEN_DAYS` | 22% | 高 71% | 9% | 91% | 绿色卡面内、顶部 7 个表情徽章（下沿 y≈19.6%）以下的留白；左右各留 9% 不贴卡边、下沿停在 93% 让开卡面圆角与投影，行数余量 2dp |
+| `CARD_NO5` | 8% | 高 48%（至 56%） | 8% | 92% | 上半蓝天留白：仰躺读书的两人与草地主体从 y≈64.2% 才开始，下沿 56% 留出 8% 净空不压插画；行数余量 2dp |
 | WEATHER_BOX | 腔体下沿 + 8dp | 盒底 − 8dp | 16dp | 16dp | 腔体下方的白留白区，组件变高只加文字不加腔体 |
 | WINTER_PALACE / DEEP_SEA | 相框下沿 + 3dp | 底 − max(5dp, 高×2.5%) | max(14dp, 宽×5%) | max(12dp, 宽×3.5%) | 相框下方整幅留白带（与 `FramedCardRenderer` 同一份布局） |
 
@@ -556,7 +558,7 @@
 
 主体四周透明、插画不铺满整幅位图 —— 设了背景色会在主体外围露出一圈圆角卡片。
 
-`FEATHER_LETTER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`BLUE_WHALE`、`Q_PIRATE_CREW`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`NIGHT_ELF`
+`FEATHER_LETTER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`BLUE_WHALE`、`Q_PIRATE_CREW`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`NIGHT_ELF`、`CARD_NO5`
 
 > **`POST` 不在这份名单里**：卡面就是整张白底，背景色是这张卡的底色（界面文案是
 > 「小组件背景颜色」）；头像、分隔线与底部图标的颜色固定为设计稿配色，不跟背景色走。
@@ -578,7 +580,7 @@
 
 在 `ui/adjust/ShapeBackgroundCard.kt` 一处维护（桌面快捷面板已移除，不再有需要同步的第二处）：
 
-`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`BLUE_WHALE`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`LITTLE_KITTEN`、`NIGHT_ELF`
+`ELLIPSE`、`TORN_PAPER`、`BOOKSHELF`、`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`BLUE_WHALE`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`LITTLE_KITTEN`、`NIGHT_ELF`、`CARD_NO5`
 
 步进器**永远渲染**（只是置灰，右侧显示「此形状无需调整」），避免切换形状时控件消失导致列表高度突变、页面自动上滑。
 
@@ -593,7 +595,7 @@
 
 ### 7.3 渲染层强制外框圆角为 0 的形状
 
-`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`BLUE_WHALE`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`LITTLE_KITTEN`、`NIGHT_ELF`
+`PLUSH_FOREST`、`SPRING_DOG`、`PET_PARK`、`BLUE_WHALE`、`Q_PIRATE_CREW`、`CHINESE_RURAL_DOG`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`NEWSPAPER`、`MODERN_CITY`、`DIALOGUE`、`ROMANTIC`、`DINO_DREAM`、`KITE_GIRL`、`HELLO_PENGUIN`、`LITTLE_KITTEN`、`NIGHT_ELF`、`CARD_NO5`
 
 原因：整幅贴图类的角上压着的就是**素材自己画的东西**，裁圆角等于"作品被切角"；
 而套用预设时圆角是**继承**上一个风格的（`StylePresetCard` 里 `preset.copy(cornerRadiusDp = …)`），
