@@ -771,12 +771,13 @@ internal object WidgetStyleCatalog {
             presetImageResName = "floating_photo",
             authorSignature = "—— 浮动"
         ),
-        // 帖文 (PRO)：设计稿 `帖文 1218.svg`（244×254 画布）——白色方卡
-        // `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`（左右留 2px、上下留 1/3px 放
+        // 帖文 (PRO)：设计稿 `帖文 1223.svg`（244×254 画布）——白色方卡
+        // `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`（无 rx，
+        // 预设圆角 0，圆角仍跟随用户；左右留 2px、上下留 1/3px 放
         // `dilate 1 / dy=1 / σ=0.5 / 10% (95,88,88)` 投影）。卡上一行是信息栏：
         // 左上角 32×33 圆角头像（内嵌猫咪图，带 `dy=1 / σ=0.5 / 25% 黑` 投影）、
-        // 右上角竖排三点更多菜单；1218 稿已移除旧稿的细分隔线；底部一排矢量图标
-        // （爱心 #FC5151、评论 / 收藏 / 发送 #79747E）。
+        // 右上角竖排三点更多菜单（fill-opacity=0.5）；1218 稿已移除旧稿的细分隔线；
+        // 底部一排矢量图标（爱心 #FC5151；评论 / 收藏 / 发送 #79747E 且 opacity=0.5）。
         //
         // 走**路线 A**：卡面、投影、头像框与图标都由 `PostRenderer` 现画，只有头像是一张
         // 内置位图（`post_avatar`，可被用户的自定义图替换，按 32:33 裁切后铺进头像框）。
@@ -786,7 +787,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_post",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
             shape = WidgetShape.POST,
-            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 250
+            cornerRadiusDp = 0f, // 1223 稿卡面去掉 rx（直角），圆角仍可由用户调节
             backgroundColor = Color.parseColor("#FCFAFA"), // 设计稿卡面底色，可换色
             backgroundOpacity = 1f,
             font = WidgetFont.LXGW_WENKAI,
@@ -1144,7 +1145,8 @@ internal object WidgetStyleCatalog {
     // 内容按各自 bestDisplaySize 等比（见 presetThumbnailSize），4×4 款不再被压扁。
     val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
         "书香书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
-        // 帖文：2026-12-06 新增的代码绘制明信片，2026-12-18 按 1218 稿放大头像并移除分隔线。
+        // 帖文：2026-12-06 新增的代码绘制明信片，2026-12-18 按 1218 稿放大头像并移除分隔线，
+        // 2026-12-23 按 1223 稿改为直角卡面、缩小底部图标并降低次要图标透明度。
         // 卡面、头像与底部动作栏
         // 都在渲染时按比例现画，归在「代码绘制」组。
         "帖文" to (PRESETS.firstOrNull { it.presetId == "p_post" } ?: PRESETS[0]),

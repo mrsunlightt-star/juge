@@ -1,16 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 tools/svg_to_vectordrawable.py 从设计稿 SVG 导出，请勿手改：
-     源文件 帖文.svg，viewport 15.9×13.4，整体平移 (-202.5, -229.3)。
+     源文件 帖文 1223 细线.svg，viewport 14.25×12，整体平移 (-202.25, -229)。
      设计稿的投影与裁剪不带过来：投影由 ShapeTraits.cardShadow 按 dp 绘制。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="15.9dp"
-    android:height="13.4dp"
-    android:viewportWidth="15.9"
-    android:viewportHeight="13.4">
-    <group android:translateX="-202.5" android:translateY="-229.3">
+    android:width="14.25dp"
+    android:height="12dp"
+    android:viewportWidth="14.25"
+    android:viewportHeight="12">
+    <group android:translateX="-202.25" android:translateY="-229">
         <path
-            android:pathData="M202.5 242.667V229.333L218.333 236L202.5 242.667ZM204.167 240.167L214.042 236L204.167 231.833V234.75L209.167 236L204.167 237.25V240.167ZM204.167 240.167V236V231.833V234.75V237.25V240.167Z"
-            android:fillColor="#79747E"
+            android:pathData="M202.75 240.5L216 235L202.75 229.5Z"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#79747E"
+            android:strokeWidth="1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+        />
+    </group>
+    <group android:translateX="-202.25" android:translateY="-229">
+        <path
+            android:pathData="M202.75 235H208.25"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#79747E"
+            android:strokeWidth="1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
         />
     </group>
 </vector>

@@ -24,9 +24,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 帖文（`p_post`）：设计稿 `帖文 1218.svg` 是 244×254 的画布，
- * 白色方卡 `rect x=2 y=1 w=240 h=250 rx=5 fill=#FCFAFA`，卡上一条
- * 「32×33 头像 + 更多菜单」顶部栏（已移除旧分隔线），底部一排点赞 / 评论 / 收藏 / 分享图标。
+ * 帖文（`p_post`）：设计稿 `帖文 1223.svg` 是 244×254 的画布，
+ * 白色直角方卡 `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`，卡上一条
+ * 「32×33 头像 + 更多菜单」顶部栏（已移除旧分隔线），底部一排点赞 / 评论 / 收藏 / 分享图标
+ * （1223 稿缩小图标：更多菜单与评论 / 收藏 / 分享降到 50% 不透明度；随后应用户要求再改
+ * 纤细：评论 / 收藏 / 分享 1.0 描边、更多圆点 r=1.5、爱心改空心描边，外框不变）。
  * 纯代码绘制（路线 A），只有头像是内置位图 `post_avatar`。
  *
  * 本文件锁住产品要求的四件事：**归类明信片风格、默认 4×4**；
@@ -66,7 +68,7 @@ class PostStyleTest {
     @Test
     fun `卡面是设计稿的白底且卡外透壁纸`() {
         assertEquals(Color.parseColor("#FCFAFA"), style.backgroundColor)
-        assertEquals(5f, style.cornerRadiusDp, 0.001f) // 设计稿 rx=5 / 250
+        assertEquals("1223 稿卡面去掉 rx，预设圆角为 0", 0f, style.cornerRadiusDp, 0.001f)
         assertFalse("卡面投影由 PostRenderer 画在卡面外沿", style.showCardShadow)
         assertTrue("卡面外那圈要给投影留位置，不能铺底色", WidgetShape.POST.traits().transparentCard)
         assertTrue("卡面可换色", WidgetStyle.supportsBackgroundColor(WidgetShape.POST))
@@ -159,7 +161,7 @@ class PostStyleTest {
             assertTrue("卡面红通道应接近 #FC，实际 ${Color.red(cardPixel)}", Color.red(cardPixel) >= 246)
             assertTrue("卡面绿通道应接近 #FA，实际 ${Color.green(cardPixel)}", Color.green(cardPixel) >= 244)
 
-            // 1218 稿移除了旧分隔线，顶部栏中段应保持整片卡面底色
+            // 1218 稿移除了旧分隔线，1223 稿沿用，顶部栏中段应保持整片卡面底色
             val headerProbe = bitmap.getPixel(
                 bitmap.width / 2,
                 (bitmap.height * 31.35f / 254f).toInt(),
@@ -191,15 +193,72 @@ class PostStyleTest {
             }
             assertTrue("头像区域应画上猫咪图，实际差异像素 $nonCard", nonCard > 100)
 
-            // 底部爱心：#FC5151
+            // 底部爱心：细线重制后是 #FC5151 空心描边，外框不变
             val heart = PostRenderer.actionRects(outer).first()
-            val insideHeart = bitmap.getPixel(
-                ((heart.left + heart.width() * 0.5f) * sx).toInt(),
-                ((heart.top + heart.height() * 0.55f) * sy).toInt(),
+            var redPixels = 0
+            for (y in (heart.top * sy).toInt()..(heart.bottom * sy).toInt()) {
+                for (x in (heart.left * sx).toInt()..(heart.right * sx).toInt()) {
+                    val c = bitmap.getPixel(x, y)
+                    if (Color.red(c) >= 200 && Color.green(c) <= 130) redPixels++
+                }
+            }
+            assertTrue("爱心应保留 #FC5151 描边，实际红色像素 $redPixels", redPixels > 20)
+            val heartCenter = bitmap.getPixel(
+                (heart.centerX() * sx).toInt(),
+                (heart.centerY() * sy).toInt(),
             )
             assertTrue(
-                "爱心应为 #FC5151，实际 #${Integer.toHexString(insideHeart)}",
-                Color.red(insideHeart) >= 200 && Color.green(insideHeart) <= 130,
+                "纤细版爱心改空心描边，中心应露出卡面底色，实际 #${Integer.toHexString(heartCenter)}",
+                Color.red(heartCenter) >= 240 && Color.green(heartCenter) >= 240,
+            )
+
+            // 1223 稿卡面是直角：设计稿 (2.5, 1.5) 处应有卡面像素；
+            // 旧的 rx=5 会把这里切在圆角外，alpha 为 0
+            val corner = bitmap.getPixel((2.5f * sx).toInt(), (1.5f * sy).toInt())
+            assertEquals("直角卡面的左上角应不透明", 255, Color.alpha(corner))
+            assertTrue("直角卡面左上角应接近 #FCFAFA", Color.red(corner) >= 246 && Color.green(corner) >= 244)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
+    fun `次要图标与更多菜单按设计稿降到半透明`() {
+        val bitmap = render(250, 250, "生活不止眼前的苟且")
+        try {
+            val sx = bitmap.width / 250f
+            val sy = bitmap.height / 250f
+            val outer = RectF(0f, 0f, 250f, 250f)
+
+            // 评论图标：路径本身 #79747E，不透明度 50%，压在 #FCFAFA 卡面上时
+            // 最深处 ≈ (187,183,188)；若漏掉 0.5 透明度会掉到 (121,116,126)。
+            val commentRect = PostRenderer.actionRects(outer)[1]
+            var minCommentRed = 255
+            for (y in (commentRect.top * sy).toInt()..(commentRect.bottom * sy).toInt()) {
+                for (x in (commentRect.left * sx).toInt()..(commentRect.right * sx).toInt()) {
+                    minCommentRed = minOf(minCommentRed, Color.red(bitmap.getPixel(x, y)))
+                }
+            }
+            assertTrue(
+                "评论图标应为 50% 不透明（最深处红通道约 187，实际 $minCommentRed）",
+                minCommentRed in 176..198,
+            )
+
+            // 右上角更多菜单三点：50% #948E8E 压在 #FCFAFA 上 ≈ (200,196,196)；
+            // 若不透明会掉到 (148,142,142)。
+            var minDotRed = 255
+            val dotLeft = (226f / 244f * 250f * sx).toInt()
+            val dotRight = (234f / 244f * 250f * sx).toInt()
+            val dotTop = (8f / 254f * 250f * sy).toInt()
+            val dotBottom = (26f / 254f * 250f * sy).toInt()
+            for (y in dotTop..dotBottom) {
+                for (x in dotLeft..dotRight) {
+                    minDotRed = minOf(minDotRed, Color.red(bitmap.getPixel(x, y)))
+                }
+            }
+            assertTrue(
+                "更多菜单圆点应为 50% 不透明（最深处红通道约 200，实际 $minDotRed）",
+                minDotRed in 190..210,
             )
         } finally {
             bitmap.recycle()

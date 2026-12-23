@@ -12,17 +12,22 @@ import com.juge.app.R
  * 帖文：白色方卡上一条带「32×33 头像 + 更多菜单」的顶部栏，下面是正文留白，
  * 底部一排「点赞 / 评论 / 收藏 / 分享」矢量图标。
  *
- * 设计稿 `帖文 1218.svg`（244×254 画布）实测：
- * - 卡面：`<rect x=2 y=1 width=240 height=250 rx=5 fill=#FCFAFA>`，
- *   左右各留 2px、上下各留 1/3px 给投影；**底色可换**；
+ * 设计稿 `帖文 1223.svg`（244×254 画布）实测：
+ * - 卡面：`<rect width=240 height=250 transform="translate(2 1)" fill=#FCFAFA>`，
+ *   无 rx（直角卡面，预设圆角 0；圆角仍可被用户调节），左右各留 2px、上下各留 1/3px
+ *   给投影；**底色可换**；
  * - 卡面投影：`feMorphology radius=1 dilate` + `feOffset dy=1` + `feGaussianBlur σ=0.5`
  *   + 10% (95,88,88)；
  * - 头像：`rect x=13 y=2 w=32 h=33 rx=5`，铺设计稿内嵌的 2048×2048 猫咪图，
  *   带 `dy=1 / σ=0.5 / 25% 黑` 投影；头像底边齐平于顶部栏下沿 `y=35`；
  * - 1218 稿已移除旧稿的细分隔线；
- * - 右上角：`three dots` 竖排圆点（x=230、y=11/17/23、r=2、#948E8E）；
+ * - 右上角：`three dots` 竖排圆点（x=230、y=11/17/23、r=2、#948E8E，`fill-opacity=0.5`）；
  * - 底部动作栏：爱心 `#FC5151`、评论 / 收藏 / 发送 `#79747E`，四个矢量图标
- *   （包围盒见下面的 `*_RECT` 常量）。
+ *   （包围盒见下面的 `*_RECT` 常量）。1223 稿把整排图标缩小，其中评论 / 收藏 / 发送
+ *   另带 `opacity=0.5`。
+ * - 2026-12-23 应用户要求把图标改纤细（外框与透明度不变）：评论 / 收藏 / 发送由
+ *   1.5 单位粗的实心轮廓改为 1.0 单位描边；右上角更多菜单圆点 r 2→1.5；爱心由实心
+ *   改为 1.2 单位 `#FC5151` 空心描边。
  *
  * 走**路线 A（无整幅素材）**：卡面、投影、头像框与图标全部由本渲染器按设计稿比例现画；
  * 只有头像是一张内置位图（`post_avatar`）。自定义背景图只铺进头像框（按 32:33 裁切），
@@ -55,20 +60,27 @@ internal object PostRenderer {
     private val MORE_RECT = floatArrayOf(228f, 9f, 232f, 25f)
     private const val MORE_ASPECT = 4f / 16f
 
-    /** 底部动作栏四个图标的包围盒（设计稿画布坐标） */
-    private val HEART_RECT = floatArrayOf(16.3f, 226.6f, 37.1f, 243.9f)
-    private val COMMENT_RECT = floatArrayOf(75.6f, 227.6f, 92.4f, 244.4f)
-    private val BOOKMARK_RECT = floatArrayOf(141.1f, 228.5f, 152.9f, 243.5f)
-    private val SEND_RECT = floatArrayOf(202.5f, 229.3f, 218.4f, 242.7f)
-    private val HEART_ASPECT = 20.8f / 17.3f
-    private val COMMENT_ASPECT = 16.8f / 16.8f
-    private val BOOKMARK_ASPECT = 11.8f / 15f
-    private val SEND_ASPECT = 15.9f / 13.4f
+    /**
+     * 1223 稿的图标透明度：右上角更多菜单写 `fill-opacity=0.5`，
+     * 底部评论 / 收藏 / 发送三枚包在 `<g opacity="0.5">` 里（爱心保持不透明）。
+     */
+    private const val MORE_OPACITY = 0.5f
+    private const val SECONDARY_ACTION_OPACITY = 0.5f
+
+    /** 底部动作栏四个图标的包围盒（设计稿画布坐标，1223 稿缩小后；细线重制保持外框不变） */
+    private val HEART_RECT = floatArrayOf(16f, 226.2f, 32.3f, 240.3f)
+    private val COMMENT_RECT = floatArrayOf(75.5f, 227.5f, 90.5f, 242.5f)
+    private val BOOKMARK_RECT = floatArrayOf(140.75f, 228.25f, 151.25f, 241.75f)
+    private val SEND_RECT = floatArrayOf(202.25f, 229f, 216.5f, 241f)
+    private val HEART_ASPECT = 16.3f / 14.1f
+    private val COMMENT_ASPECT = 15f / 15f
+    private val BOOKMARK_ASPECT = 10.5f / 13.5f
+    private val SEND_ASPECT = 14.25f / 12f
 
     /**
      * 正文安全区：头像栏以下的整片留白，停在动作栏上方。
      *
-     * 头像栏下沿在 13.8%，动作栏最高点在 89.2%；正文从 17.3% 起排、左右各留 4.9%，
+     * 头像栏下沿在 13.8%，动作栏最高点在 89.0%（爱心上沿 226.2/254）；正文从 17.3% 起排、左右各留 4.9%，
      * 下沿停在 85% 不压图标。行数预算的底部余量放宽到 4dp——下沿之外只有卡面本身。
      */
     private const val TEXT_LEFT = 12f / CANVAS_WIDTH
@@ -174,15 +186,23 @@ internal object PostRenderer {
 
         drawAvatar(scene, card)
 
-        drawVector(canvas, scene, R.drawable.post_more, mapRect(outer, MORE_RECT), MORE_ASPECT, alpha)
+        val secondaryAlpha = (alpha * SECONDARY_ACTION_OPACITY).toInt()
+        drawVector(
+            canvas,
+            scene,
+            R.drawable.post_more,
+            mapRect(outer, MORE_RECT),
+            MORE_ASPECT,
+            (alpha * MORE_OPACITY).toInt(),
+        )
         val icons = actionRects(outer)
         listOf(
-            Triple(R.drawable.post_heart, HEART_ASPECT, icons[0]),
-            Triple(R.drawable.post_comment, COMMENT_ASPECT, icons[1]),
-            Triple(R.drawable.post_bookmark, BOOKMARK_ASPECT, icons[2]),
-            Triple(R.drawable.post_send, SEND_ASPECT, icons[3]),
-        ).forEach { (resId, aspect, rect) ->
-            drawVector(canvas, scene, resId, rect, aspect, alpha)
+            Triple(R.drawable.post_heart, HEART_ASPECT, icons[0] to alpha),
+            Triple(R.drawable.post_comment, COMMENT_ASPECT, icons[1] to secondaryAlpha),
+            Triple(R.drawable.post_bookmark, BOOKMARK_ASPECT, icons[2] to secondaryAlpha),
+            Triple(R.drawable.post_send, SEND_ASPECT, icons[3] to secondaryAlpha),
+        ).forEach { (resId, aspect, rectAndAlpha) ->
+            drawVector(canvas, scene, resId, rectAndAlpha.first, aspect, rectAndAlpha.second)
         }
     }
 
