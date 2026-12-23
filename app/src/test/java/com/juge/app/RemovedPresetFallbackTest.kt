@@ -348,6 +348,32 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
+    fun `2026-12-23 下架的 1 号卡片读档后换成 2 号卡片`() {
+        // 1 号卡片的形状 CARD_NO1、CardNo1Renderer 与素材 card_no1 随预设一并删除。
+        // 旧存档整份迁到同为经典行、4×2、卡面嵌左侧竖版图片容器 + 右侧正文区的 2 号卡片，
+        // 保留用户可调项。
+        val migrated = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_card_no1",
+              "shape": "CARD_NO1",
+              "cornerRadiusDp": 6.0,
+              "backgroundOpacity": 0.9,
+              "backgroundColor": -1,
+              "presetImageResName": "card_no1"
+            }
+            """.trimIndent()
+        )
+        val replacement = WidgetStyle.PRESETS.first { it.presetId == "p_card_no2" }
+        assertEquals("p_card_no2", migrated.presetId)
+        assertEquals(replacement.shape, migrated.shape)
+        assertEquals(replacement.presetImageResName, migrated.presetImageResName)
+        assertNotEquals("card_no1", migrated.presetImageResName)
+        assertEquals(6.0f, migrated.cornerRadiusDp)
+        assertEquals(0.9f, migrated.backgroundOpacity)
+    }
+
+    @Test
     fun `2026-12-03 下架的图嵌分栏和四款旧明信片迁移到在售款`() {
         val removedToReplacement = mapOf(
             "p_split_image" to "p_card_no2",

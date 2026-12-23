@@ -591,28 +591,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "card_no2",
             authorSignature = "—— 2 号卡片"
         ),
-        // 1 号卡片 (PRO)：设计稿 244×124（`1 号卡片 1223.svg`，按产品归入经典风格、默认 4×2）。
-        // 卡面是画布内 `rect x=1 y=1 w=240 h=120` 的白色直角卡，左侧竖版图片容器
-        // （可见外沿 x=1~86 / y=1~121，直角）带设计稿中的 4px #546AAB 蓝色描边，正文排在右侧；
-        // 整卡带设计稿投影 dx=1 / dy=1 / σ=1 / 25% (104,90,90)，由管线按 DESIGN_CARD_SHADOWS 绘制。
-        // 图片容器中的背景图可被用户替换；内置素材按真实 4×2 窗口比例裁切后直接铺入。
-        WidgetStyle(
-            presetId = "p_card_no1",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2,
-            shape = WidgetShape.CARD_NO1,
-            cornerRadiusDp = 0f, // 设计稿卡面是直角
-            backgroundColor = Color.WHITE,
-            backgroundOpacity = 1f,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 17f,
-            fontColor = Color.parseColor("#333333"),
-            textAlign = "CENTER",
-            showCardShadow = true, // 设计稿整卡投影（参数见 CardNo1Renderer.CARD_SHADOW）
-            cardBorderWidthDp = 0f,
-            presetImageResName = "card_no1",
-            authorSignature = "—— 1 号卡片"
-        ),
         // 恐龙梦想 (PRO)：设计稿 250×250（`恐龙梦想.svg`，与 4×4 卡面同比例）。
         // 整幅是一张手绘明信片：最外层不透明粉底（#F485A1）+ 上方米色留言面板
         // （#EDE1E1，x 9~241 / y 9~136，圆角 5）+ 面板下方一只趴睡的白色线稿小恐龙
@@ -1141,7 +1119,6 @@ internal object WidgetStyleCatalog {
         "拟真报纸风" to (PRESETS.firstOrNull { it.presetId == "p_newspaper" } ?: PRESETS[0]),
         "对话" to (PRESETS.firstOrNull { it.presetId == "p_dialogue" } ?: PRESETS[0]),
         "2 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no2" } ?: PRESETS[0]),
-        "1 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no1" } ?: PRESETS[0]),
         "5 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no5" } ?: PRESETS[0]),
         "彩色便签" to (PRESETS.firstOrNull { it.presetId == "p_color_note" } ?: PRESETS[0]),
         "弹窗提醒" to (PRESETS.firstOrNull { it.presetId == "p_popup_reminder" } ?: PRESETS[0]),
@@ -1264,7 +1241,6 @@ internal object WidgetStyleCatalog {
         "p_magazine_split" to "双栏杂志",
         "p_card_no3" to "3 号卡片",
         "p_card_no2" to "2 号卡片",
-        "p_card_no1" to "1 号卡片",
         "p_dino_dream" to "恐龙梦想",
         "p_kite_girl" to "放风筝的小女孩",
         "p_hello_penguin" to "你好企鹅",

@@ -582,18 +582,6 @@ internal object CardTextRenderer {
                     obstacles = listOf(CardNo2Renderer.badgeRect(outerRect)),
                 )
             }
-            WidgetShape.CARD_NO1 -> {
-                // 1 号卡片：正文落在左侧蓝框图片容器右侧的白色留白区。
-                // 这块区域之外没有装饰要避，底部余量同理放宽到 4dp。
-                val rect = CardNo1Renderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    CardNo1Renderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
             WidgetShape.MAGAZINE_SPLIT -> {
                 // 双栏杂志：正文落在两扇图片窗口下方的整块白卡（与窗口共用
                 // MagazineSplitRenderer 的几何）。设计稿这块只有白底、没有任何装饰，

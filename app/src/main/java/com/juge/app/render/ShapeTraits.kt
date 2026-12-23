@@ -192,9 +192,6 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 2 号卡片：卡面、左侧图片容器、正文区与星标全部按 outerRect 的比例算，内缩不会溢出。
     // 同样把投影挂在图片容器上（CardNo2Renderer.WINDOW_SHADOW），整卡投影关闭。
     WidgetShape.CARD_NO2,
-    // 1 号卡片：卡面、左侧图片容器与正文区全部按 outerRect 的比例算。
-    // 设计稿带整卡投影（CARD_NO1 登记在 DESIGN_CARD_SHADOWS），管线按投影内缩 4dp。
-    WidgetShape.CARD_NO1,
     // 梦想之书：三层卡框都按 outerRect 的比例算，内缩不会溢出。
     // 设计稿的投影挂在封套外沿（由 DreamBookRenderer 自己画），不占整卡内缩。
     WidgetShape.DREAM_BOOK,
@@ -330,8 +327,6 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.CARD_NO3,
     // 2 号卡片：图片只铺进左侧容器，整卡铺图会把右侧正文区的米色卡面一起盖掉
     WidgetShape.CARD_NO2,
-    // 1 号卡片：图片只铺进左侧容器，整卡铺图会把右侧正文区的白色卡面一起盖掉
-    WidgetShape.CARD_NO1,
     // 双栏杂志：两张图各铺进自己的窗口，右窗还是固定线稿，整卡铺图会把两窗与正文区一起盖掉
     WidgetShape.MAGAZINE_SPLIT,
     WidgetShape.WINTER_PALACE,
@@ -366,10 +361,7 @@ private val OWN_BACKGROUND_SHAPES = setOf(
  * 量出来的对照：设计稿效果图上卡片下沿的投影在 y 下移约 2px 处最浓、到 6px 处基本消失，
  * 与 dy=2 / σ=2 一致；通用柔影（σ≈5.8dp、下移 1.5dp）会把这条边糊成一团浅灰。
  */
-private val DESIGN_CARD_SHADOWS: Map<WidgetShape, CardShadow> = mapOf(
-    // 1 号卡片：设计稿整卡投影 dx=1 / dy=1 / σ=1 / 25% (104,90,90)，滤镜包住整张卡。
-    WidgetShape.CARD_NO1 to CardNo1Renderer.CARD_SHADOW,
-)
+private val DESIGN_CARD_SHADOWS: Map<WidgetShape, CardShadow> = emptyMap()
 
 private val TRAITS: Map<WidgetShape, ShapeTraits> = WidgetShape.entries.associateWith { shape ->
     ShapeTraits(
@@ -439,12 +431,11 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 福：白卡 + 左侧红色福块与黑色书法字形，由 FuCardRenderer 绘制
     WidgetShape.FU_CARD -> ShapeFamily.FU_CARD
 
-    // 画中世界 / 双栏杂志 / 3 号卡片 / 2 号卡片 / 1 号卡片：
+    // 画中世界 / 双栏杂志 / 3 号卡片 / 2 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
     WidgetShape.CARD_NO3,
     WidgetShape.CARD_NO2,
-    WidgetShape.CARD_NO1,
     // 撕边照片卡：照片只铺进撕边路径裁剪的照片区，整卡铺图会把下方的纸面正文区一起盖掉
     WidgetShape.TEAR_PHOTO,
     WidgetShape.MAGAZINE_SPLIT -> ShapeFamily.CARD_WINDOW
