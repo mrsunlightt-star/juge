@@ -507,6 +507,17 @@ internal object CardTextRenderer {
                     ),
                 )
             }
+            WidgetShape.CARD_NO5 -> {
+                // 5 号卡片：素材 2048×1024（`5 号卡片.svg` 250×125 原样栅格化）。
+                // 整幅是蓝调插画：上半是整片浅蓝天空，仰躺读书的两人与草地从 y≈64% 才开始
+                // （实测人物与草地最上沿 y 64.2%）。正文落在天空留白里：左右各留 8%、
+                // 上沿 8%、下沿停在 56%（插画最高点之上 7% 以上），不压到人物与草地。
+                // 素材按 STRETCH 铺满，因此比例与组件尺寸无关。
+                val paddingLeft = targetWidth * 0.08f
+                val paddingRight = targetWidth * 0.92f
+                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
+                TextBox(paddingLeft, textWidth, targetHeight * 0.08f, targetHeight * 0.48f, 2f)
+            }
             WidgetShape.HELLO_PENGUIN -> {
                 // 你好企鹅：素材 2048×2048（入库已裁掉透明外圈并补方）。
                 // 木框内奶油色板面实测 x 6.0%~93.8% / y 33.4%~96.0%；木框横梁、
@@ -572,7 +583,7 @@ internal object CardTextRenderer {
                 )
             }
             WidgetShape.CARD_NO1 -> {
-                // 1 号卡片：正文落在左侧红框图片容器右侧的白色留白区。
+                // 1 号卡片：正文落在左侧蓝框图片容器右侧的白色留白区。
                 // 这块区域之外没有装饰要避，底部余量同理放宽到 4dp。
                 val rect = CardNo1Renderer.textRect(outerRect)
                 TextBox(

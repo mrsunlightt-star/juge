@@ -3,6 +3,7 @@ package com.juge.app.ui.main
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,20 +16,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.WidgetCanvasRenderer
 import com.juge.app.data.WidgetConfig
@@ -41,6 +51,7 @@ import com.juge.app.ui.AppIcons
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -267,6 +278,69 @@ fun WidgetPreviewPager(
                         }
                     }
                 }
+            }
+        }
+
+        // 多组件切换提示：全部是绝对定位的叠加层，不参与 Pager / 预览盒的尺寸计算，
+        // 因此组件数量、卡片高度怎么变，预览区与抽屉的布局都不会被挤占或位移。
+        // 只有桌面存在 ≥ 2 个组件时才出现；单组件保持原样。
+        val widgetCount = appWidgetIds.size
+        if (widgetCount > 1) {
+            val page = pagerState.currentPage.coerceIn(0, widgetCount - 1)
+            val scope = rememberCoroutineScope()
+            if (page > 0) {
+                SheetGlyphButton(
+                    icon = AppIcons.chevronLeft,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .offset(x = 4.dp),
+                    contentDescription = "上一个组件",
+                    onClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
+                        }
+                    },
+                    tint = accentBlue,
+                    containerColor = cardBg,
+                )
+            }
+            if (page < widgetCount - 1) {
+                SheetGlyphButton(
+                    icon = AppIcons.chevronRight,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset(x = (-4).dp),
+                    contentDescription = "下一个组件",
+                    onClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage(
+                                (pagerState.currentPage + 1).coerceAtMost(widgetCount - 1)
+                            )
+                        }
+                    },
+                    tint = accentBlue,
+                    containerColor = cardBg,
+                )
+            }
+            // 左下角组件名称：贴在预览盒左下角（镜像右下角的同步按钮），
+            // 半透明深色胶囊保证压在 4×4 卡片或插画上都能读清。
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .offset(x = 12.dp, y = (-12).dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .semantics {
+                        contentDescription = "当前第 ${page + 1} 个组件，共 $widgetCount 个"
+                    },
+            ) {
+                Text(
+                    text = "组件 ${page + 1}",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
             }
         }
 

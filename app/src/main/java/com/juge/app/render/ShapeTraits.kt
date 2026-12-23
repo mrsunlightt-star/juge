@@ -193,6 +193,7 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 同样把投影挂在图片容器上（CardNo2Renderer.WINDOW_SHADOW），整卡投影关闭。
     WidgetShape.CARD_NO2,
     // 1 号卡片：卡面、左侧图片容器与正文区全部按 outerRect 的比例算。
+    // 设计稿带整卡投影（CARD_NO1 登记在 DESIGN_CARD_SHADOWS），管线按投影内缩 4dp。
     WidgetShape.CARD_NO1,
     // 梦想之书：三层卡框都按 outerRect 的比例算，内缩不会溢出。
     // 设计稿的投影挂在封套外沿（由 DreamBookRenderer 自己画），不占整卡内缩。
@@ -267,6 +268,8 @@ private val SQUARE_CORNER_SHAPES = setOf(
     // 再裁用户圆角会切掉边框与装饰
     WidgetShape.LITTLE_KITTEN,
     WidgetShape.NIGHT_ELF,
+    // 5 号卡片：整幅插画自带 rx=5 圆角（卡角外透明），再按用户圆角裁会切掉画面
+    WidgetShape.CARD_NO5,
 )
 
 /**
@@ -315,6 +318,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.LITTLE_KITTEN,
     // 暗夜精灵：框外透明、框内米色纸面自带，不铺任何整卡底色
     WidgetShape.NIGHT_ELF,
+    // 5 号卡片：整幅插画铺满圆角卡面，卡角外是透明区，铺底色会露出方角色块
+    WidgetShape.CARD_NO5,
 )
 
 /** 素材由家族自己摆放的形状：整卡铺图会与家族布局打架 */
@@ -362,6 +367,8 @@ private val OWN_BACKGROUND_SHAPES = setOf(
  * 与 dy=2 / σ=2 一致；通用柔影（σ≈5.8dp、下移 1.5dp）会把这条边糊成一团浅灰。
  */
 private val DESIGN_CARD_SHADOWS: Map<WidgetShape, CardShadow> = mapOf(
+    // 1 号卡片：设计稿整卡投影 dx=1 / dy=1 / σ=1 / 25% (104,90,90)，滤镜包住整张卡。
+    WidgetShape.CARD_NO1 to CardNo1Renderer.CARD_SHADOW,
 )
 
 private val TRAITS: Map<WidgetShape, ShapeTraits> = WidgetShape.entries.associateWith { shape ->
@@ -410,6 +417,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.HELLO_PENGUIN,
     // 7 天：绿色卡面、7 个表情徽章与投影全在素材里，没有任何代码绘制的装饰
     WidgetShape.SEVEN_DAYS -> ShapeFamily.ROUND_RECT
+
+    // 5 号卡片：整幅蓝调插画（含 rx=5 圆角）就是卡面本身，装饰全在素材里，走普通圆角矩形
+    WidgetShape.CARD_NO5 -> ShapeFamily.ROUND_RECT
 
     // 弹窗提醒：白卡 + 绿色标题栏 + 三颗圆点全部由 PopupReminderRenderer 绘制
     WidgetShape.POPUP_REMINDER -> ShapeFamily.POPUP_REMINDER

@@ -15,7 +15,7 @@ import com.juge.app.WidgetCanvasRenderer.render
  */
 internal object BlueNoteRenderer {
 
-    // 蓝色便签贴纸：在圆角蓝底上绘制顶部 NOTE 行、右上信息钮、底部米色签条与手写签名
+    // 蓝色便签贴纸：在圆角蓝底上绘制顶部 NOTE 行、底部米色签条与手写签名
     fun drawBlueNoteChrome(
         canvas: Canvas,
         width: Float,
@@ -37,7 +37,7 @@ internal object BlueNoteRenderer {
         val sy = height / svgH
         val scaleText = (sx + sy) * 0.5f
 
-        // 顶部 NOTE：左上 NOTE 大写，右上圆形信息钮（?）
+        // 顶部 NOTE：左上 NOTE 大写（2026-12-23 产品决定：删除右上角带问号的信息钮及其外围刻度）
         val noteSize = 22f * densityScale * (scaleText / (densityScale * 0.9f)).coerceIn(0.85f, 1.25f)
         val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
@@ -47,50 +47,6 @@ internal object BlueNoteRenderer {
         val notePadX = 18f * sx
         val notePadY = 18f * sy + notePaint.textSize
         canvas.drawText("NOTE", outerRect.left + notePadX, outerRect.top + notePadY, notePaint)
-
-        // 右上信息钮：白底圆 + 黄色 ? 造型，复刻 SVG 中 50×50 的圆形与外围刻度
-        val badgeCx = outerRect.right - 28f * sx
-        val badgeCy = outerRect.top + 30f * sy
-        val badgeR = 18f * sx.coerceAtLeast(sy) * 0.9f
-        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            this.style = Paint.Style.FILL
-        }
-        canvas.drawCircle(badgeCx, badgeCy, badgeR, ringPaint)
-        // 外圈细环
-        val ringStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            this.style = Paint.Style.STROKE
-            strokeWidth = 1.2f * densityScale
-            alpha = 210
-        }
-        canvas.drawCircle(badgeCx, badgeCy, badgeR + 2f * densityScale * 0.4f, ringStroke)
-
-        val qPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#F8D000")
-            textSize = badgeR * 1.45f
-            textAlign = Paint.Align.CENTER
-            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-        }
-        val qFm = qPaint.fontMetrics
-        val qY = badgeCy - (qFm.ascent + qFm.descent) / 2f
-        canvas.drawText("?", badgeCx, qY, qPaint)
-
-        // 外围小刻度（8 个小短线，复刻 SVG 的发散点）
-        val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#F8D000")
-            strokeWidth = 1.4f * densityScale
-            strokeCap = Paint.Cap.ROUND
-        }
-        val tickR = badgeR + 7f * sx
-        for (i in 0 until 8) {
-            val a = Math.toRadians((i * 45.0) - 22.5)
-            val x0 = (badgeCx + Math.cos(a) * (tickR - 3f * sx)).toFloat()
-            val y0 = (badgeCy + Math.sin(a) * (tickR - 3f * sy)).toFloat()
-            val x1 = (badgeCx + Math.cos(a) * (tickR + 2f * sx)).toFloat()
-            val y1 = (badgeCy + Math.sin(a) * (tickR + 2f * sy)).toFloat()
-            canvas.drawLine(x0, y0, x1, y1, tickPaint)
-        }
 
         // 底部米色签条：高度 76/363，颜色 #F7F4F0，内写 i + 句阁、手写签名（沿用 style.authorSignature）
         val footerTop = outerRect.bottom - footerH * sy

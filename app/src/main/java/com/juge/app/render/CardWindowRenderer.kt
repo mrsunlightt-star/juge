@@ -158,6 +158,9 @@ internal object CardWindowRenderer {
                 alpha = scene.alpha
             }
             canvas.save()
+            // 窗口贴齐卡面边沿时（clipToCard），描边同样要裁到卡面路径内，
+            // 否则用户把卡面圆角调大后，方角描边会从圆角外沿探出来
+            if (clipToCard) canvas.clipPath(scene.outerPath)
             canvas.clipPath(windowPath)
             canvas.drawPath(windowPath, borderPaint)
             canvas.restore()

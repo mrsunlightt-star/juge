@@ -591,14 +591,16 @@ internal object WidgetStyleCatalog {
             presetImageResName = "card_no2",
             authorSignature = "—— 2 号卡片"
         ),
-        // 1 号卡片 (PRO)：设计稿 250×120（`1 号卡片.svg`，按产品归入经典风格、默认 4×2）。
-        // 白色卡面满幅铺开，左侧竖版图片容器带设计稿中的 3px 红色描边，正文排在右侧。
+        // 1 号卡片 (PRO)：设计稿 244×124（`1 号卡片 1223.svg`，按产品归入经典风格、默认 4×2）。
+        // 卡面是画布内 `rect x=1 y=1 w=240 h=120` 的白色直角卡，左侧竖版图片容器
+        // （可见外沿 x=1~86 / y=1~121，直角）带设计稿中的 4px #546AAB 蓝色描边，正文排在右侧；
+        // 整卡带设计稿投影 dx=1 / dy=1 / σ=1 / 25% (104,90,90)，由管线按 DESIGN_CARD_SHADOWS 绘制。
         // 图片容器中的背景图可被用户替换；内置素材按真实 4×2 窗口比例裁切后直接铺入。
         WidgetStyle(
             presetId = "p_card_no1",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2,
             shape = WidgetShape.CARD_NO1,
-            cornerRadiusDp = 5f,
+            cornerRadiusDp = 0f, // 设计稿卡面是直角
             backgroundColor = Color.WHITE,
             backgroundOpacity = 1f,
             bgImageScaleMode = ImageScaleMode.STRETCH,
@@ -606,7 +608,7 @@ internal object WidgetStyleCatalog {
             fontSizeSp = 17f,
             fontColor = Color.parseColor("#333333"),
             textAlign = "CENTER",
-            showCardShadow = false,
+            showCardShadow = true, // 设计稿整卡投影（参数见 CardNo1Renderer.CARD_SHADOW）
             cardBorderWidthDp = 0f,
             presetImageResName = "card_no1",
             authorSignature = "—— 1 号卡片"
@@ -946,6 +948,28 @@ internal object WidgetStyleCatalog {
             presetImageResName = "night_elf",
             authorSignature = "—— 暗夜精灵"
         ),
+        // 5 号卡片 (PRO)：设计稿 250×125（`5 号卡片.svg`，与 4×2 卡面同比例）。
+        // 整幅是一张蓝调插画：蓝天、草地与仰躺读书的两人，圆角 rx=5（fill-opacity 0.9）；
+        // 素材按设计稿栅格化为 2048×1024 真透明整幅贴图（卡角外透明），因此不铺背景色、
+        // 不叠加代码投影、强制直角。正文落在画面上半的蓝天留白里（仰躺的两人与草地
+        // 从 y≈63% 才开始），不压插画。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_card_no5",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
+            shape = WidgetShape.CARD_NO5,
+            cornerRadiusDp = 5f, // 设计稿卡面圆角 5 / 250（渲染层强制直角，圆角已烘在素材里）
+            backgroundColor = Color.TRANSPARENT, // 卡面就是整幅插画，铺底色会在卡角外露出色块
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与 4×2 卡面同为 2:1，铺满即不裁不拉伸
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#2E4F6B"), // 深蓝灰：压在浅蓝天空上，与插画同调
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "card_no5",
+            authorSignature = "—— 5 号卡片"
+        ),
     )
 
     /**
@@ -1008,7 +1032,9 @@ internal object WidgetStyleCatalog {
         // 暗夜精灵：奶油纸面与边框都在素材里，框外透明处要透出壁纸；不铺底板。
         // 小猫咪不在这份名单里：它的透明窗口由代码铺可换色底板（默认纯白），
         // 与中华田园犬同一体例，见 [TEXT_AREA_BACKGROUND_SHAPES]。
-        WidgetShape.NIGHT_ELF
+        WidgetShape.NIGHT_ELF,
+        // 5 号卡片：整幅插画就是卡面，圆角外是透明区；铺底色会在卡角外露出方角色块
+        WidgetShape.CARD_NO5
     )
 
     /**
@@ -1116,6 +1142,7 @@ internal object WidgetStyleCatalog {
         "对话" to (PRESETS.firstOrNull { it.presetId == "p_dialogue" } ?: PRESETS[0]),
         "2 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no2" } ?: PRESETS[0]),
         "1 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no1" } ?: PRESETS[0]),
+        "5 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no5" } ?: PRESETS[0]),
         "彩色便签" to (PRESETS.firstOrNull { it.presetId == "p_color_note" } ?: PRESETS[0]),
         "弹窗提醒" to (PRESETS.firstOrNull { it.presetId == "p_popup_reminder" } ?: PRESETS[0]),
         "浮动" to (PRESETS.firstOrNull { it.presetId == "p_floating_photo" } ?: PRESETS[0]),
@@ -1253,6 +1280,7 @@ internal object WidgetStyleCatalog {
         "p_fu" to "福",
         "p_little_kitten" to "小猫咪",
         "p_night_elf" to "暗夜精灵",
+        "p_card_no5" to "5 号卡片",
     )
 
     /**

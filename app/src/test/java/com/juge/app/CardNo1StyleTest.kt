@@ -8,6 +8,7 @@ import com.juge.app.data.ImageScaleMode
 import com.juge.app.data.WidgetDisplaySize
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
+import com.juge.app.render.CARD_INSET_DP
 import com.juge.app.render.CardNo1Renderer
 import com.juge.app.render.CardTextRenderer
 import com.juge.app.render.CardWindowRenderer
@@ -26,9 +27,9 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * 1 号卡片（`p_card_no1`）：白色卡面 + 左侧红框竖版图片容器 + 右侧正文区。
+ * 1 号卡片（`p_card_no1`）：白色方角卡面 + 左侧蓝框竖版图片容器 + 右侧正文区。
  *
- * 设计稿 `1 号卡片.svg` 是 250×120，产品要求归类经典风格、默认 4×2。
+ * 设计稿 `1 号卡片 1223.svg` 是 244×124 画布（卡面 240×120），产品要求归类经典风格、默认 4×2。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -59,7 +60,7 @@ class CardNo1StyleTest {
         assertTrue(WidgetStyle.supportsBackgroundColor(WidgetShape.CARD_NO1))
         assertFalse(WidgetStyle.hasTextAreaBackground(WidgetShape.CARD_NO1))
         assertEquals(Color.WHITE, cardStyle.backgroundColor)
-        assertEquals(5f, cardStyle.cornerRadiusDp, 0.001f)
+        assertEquals(0f, cardStyle.cornerRadiusDp, 0.001f)
         assertFalse(WidgetShape.CARD_NO1.traits().forcesSquareCorners)
         assertTrue(canAdjustCardCorner(WidgetShape.CARD_NO1))
 
@@ -78,14 +79,15 @@ class CardNo1StyleTest {
 
     @Test
     fun `图片容器与正文安全区按设计稿分开`() {
-        val outer = RectF(0f, 0f, 250f, 120f)
+        // 设计稿卡面 240×120：容器可见外沿（含 4px 描边）贴齐卡面左、上、下三边，x 0~85
+        val outer = RectF(0f, 0f, 240f, 120f)
         val image = CardNo1Renderer.imageRect(outer)
         val text = CardNo1Renderer.textRect(outer)
 
-        assertEquals(4.5f, image.left, 0.01f)
-        assertEquals(83.5f, image.right, 0.01f)
-        assertEquals(1.5f, image.top, 0.01f)
-        assertEquals(118.5f, image.bottom, 0.01f)
+        assertEquals(0f, image.left, 0.01f)
+        assertEquals(85f, image.right, 0.01f)
+        assertEquals(0f, image.top, 0.01f)
+        assertEquals(120f, image.bottom, 0.01f)
         assertTrue("正文不得压到图片容器", text.left >= image.right)
         assertTrue("正文不得越出卡片右沿", text.right <= outer.right)
         assertTrue("正文不得越出卡片下沿", text.bottom <= outer.bottom)
@@ -94,29 +96,39 @@ class CardNo1StyleTest {
     }
 
     @Test
-    fun `图片容器红框可见宽度与设计稿一致`() {
+    fun `图片容器蓝框可见宽度与设计稿一致`() {
         val bitmap = render(cardStyle)
         try {
             val densityScale = 3f * 1.5f
-            val expectedPx = 3f * densityScale
+            val expectedPx = 4f * densityScale
+            val insetPx = maxOf(CARD_INSET_DP, CardNo1Renderer.CARD_SHADOW.insetDp) * densityScale
+            val outer = RectF(
+                insetPx / densityScale,
+                insetPx / densityScale,
+                bitmap.width / densityScale - insetPx / densityScale,
+                bitmap.height / densityScale - insetPx / densityScale,
+            )
+            val imageRight = (CardNo1Renderer.imageRect(outer).right * densityScale).toInt()
             val y = (bitmap.height * 0.5f).toInt()
             val row = IntArray(bitmap.width) { x -> bitmap.getPixel(x, y) }
-            val imageRight = (CardNo1Renderer.imageRect(
-                RectF(0f, 0f, bitmap.width / densityScale, bitmap.height / densityScale)
-            ).right * densityScale).toInt()
-            // 从容器右沿向左扫，统计连续红色像素；旧实现只有 1.5dp（约 6.75px）
-            val red = { c: Int ->
-                Color.red(c) > 180 && Color.green(c) < 90 && Color.blue(c) < 90
+            // 设计稿描边 #546AAB（蓝框），从容器右沿向左扫统计连续蓝色像素
+            val blue = { c: Int ->
+                Color.alpha(c) == 255 && Color.red(c) < 140 && Color.green(c) < 160 && Color.blue(c) > 130
             }
             var end = imageRight
-            while (end > 0 && !red(row[end])) end--
+            while (end > 0 && !blue(row[end])) end--
             var start = end
-            while (start > 0 && red(row[start - 1])) start--
+            while (start > 0 && blue(row[start - 1])) start--
             assertEquals(
-                "红框可见宽度应等于设计稿 3dp（旧实现按内圈只画了 1.5dp）",
+                "蓝框可见宽度应等于设计稿 4dp",
                 expectedPx,
                 (end - start + 1).toFloat(),
                 1.5f,
+            )
+            assertEquals(
+                "蓝框颜色应为设计稿 #546AAB",
+                Color.parseColor("#546AAB"),
+                row[(start + end) / 2],
             )
         } finally {
             bitmap.recycle()
@@ -124,10 +136,22 @@ class CardNo1StyleTest {
     }
 
     @Test
+    fun `卡面直角且整卡投影按设计稿参数`() {
+        assertEquals("设计稿卡面是直角", 0f, cardStyle.cornerRadiusDp, 0.001f)
+        val shadow = CardNo1Renderer.CARD_SHADOW
+        assertEquals("整卡投影偏移 dx", 1f, shadow.dxDp, 0.001f)
+        assertEquals("整卡投影偏移 dy", 1f, shadow.dyDp, 0.001f)
+        assertEquals("整卡投影 σ", 1f, shadow.sigmaDp, 0.001f)
+        assertEquals("整卡投影颜色与透明度（25% #685A5A）", 0x40685A5A, shadow.color)
+        assertEquals(shadow, WidgetShape.CARD_NO1.traits().cardShadow)
+        assertTrue("预设打开设计稿整卡投影", cardStyle.showCardShadow)
+    }
+
+    @Test
     fun `图片容器比例走统一裁图入口且资源分辨率足够`() {
         val aspect = requireNotNull(CardWindowRenderer.imageAspectRatio(WidgetShape.CARD_NO1))
         assertEquals(CardNo1Renderer.imageAspectRatio(), aspect, 0.0001f)
-        assertEquals(0.737f, aspect, 0.003f)
+        assertEquals(0.805f, aspect, 0.003f)
 
         val options = BitmapFactory.Options().apply { inScaled = false }
         val bitmap = context.resources.openRawResource(R.drawable.card_no1)

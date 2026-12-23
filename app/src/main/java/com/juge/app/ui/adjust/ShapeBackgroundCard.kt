@@ -279,4 +279,6 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         shape != WidgetShape.SEVEN_DAYS &&
         // 小猫咪 / 暗夜精灵：横版萌宠花框的圆角边框与贴边装饰都在素材里，裁圆角会切到素材
         shape != WidgetShape.LITTLE_KITTEN &&
-        shape != WidgetShape.NIGHT_ELF
+        shape != WidgetShape.NIGHT_ELF &&
+        // 5 号卡片：整幅插画的 rx=5 圆角烘在素材里，裁圆角会切掉画面与卡角
+        shape != WidgetShape.CARD_NO5

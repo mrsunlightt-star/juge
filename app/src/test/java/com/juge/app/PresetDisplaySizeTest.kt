@@ -68,7 +68,7 @@ class PresetDisplaySizeTest {
             "p_card_no3" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：2 号卡片归类经典风格，设计稿 250×120（`2 号卡片.svg`）、默认 4:2
             "p_card_no2" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：1 号卡片归类经典风格，设计稿 250×120（`1 号卡片.svg`）、默认 4:2
+            // 产品点名：1 号卡片归类经典风格，设计稿 244×124（`1 号卡片 1223.svg`）、默认 4:2
             "p_card_no1" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：恐龙梦想 / 放风筝的小女孩归类明信片风格，
             // 设计稿 250×250（`恐龙梦想.svg` / `放风筝的小女孩.svg`）、默认 4:4
@@ -99,6 +99,8 @@ class PresetDisplaySizeTest {
             // 产品点名：小猫咪 / 暗夜精灵归类萌宠风格，素材 2048×1024、默认 4:2
             "p_little_kitten" to WidgetDisplaySize.WIDE_4X2,
             "p_night_elf" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：5 号卡片归类经典风格，设计稿 250×125（`5 号卡片.svg`）、默认 4:2
+            "p_card_no5" to WidgetDisplaySize.WIDE_4X2,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))
