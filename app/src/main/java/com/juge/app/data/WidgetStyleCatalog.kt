@@ -410,25 +410,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "big_eye_cat",
             authorSignature = "—— 大眼猫咪"
         ),
-        // 胆小者 (PRO)：2176×1088 整幅暗黑奇幻边框，触须、眼睛与铜色符号都在素材里。
-        // 素材是完整不透明卡面，正好是 2:1，整幅 STRETCH 铺满 4×2；不铺底色、强制直角。
-        WidgetStyle(
-            presetId = "p_timid_one",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：默认 4:2
-            shape = WidgetShape.TIMID_ONE,
-            cornerRadiusDp = 0f,
-            backgroundColor = Color.TRANSPARENT,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.SOURCE_HAN_SERIF,
-            fontSizeSp = 18f,
-            fontBold = true,
-            fontColor = Color.parseColor("#D8C7A0"),
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "timid_one",
-            authorSignature = "—— 胆小者"
-        ),
         // 拟真报纸风 (PRO)：2048×1024 真透明报纸。报纸排版文字沿四周边缘围成一圈，
         // 中央留出大块干净纸面承载正文。
         // 素材原生 2:1，整幅 STRETCH 铺满 4×2 零变形；不铺底色、强制直角。
@@ -1010,8 +991,6 @@ internal object WidgetStyleCatalog {
         WidgetShape.SPEED,
         // 大眼猫咪：毛绒框与粉色卡面都在素材里，框外透明处要露出壁纸
         WidgetShape.BIG_EYE_CAT,
-        // 胆小者：整幅素材自带暗色卡面与边框，背景色不会改变最终观感
-        WidgetShape.TIMID_ONE,
         // 拟真报纸风：报纸与四周文字环都在素材里，纸外透明处要透出壁纸
         WidgetShape.NEWSPAPER,
         // 三款新手绘素材的卡面、边框、气泡与纸面都在图里，铺底色会填掉透明外围
@@ -1133,7 +1112,6 @@ internal object WidgetStyleCatalog {
         "教室黑板" to (PRESETS.firstOrNull { it.shape == WidgetShape.CLASSROOM_BLACKBOARD } ?: PRESETS[0]),
         "极速" to (PRESETS.firstOrNull { it.presetId == "p_speed" } ?: PRESETS[0]),
         "极速机车" to (PRESETS.firstOrNull { it.presetId == "p_speed_motorcycle" } ?: PRESETS[0]),
-        "胆小者" to (PRESETS.firstOrNull { it.presetId == "p_timid_one" } ?: PRESETS[0]),
         "拟真报纸风" to (PRESETS.firstOrNull { it.presetId == "p_newspaper" } ?: PRESETS[0]),
         "对话" to (PRESETS.firstOrNull { it.presetId == "p_dialogue" } ?: PRESETS[0]),
         "2 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no2" } ?: PRESETS[0]),
@@ -1251,7 +1229,6 @@ internal object WidgetStyleCatalog {
         "p_speed" to "极速",
         "p_speed_motorcycle" to "极速机车",
         "p_big_eye_cat" to "大眼猫咪",
-        "p_timid_one" to "胆小者",
         "p_newspaper" to "拟真报纸风",
         "p_picture_world" to "画中世界",
         "p_modern_city" to "现代都市",

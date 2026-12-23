@@ -323,6 +323,31 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
+    fun `2026-12-23 下架的胆小者读档后换成拟真报纸风`() {
+        // 胆小者的形状 TIMID_ONE、专属安全区与素材 timid_one 随预设一并删除。
+        // 旧存档整份迁到同为经典行、4×2 整幅贴图的拟真报纸风，保留用户可调项。
+        val migrated = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_timid_one",
+              "shape": "TIMID_ONE",
+              "cornerRadiusDp": 0.0,
+              "backgroundOpacity": 0.9,
+              "backgroundColor": 0,
+              "presetImageResName": "timid_one"
+            }
+            """.trimIndent()
+        )
+        val replacement = WidgetStyle.PRESETS.first { it.presetId == "p_newspaper" }
+        assertEquals("p_newspaper", migrated.presetId)
+        assertEquals(replacement.shape, migrated.shape)
+        assertEquals(replacement.presetImageResName, migrated.presetImageResName)
+        assertNotEquals("timid_one", migrated.presetImageResName)
+        assertEquals(0.0f, migrated.cornerRadiusDp)
+        assertEquals(0.9f, migrated.backgroundOpacity)
+    }
+
+    @Test
     fun `2026-12-03 下架的图嵌分栏和四款旧明信片迁移到在售款`() {
         val removedToReplacement = mapOf(
             "p_split_image" to "p_card_no2",

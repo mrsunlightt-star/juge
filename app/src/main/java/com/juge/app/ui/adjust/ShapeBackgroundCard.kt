@@ -261,8 +261,6 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         shape != WidgetShape.PANDA_BABY &&
         // 极速：赛车仪表框四角自带碳纤维边框，裁圆角会切掉素材
         shape != WidgetShape.SPEED &&
-        // 胆小者：素材四角的触须、眼睛与铜色符号都贴着画布边缘
-        shape != WidgetShape.TIMID_ONE &&
         // 大眼猫咪：毛绒框与房间装饰贴着素材四角，裁圆角会切掉素材
         shape != WidgetShape.BIG_EYE_CAT &&
         // 拟真报纸风：报纸四角的排版文字贴着画布边缘，裁圆角会切掉内容

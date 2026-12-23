@@ -394,14 +394,6 @@ internal object CardTextRenderer {
                 val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
                 TextBox(paddingLeft, textWidth, targetHeight * 0.29f, targetHeight * 0.59f)
             }
-            WidgetShape.TIMID_ONE -> {
-                // 胆小者：文字落在素材中央的深色净空区，四周避开触须、
-                // 上下铜色符号与右上眼睛。素材按 STRETCH 铺满，因此比例与组件尺寸无关。
-                val paddingLeft = targetWidth * 0.11f
-                val paddingRight = targetWidth * 0.89f
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                TextBox(paddingLeft, textWidth, targetHeight * 0.235f, targetHeight * 0.545f)
-            }
             WidgetShape.NEWSPAPER -> {
                 // 拟真报纸风：素材 2048×1024，四周排版文字围成一圈、纸外透明。
                 // 2026-12-19 换素材后左上角铅笔已移除，纸面四周透明边与文字环内沿实测：

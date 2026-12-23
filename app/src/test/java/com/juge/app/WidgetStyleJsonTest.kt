@@ -375,19 +375,4 @@ class WidgetStyleJsonTest {
                 WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == name },
         )
     }
-
-    @Test
-    fun `胆小者归入经典风格并使用四比二整幅素材`() {
-        val (name, style) = WidgetStyle.CLASSIC_PRESETS.single { it.first == "胆小者" }
-        assertEquals("p_timid_one", style.presetId)
-        assertEquals(WidgetShape.TIMID_ONE, style.shape)
-        assertEquals("timid_one", style.presetImageResName)
-        assertEquals(WidgetDisplaySize.WIDE_4X2, style.bestDisplaySize)
-        assertFalse("整幅素材不应再铺背景色", WidgetStyle.supportsBackgroundColor(style.shape))
-        assertTrue(
-            "$name 应排在极速之后（与 PRESETS 声明顺序一致）",
-            WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == "极速" } <
-                WidgetStyle.CLASSIC_PRESETS.indexOfFirst { it.first == name },
-        )
-    }
 }
