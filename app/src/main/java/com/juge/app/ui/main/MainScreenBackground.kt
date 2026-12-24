@@ -30,6 +30,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.juge.app.R
+import com.juge.app.ui.glass.LiquidGlassBackdrop
+import com.juge.app.ui.glass.LiquidGlassBackdropHost
+import com.juge.app.ui.glass.rememberLiquidGlassBackdrop
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import com.juge.app.ui.theme.AppPalette
@@ -64,8 +67,11 @@ fun MainScreenBackground(
      * 实时模糊。Design Lab 包里切回毛玻璃时可传 [HazeState]，用于真机对比。
      */
     hazeState: HazeState?,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.(LiquidGlassBackdrop) -> Unit
 ) {
+    // 主视觉同步圆钮的液态玻璃采样源。只录 hero 一屏宽 × hero 高，
+    // 不录抽屉与列表；传输到下方 pager 后按圆钮所在位置截取。
+    val liquidGlassBackdrop = rememberLiquidGlassBackdrop()
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = darkBg
@@ -86,9 +92,14 @@ fun MainScreenBackground(
                         drawRect(color = pageBg)
                     }
             ) {
-                HeroBackdrop(
-                    height = heroHeight,
-                )
+                LiquidGlassBackdropHost(
+                    backdrop = liquidGlassBackdrop,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    HeroBackdrop(
+                        height = heroHeight,
+                    )
+                }
             }
 
             Scaffold(
@@ -99,7 +110,7 @@ fun MainScreenBackground(
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    content()
+                    content(liquidGlassBackdrop)
                 }
             }
         }

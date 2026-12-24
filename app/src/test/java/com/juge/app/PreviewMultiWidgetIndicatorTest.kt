@@ -39,6 +39,7 @@ class PreviewMultiWidgetIndicatorTest {
         }
 
         compose.onNodeWithText("组件 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("当前第 1 个组件，共 2 个").assertIsDisplayed()
         // 第一页：没有上一个箭头，有下一个箭头
         compose.onNodeWithContentDescription("上一个组件").assertDoesNotExist()
         compose.onNodeWithContentDescription("下一个组件").assertIsDisplayed()
@@ -47,6 +48,7 @@ class PreviewMultiWidgetIndicatorTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("组件 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("当前第 2 个组件，共 2 个").assertIsDisplayed()
         compose.onNodeWithContentDescription("上一个组件").assertIsDisplayed()
         compose.onNodeWithContentDescription("下一个组件").assertDoesNotExist()
     }

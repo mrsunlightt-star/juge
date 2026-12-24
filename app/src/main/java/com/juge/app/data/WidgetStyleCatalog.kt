@@ -949,6 +949,34 @@ internal object WidgetStyleCatalog {
             presetImageResName = "card_no5",
             authorSignature = "—— 5 号卡片"
         ),
+        // 落霞与孤鹜齐飞 (PRO)：设计稿 235×235（`落霞与孤鹜齐飞.svg`，与 4×4 卡面同比例）。
+        // 整卡灰 #4A4A4A（直角满幅），上方嵌一条横幅照片容器（x 32~208 / y 19~89，
+        // 即 x 13.6%~88.5% / y 8.1%~37.9%，直角、无描边、无投影）；容器以下整片卡面排正文。
+        // 设计稿内嵌 2176×1088 落日海面照，在容器里只显示纵向 10.23%~89.77% 的居中裁切带；
+        // 入库素材 `sunset_postcard`（2048×815）已按该范围裁好，比例对齐容器（176:70 ≈ 2.514）。
+        // 卡面底色**整卡可换**（图片容器里的图可被用户替换，按容器比例裁切）。
+        // 走 CARD_WINDOW 家族，容器画法共用 CardWindowRenderer。
+        // 归类明信片风格、默认 4×4。
+        WidgetStyle(
+            presetId = "p_sunset_postcard",
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
+            shape = WidgetShape.SUNSET_POSTCARD,
+            cornerRadiusDp = 0f, // 设计稿卡面为直角满幅（圆角仍可由用户调节）
+            backgroundColor = Color.parseColor("#4A4A4A"), // 设计稿灰色卡面，整卡可换
+            backgroundOpacity = 1f,
+            // 素材比例已对齐图片容器（2048×815 ≈ 2.513），直接铺满即不裁不拉伸
+            bgImageScaleMode = ImageScaleMode.STRETCH,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#F3EDE4"), // 暖白：压在深灰卡面上（对比度约 7.4:1）
+            textAlign = "CENTER",
+            // 版式是「图在上、字紧贴图排」：顶部对齐让短句贴近照片下方，长句向下折行
+            verticalAlign = "TOP",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            presetImageResName = "sunset_postcard",
+            authorSignature = "—— 落霞与孤鹜齐飞"
+        ),
     )
 
     /**
@@ -1175,7 +1203,10 @@ internal object WidgetStyleCatalog {
         "放风筝的小女孩" to (PRESETS.firstOrNull { it.presetId == "p_kite_girl" } ?: PRESETS[0]),
         // 7 天：2026-12-06 新增整幅贴图明信片。绿色卡面 + 顶部 7 个表情徽章，
         // 正文安全区在徽章以下，同样按组件真实渲染出缩略图。
-        "7 天" to (PRESETS.firstOrNull { it.presetId == "p_seven_days" } ?: PRESETS[0])
+        "7 天" to (PRESETS.firstOrNull { it.presetId == "p_seven_days" } ?: PRESETS[0]),
+        // 落霞与孤鹜齐飞：2026-12-24 新增的「灰色卡面 + 上方照片容器 + 下方正文」明信片，
+        // 与 3 号卡片同走 CARD_WINDOW 家族，按组件真实渲染出缩略图。
+        "落霞与孤鹜齐飞" to (PRESETS.firstOrNull { it.presetId == "p_sunset_postcard" } ?: PRESETS[0])
     )
 
     // 萌宠风格：动物/角色类卡通插画
@@ -1259,6 +1290,7 @@ internal object WidgetStyleCatalog {
         "p_little_kitten" to "小猫咪",
         "p_night_elf" to "暗夜精灵",
         "p_card_no5" to "5 号卡片",
+        "p_sunset_postcard" to "落霞与孤鹜齐飞",
     )
 
     /**

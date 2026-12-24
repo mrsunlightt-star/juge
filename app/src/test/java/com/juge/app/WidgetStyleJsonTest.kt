@@ -141,6 +141,17 @@ class WidgetStyleJsonTest {
     }
 
     @Test
+    fun `已下架字体的旧存档回退为系统默认且保留其余字段`() {
+        for (removed in listOf("LXGW_NEO_ZHISONG", "LXGW_NEO_XIHEI_SCREEN")) {
+            val json = """{"shape":"RECTANGLE","font":"$removed","fontSizeSp":24,"fontBold":true}"""
+            val parsed = WidgetStyle.fromJsonString(json)
+            assertEquals("$removed 读档应回退系统默认字体", WidgetFont.DEFAULT, parsed.font)
+            assertEquals(24f, parsed.fontSizeSp)
+            assertTrue(parsed.fontBold)
+        }
+    }
+
+    @Test
     fun `legacy partial json keeps default values for missing fields`() {
         val json = """{"shape":"TORN_PAPER","fontSizeSp":30}"""
         val parsed = WidgetStyle.fromJsonString(json)

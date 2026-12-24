@@ -1,11 +1,8 @@
 package com.juge.app.ui
 
 import android.graphics.Bitmap
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
@@ -42,12 +38,10 @@ import com.juge.app.WidgetCanvasRenderer
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppText
 import com.juge.app.ui.theme.AppTextRole
-import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.appFontWeight
-import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textGray
@@ -99,9 +93,9 @@ internal fun presetThumbnailSize(style: WidgetStyle): IntSize {
  *
  * @param onPresetClick 点击回调，只拿到原始 preset；是「仅预览」还是「套用并落库」
  *   （含会员拦截）由调用方决定，统一走 `previewOrApplyPreset`
- * @param showSelectionBorder 是否画选中描边（个性定制页三行统一开启：选中项 3dp 蓝色描边）。
- *   这里只画**状态环**：未选中不勾边，缩略图靠自身画面与圆角裁切立住
- *   （2026-10 改版：App 内部页面不再画 1dp 结构性描边）
+ * 缩略图外面不画任何描边/状态环：直接显示组件缩略图（2026-12-23 用户要求）。
+ * 选中态由名称的 `accentBlue` + SemiBold 字重和读屏「已选中」共同表达，
+ * 不靠框线，也不回到已废弃的「蓝底白勾」角标。
  * @param imageContentDescription 缩略图的无障碍描述；两处文案不同，故由调用方给定
  * @param nameColor 名称配色规则（两处的"是否高亮"判据不同）
  */
@@ -112,7 +106,6 @@ fun PresetRow(
     onPresetClick: (presetName: String, preset: WidgetStyle) -> Unit,
     modifier: Modifier = Modifier,
     isSelected: (WidgetStyle) -> Boolean = { false },
-    showSelectionBorder: Boolean = true,
     contentScale: ContentScale = ContentScale.Crop,
     imageContentDescription: (index: Int, presetName: String) -> String = { _, presetName -> presetName },
     titleColor: Color = textGray,
@@ -192,29 +185,11 @@ fun PresetRow(
                         },
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 未选中画 0.5dp 发丝描边（用户要求：分类风格缩略图需要一圈细边框），
-                    // 选中态仍是 3dp accentBlue 状态环；0.5dp 属于「勾出素材边界」的发丝级
-                    // 辅助线，不是改版里去掉的 1dp 结构性分层描边。
-                    val borderWidth by animateDpAsState(
-                        targetValue = if (showSelectionBorder && selected) 3.dp else 0.5.dp,
-                        animationSpec = AppMotion.standard(),
-                        label = "presetBorderWidth"
-                    )
-                    val borderColor by animateColorAsState(
-                        targetValue = if (showSelectionBorder && selected) accentBlue else borderBlue,
-                        animationSpec = AppMotion.color,
-                        label = "presetBorderColor"
-                    )
                     Box(
                         modifier = Modifier
                             .width(PresetThumbnailBox.width.dp)
                             .height(PresetThumbnailBox.height.dp)
                             .clip(AppShape.thumbnail)
-                            .border(
-                                width = borderWidth,
-                                color = borderColor,
-                                shape = AppShape.thumbnail
-                            )
                     ) {
                         if (presetBitmap != null) {
                             Image(
@@ -238,13 +213,8 @@ fun PresetRow(
                             }
                         }
 
-                        // 选中态**只由状态环表达**（0.5dp 发丝 → 3dp accentBlue），
-                        // 不再叠加「蓝底白勾」角标：那个方案已由用户明确定档为废弃，
-                        // 全 App 的预设选择统一用描边宽度 + 颜色这一种语言。
-                        //
-                        // 这仍然满足 WCAG 1.4.1：变化的不只是颜色，还有**描边宽度**（6 倍），
-                        // 色觉障碍用户靠粗细即可分辨；读屏侧的「已选中」由 clickable 的
-                        // onClickLabel 承担（见上方 onClickLabel = if (selected) "已选中"）。
+                        // 缩略图上不叠选中角标，也不画状态环：只显示组件本身。
+                        // 选中由下方名称的 accentBlue + SemiBold 与 onClickLabel「已选中」承担。
                     }
                     Text(
                         text = presetName,
@@ -252,7 +222,10 @@ fun PresetRow(
                         // appFontWeight：它是 @Composable 的按模式缩放函数（暗色 -40%），
                         // 直接 copy(fontWeight = 原始值) 会在暗色里把这条规则漏掉。
                         style = AppType.body.copy(
-                            fontWeight = appFontWeight(nameFontWeight ?: FontWeight.Normal)
+                            fontWeight = appFontWeight(
+                                if (selected) FontWeight.SemiBold
+                                else nameFontWeight ?: FontWeight.Normal
+                            )
                         ),
                         color = nameColor(isProPreset, selected),
                         maxLines = 1,

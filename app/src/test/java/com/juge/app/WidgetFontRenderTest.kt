@@ -5,6 +5,7 @@ import android.graphics.Color
 import com.juge.app.data.WidgetFont
 import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +78,37 @@ class WidgetFontRenderTest {
         } finally {
             regular.recycle()
             bold.recycle()
+        }
+    }
+
+    @Test
+    fun `带更重字重文件的字体加粗时切换到另一档字重`() {
+        val context = RuntimeEnvironment.getApplication()
+        val heavier = WidgetFont.entries.filter { it.boldFontPath != null }
+        assertEquals(
+            "带更重字重文件的字体集合变了，检查新字重是否接入",
+            setOf(
+                WidgetFont.SOURCE_HAN_SERIF,
+                WidgetFont.LXGW_WENKAI,
+                WidgetFont.EB_GARAMOND,
+                WidgetFont.CAVEAT,
+            ),
+            heavier.toSet(),
+        )
+        for (font in heavier) {
+            val sample = if (font.latinOnly) latinSample else cjkSample
+            val regular = render(context, font, sample)
+            val bold = render(context, font, sample, bold = true)
+            try {
+                assertTrue("${font.displayName} 加粗渲染结果全透明", hasOpaquePixel(bold))
+                assertTrue(
+                    "${font.displayName} 加粗与常规渲染完全一致，更重字重可能未被应用",
+                    differsFrom(bold, regular),
+                )
+            } finally {
+                regular.recycle()
+                bold.recycle()
+            }
         }
     }
 

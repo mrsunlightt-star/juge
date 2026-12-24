@@ -3,7 +3,6 @@ package com.juge.app.ui.main
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,20 +27,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.juge.app.ReminderWidgetProvider
 import com.juge.app.WidgetCanvasRenderer
 import com.juge.app.data.WidgetConfig
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.PreviewMetrics
+import com.juge.app.ui.glass.LiquidGlassBackdrop
+import com.juge.app.ui.glass.LiquidGlassIconButton
+import com.juge.app.ui.glass.LiquidGlassLabel
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShadows
 import com.juge.app.ui.theme.AppShape
@@ -87,6 +81,8 @@ fun WidgetPreviewPager(
     /** 预览区右下角的同步按钮：B 方案里刷新从页签行搬到这里，贴着预览出图区 */
     isSyncing: Boolean = false,
     onSync: (() -> Unit)? = null,
+    /** 主视觉 hero 的录制层；非空时预览区悬浮控件走液态玻璃，null 时保持旧实底样式（测试/预览） */
+    glassBackdrop: LiquidGlassBackdrop? = null,
 ) {
     val context = LocalContext.current
     Box(
@@ -289,7 +285,8 @@ fun WidgetPreviewPager(
             val page = pagerState.currentPage.coerceIn(0, widgetCount - 1)
             val scope = rememberCoroutineScope()
             if (page > 0) {
-                SheetGlyphButton(
+                LiquidGlassIconButton(
+                    backdrop = glassBackdrop,
                     icon = AppIcons.chevronLeft,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
@@ -305,7 +302,8 @@ fun WidgetPreviewPager(
                 )
             }
             if (page < widgetCount - 1) {
-                SheetGlyphButton(
+                LiquidGlassIconButton(
+                    backdrop = glassBackdrop,
                     icon = AppIcons.chevronRight,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
@@ -323,54 +321,49 @@ fun WidgetPreviewPager(
                 )
             }
             // 左下角组件名称：贴在预览盒左下角（镜像右下角的同步按钮），
-            // 半透明深色胶囊保证压在 4×4 卡片或插画上都能读清。
-            Box(
+            // 与同步/切换按钮同一套玻璃材质：API 33+ 是乳白玻璃，旧环境回退为
+            // 原来的半透明黑胶囊，保证 4×4 卡片或插画上都可读。
+            LiquidGlassLabel(
+                backdrop = glassBackdrop,
+                text = "组件 ${page + 1}",
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .offset(x = 12.dp, y = (-12).dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                    .semantics {
-                        contentDescription = "当前第 ${page + 1} 个组件，共 $widgetCount 个"
-                    },
-            ) {
-                Text(
-                    text = "组件 ${page + 1}",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+                    .offset(x = 12.dp, y = (-12).dp),
+                contentDescription = "当前第 ${page + 1} 个组件，共 $widgetCount 个",
+            )
         }
 
         if (onSync != null) {
             // 贴在预览盒右下角，而非整屏右下：4×2 卡片更矮时按钮也不会浮在空处。
-            // 36dp 视觉 + 48dp 热区沿用 SheetGlyphButton，白底在插画上靠软影与圆底立住；
+            // 36dp 视觉 + 48dp 热区；有 hero 采样层时用液态玻璃，否则仍是白底圆钮。
             // 位置避开页面边距，保证不与抽屉上沿的圆角叠在一起。
-            SheetGlyphButton(
+            val syncModifier = Modifier
+                .align(Alignment.BottomEnd)
+                // 4×2 预览在 360dp 屏上最宽也只到 x≈305，按钮从 308 起：
+                // 贴边但**不压卡片**，同时仍在预景区右下角。
+                .offset(x = (-4).dp, y = (-6).dp)
+            val syncOverlay: (@Composable () -> Unit)? = if (isSyncing) {
+                {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = accentBlue,
+                        strokeWidth = 2.dp,
+                    )
+                }
+            } else {
+                null
+            }
+
+            LiquidGlassIconButton(
+                backdrop = glassBackdrop,
                 icon = AppIcons.refresh,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    // 4×2 预览在 360dp 屏上最宽也只到 x≈305，按钮从 308 起：
-                    // 贴边但**不压卡片**，同时仍在预景区右下角。
-                    .offset(x = (-4).dp, y = (-6).dp),
+                modifier = syncModifier,
                 contentDescription = "同步数据",
                 onClick = onSync,
                 enabled = !isSyncing,
                 tint = accentBlue,
                 containerColor = cardBg,
-                overlay = if (isSyncing) {
-                    {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            color = accentBlue,
-                            strokeWidth = 2.dp,
-                        )
-                    }
-                } else {
-                    null
-                },
+                overlay = syncOverlay,
             )
         }
     }

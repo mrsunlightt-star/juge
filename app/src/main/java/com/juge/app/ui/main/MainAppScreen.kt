@@ -752,7 +752,7 @@ fun MainAppScreen(
         MainScreenBackground(
             heroHeight = heroHeight,
             hazeState = hazeState,
-        ) {
+        ) { heroBackdrop ->
             // 顶部区域（顶栏 + 预览轮播 + 组件标签）不在抽屉里，也纳入右滑返回：
             // 预览轮播还能往右翻时让轮播自己翻；单个组件/已在第一个预览时右滑返回。
             Column(
@@ -785,6 +785,7 @@ fun MainAppScreen(
                         onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } },
                         isSyncing = isRefreshing,
                         onSync = reloadAll,
+                        glassBackdrop = heroBackdrop,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 }

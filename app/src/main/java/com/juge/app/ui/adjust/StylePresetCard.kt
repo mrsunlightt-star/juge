@@ -88,12 +88,11 @@ internal fun StylePresetCard(
                         onSelectPreset(selectedWidgetId, selectedReminderId, it)
                     }
                 },
-                // 选中态三行统一（与明信片行一致）：3dp 蓝色描边 + 名称变蓝。
-                // 不能像以前那样关掉——用户会以为经典/萌宠行没有选中反馈
+                // 选中态三行统一（与明信片行一致）：名称变蓝 + SemiBold，
+                // 缩略图本身不描边（2026-12-23 用户要求）。
                 isSelected = { preset ->
                     preset.presetId != null && preset.presetId == selectedStyle.presetId
                 },
-                showSelectionBorder = true,
                 nameColor = { isPro, isSelected ->
                     if (isSelected || !isPro) accentBlue else textGray
                 },
@@ -114,7 +113,6 @@ internal fun StylePresetCard(
                 isSelected = { preset ->
                     preset.presetId != null && preset.presetId == selectedStyle.presetId
                 },
-                showSelectionBorder = true,
                 nameColor = { isPro, isSelected ->
                     if (isSelected || !isPro) accentBlue else textGray
                 },

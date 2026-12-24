@@ -28,6 +28,7 @@ internal object CardWindowRenderer {
     fun imageAspectRatio(shape: WidgetShape): Float? = when (shape) {
         WidgetShape.PICTURE_WORLD -> PictureWorldRenderer.imageAspectRatio()
         WidgetShape.CARD_NO3 -> CardNo3Renderer.imageAspectRatio()
+        WidgetShape.SUNSET_POSTCARD -> SunsetPostcardRenderer.imageAspectRatio()
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.imageAspectRatio()
         WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
@@ -46,6 +47,7 @@ internal object CardWindowRenderer {
         when (scene.style.shape) {
             WidgetShape.PICTURE_WORLD -> PictureWorldRenderer.drawImageWindow(scene)
             WidgetShape.CARD_NO3 -> CardNo3Renderer.drawImageWindow(scene)
+            WidgetShape.SUNSET_POSTCARD -> SunsetPostcardRenderer.drawImageWindow(scene)
             WidgetShape.CARD_NO2 -> {
                 CardNo2Renderer.drawImageWindow(scene)
                 // 星标压在卡面右下角、与正文区几何上不重叠；先画星标再画正文，

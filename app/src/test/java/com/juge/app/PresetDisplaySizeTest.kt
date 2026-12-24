@@ -99,6 +99,8 @@ class PresetDisplaySizeTest {
             "p_night_elf" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：5 号卡片归类经典风格，设计稿 250×125（`5 号卡片.svg`）、默认 4:2
             "p_card_no5" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：落霞与孤鹜齐飞归类明信片风格，设计稿 235×235（`落霞与孤鹜齐飞.svg`）、默认 4:4
+            "p_sunset_postcard" to WidgetDisplaySize.SQUARE_4X4,
         )
         for ((presetId, size) in expected) {
             assertEquals("$presetId 的最佳显示尺寸与既定依据不符", size, sizeOf(presetId))

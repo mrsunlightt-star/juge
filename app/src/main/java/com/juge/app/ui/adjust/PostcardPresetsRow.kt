@@ -1,11 +1,8 @@
 package com.juge.app.ui.adjust
 
 import android.graphics.Bitmap
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,15 +41,10 @@ import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.presetThumbnailSize
 import com.juge.app.ui.theme.AppTextRole
-import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
-import com.juge.app.ui.theme.accentBlue
-import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
-import com.juge.app.ui.theme.textGray
-import com.juge.app.ui.theme.textSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -222,25 +214,13 @@ private fun RenderedPresetItem(
         }
     }
 
-    // 未选中态不再画 1dp 边框：缩略图边界由圆角裁切与页面近白底色自然表达；
-    // 选中态 3dp accentBlue 是状态环，保留。未选中时宽度收到 0、颜色透明，
-    // 2dp 及以上的选中环与状态表达不受影响。
-    // 未选中 0.5dp 发丝描边（用户要求），选中 3dp accentBlue 状态环
-    val borderWidth by animateDpAsState(
-        targetValue = if (isSelected) 3.dp else 0.5.dp,
-        animationSpec = AppMotion.standard(),
-        label = "postcardBorderWidth"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (isSelected) accentBlue else borderBlue,
-        animationSpec = AppMotion.color,
-        label = "postcardBorderColor"
-    )
+    // 缩略图不描边、不叠状态环（2026-12-23 用户要求：直接显示组件缩略图）；
+    // 选中由名称的 accentBlue + SemiBold 承担。
     Column(
         modifier = Modifier
             .width(PresetThumbnailBox.width.dp)
             // 整个条目可点：4×4 缩略图很高，名称在其下方，不能把名称排除在触控区外。
-            // 不额外画整条目的按压反馈，视觉仍以选中描边为准。
+            // 不额外画整条目的按压反馈，选中反馈落在下方名称。
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -264,12 +244,7 @@ private fun RenderedPresetItem(
                     contentDescription = presetName,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(AppShape.thumbnail)
-                        .border(
-                            width = borderWidth,
-                            color = borderColor,
-                            shape = AppShape.thumbnail
-                        ),
+                        .clip(AppShape.thumbnail),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -278,7 +253,7 @@ private fun RenderedPresetItem(
         }
         AppText(
             text = presetName,
-            role = AppTextRole.bodySecondary,
+            role = if (isSelected) AppTextRole.bodyStrongAccent else AppTextRole.bodySecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp)
@@ -319,18 +294,6 @@ private fun IllustrationPresetItems(
          val targetShape = matchingPreset?.shape ?: WidgetShape.SPLIT_CARD
          val isSelected = selectedStyle.presetImageResName == resName && selectedStyle.shape == targetShape && selectedStyle.backgroundImagePath.isNullOrEmpty()
         val resId = context.resources.getIdentifier(resName, "drawable", context.packageName)
-        // 与上面两处一致：未选中 0.5dp 发丝描边勾出素材边界，选中态 3dp accentBlue 状态环
-        val borderWidth by animateDpAsState(
-            targetValue = if (isSelected) 3.dp else 0.5.dp,
-            animationSpec = AppMotion.standard(),
-            label = "illustrationBorderWidth"
-        )
-        val borderColor by animateColorAsState(
-            targetValue = if (isSelected) accentBlue else borderBlue,
-            animationSpec = AppMotion.color,
-            label = "illustrationBorderColor"
-        )
-
         Column(
             modifier = Modifier
                 .width(PresetThumbnailBox.width.dp)
@@ -353,11 +316,6 @@ private fun IllustrationPresetItems(
                 .width(PresetThumbnailBox.width.dp)
                 .height(PresetThumbnailBox.height.dp)
                 .clip(AppShape.thumbnail)
-                .border(
-                    width = borderWidth,
-                    color = borderColor,
-                    shape = AppShape.thumbnail
-                )
         ) {
             // 图内只放画面；名称以独立文本显示在缩略图下方（与其他风格行统一）
             AsyncImage(
@@ -371,8 +329,7 @@ private fun IllustrationPresetItems(
         }
         AppText(
             text = desc,
-            role = AppTextRole.body,
-            color = if (isSelected) accentBlue else textSecondary,
+            role = if (isSelected) AppTextRole.bodyStrongAccent else AppTextRole.bodySecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp)

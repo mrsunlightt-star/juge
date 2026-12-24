@@ -568,6 +568,18 @@ internal object CardTextRenderer {
                     CardNo3Renderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.SUNSET_POSTCARD -> {
+                // 落霞与孤鹜齐飞：正文落在照片容器以下的整片灰色卡面（与容器共用
+                // SunsetPostcardRenderer 的几何）。下沿之外只有纯色卡面，底部余量放宽到 4dp。
+                val rect = SunsetPostcardRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    SunsetPostcardRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.CARD_NO2 -> {
                 // 2 号卡片：正文落在左侧图片容器右侧的整片卡面（与容器共用 CardNo2Renderer 的几何）。
                 // 右下角圆形星标登记为障碍块：正文与出处压到星标时退到星标左侧，
@@ -1252,8 +1264,8 @@ internal object CardTextRenderer {
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = style.fontColor
             textSize = textSizePx
-            // 有真 Bold 字库时直接取 Bold 面，避免再叠一层合成粗体；
-            // Bold 加载失败会回退到同一个 Regular 实例，此时仍需走合成粗体
+            // 有更重字重文件（Bold / Medium）时直接取该字重面，避免再叠一层合成粗体；
+            // 加载失败会回退到同一个 Regular 实例，此时仍需走合成粗体
             val regular = style.font.getTypeface(context)
             val boldFace = if (style.fontBold) style.font.getTypeface(context, bold = true) else regular
             val realBold = style.fontBold && boldFace !== regular

@@ -189,6 +189,9 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 设计稿的投影挂在**图片容器**上（CardNo3Renderer.WINDOW_SHADOW），不由整卡投影腾边，
     // 因此预设不开 showCardShadow、实际内缩为 0；这里登记的是「能不能」。
     WidgetShape.CARD_NO3,
+    // 落霞与孤鹜齐飞：卡面、图片容器与正文区全部按 outerRect 的比例算，内缩不会溢出；
+    // 设计稿没有投影，预设不开 showCardShadow，实际内缩为 0。
+    WidgetShape.SUNSET_POSTCARD,
     // 2 号卡片：卡面、左侧图片容器、正文区与星标全部按 outerRect 的比例算，内缩不会溢出。
     // 同样把投影挂在图片容器上（CardNo2Renderer.WINDOW_SHADOW），整卡投影关闭。
     WidgetShape.CARD_NO2,
@@ -325,6 +328,8 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     // 画中世界 / 3 号卡片：图片只铺进卡面里的图片容器，整卡铺图会把正文区一起盖掉
     WidgetShape.PICTURE_WORLD,
     WidgetShape.CARD_NO3,
+    // 落霞与孤鹜齐飞：照片只铺进上方容器，整卡铺图会把下方灰色正文区一起盖掉
+    WidgetShape.SUNSET_POSTCARD,
     // 2 号卡片：图片只铺进左侧容器，整卡铺图会把右侧正文区的米色卡面一起盖掉
     WidgetShape.CARD_NO2,
     // 双栏杂志：两张图各铺进自己的窗口，右窗还是固定线稿，整卡铺图会把两窗与正文区一起盖掉
@@ -435,6 +440,7 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
     WidgetShape.CARD_NO3,
+    WidgetShape.SUNSET_POSTCARD,
     WidgetShape.CARD_NO2,
     // 撕边照片卡：照片只铺进撕边路径裁剪的照片区，整卡铺图会把下方的纸面正文区一起盖掉
     WidgetShape.TEAR_PHOTO,

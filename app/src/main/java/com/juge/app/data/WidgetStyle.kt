@@ -15,8 +15,9 @@ enum class WidgetFont(
     // 纯拉丁字体：没有汉字字形，中文靠系统字体回退。选项名与界面提示据此区分，
     // 避免用户选了「英文衬线」却发现中文金句毫无变化。
     val latinOnly: Boolean = false,
-    // 真 Bold 字重：只有句阁宋体同时带了 Regular / Bold 两档。
-    // 为空时渲染层继续用 Typeface.create(..., BOLD) 合成粗体。
+    // 加粗时使用的更重字重文件：句阁宋体为真 Bold，霞鹜文楷为 Medium（上游无 Bold），
+    // 两款英文字体为可变字体 wght=700 的 Bold 实例。为空时渲染层继续用
+    // Typeface.create(..., BOLD) 合成粗体。
     val boldFontPath: String? = null,
 ) {
     DEFAULT(null, "系统默认"),
@@ -28,19 +29,34 @@ enum class WidgetFont(
         "句阁宋体",
         boldFontPath = "fonts/SourceHanSerifCN-Bold.otf",
     ),
-    LXGW_NEO_ZHISONG("fonts/LXGWNeoZhiSong.ttf", "霞鹜新致宋"),
-    LXGW_NEO_XIHEI_SCREEN("fonts/LXGWNeoXiHeiScreen.ttf", "霞鹜新晰黑 Screen"),
+    // 2026-12-24 下架「霞鹜新致宋」「霞鹜新晰黑 Screen」（枚举与字体文件一并删除）；
+    // 旧存档按字体名读档时找不到对应枚举，会回退为 DEFAULT，其余款式字段保持不变。
     // 枚举名保持 LXGW_WENKAI 不变：旧存档按 name 序列化，改名会让老用户字体选择回退为默认
-    LXGW_WENKAI("fonts/LXGWWenKai-Regular.ttf", "霞鹜文楷"),
+    // 上游没有 Bold，加粗时使用 Medium 字重（v1.522 同版本子集化）
+    LXGW_WENKAI(
+        "fonts/LXGWWenKai-Regular.ttf",
+        "霞鹜文楷",
+        boldFontPath = "fonts/LXGWWenKai-Medium.ttf",
+    ),
     MASHAN_ZHENG("fonts/MaShanZheng-Regular.ttf", "毛笔楷书"),
     // 台湾繁体圆体，简体字库覆盖有限（约 5528/8968），冷僻与部分常用简体字会回退系统字体
     JF_OPEN_HUNINN("fonts/JFOpenHuninn-Regular.ttf", "jf open 粉圆"),
-    // 以下两款是纯拉丁字体（OFL 1.1，子集后合计约 200KB）：只覆盖 ASCII 与西欧字母，
+    // 以下两款是纯拉丁字体（OFL 1.1，Regular + Bold 子集后合计约 400KB）：只覆盖 ASCII 与西欧字母，
     // 中文金句仍回退系统字体，所以显示名统一带「英文」前缀。
     // 新增枚举一律追加在末尾，保持存档名称与既有枚举顺序稳定；界面展示顺序由
     // [WidgetFont.optionsInDisplayOrder] 统一分组，不依赖枚举声明位置。
-    EB_GARAMOND("fonts/EBGaramond-Regular.ttf", "英文衬线 Garamond", latinOnly = true),
-    CAVEAT("fonts/Caveat-Regular.ttf", "英文手写 Caveat", latinOnly = true),
+    EB_GARAMOND(
+        "fonts/EBGaramond-Regular.ttf",
+        "英文衬线 Garamond",
+        latinOnly = true,
+        boldFontPath = "fonts/EBGaramond-Bold.ttf",
+    ),
+    CAVEAT(
+        "fonts/Caveat-Regular.ttf",
+        "英文手写 Caveat",
+        latinOnly = true,
+        boldFontPath = "fonts/Caveat-Bold.ttf",
+    ),
     // 行草书体：比「毛笔楷书」更放纵、更有飞白。字库与毛笔楷书同源（都只到 GB2312），
     // 所以目标集覆盖几乎一致——它不是「覆盖更好的毛笔字」，是「另一种笔锋」。
     ZHI_MANG_XING("fonts/ZhiMangXing-Regular.ttf", "志莽行书"),
@@ -220,6 +236,12 @@ enum class WidgetShape(val displayName: String) {
     // 左上趴着黑猫、右上挂着铜铃、右侧爪印/小鱼与底部猫须都烘在素材里；
     // 不铺底板，正文直接落在米色纸面上。归类萌宠风格、默认 4×2。
     NIGHT_ELF("暗夜精灵"),
+    // 落霞与孤鹜齐飞：235×235 设计稿——满幅灰色卡面（#4A4A4A）上方嵌一张横幅照片容器
+    // （x 32~208 / y 19~89，直角无描边无投影），容器以下整片卡面排正文。
+    // 卡面底色与图片容器里的照片都由代码/资产配合摆位：照片可换，按容器比例 176:70 裁切；
+    // 设计稿内嵌的 2176×1088 落日海面照已按容器可见范围裁为 `sunset_postcard`。
+    // 归类明信片风格、默认 4×4。
+    SUNSET_POSTCARD("落霞与孤鹜齐飞"),
 }
 
 /**

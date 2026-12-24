@@ -2471,7 +2471,7 @@ class MultiRoundUiTest:
             snap = self.dump()
         snap = self.dump()
         font_choice = ""
-        for candidate in ("系统默认", "句阁黑体", "句阁宋体", "霞鹜新致宋", "霞鹜新晰黑 Screen", "霞鹜文楷"):
+        for candidate in ("系统默认", "句阁黑体", "句阁宋体", "霞鹜文楷", "毛笔楷书", "jf open 粉圆"):
             if snap.has(candidate, by="text") and snap.selected_state(candidate) is False:
                 font_choice = candidate
                 break

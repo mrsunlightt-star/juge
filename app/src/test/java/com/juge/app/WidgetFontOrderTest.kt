@@ -33,4 +33,14 @@ class WidgetFontOrderTest {
 
         assertEquals(expected, WidgetFont.optionsInDisplayOrder)
     }
+
+    @Test
+    fun `已下架的两款字体不再出现在字体选项中`() {
+        val enumNames = WidgetFont.entries.map { it.name }
+        assertFalse("LXGW_NEO_ZHISONG" in enumNames)
+        assertFalse("LXGW_NEO_XIHEI_SCREEN" in enumNames)
+        // 系统默认 + 10 款内置字体（其中句阁宋体另有 Bold 文件，不再单独占一个选项）
+        assertEquals(11, WidgetFont.entries.size)
+        assertEquals(10, WidgetFont.entries.count { it.fontPath != null })
+    }
 }

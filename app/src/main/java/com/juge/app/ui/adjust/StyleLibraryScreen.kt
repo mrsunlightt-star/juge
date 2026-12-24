@@ -2,7 +2,6 @@ package com.juge.app.ui.adjust
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -63,10 +62,8 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
-import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.darkBg
-import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textPrimary
@@ -387,13 +384,9 @@ private fun StyleGridCell(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp)
-                // 缩略图直接显示组件本身：不铺白色背板，透明区域透出页面底色
-                .border(
-                    width = if (isSelected) 2.dp else 0.5.dp,
-                    color = if (isSelected) selectBlue else borderBlue,
-                    shape = AppShape.card,
-                ),
+                .height(96.dp),
+                // 缩略图直接显示组件本身：不铺背板、不描边（2026-12-23 用户要求），
+                // 透明区域直接透出页面底色；选中态由下方名称表达，不给图套状态环。
             contentAlignment = Alignment.Center,
         ) {
             bitmap?.let { bmp ->
@@ -407,17 +400,15 @@ private fun StyleGridCell(
                         .padding(6.dp),
                 )
             }
-            // 选中态只由状态环表达（0.5dp 发丝 → 2dp selectBlue），
-            // 不再叠加「蓝底白勾」角标——该方案已废弃，与「个性定制」页的预设行
-            // 保持同一种选中语言。非颜色线索是**描边宽度**（4 倍），
-            // 读屏侧由 Role.RadioButton + semantics { selected } 承担。
+            // 选中态不叠角标也不再套状态环，与「个性定制」页的预设行同一种语言：
+            // 名称变 accentBlue + SemiBold；读屏侧由 Role.RadioButton +
+            // semantics { selected } 承担。
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppText(
                 text = entry.name,
-                role = AppTextRole.body,
-                color = if (isSelected) accentBlue else textPrimary,
+                role = if (isSelected) AppTextRole.bodyStrongAccent else AppTextRole.body,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),

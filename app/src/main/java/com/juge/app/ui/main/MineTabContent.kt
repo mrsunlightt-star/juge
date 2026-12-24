@@ -705,11 +705,12 @@ private fun MembershipCard(
 
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.controlGap)) {
         if (isActivated) {
+            // 会员头部展开/收起只做箭头旋转与内容高度变化，不加按压缩放/弹动
+            // （2026-12-23 用户反馈：点会员模块时的弹动体验多余）。
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .bouncyPress(headerInteraction)
                     .clickable(
                         interactionSource = headerInteraction,
                         indication = null,
