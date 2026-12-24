@@ -75,6 +75,7 @@ import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.fieldBg
+import com.juge.app.ui.theme.paperTexture
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textPrimary
@@ -268,6 +269,7 @@ internal fun AllQuotesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(darkBg)
+                .paperTexture()
                 .statusBarsPadding()
                 // 全屏 Dialog 没有系统栏自动让位，底部内容要避开手势条
                 .navigationBarsPadding()

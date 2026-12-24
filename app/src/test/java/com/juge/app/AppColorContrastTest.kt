@@ -75,7 +75,7 @@ class AppColorContrastTest {
      *
      * - 卡片 / 页面 / 抽屉纸面 / 凹槽面 / 控件面 —— 辅助文字在这五种底上都必须达标；
      * - 凹槽面（panelTrack / surfaceSubtle）里的文字一律用 textSecondary：
-     *   textTertiary 在日间灰纸 #EFECE6 上只有 4.42:1，是刻意的取舍
+     *   textTertiary 在日间灰纸 #F1ECE2 上只有 4.43:1，是刻意的取舍
      *   （再压深就会与 textGray 糊成同一档），因此**不把这组列为可用组合**，
      *   这里正面断言 textSecondary 在凹槽面上达标。
      */

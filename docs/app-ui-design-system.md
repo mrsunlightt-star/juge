@@ -77,12 +77,15 @@ Material 组件也会落在同一套阶梯上。
 `ui/theme/AppColors.kt` 是一个纯数据 `AppPalette`，日/夜两套实例（`Light` / `Dark`），
 运行期经 `LocalAppPalette` 下发。2026-12「纸 / 墨 / 靛」方案：
 
-- **纸**：页面 `darkBg` `#F4F1EA`、抽屉面板 `sheetBg` `#FAF8F4`、凹槽 `panelTrack` `#EFECE6`；
+- **纸**：页面 `darkBg` `#F6F1E5`、抽屉面板 `sheetBg` `#FBF8F1`、凹槽 `panelTrack` `#F1ECE2`；
   卡片是纯白 `cardBg`，靠「比页面亮 + 软阴影」浮起来；
+- **纸纹**：日间 `darkBg` / `sheetBg` 上叠一层 `paperTexture()`：256×256 无缝透明贴片
+  `paper_grain_tile`（短纤维 + 细颗粒 + 极轻纸浆云雾），用 `ImageShader` 平铺，不逐帧生成噪声。
+  只画在底色之上、内容之下，白卡与弹窗不压纹理；夜间随主题进度淡出，不进入深色界面；
 - **墨**：正文与分组标题 `textWhite` `#1F2933`。蓝色**不再兼任标题色**；
 - **靛**：`accentBlue` = `selectBlue` = `#2B5B84`，**唯一交互主色**（按钮、选中态、FAB、链接、开关）。
   白字 7.16:1、白底 7.16:1、纸底 6.35:1；
-- **琥珀**：`premiumGold` / `premiumGoldDeep` `#B45309`，只表示付费；
+- **琥珀**：`premiumGold` `#B45309` / `premiumGoldDeep` `#A34A08`，只表示付费；
 - **朱**：`dangerRed` `#C0392B`，只表示错误/删除；
 - **绿**：`successGreen` `#047857`，只表示「已激活」这类完成态。
 
@@ -100,8 +103,8 @@ Material 组件也会落在同一套阶梯上。
 1. 文字只用 `textPrimary` / `textSecondary` / `textTertiary` 三档，不再出现 #1F2937、#6B7280、
    #9CA3AF 等近似灰；
 2. **App 内部页面不再画 1dp 结构性边框**（2026-10 改版，用户明确要求）：页面、卡片、
-   控件之间的层次全部由微明度色阶表达，配合软阴影与留白。日间台阶是 页面 `darkBg`(#F4F1EA)
-   → 卡片 `cardBg`(#FFF) → 控件面 `surfaceSubtle`(#EFECE6)；夜间是 页面 `darkBg`(#1A1A1A)
+   控件之间的层次全部由微明度色阶表达，配合软阴影与留白。日间台阶是 页面 `darkBg`(#F6F1E5)
+   → 卡片 `cardBg`(#FFF) → 控件面 `surfaceSubtle`(#F1ECE2)；夜间是 页面 `darkBg`(#1A1A1A)
    → 卡片 `cardBg`(#252525)
    → 控件面 `surfaceSubtle`(#303030)。输入框用 `fieldBg` / `fieldBgFocused` 表达静息与聚焦，
    不再用聚焦描边。`borderBlue` 只留给「必须勾边才成立」的功能性场景（如图片上的白色控件、

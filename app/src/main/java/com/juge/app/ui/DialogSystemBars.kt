@@ -15,7 +15,7 @@ import com.juge.app.ui.theme.LocalAppDarkTheme
  * Activity 窗口设置的 `isAppearanceLightStatusBars` / `isAppearanceLightNavigationBars`：
  * Activity 用的是浅色（深色图标）系统栏，而 Dialog 窗口仍是默认的深色底 + 白色图标。
  * 全屏 Dialog 又用 `decorFitsSystemWindows = false` 把页面底色画到了状态栏下面，
- * 日间暖纸底（#F4F1EA）上白色状态栏图标几乎看不见。
+ * 日间暖纸底（#F6F1E5）上白色状态栏图标几乎看不见。
  *
  * 这里在 Dialog 自己的窗口上补同样的外观配置，并把状态栏底色置为透明，让页面底色
  * 透到状态栏后面（Android 15+ 边到边本来就是这个效果；低版本不设置的话状态栏会盖

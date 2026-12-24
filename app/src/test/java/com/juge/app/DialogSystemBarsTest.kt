@@ -24,7 +24,7 @@ import org.robolectric.shadows.ShadowDialog
  *
  * Compose 的 Dialog 是独立 Window：它不会继承 MainActivity 给 Activity 窗口设置的
  * `isAppearanceLightStatusBars`。此前「全部风格」「全部金句」两页在日间主题下
- * 状态栏图标停在默认白色，压在暖纸底 #F4F1EA 上几乎不可见。
+ * 状态栏图标停在默认白色，压在暖纸底 #F6F1E5 上几乎不可见。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")

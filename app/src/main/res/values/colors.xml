@@ -6,6 +6,6 @@
 
     <!-- 窗口兜底底色：Android 11 及以下冷启动时用，避免先闪一帧系统默认白底。
          调整时与主界面底色一并核对，避免窗口底色与 Compose 首屏差一档。 -->
-    <color name="app_background">#FAFBFD</color> <!-- 与抽屉面板 darkBg 同步 -->
+    <color name="app_background">#F6F1E5</color> <!-- 与日间 darkBg 同步 -->
 
 </resources>

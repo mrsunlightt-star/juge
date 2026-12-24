@@ -39,6 +39,7 @@ import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.darkBg
+import com.juge.app.ui.theme.paperTexture
 
 /**
  * 主界面底板：顶部森林草地插画 + 平坦页面底色，内部套 Scaffold 与纵向 Column。
@@ -91,6 +92,7 @@ fun MainScreenBackground(
                         // 整屏平坦页面底色
                         drawRect(color = pageBg)
                     }
+                    .paperTexture()
             ) {
                 LiquidGlassBackdropHost(
                     backdrop = liquidGlassBackdrop,

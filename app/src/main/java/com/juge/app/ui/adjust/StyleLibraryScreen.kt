@@ -64,6 +64,7 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.darkBg
+import com.juge.app.ui.theme.paperTexture
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textPrimary
@@ -161,6 +162,7 @@ internal fun StyleLibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(darkBg)
+            .paperTexture()
             // 全屏 Dialog 里补上状态栏安全区，标题不会顶进刘海
             .statusBarsPadding()
             // 底部「套用风格」也不能压在手势条/导航栏下

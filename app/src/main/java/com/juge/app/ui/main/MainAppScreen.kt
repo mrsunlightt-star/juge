@@ -74,6 +74,7 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.hazeEffect
 import com.juge.app.ui.theme.drawerGlassBg
 import com.juge.app.ui.theme.drawerGlassTint
+import com.juge.app.ui.theme.paperTexture
 import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.sheetHandle
 import java.io.File
@@ -800,7 +801,7 @@ fun MainAppScreen(
             }
             Card(
                 colors = CardDefaults.cardColors(
-                    // 面板底色用户指定 #F7F8FA（见 sheetBg）：比白卡深半档，
+                    // 面板底色见 sheetBg（日间暖纸色 #FBF8F1）：比白卡深一档，
                     // 白卡与白底控件才能从面板上浮起来。
                     containerColor = if (solidSheet) sheetBg else Color.Transparent
                 ),
@@ -826,6 +827,9 @@ fun MainAppScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        // 纸纹画在 Card 的 sheetBg 之上、所有抽屉内容之下；
+                        // 白卡是不透明面，会自然盖住纸纹，正文与控件不压纹理。
+                        .paperTexture()
                         // targetSdk 37 强制 edge-to-edge 后，窗口不再跟着键盘收缩：
                         // 不主动让出 IME 高度，输入框下方的内容会整块压在键盘底下，
                         // 光标跟随也就没有可滚动的空间（「个性定制」文本框被键盘遮住）。
