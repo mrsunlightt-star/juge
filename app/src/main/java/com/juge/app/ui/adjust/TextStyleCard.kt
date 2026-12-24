@@ -1,6 +1,7 @@
 package com.juge.app.ui.adjust
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -147,11 +148,13 @@ internal fun TextStyleCard(
     AppSectionGroupPlain {
         // 正文与出处共用一张输入卡：正文在上、字数贴底，细分隔线后接出处。
         // 拆成两张白卡时，中间还夹着字数提示，视觉上像两个互不相干的字段。
+        // 2026-12-24 用户要求：整张输入卡加 0.5dp 发丝描边，让文本框从页面背景里突出出来。
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(AppShape.button)
-                .background(cardBg),
+                .background(cardBg)
+                .border(width = 0.5.dp, color = borderBlue, shape = AppShape.button),
         ) {
             // 金句输入（最多 500 字）。
             // minLines = 5、maxLines 不设上限：默认就能看到五行文本，框高还会随内容继续增长，
