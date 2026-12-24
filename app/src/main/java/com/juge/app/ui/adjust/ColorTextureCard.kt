@@ -53,7 +53,6 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.dangerRed
-import com.juge.app.ui.theme.surfaceSubtle
 
 /**
  * 色彩与质感艺术卡片：字体颜色 / 背景颜色预设。
@@ -267,9 +266,8 @@ private fun AddColorPresetButtonFlushEnd(onClick: () -> Unit, contentDescription
 }
 
 /**
- * 色板方块：未选中态只在「浅到会和白卡融在一起」的色上画 2dp [surfaceSubtle] 衬底，
- * 深色/中色不垫——衬底压在深色块外圈会被读成一圈阴影（用户反馈）。
- * 选中态 3dp accentBlue 是状态环（表达选中），内外都不再垫灰。
+ * 色板方块：未选中态一律不画描边或衬底（用户反馈：浅色预设外的灰圈像是选中/阴影，
+ * 要求去掉）；只有选中态保留 3dp accentBlue 状态环。
  */
 @Composable
 private fun ColorSwatch(
@@ -281,16 +279,12 @@ private fun ColorSwatch(
     onDelete: () -> Unit,
 ) {
     val borderWidth by animateDpAsState(
-        targetValue = if (selected || needsContrastBorder(color)) 3.dp else 0.dp,
+        targetValue = if (selected) 3.dp else 0.dp,
         animationSpec = AppMotion.standard(),
         label = "swatchBorderWidth"
     )
     val borderColor by animateColorAsState(
-        targetValue = when {
-            selected -> accentBlue
-            needsContrastBorder(color) -> surfaceSubtle
-            else -> Color.Transparent
-        },
+        targetValue = if (selected) accentBlue else Color.Transparent,
         animationSpec = AppMotion.color,
         label = "swatchBorderColor"
     )
@@ -364,17 +358,4 @@ private fun ColorSwatch(
             }
         }
     }
-}
-
-/**
- * 色块是否需要一圈浅灰衬底才能看清边界。
- *
- * 只给接近白卡的浅色（亮度 > 0.88）垫；深色与中色直接落在白卡上，对比足够，
- * 再垫灰就会围出一圈像阴影的边。
- */
-private fun needsContrastBorder(color: Int): Boolean {
-    val r = Color(color).red
-    val g = Color(color).green
-    val b = Color(color).blue
-    return 0.2126f * r + 0.7152f * g + 0.0722f * b > 0.88f
 }
