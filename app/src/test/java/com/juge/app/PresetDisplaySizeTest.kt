@@ -66,8 +66,6 @@ class PresetDisplaySizeTest {
             "p_color_note" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：撕边照片卡归类明信片风格，设计稿 1000×1000（`句阁 · 撕纸图片卡 4×4`）、默认 4:4
             "p_tear_photo" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：浮动归类经典风格，设计稿 254×129（`浮动.svg`）、默认 4:2
-            "p_floating_photo" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：放风筝的小女孩归类明信片风格，设计稿 250×250、默认 4:4
             "p_kite_girl" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：帖文归类明信片风格，设计稿 244×254（`帖文.svg`）、默认 4:4

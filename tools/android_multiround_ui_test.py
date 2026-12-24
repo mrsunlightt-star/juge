@@ -55,18 +55,18 @@ EMAIL = "787415091@qq.com"
 ALL_TABS = ("跃然纸上", "个性定制", "我的")
 DEFAULT_EXPORT_NAME = "句阁金句合集.md"
 
-# 风格目录（当前 39 款；与 WidgetStyleCatalog 中的展示名保持一致）。
+# 风格目录（当前 38 款；与 WidgetStyleCatalog 中的展示名保持一致）。
 EXPECTED_STYLE_NAMES = [
     "纯色圆角", "拟物撕纸", "复古手账", "羽毛信纸", "蓝色便签", "教室黑板",
     "极速", "极速机车", "拟真报纸风", "对话", "2 号卡片",
-    "彩色便签", "浮动", "花", "悬浮直角", "福",
+    "彩色便签", "花", "悬浮直角", "福",
     "毛绒小狗", "萌宠乐园", "蓝色鲸鱼", "Q萌海盗团", "你好企鹅",
     "中华田园犬", "熊猫宝宝", "春天与小狗", "大眼猫咪", "小猫咪", "暗夜精灵",
     "天气盒子", "书香书架", "帖文", "撕边照片卡", "雪落宫墙",
     "深海鲸歌", "画中世界", "3 号卡片", "5 号卡片", "放风筝的小女孩",
     "落霞与孤鹜齐飞", "搏击俱乐部",
 ]
-assert len(EXPECTED_STYLE_NAMES) == 39 and len(set(EXPECTED_STYLE_NAMES)) == 39
+assert len(EXPECTED_STYLE_NAMES) == 38 and len(set(EXPECTED_STYLE_NAMES)) == 38
 
 
 class CaseSkipped(RuntimeError):
@@ -2119,9 +2119,9 @@ class MultiRoundUiTest:
         )
         self.check(True, "全部风格页点击“免费 2”只显示纯色圆角与天气盒子")
         self.screenshot("13_free_filter")
-        # 全部 39 重置。
-        self.tap_text("全部 39", by="text")
-        snap = self.wait("全部筛选恢复 39 款", lambda s: self._style_grid_node(s, "拟物撕纸") is not None, timeout=8)
+        # 全部 38 重置。
+        self.tap_text("全部 38", by="text")
+        snap = self.wait("全部筛选恢复 38 款", lambda s: self._style_grid_node(s, "拟物撕纸") is not None, timeout=8)
         # 分类筛选。
         for chip, present, absent in (
             ("经典 18", "拟物撕纸", "天气盒子"),
@@ -2144,12 +2144,12 @@ class MultiRoundUiTest:
             )
             self.check(True, f"筛选“{chip}”只显示对应分类风格（{present!r} 在列，{absent!r} 不在列）")
         self.screenshot("13_pet_filter")
-        self.tap_text("全部 39", by="text")
+        self.tap_text("全部 38", by="text")
         # LazyVerticalGrid 切换回“全部”时会锚定原首项（萌宠）的位置，
         # 使“纯色圆角”等前置条目仍留在视口上方；先滚回网格顶部再断言。
         snap = self._style_scroll_to_top()
         self.wait(
-            "分类筛选回到全部 39",
+            "分类筛选回到全部 38",
             lambda s: self._style_grid_node(s, "纯色圆角") is not None
             and self._style_grid_node(s, "拟物撕纸") is not None,
             timeout=8,
@@ -2223,13 +2223,13 @@ class MultiRoundUiTest:
             "清空无结果搜索后网格恢复完整，可继续逐项点选",
         )
 
-        # 风格点选：首轮对 39 款逐项点选（验证每一款都能选中并回显草稿）；
+        # 风格点选：首轮对 38 款逐项点选（验证每一款都能选中并回显草稿）；
         # 后续轮次抽查各分类代表款（全部功能区域仍每轮重新验证）。
         if self.args.full_styles_every_round or (
             self.round_index == 1 and not self.args.sample_styles
         ):
             sweep_targets = list(EXPECTED_STYLE_NAMES)
-            sweep_mode = "all-39"
+            sweep_mode = "all-38"
         else:
             sweep_targets = [
                 "纯色圆角", "拟物撕纸", "天气盒子", "毛绒小狗",
@@ -2309,7 +2309,7 @@ class MultiRoundUiTest:
         self.audit_layout("套用天气盒子后")
         self.finish_case()
         return {
-            "filters": ["全部 39", "经典 17", "明信片 11", "萌宠 11", "免费 2"],
+            "filters": ["全部 38", "经典 16", "明信片 11", "萌宠 11", "免费 2"],
             "search": {"hit": "5 号卡片", "empty": True},
             "sweep_mode": sweep_mode,
             "sweep_targets": len(sweep_targets),
@@ -3799,9 +3799,9 @@ class MultiRoundUiTest:
             f"- 每轮数据清理：{'是（每轮前清理，结束后自动恢复）' if report['reset_each_round'] else '否'}",
             f"- 数据备份恢复：{report['data_backup'].get('note') or '未启用'}",
             (
-                "- 风格点选深度：每轮全部 39 款逐项点选（--full-styles-every-round）"
+                "- 风格点选深度：每轮全部 38 款逐项点选（--full-styles-every-round）"
                 if self.args.full_styles_every_round
-                else "- 风格点选深度：第 1 轮 39 款全量逐项点选；后续轮次每轮抽查 7 款代表，其余功能区域仍每轮重测"
+                else "- 风格点选深度：第 1 轮 38 款全量逐项点选；后续轮次每轮抽查 7 款代表，其余功能区域仍每轮重测"
             ),
             "",
             "> 说明：截图均为 WebP，单张通常几十 KiB；另按 ≤ "
@@ -4038,7 +4038,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument(
         "--full-styles-every-round",
         action="store_true",
-        help="每轮都逐项点选全部 39 款风格；默认仅第 1 轮 39 款全量、后续轮次抽查 7 款代表",
+        help="每轮都逐项点选全部 38 款风格；默认仅第 1 轮 38 款全量、后续轮次抽查 7 款代表",
     )
     parser.add_argument("--sample-styles", action="store_true", help="调试用：强制只抽查 7 款代表风格")
     return parser.parse_args(argv)

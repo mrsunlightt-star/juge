@@ -31,7 +31,6 @@ internal object CardWindowRenderer {
         WidgetShape.SUNSET_POSTCARD -> SunsetPostcardRenderer.imageAspectRatio()
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.imageAspectRatio()
-        WidgetShape.FLOATING_PHOTO -> FloatingPhotoRenderer.imageAspectRatio()
         WidgetShape.POST -> PostRenderer.imageAspectRatio()
         else -> null
     }

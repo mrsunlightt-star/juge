@@ -178,11 +178,6 @@ enum class WidgetShape(val displayName: String) {
     // 照片可替换，撕边由固定种子生成（换图不影响形状）；卡面底色可换。
     // 归类明信片风格、默认 4×4。
     TEAR_PHOTO("撕边照片卡"),
-    // 浮动：254×129 设计稿——粉色 #FEB2B2 圆角卡，左侧三层白色半透明叠层相框，
-    // 最内层是一张可替换的照片；正文排在相框右侧。卡面、叠层与相框投影由代码绘制，
-    // 只有相框里的照片是素材（`floating_photo`，可被用户替换）。
-    // 归类经典风格、默认 4×2。
-    FLOATING_PHOTO("浮动"),
     // 帖文：244×254 设计稿——白色直角方卡上一条「32×33 头像 + 更多菜单」顶部栏，下面是
     // 正文留白，底部一排点赞 / 评论 / 收藏 / 分享矢量图标（1223 稿缩小图标，更多菜单与
     // 评论 / 收藏 / 分享 50% 不透明）。卡面、投影、头像框与图标都由代码绘制，
@@ -670,6 +665,10 @@ data class WidgetStyle(
             "p_dino_dream" to "p_kite_girl",
             "p_seven_days" to "p_hello_penguin",
             "p_popup_reminder" to "p_color_note",
+            // 2026-12-24 下架：「浮动」整款删除（预设、形状 FLOATING_PHOTO、FloatingPhotoRenderer
+            // 与素材 floating_photo 一并删除），旧组件迁到同为经典行、4×2、左侧可换图片容器 +
+            // 右侧正文区的 2 号卡片。
+            "p_floating_photo" to "p_card_no2",
         )
 
         /**

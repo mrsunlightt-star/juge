@@ -597,28 +597,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "tear_photo",
             authorSignature = "—— 撕边照片卡"
         ),
-        // 浮动 (PRO)：设计稿 254×129（`浮动.svg`）——粉色 #FEB2B2 圆角卡（rx=5，左右各留 2px、
-        // 上下留 1/3px 给 `dy=1 / σ=0.5 / 13% 灰` 投影），左侧三层白色 20% 叠层相框
-        // （112×108 / 106×100 / 97×90，依次内退，各带 `dx=1 dy=1 / σ=0.5 / 25% 黑` 投影），
-        // 最内层是可替换照片（内置 `floating_photo`）。卡面与相框由代码绘制（路线 A），
-        // 正文落在相框右侧的粉色净空区。归类经典风格、默认 4×2。
-        WidgetStyle(
-            presetId = "p_floating_photo",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
-            shape = WidgetShape.FLOATING_PHOTO,
-            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 250
-            backgroundColor = Color.parseColor("#FEB2B2"), // 设计稿粉色卡面，可换色
-            backgroundOpacity = 1f,
-            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材按相框比例出图，铺满即不裁不拉伸
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#7A3B3B"), // 深玫红：压在粉色卡面上
-            textAlign = "CENTER",
-            showCardShadow = false, // 卡面与相框的投影都由 FloatingPhotoRenderer 按设计稿画
-            cardBorderWidthDp = 0f,
-            presetImageResName = "floating_photo",
-            authorSignature = "—— 浮动"
-        ),
         // 帖文 (PRO)：设计稿 `帖文 1223.svg`（244×254 画布）——白色方卡
         // `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`（无 rx，
         // 预设圆角 0，圆角仍跟随用户；左右留 2px、上下留 1/3px 放
@@ -959,7 +937,6 @@ internal object WidgetStyleCatalog {
         "2 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no2" } ?: PRESETS[0]),
         "5 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no5" } ?: PRESETS[0]),
         "彩色便签" to (PRESETS.firstOrNull { it.presetId == "p_color_note" } ?: PRESETS[0]),
-        "浮动" to (PRESETS.firstOrNull { it.presetId == "p_floating_photo" } ?: PRESETS[0]),
         "花" to (PRESETS.firstOrNull { it.presetId == "p_flower" } ?: PRESETS[0]),
         "悬浮直角" to (PRESETS.firstOrNull { it.presetId == "p_floating_right_angle" } ?: PRESETS[0]),
         "福" to (PRESETS.firstOrNull { it.presetId == "p_fu" } ?: PRESETS[0]),
@@ -1073,7 +1050,6 @@ internal object WidgetStyleCatalog {
         "p_hello_penguin" to "你好企鹅",
         "p_color_note" to "彩色便签",
         "p_tear_photo" to "撕边照片卡",
-        "p_floating_photo" to "浮动",
         "p_post" to "帖文",
         "p_flower" to "花",
         "p_floating_right_angle" to "悬浮直角",

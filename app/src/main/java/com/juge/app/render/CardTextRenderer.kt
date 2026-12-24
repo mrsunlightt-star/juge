@@ -187,18 +187,6 @@ internal object CardTextRenderer {
                     FloatingRightAngleRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
-            WidgetShape.FLOATING_PHOTO -> {
-                // 浮动：正文落在左侧三层相框右侧的粉色净空区（与卡面/相框共用
-                // FloatingPhotoRenderer 的几何）。这块之外只有卡面本身，行数余量放到 4dp。
-                val rect = FloatingPhotoRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    FloatingPhotoRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
             WidgetShape.POST -> {
                 // 帖文：正文落在头像栏以下、底部动作栏以上的整片卡面留白（与卡面/图标
                 // 共用 PostRenderer 的几何）。下沿之外只有卡面本身，行数余量放到 4dp。

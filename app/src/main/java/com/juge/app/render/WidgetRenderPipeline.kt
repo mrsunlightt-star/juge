@@ -305,8 +305,7 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.FLOWER ||
                 traits.family == ShapeFamily.FLOATING_RIGHT_ANGLE ||
                 traits.family == ShapeFamily.FU_CARD ||
-                style.shape == WidgetShape.POST ||
-                traits.family == ShapeFamily.FLOATING
+                style.shape == WidgetShape.POST
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
                 val file = File(style.backgroundImagePath)
@@ -396,8 +395,6 @@ internal object WidgetRenderPipeline {
             ShapeFamily.FU_CARD -> FuCardRenderer.drawChrome(scene)
             // 帖文：白卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享图标
             ShapeFamily.POST -> PostRenderer.drawChrome(scene)
-            // 浮动：卡面投影、三层叠层相框与最内层照片
-            ShapeFamily.FLOATING -> FloatingPhotoRenderer.drawChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板
             ShapeFamily.BOOKSHELF -> drawBookshelfChrome(
                 scene.canvas, scene.outerRect, scene.densityScale, scene.style, scene.context

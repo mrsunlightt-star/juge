@@ -57,12 +57,6 @@ internal enum class ShapeFamily {
     /** 帖文：白卡上一条「32×33 头像 + 更多菜单」顶部栏，底部一排点赞 / 评论 / 收藏 / 分享图标 */
     POST,
 
-    /**
-     * 浮动：粉色卡面 + 左侧三层白色半透明叠层相框，最内层是可替换照片。
-     * 相框叠层与「投影只落在相框外沿」的画法与 [CARD_WINDOW] 的通用窗口不同，故单列。
-     */
-    FLOATING,
-
     /** 花：白色卡片 + 10% 黑投影 + 左上角多色花形矢量 */
     FLOWER,
 
@@ -192,9 +186,6 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 撕边照片卡：照片路径、纸边与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 撕边阴影画在照片下沿、不占整卡内缩，因此预设不开 showCardShadow。
     WidgetShape.TEAR_PHOTO,
-    // 浮动：卡面、三层相框与正文区全部按 outerRect 的比例算，内缩不会溢出。
-    // 设计稿的投影挂在卡面与相框外沿（由 FloatingPhotoRenderer 自己画），不占整卡内缩。
-    WidgetShape.FLOATING_PHOTO,
     // 帖文：卡面、头像、动作栏与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 设计稿的投影挂在卡面外沿（由 PostRenderer 自己画），不占整卡内缩。
     WidgetShape.POST,
@@ -279,8 +270,6 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.HELLO_PENGUIN,
     // 彩色便签：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
     WidgetShape.COLOR_NOTE,
-    // 浮动：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
-    WidgetShape.FLOATING_PHOTO,
     // 花：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
     WidgetShape.FLOWER,
     // 帖文：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
@@ -312,8 +301,6 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     // 撕边照片卡：照片只铺进撕边路径，纸面与正文区由管线铺底色；
     // 整卡铺图会把下半的纸面正文区一起盖掉
     WidgetShape.TEAR_PHOTO,
-    // 浮动：照片只铺进最内层相框，整卡铺图会把粉色卡面与三层白卡纸一起盖掉
-    WidgetShape.FLOATING_PHOTO,
     // 花：卡面比画布小一圈（留给投影），自定义图只能铺进卡面
     WidgetShape.FLOWER,
     // 悬浮直角：自定义图只铺进白色悬浮卡，整卡铺图会把棕色底面一起盖掉
@@ -379,9 +366,6 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
 
     // 5 号卡片：整幅蓝调插画（含 rx=5 圆角）就是卡面本身，装饰全在素材里，走普通圆角矩形
     WidgetShape.CARD_NO5 -> ShapeFamily.ROUND_RECT
-
-    // 浮动：粉色卡面 + 三层白色叠层相框 + 照片，由 FloatingPhotoRenderer 绘制
-    WidgetShape.FLOATING_PHOTO -> ShapeFamily.FLOATING
 
     // 花：白色卡面 + 投影 + 左上角花形矢量，由 FlowerRenderer 绘制
     WidgetShape.FLOWER -> ShapeFamily.FLOWER

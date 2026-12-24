@@ -522,7 +522,7 @@ class RemovedPresetFallbackTest {
         assertNull("自定义样式不应被强行赋予预设 id", custom.presetId)
     }
     @Test
-    fun `2026-12-24 下架的八款风格读档后迁移到在售替代款`() {
+    fun `2026-12-24 下架的九款风格读档后迁移到在售替代款`() {
         val removedToReplacement = mapOf(
             "p_plush_forest" to "p_pet_park",
             "p_dream_book" to "p_tear_photo",
@@ -532,6 +532,7 @@ class RemovedPresetFallbackTest {
             "p_dino_dream" to "p_kite_girl",
             "p_seven_days" to "p_hello_penguin",
             "p_popup_reminder" to "p_color_note",
+            "p_floating_photo" to "p_card_no2",
         )
         removedToReplacement.forEach { (removedId, replacementId) ->
             val migrated = WidgetStyle.fromJsonString(
