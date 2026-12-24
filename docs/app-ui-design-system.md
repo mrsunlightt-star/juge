@@ -186,6 +186,14 @@ Material 组件也会落在同一套阶梯上。
 **顶栏整行已撤掉**（2026-12）：品牌字、刷新、会员入口都不再常驻插画顶部，
 插画从状态栏直接开始。
 
+- **全版本统一 edge-to-edge**：`MainActivity.onCreate` 显式调用 `enableEdgeToEdge()`，
+  Android 7–14 与 Android 15+ 行为一致（状态栏透明、插画延伸到状态栏后面）。
+  `MainScreenBackground` 的 `Scaffold` 用默认 `contentWindowInsets = systemBars` 消费
+  顶部/底部安全区，插画画在 Scaffold 之外；各页签底部自行 `navigationBarsPadding()`
+  （文库 FAB、保存条、「我的」页内容），键盘由抽屉的 `imePadding()` 让位；
+  全屏 Dialog 是独立窗口，自行 `decorFitsSystemWindows = false` 并由
+  `DialogSystemBarsFollowTheme()` 同步系统栏图标明暗，页面内用 `statusBarsPadding()` /
+  `navigationBarsPadding()` 避让；
 - 素材：`app/src/main/res/drawable-nodpi/meadow_preview_background.webp`（1536×1536，WebP q90，约 421KB）。
   App 背景选择模块已移除，主界面不提供背景切换；
 - 布局：`MainScreenBackground(heroHeight = 实测抽屉上沿)`，图片从屏幕最顶端开始，
@@ -588,6 +596,12 @@ Material 组件也会落在同一套阶梯上。
 ## 7. 验证
 
 - `./gradlew :app:testDebugUnitTest`：包含主界面与首启隐私弹窗的截图 + 语义基线；
+- 适配回归：`UiAdaptationTest` 覆盖 100%–200% 系统字体、360dp 小屏、横屏、小屏长文本，
+  `LargeFontSaveBarTest` 锁住保存条按钮在 200% 字体下完整可见、不越界；
+- 无障碍语义回归：`AccessibilitySemanticsTest` 断言「添加颜色」按钮名称与 `Role.Button`、
+  取色弹窗取色板/色相条的 `stateDescription` + `progressBarRangeInfo` + 可调动作、
+  单选/复选/开关胶囊与开关控件的角色和状态；`MainClickableLabelAuditTest` 扫描主界面
+  三个页签，要求所有可点击节点都有文本或无障碍名称；
 - UI 改动确认无误后，删除 `app/src/test/resources/ui-baseline/main.tsv`、`main/`、
   `privacy.tsv`、`privacy/`，先跑一次生成、人工看 `app/build/ui-shots/*.png`，再跑一次通过；
 - 小组件渲染基线（`widget-render-baseline.tsv`）不受本规范影响。

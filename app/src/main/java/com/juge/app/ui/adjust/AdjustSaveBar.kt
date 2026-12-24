@@ -163,7 +163,7 @@ internal fun AdjustSaveBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // 保存条自身吃底部系统栏 inset：Android 15+ 强制 edge-to-edge，
+            // 保存条自身吃底部系统栏 inset：MainActivity 在所有版本 enableEdgeToEdge() 后，
             // 抽屉延伸进导航栏，按钮不能跟着沉下去。
             // 放在条内而不是 Host：条隐藏时不再额外预留导航栏高度。
             .navigationBarsPadding()

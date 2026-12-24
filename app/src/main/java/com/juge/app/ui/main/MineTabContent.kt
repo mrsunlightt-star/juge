@@ -166,7 +166,7 @@ internal fun MineTabContent(
             .then(if (onSwipeBack != null) Modifier.swipeBackChrome(onSwipeBack) else Modifier)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = AppSpacing.screen)
-            // targetSdk 37 在 Android 15+ 强制 edge-to-edge：底部内容让出系统导航栏
+            // MainActivity 在所有版本 enableEdgeToEdge() 后：底部内容让出系统导航栏
             .navigationBarsPadding()
             .padding(top = 12.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),

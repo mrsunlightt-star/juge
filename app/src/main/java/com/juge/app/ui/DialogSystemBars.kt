@@ -18,9 +18,9 @@ import com.juge.app.ui.theme.LocalAppDarkTheme
  * 日间暖纸底（#F6F1E5）上白色状态栏图标几乎看不见。
  *
  * 这里在 Dialog 自己的窗口上补同样的外观配置，并把状态栏底色置为透明，让页面底色
- * 透到状态栏后面（Android 15+ 边到边本来就是这个效果；低版本不设置的话状态栏会盖
- * 一层主题默认的灰底，与页面底色割裂）。关闭 Dialog 后系统会自动回落到 Activity
- * 窗口的配置，不需要手动恢复。
+ * 透到状态栏后面（Activity 的 `enableEdgeToEdge()` 只管 Activity 窗口，管不到
+ * Compose Dialog 的独立窗口；低版本不设置的话状态栏会盖一层主题默认的灰底，与页面底色割裂）。
+ * 关闭 Dialog 后系统会自动回落到 Activity 窗口的配置，不需要手动恢复。
  */
 @Composable
 internal fun DialogSystemBarsFollowTheme() {

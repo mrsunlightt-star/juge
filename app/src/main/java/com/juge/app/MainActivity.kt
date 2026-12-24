@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
@@ -41,6 +42,15 @@ class MainActivity : ComponentActivity() {
 
         /** 重建时带回来的「待固定组件」类型，避免把启动 Intent 再消费一遍 */
         private const val STATE_PENDING_PIN_KIND = "pending_pin_widget_kind"
+
+        /**
+         * API 26–28 的导航栏遮罩（系统只在这几个版本要求开启 edge-to-edge 时自行给底色）。
+         * 取值与 androidx.activity 的默认 scrim 一致：浅色 90% 白、深色 50% 黑。
+         * 必须按 App 持久化的主题（而不是系统日夜）选，否则「系统浅色 + App 深色」下
+         * 会出现浅底 + 白色导航栏图标。
+         */
+        private val NAV_BAR_LIGHT_SCRIM = 0xE6FFFFFF.toInt()
+        private val NAV_BAR_DARK_SCRIM = 0x801B1B1B.toInt()
     }
 
     /** 来自桌面快捷方式的待固定组件类型（big/compact），在 onResume 中消费 */
@@ -63,6 +73,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 所有受支持的 Android 版本统一走 edge-to-edge。
+        // Android 15+ 对 targetSdk 35+ 本来就强制，但 Android 7–14 不会自动开启：
+        // 不显式调用的话，旧系统上状态栏会盖一条不透明底色、插画不能延伸到状态栏后面，
+        // 与 15+ 的视觉和 inset 行为都不一致。主界面顶部/底部安全区由
+        // MainScreenBackground 的 Scaffold（systemBars）与各页签的 navigationBarsPadding 消费；
+        // 全屏 Dialog 是独立窗口，自己设 decorFitsSystemWindows = false 并处理安全区。
+        enableEdgeToEdge()
         if (_dbHelper == null) {
             _dbHelper = DbHelper.getInstance(this)
             _trialManager = TrialManager.getInstance(this)
@@ -179,9 +196,15 @@ class MainActivity : ComponentActivity() {
         )
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !dark
-            // Android 15+ 边到边后导航栏是透明的；不显式跟随主题，
+            // enableEdgeToEdge() 后所有版本的导航栏都是透明的；不显式跟随主题，
             // 深色模式下会留下一排深色图标压在本就深色的抽屉上。
             isAppearanceLightNavigationBars = !dark
+        }
+        // API 26–28 不能只用透明导航栏：系统不会自动垫对比度遮罩，按 App 实际主题补一层，
+        // 与 enableEdgeToEdge() 的默认浅/深 scrim 保持一致。29+ 由系统负责对比度保护。
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.Q) {
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = if (dark) NAV_BAR_DARK_SCRIM else NAV_BAR_LIGHT_SCRIM
         }
     }
 

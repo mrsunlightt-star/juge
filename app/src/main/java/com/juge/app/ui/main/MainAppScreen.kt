@@ -734,8 +734,9 @@ fun MainAppScreen(
         hazeState?.blurEnabled = composeView.isHardwareAccelerated && Build.FINGERPRINT != "robolectric"
     }
 
-    // 「我的」页是全屏页面（不是弹窗）：作为同一窗口里的上层页面盖在主界面之上，
-    // 从右侧滑入；协议/登录/付费墙仍是独立 Dialog 窗口，天然盖在它上面。
+    // 「我的」是抽屉顶部分段页签的第三页（与「跃然纸上」「个性定制」同在一个
+    // subTabPager 里），不是独立推入的整屏页面：没有左上角返回，右滑翻回上一页。
+    // 协议/登录/付费墙等仍是独立 Dialog 窗口，天然盖在主界面之上。
     Box(modifier = Modifier.fillMaxSize()) {
         MainScreenBackground(
             heroHeight = heroHeight,
@@ -830,7 +831,7 @@ fun MainAppScreen(
                         // 纸纹画在 Card 的 sheetBg 之上、所有抽屉内容之下；
                         // 白卡是不透明面，会自然盖住纸纹，正文与控件不压纹理。
                         .paperTexture()
-                        // targetSdk 37 强制 edge-to-edge 后，窗口不再跟着键盘收缩：
+                        // MainActivity 已在所有版本显式 enableEdgeToEdge()，窗口不再跟着键盘收缩：
                         // 不主动让出 IME 高度，输入框下方的内容会整块压在键盘底下，
                         // 光标跟随也就没有可滚动的空间（「个性定制」文本框被键盘遮住）。
                         .imePadding()

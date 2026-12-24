@@ -29,11 +29,12 @@ import androidx.compose.ui.graphics.Color
 internal data class AppPalette(
     /** 页面/抽屉面板底色 */
     val darkBg: Color,
-    /** 抽屉面板底色（暖纸白；2026-12 方案 B 由冷白 #F7F8FA 改为暖纸色） */
+    /** 抽屉面板底色（暖纸白，日间 #FBF8F1、夜间 #1C1C1C；2026-12 方案 B 起的暖色纸面） */
     val sheetBg: Color,
     /**
      * 面板上的凹槽底：比面板深一档才有"嵌进去"的层次。
-     * 分类筛选条等需要明显凹槽的控件用它；顶部分段页签不用凹槽，走 [cardBg] 纯白 + 1dp 描边。
+     * 凹槽型控件（分类筛选条、顶部分段页签、主题三档、字体大小三档）的轨道底色都用它，
+     * 轨道上的滑块走 [cardBg] 纯白浮起——白滑块落在白轨道上分不出选中位置。
      */
     val panelTrack: Color,
     /** 卡片底（纯白，浮在暖纸面板上） */

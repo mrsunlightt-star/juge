@@ -30,6 +30,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.juge.app.WidgetCanvasRenderer
 import com.juge.app.data.WidgetConfig
@@ -143,7 +145,10 @@ fun WidgetPreviewPager(
                         role = Role.Button,
                     ) {
                         onEditClick()
-                    },
+                    }
+                    // 无障碍名称挂在可点击节点本身：位图是异步渲染的，首帧/缓存未命中时
+                    // 下面的 Image 还没出现，名称若只挂在 Image 上，读屏会读到一个无名按钮。
+                    .semantics { this.contentDescription = "组件预览，点击进入个性定制" },
                 contentAlignment = Alignment.TopCenter
             ) {
                 val fittedSize = PreviewMetrics.fittedPreviewSizeDp(
@@ -253,7 +258,8 @@ fun WidgetPreviewPager(
                         ) {
                             Image(
                                 bitmap = bmp.asImageBitmap(),
-                                contentDescription = "组件预览，点击进入个性定制",
+                                // 名称由外层可点击节点统一承担（位图未就绪时也有名称）
+                                contentDescription = null,
                                 // 阴影必须挂在**位图实际显示尺寸**上，而不是整块预览盒。
                                 // 以前用 fillMaxSize + ContentScale.Fit：4×2 位图只占 149dp 高，
                                 // 上下的空白也一起画阴影，看起来像悬空光晕；4×4 则左右多出阴影带。

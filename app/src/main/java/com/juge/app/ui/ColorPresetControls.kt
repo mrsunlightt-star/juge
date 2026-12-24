@@ -43,9 +43,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -76,6 +78,9 @@ import kotlin.math.roundToInt
  * 2026-12 起内层改铺 [cardBg]（日间纯白）+ 0.5dp [borderBlue] 发丝描边，「+」与数值
  * 步进器共用 [PlusMinusGlyph]，笔画统一为浅蓝。纯白方块压在白卡上会消失，这条细边
  * 只勾轮廓，与分类缩略图未选中态同一条发丝级辅助线。
+ *
+ * 读屏：内层字形是自绘 Canvas，本就不产出语义，因此外层必须显式给出名称
+ * （[contentDescription]）与 [Role.Button]——`onClickLabel` 只是动作提示，不能当名称。
  */
 @Composable
 fun AddColorPresetButton(
@@ -99,10 +104,14 @@ fun AddColorPresetButton(
                 interactionSource = interaction,
                 indication = null,
                 onClickLabel = contentDescription,
+                role = Role.Button,
             ) {
                 haptics.tick()
                 onClick()
             }
+            // 名称挂在按钮节点本身上（与 SheetGlyphButton 同一写法），
+            // 保证读屏先报「添加颜色，按钮」，再报点击动作。
+            .semantics { this.contentDescription = contentDescription }
     ) {
         Box(
             contentAlignment = Alignment.Center,
