@@ -780,6 +780,28 @@ internal object WidgetStyleCatalog {
             presetImageResName = "sunset_postcard",
             authorSignature = "—— 落霞与孤鹜齐飞"
         ),
+        // 小黑 (PRO)：设计稿 `小黑.svg`（258×133 画布）——暖杏色 #F7DDC3 圆角卡（rx=5，满幅
+        // 250×125，四周留 4px 放 `σ=2 / 37% 灰` 投影），左侧一张倾斜 -15.6455° 的橘边相纸照片
+        // （白底相纸 + `#D0651F` 3px 描边 + `σ=1 / 25% 黑` 投影，均裁在卡面内），右侧留白排正文。
+        // 走路线 A：卡面、投影、相纸与橘边由 `XiaoheiRenderer` 现画，只有相纸里的手绘画面是素材
+        // （内置 `xiaohei`，可被用户自定义图替换）。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_xiaohei",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.XIAOHEI,
+            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 258
+            backgroundColor = Color.parseColor("#F7DDC3"), // 设计稿杏色卡面，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材已按相纸真实 4×2 比例裁好
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
+            fontColor = Color.parseColor("#5B3A26"), // 深棕：压在暖杏色卡面上
+            textAlign = "CENTER",
+            showCardShadow = false, // 卡面与相纸投影由 XiaoheiRenderer 按设计稿画
+            cardBorderWidthDp = 0f,
+            presetImageResName = "xiaohei",
+            authorSignature = "—— 小黑"
+        ),
     )
 
     /**
@@ -940,6 +962,7 @@ internal object WidgetStyleCatalog {
         "花" to (PRESETS.firstOrNull { it.presetId == "p_flower" } ?: PRESETS[0]),
         "悬浮直角" to (PRESETS.firstOrNull { it.presetId == "p_floating_right_angle" } ?: PRESETS[0]),
         "福" to (PRESETS.firstOrNull { it.presetId == "p_fu" } ?: PRESETS[0]),
+        "小黑" to (PRESETS.firstOrNull { it.presetId == "p_xiaohei" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -1058,6 +1081,7 @@ internal object WidgetStyleCatalog {
         "p_night_elf" to "暗夜精灵",
         "p_card_no5" to "5 号卡片",
         "p_sunset_postcard" to "落霞与孤鹜齐飞",
+        "p_xiaohei" to "小黑",
     )
 
     /**

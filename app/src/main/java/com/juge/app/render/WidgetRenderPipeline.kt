@@ -305,6 +305,7 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.FLOWER ||
                 traits.family == ShapeFamily.FLOATING_RIGHT_ANGLE ||
                 traits.family == ShapeFamily.FU_CARD ||
+                traits.family == ShapeFamily.XIAOHEI ||
                 style.shape == WidgetShape.POST
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
@@ -393,6 +394,8 @@ internal object WidgetRenderPipeline {
             ShapeFamily.FLOATING_RIGHT_ANGLE -> FloatingRightAngleRenderer.drawChrome(scene)
             // 福：白卡 + 左侧红色福块与黑色书法字形
             ShapeFamily.FU_CARD -> FuCardRenderer.drawChrome(scene)
+            // 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片
+            ShapeFamily.XIAOHEI -> XiaoheiRenderer.drawChrome(scene)
             // 帖文：白卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享图标
             ShapeFamily.POST -> PostRenderer.drawChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板

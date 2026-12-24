@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -85,20 +86,27 @@ import kotlinx.coroutines.delay
 
 // —— 流式逐字晕开的参数（一眼能调的都收在这里） ——
 
-/** 单个新字符从「模糊」收拢到「清晰」的时长 */
-private const val STREAM_DURATION_MS = 320L
+/** 单个新字符从「模糊」收拢到「清晰」的时长（放慢到 420ms，避免快出曲线造成「一闪而过」） */
+private const val STREAM_DURATION_MS = 420L
 
 /** 键盘弹出动画的等待时长：等列表视口收缩到位后再把光标滚进可视区 */
 private const val IME_SETTLE_MS = 320L
 
-/** 新字符出生瞬间的模糊半径（dp） */
-private const val STREAM_MAX_BLUR_DP = 8f
+/** 新字符出生瞬间的模糊半径（dp）：保留晕开轮廓，但比旧版 8dp 更克制、不糊字 */
+private const val STREAM_MAX_BLUR_DP = 5f
 
 /** 新字符出生瞬间的透明度（越糊越淡，落到清晰时回到 1） */
-private const val STREAM_MIN_ALPHA = 0.35f
+private const val STREAM_MIN_ALPHA = 0.45f
 
 /** 新字符出生瞬间向下偏移的距离（dp），落定时归零 */
-private const val STREAM_MAX_RISE_DP = 1f
+private const val STREAM_MAX_RISE_DP = 2f
+
+/**
+ * 流式输入缓动：温和的 ease-out（先慢入、再平顺收拢）。
+ * 之前极端的快出曲线在 260ms 内几乎瞬间到位，观感像闪一下；
+ * 这档配合更长的时长，让新字有清晰的「显出 → 落定」过程。
+ */
+private val STREAM_EASE = CubicBezierEasing(0.22f, 0.61f, 0.36f, 1f)
 
 /**
  * 一轮插入超过这么多字符（整段粘贴）就不做逐字动画。
@@ -139,8 +147,8 @@ private val EMPTY_BIRTHS = LongArray(0)
  *   所以密码框绘制的是圆点串，明文不会出现在画布上；
  * - **逐字 blur**：每次 value 变化用「公共前缀 / 公共后缀」diff 出真正插入的字符区间，
  *   给每个字符记一个出生时间（与字符索引对齐的 LongArray，插入/删除时同步平移），
- *   [withFrameNanos] 驱动约 320ms 的动画时钟；新字符 blur 8dp→0（二次缓出）、
- *   alpha 0.35→1、y 偏移 1dp→0。逐帧只在动画进行时重绘，动画结束立即停；
+ *   [withFrameNanos] 驱动约 420ms 的动画时钟；新字符 blur 5dp→0（温和 ease-out）、
+ *   alpha 0.45→1、y 偏移 2dp→0。逐帧只在动画进行时重绘，动画结束立即停；
  * - 模糊字形用「先用软件 Canvas + [BlurMaskFilter] 把单个字渲染成小位图，再画进位图」实现
  *   （`Modifier.blur` 在 API < 31 无效，minSdk 24 不能靠它；直接给硬件画布的 Paint 挂
  *   BlurMaskFilter 在不同厂商实现里不一定生效），按「字符 + 模糊半径档」缓存位图。
@@ -187,7 +195,7 @@ fun AppTextField(
 ) {
     // —— 1. 字符出生时间表：value 变化时同步（组合期只改普通字段，不额外触发重组） ——
     val births = remember { StreamingBirths() }
-    births.sync(value, animate = streaming && enabled)
+    births.sync(value, animate = streaming && enabled && AppMotion.systemAnimationsEnabled)
 
     // —— 2. 视觉变换后的绘制文本（密码框在这里已经变成圆点，画布拿不到明文） ——
     val transformed = remember(value, visualTransformation) {
@@ -485,7 +493,7 @@ fun AppTextField(
  * 逐帧绘制：每个字形按自己的出生时间算进度，新字符模糊 / 半透明 / 略下移，静止字符照常清晰。
  *
  * 之所以动画期间整段都逐字画：Compose 的 [TextLayoutResult] 只能整段绘制，没有「跳过一个字」的入口；
- * 而动画只有约 320ms、且通常只有 1~2 个新字符，收益远大于代价。静止后回到整段绘制。
+ * 而动画只有约 420ms、且通常只有 1~2 个新字符，收益远大于代价。静止后回到整段绘制。
  */
 private fun DrawScope.drawStreamingGlyphs(
     canvas: android.graphics.Canvas,
@@ -509,8 +517,8 @@ private fun DrawScope.drawStreamingGlyphs(
             else -> {
                 val elapsed = (frameTimeNanos - birth).coerceAtLeast(0L)
                 val t = (elapsed.toFloat() / STREAM_DURATION_NANOS).coerceIn(0f, 1f)
-                // 二次缓出：前半程迅速收拢，尾部收敛到清晰
-                1f - (1f - t) * (1f - t)
+                // 温和缓出：避免字形瞬间跳到清晰造成「闪一下」
+                STREAM_EASE.transform(t)
             }
         }
         val left = textOffsetX + slot.left

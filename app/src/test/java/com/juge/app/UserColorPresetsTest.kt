@@ -41,6 +41,13 @@ class UserColorPresetsTest {
     }
 
     @Test
+    fun `背景色预设保留四个且不包含紫色`() {
+        assertEquals(4, ColorPresets.BACKGROUND_COLORS.size)
+        assertEquals(4, ColorPresets.BACKGROUND_COLORS.map(Color::parseColor).distinct().size)
+        assertFalse(Color.parseColor("#7C4DFF") in ColorPresets.BACKGROUND_COLORS.map(Color::parseColor))
+    }
+
+    @Test
     fun `恢复一个背景色不影响其他已删除背景色`() {
         val first = Color.parseColor(ColorPresets.BACKGROUND_COLORS[0])
         val second = Color.parseColor(ColorPresets.BACKGROUND_COLORS[1])

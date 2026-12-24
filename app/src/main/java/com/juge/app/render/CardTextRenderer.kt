@@ -163,6 +163,17 @@ internal object CardTextRenderer {
                     FuCardRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.XIAOHEI -> {
+                // 小黑：正文落在倾斜相纸右侧的杏色留白区（与 XiaoheiRenderer 共用几何）。
+                val rect = XiaoheiRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    XiaoheiRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.FLOWER -> {
                 // 花：正文落在花形下方、卡片内部的留白区（与 FlowerRenderer 共用几何）。
                 // 下沿之外只有纯色卡面，行数余量放到 4dp。

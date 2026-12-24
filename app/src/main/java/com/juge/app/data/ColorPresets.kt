@@ -12,13 +12,12 @@ object ColorPresets {
         "#FFFFFF"
     )
 
-    /** 背景色保留 5 个：白 / 米黄 / 浅蓝 / 浅绿 / 深紫，色相与明度都拉开差距 */
+    /** 背景色保留 4 个：白 / 米黄 / 浅蓝 / 浅绿，色相与明度都拉开差距 */
     val BACKGROUND_COLORS = listOf(
         "#FFFFFF",
         "#F7E6C4",
         "#CFE4FA",
-        "#D8EFD9",
-        "#7C4DFF"
+        "#D8EFD9"
     )
 }
 

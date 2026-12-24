@@ -66,6 +66,9 @@ internal enum class ShapeFamily {
     /** 福：白卡 + 左侧红色福块与黑色书法字形 + 右侧正文 */
     FU_CARD,
 
+    /** 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片 + 右侧正文 */
+    XIAOHEI,
+
 }
 
 /**
@@ -192,6 +195,8 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 福：卡面、红色福块、书法字形与正文区全部按 outerRect 的比例算。
     // 设计稿投影挂在卡面与福块外沿，由 FuCardRenderer 自己画。
     WidgetShape.FU_CARD,
+    // 小黑：卡面、相纸、橘边与正文区全部按 outerRect 的比例算；投影由 XiaoheiRenderer 自己画。
+    WidgetShape.XIAOHEI,
 )
 
 /**
@@ -276,6 +281,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.POST,
     // 福：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
     WidgetShape.FU_CARD,
+    // 小黑：卡面按设计稿四周留 4px 放投影，卡外那圈必须透壁纸
+    WidgetShape.XIAOHEI,
     // 小猫咪：外框与角色之外都是透明区，底色只由 PetFrameRenderer 铺在窗口内
     WidgetShape.LITTLE_KITTEN,
     // 暗夜精灵：框外透明、框内米色纸面自带，不铺任何整卡底色
@@ -309,6 +316,8 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.POST,
     // 福：同样把卡面收在 258×133 画布内，自定义图只铺进白卡
     WidgetShape.FU_CARD,
+    // 小黑：自定义图只铺进左侧倾斜相纸，整卡铺图会盖掉卡面与橘边
+    WidgetShape.XIAOHEI,
 )
 
 /**
@@ -378,6 +387,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
 
     // 福：白卡 + 左侧红色福块与黑色书法字形，由 FuCardRenderer 绘制
     WidgetShape.FU_CARD -> ShapeFamily.FU_CARD
+
+    // 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片，由 XiaoheiRenderer 绘制
+    WidgetShape.XIAOHEI -> ShapeFamily.XIAOHEI
 
     // 画中世界 / 3 号卡片 / 2 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
