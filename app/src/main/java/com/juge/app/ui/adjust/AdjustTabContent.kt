@@ -123,27 +123,12 @@ fun AdjustTabContent(
     // 用 remember 的话裁剪弹窗会凭空消失，用户得重新选一次。
     var pendingCropUriString by rememberSaveable { mutableStateOf<String?>(null) }
     val pendingCropUri: Uri? = pendingCropUriString?.let(Uri::parse)
-    // 第二张图（只有双栏杂志用得上）：它走同一条裁剪链路，但结果写进 secondaryImagePath，
-    // 所以「这次裁剪是给哪一窗选的」必须和 uri 一起记住——两个 launcher 共用一个弹窗状态时，
-    // 只留一个 pendingCropUri 会把右侧选的图写进左侧。
-    var pendingCropSlotName by rememberSaveable { mutableStateOf(ImageSlot.PRIMARY.name) }
-    val pendingCropSlot: ImageSlot = runCatching { ImageSlot.valueOf(pendingCropSlotName) }
-        .getOrDefault(ImageSlot.PRIMARY)
     val selectImageLauncher = rememberLauncherForActivityResult(
         // 优先走系统 Photo Picker：用户只交出选中的那一张，不必先授予整个相册的读取权限；
         // 低版本 Android 上 ActivityResultContracts 会自动回退到系统的文档选择器。
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            pendingCropSlotName = ImageSlot.PRIMARY.name
-            pendingCropUriString = uri.toString()
-        }
-    }
-    val selectSecondaryImageLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            pendingCropSlotName = ImageSlot.SECONDARY.name
             pendingCropUriString = uri.toString()
         }
     }
@@ -401,13 +386,6 @@ fun AdjustTabContent(
                         )
                     )
                 },
-                onPickSecondaryImage = {
-                    selectSecondaryImageLauncher.launch(
-                        PickVisualMediaRequest(
-                            ActivityResultContracts.PickVisualMedia.ImageOnly
-                        )
-                    )
-                },
                 onRequestPro = onRequestPro,
             )
         }
@@ -518,8 +496,6 @@ fun AdjustTabContent(
     }
 
     // 背景图裁剪 + 颜色预设弹窗（状态留在本页，弹窗实现见 AdjustDialogs.kt）。
-    // 两个图片槽位共用一个弹窗：双栏杂志左右两窗等大、裁切比例都是 0.885，
-    // 因此不需要按槽位换 aspectOverride，只需记住「这次裁的是哪一窗」。
     BackgroundCropDialog(
         cropUri = pendingCropUri,
         selectedWidgetId = selectedWidgetId,
@@ -530,11 +506,7 @@ fun AdjustTabContent(
         },
         onCropped = { path ->
             // 旧背景图不在这里删：延后到新图真正落库时再删，避免用户中途取消后原图已丢
-            val newStyle = when (pendingCropSlot) {
-                ImageSlot.PRIMARY -> selectedStyle.withCroppedBackgroundImage(path)
-                // 右窗的图与左窗同一条链路（裁切比例也相同），只是写进另一个字段
-                ImageSlot.SECONDARY -> selectedStyle.withCroppedSecondaryImage(path)
-            }
+            val newStyle = selectedStyle.withCroppedBackgroundImage(path)
             onStyleStateChange(newStyle)
             onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
             pendingCropUriString = null
@@ -656,7 +628,6 @@ internal fun countChangedGroups(
         groups++
     }
     if (savedStyle.backgroundImagePath != currentStyle.backgroundImagePath ||
-        savedStyle.secondaryImagePath != currentStyle.secondaryImagePath ||
         savedStyle.bgImageScaleMode != currentStyle.bgImageScaleMode
     ) {
         groups++

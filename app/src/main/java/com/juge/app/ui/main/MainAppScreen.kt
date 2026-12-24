@@ -608,18 +608,9 @@ fun MainAppScreen(
             null
         } ?: return@persist SaveOutcome.PREVIEW_ONLY
         // 编辑期背景图先落在 bg_tmp；走到这里说明用户确实在保存，提交为正式资源（可重复调用）。
-        // 两张图各提交一次：双栏杂志左右两窗是两条独立路径，漏掉第二张会让右窗在
-        // 下次清理临时文件（24h）之后变回内置线稿——用户以为自己的照片丢了。
         val committedPath = CropImageHelper.commitBackground(context, style.backgroundImagePath)
-        val committedSecondaryPath = CropImageHelper.commitBackground(context, style.secondaryImagePath)
-        val finalStyle = style.copy(
-            backgroundImagePath = committedPath,
-            secondaryImagePath = committedSecondaryPath,
-        )
-        if ((committedPath != style.backgroundImagePath ||
-                committedSecondaryPath != style.secondaryImagePath) &&
-            widgetId == selectedWidgetId
-        ) {
+        val finalStyle = style.copy(backgroundImagePath = committedPath)
+        if (committedPath != style.backgroundImagePath && widgetId == selectedWidgetId) {
             // 路径已变更，同步内存态，避免预览继续引用已被移走的临时文件
             updateCurrentStyle(finalStyle)
         }
@@ -657,16 +648,12 @@ fun MainAppScreen(
                 val oldStyle = runCatching {
                     WidgetStyle.fromJsonString(target.styleJson)
                 }.getOrNull()
-                // 两张图分别判：被替换掉的那张才删（引用检查同时覆盖两个字段）
-                listOf(
-                    oldStyle?.backgroundImagePath to finalStyle.backgroundImagePath,
-                    oldStyle?.secondaryImagePath to finalStyle.secondaryImagePath,
-                ).forEach { (oldPath, newPath) ->
-                    if (!oldPath.isNullOrEmpty() && oldPath != newPath &&
-                        !CropImageHelper.isBackgroundFileStillReferenced(context, oldPath, target.id)
-                    ) {
-                        runCatching { File(oldPath).delete() }
-                    }
+                val oldPath = oldStyle?.backgroundImagePath
+                val newPath = finalStyle.backgroundImagePath
+                if (!oldPath.isNullOrEmpty() && oldPath != newPath &&
+                    !CropImageHelper.isBackgroundFileStillReferenced(context, oldPath, target.id)
+                ) {
+                    runCatching { File(oldPath).delete() }
                 }
                 ReminderWidgetProvider.triggerUpdateAllWidgets(context)
             } catch (e: Exception) {

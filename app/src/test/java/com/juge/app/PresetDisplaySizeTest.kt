@@ -34,8 +34,6 @@ class PresetDisplaySizeTest {
             "p_weather_box" to WidgetDisplaySize.SQUARE_4X4,
             "p_winter_palace" to WidgetDisplaySize.SQUARE_4X4,
             "p_deep_sea" to WidgetDisplaySize.SQUARE_4X4,
-            // 方版素材已交付：4×4 上不再把 1.75 的横版纵向拉 76%
-            "p_plush_forest" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：萌宠乐园的最佳显示尺寸是 4:4
             "p_pet_park" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：Q萌海盗团使用 2048×2048 透明素材，默认 4:4
@@ -56,38 +54,24 @@ class PresetDisplaySizeTest {
             "p_newspaper" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：画中世界归类明信片风格，设计稿 250×250、默认 4:4
             "p_picture_world" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：现代都市 / 情意绵绵归类明信片风格，素材原生 2048×2048、默认 4:4
-            "p_modern_city" to WidgetDisplaySize.SQUARE_4X4,
-            "p_romantic" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：对话归类经典风格，入库后素材 2048×1024、默认 4:2
             "p_dialogue" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：双栏杂志归类明信片风格，设计稿 250×250、默认 4:4
-            // 波浪（p_wave_photo）2026-12-05 下架，条目随之删除
-            "p_magazine_split" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：3 号卡片归类明信片风格，设计稿 250×250（`3 号卡片.svg`）、默认 4:4
             "p_card_no3" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：2 号卡片归类经典风格，设计稿 250×120（`2 号卡片.svg`）、默认 4:2
             "p_card_no2" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：恐龙梦想 / 放风筝的小女孩归类明信片风格，
-            // 设计稿 250×250（`恐龙梦想.svg` / `放风筝的小女孩.svg`）、默认 4:4
-            "p_dino_dream" to WidgetDisplaySize.SQUARE_4X4,
-            "p_kite_girl" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：你好企鹅归类萌宠风格，素材原生 2048×2048、默认 4:4
             "p_hello_penguin" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：彩色便签归类经典风格，设计稿 258×133（`彩色便签.svg`）、默认 4:2
             "p_color_note" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：梦想之书归类明信片风格，设计稿 259×234（`梦想之书.svg`）、默认 4:4
-            "p_dream_book" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：撕边照片卡归类明信片风格，设计稿 1000×1000（`句阁 · 撕纸图片卡 4×4`）、默认 4:4
             "p_tear_photo" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：弹窗提醒归类经典风格，设计稿 250×120（`弹窗提醒.svg`）、默认 4:2
-            "p_popup_reminder" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：浮动归类经典风格，设计稿 254×129（`浮动.svg`）、默认 4:2
             "p_floating_photo" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：放风筝的小女孩归类明信片风格，设计稿 250×250、默认 4:4
+            "p_kite_girl" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：帖文归类明信片风格，设计稿 244×254（`帖文.svg`）、默认 4:4
             "p_post" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：7 天归类明信片风格，设计稿 245×245（`7 天.svg`）、默认 4:4
-            "p_seven_days" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：悬浮直角归类经典风格，设计稿 249×124（`悬浮直角.svg`）、默认 4:2
             "p_floating_right_angle" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：福归类经典风格，设计稿 258×133（`福.svg`）、默认 4:2
@@ -109,9 +93,9 @@ class PresetDisplaySizeTest {
 
     @Test
     fun `带方版素材的风格一律按 4×4 预览`() {
-        // 毛绒森林 / 萌宠乐园（这两款的方版是单独的 presetImageResNameSquare 素材）
+        // 萌宠乐园（方版是单独的 presetImageResNameSquare 素材）
         val withSquareAsset = WidgetStyle.PRESETS.filter { it.presetImageResNameSquare != null }
-        assertEquals("带方版素材的风格数变了，检查尺寸与素材是否配对", 2, withSquareAsset.size)
+        assertEquals("带方版素材的风格数变了，检查尺寸与素材是否配对", 1, withSquareAsset.size)
         withSquareAsset.forEach {
             assertEquals(
                 "${it.presetId} 已交付方版素材，最佳显示尺寸应为 4×4",

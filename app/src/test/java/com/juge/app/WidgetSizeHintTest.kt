@@ -128,9 +128,9 @@ class WidgetSizeHintTest {
     @Test
     fun `目标尺寸来自风格声明 而不是写死的行数`() {
         // 换一款同尺寸的风格，文案里的目标与名字都要跟着换——证明没有共用同一份常量
-        val modernCity = WidgetStyle.PRESETS.first { it.presetId == "p_modern_city" } // 4×4
-        val text = widgetSizeHintText(widgetSizeHintFor(modernCity, WIDE_W, WIDE_H)!!)
-        assertTrue(text.contains("现代都市"))
+        val kiteGirl = WidgetStyle.PRESETS.first { it.presetId == "p_kite_girl" } // 4×4
+        val text = widgetSizeHintText(widgetSizeHintFor(kiteGirl, WIDE_W, WIDE_H)!!)
+        assertTrue(text.contains("放风筝的小女孩"))
         assertFalse(text.contains("天气盒子"))
     }
 

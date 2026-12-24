@@ -37,16 +37,10 @@ internal fun ShapeBackgroundCard(
     onStyleStateChange: (WidgetStyle) -> Unit,
     onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     onPickImage: () -> Unit,
-    /** 第二张图（卡面里有两块图片容器的风格才需要，见 [WidgetStyle.hasSecondaryImageSlot]） */
-    onPickSecondaryImage: () -> Unit = {},
     /** 「上传自定义背景图」为 PRO 专属：非会员点击时拉起付费墙，而不是只弹一句 Toast */
     onRequestPro: () -> Unit = {},
 ) {
     val hasImage = !selectedStyle.backgroundImagePath.isNullOrEmpty()
-    val hasSecondaryImage = !selectedStyle.secondaryImagePath.isNullOrEmpty()
-    // 有两块图片容器的形状（目前只有双栏杂志）要出两个独立入口，
-    // 用户才能把两扇窗换成各自的照片；文案按「左侧 / 右侧」区分，避免两个「选择图片」按钮分不清
-    val dualImageSlots = WidgetStyle.hasSecondaryImageSlot(selectedStyle.shape)
     // 两个步进器共用：先更新内存态（预览立即跟手），再按原有防抖链路落库
     fun applyStyle(newStyle: WidgetStyle) {
         onStyleStateChange(newStyle)
@@ -84,125 +78,42 @@ internal fun ShapeBackgroundCard(
         // spacedBy(controlGap) 间距承担（明度层次取代线条）。
 
         // 上传本地背景图
-        if (dualImageSlots) {
-            // 双栏杂志：两扇窗各一个入口。左窗吃 backgroundImagePath、右窗吃 secondaryImagePath，
-            // 两者互不影响；没选图的那一窗铺内置素材（照片 / 线稿）。
-            ImageSlotBlock(
-                title = "自定义背景图 · 左侧",
-                hasImage = hasImage,
-                pickText = "+ 选择左侧图片",
-                replaceText = "更换左侧图片",
-                clearText = "清除左侧图片",
-                isActivated = isActivated,
-                onPick = onPickImage,
-                onRequestPro = onRequestPro,
-                onClear = {
+        AppSectionLabel("自定义背景图")
+        if (!hasImage) {
+            AppSecondaryButton(
+                text = "+ 选择本地图片",
+                onClick = {
+                    if (!isActivated) {
+                        // 只弹 Toast 等于把付费墙藏起来：用户知道「要钱」，
+                        // 但没有任何按钮通向能付钱的地方。这里直接把付费墙拉起来。
+                        onRequestPro()
+                    } else {
+                        onPickImage()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                contentColor = accentBlue
+            )
+        } else {
+            AppSecondaryButton(
+                text = "更换图片",
+                onClick = onPickImage,
+                modifier = Modifier.fillMaxWidth()
+            )
+            AppTextButton(
+                text = "清除背景图",
+                onClick = {
+                    // 只把路径从样式里摘掉，交给 onStyleChange 的落库流程处理文件：
+                    // 1) 保存可能被付费墙拦下，先删文件会让 DB/组件指向已消失的文件；
+                    // 2) 落库成功后由 persist 按引用计数决定删不删。
                     val newStyle = selectedStyle.copy(backgroundImagePath = null)
                     onStyleStateChange(newStyle)
                     onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
                 },
+                modifier = Modifier.align(Alignment.End),
+                color = dangerRed,
             )
-            ImageSlotBlock(
-                title = "自定义背景图 · 右侧",
-                hasImage = hasSecondaryImage,
-                pickText = "+ 选择右侧图片",
-                replaceText = "更换右侧图片",
-                clearText = "清除右侧图片",
-                isActivated = isActivated,
-                onPick = onPickSecondaryImage,
-                onRequestPro = onRequestPro,
-                onClear = {
-                    // 清掉路径后右窗回退到设计稿那条线稿，外观与「没选过图」一致
-                    val newStyle = selectedStyle.copy(secondaryImagePath = null)
-                    onStyleStateChange(newStyle)
-                    onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
-                },
-            )
-        } else {
-            AppSectionLabel("自定义背景图")
-            if (!hasImage) {
-                AppSecondaryButton(
-                    text = "+ 选择本地图片",
-                    onClick = {
-                        if (!isActivated) {
-                            // 只弹 Toast 等于把付费墙藏起来：用户知道「要钱」，
-                            // 但没有任何按钮通向能付钱的地方。这里直接把付费墙拉起来。
-                            onRequestPro()
-                        } else {
-                            onPickImage()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    contentColor = accentBlue
-                )
-            } else {
-                AppSecondaryButton(
-                    text = "更换图片",
-                    onClick = onPickImage,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                AppTextButton(
-                    text = "清除背景图",
-                    onClick = {
-                        // 只把路径从样式里摘掉，交给 onStyleChange 的落库流程处理文件：
-                        // 1) 保存可能被付费墙拦下，先删文件会让 DB/组件指向已消失的文件；
-                        // 2) 落库成功后由 persist 按引用计数决定删不删。
-                        val newStyle = selectedStyle.copy(backgroundImagePath = null)
-                        onStyleStateChange(newStyle)
-                        onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
-                    },
-                    modifier = Modifier.align(Alignment.End),
-                    color = dangerRed,
-                )
-            }
         }
-    }
-}
-
-/**
- * 一块图片槽位的三态按钮组（未选 / 已选 / 清除）。
- *
- * 双栏杂志用它出两个入口。抽取出来是为了两块的文案与付费拦截完全一致——
- * 第二张图万一漏了 `isActivated` 检查，非会员就能绕过「上传自定义图为 PRO 专属」这条线。
- */
-@Composable
-private fun ColumnScope.ImageSlotBlock(
-    title: String,
-    hasImage: Boolean,
-    pickText: String,
-    replaceText: String,
-    clearText: String,
-    isActivated: Boolean,
-    onPick: () -> Unit,
-    onRequestPro: () -> Unit,
-    onClear: () -> Unit,
-) {
-    AppSectionLabel(title)
-    if (!hasImage) {
-        AppSecondaryButton(
-            text = pickText,
-            onClick = {
-                if (!isActivated) {
-                    onRequestPro()
-                } else {
-                    onPick()
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            contentColor = accentBlue,
-        )
-    } else {
-        AppSecondaryButton(
-            text = replaceText,
-            onClick = onPick,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        AppTextButton(
-            text = clearText,
-            onClick = onClear,
-            modifier = Modifier.align(Alignment.End),
-            color = dangerRed,
-        )
     }
 }
 
@@ -217,20 +128,6 @@ internal fun WidgetStyle.withCroppedBackgroundImage(path: String): WidgetStyle =
         backgroundImagePath = path,
         bgImageScaleMode = ImageScaleMode.STRETCH,
     )
-
-/** 第二张图（双栏杂志右窗）走同一条裁剪链路，只换写入的字段 */
-internal fun WidgetStyle.withCroppedSecondaryImage(path: String): WidgetStyle =
-    copy(
-        secondaryImagePath = path,
-        bgImageScaleMode = ImageScaleMode.STRETCH,
-    )
-
-/**
- * 图片槽位：一个组件可能有不止一块图片容器（双栏杂志两扇窗）。
- *
- * 裁剪弹窗靠它决定裁完的图该写进 `backgroundImagePath` 还是 `secondaryImagePath`。
- */
-internal enum class ImageSlot { PRIMARY, SECONDARY }
 
 /**
  * 「外框圆角大小」步进器是否可用。
@@ -248,9 +145,7 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         // 书香书架本身就是组件、四周透明，没有外框可调圆角
         shape != WidgetShape.BOOKSHELF &&
         shape != WidgetShape.TORN_PAPER &&
-        // 以下全部在渲染层强制直角：整幅插画/自带框角的素材，裁圆角会切掉剑身、
-        // 毛绒小树、竹框、毛毡框与头像条
-        shape != WidgetShape.PLUSH_FOREST &&
+        // 以下全部在渲染层强制直角：整幅插画/自带框角的素材，裁圆角会切掉剑身、竹框、毛毡框与头像条
         shape != WidgetShape.SPRING_DOG &&
         shape != WidgetShape.PET_PARK &&
         // 素材里的浅灰卡面与蓝色描边自带圆角，管线再裁会切到描边
@@ -265,18 +160,12 @@ internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
         shape != WidgetShape.BIG_EYE_CAT &&
         // 拟真报纸风：报纸四角的排版文字贴着画布边缘，裁圆角会切掉内容
         shape != WidgetShape.NEWSPAPER &&
-        // 三款新手绘素材的卡角、气泡边与纸雕外框都在素材里
-        shape != WidgetShape.MODERN_CITY &&
+        // 手绘素材的卡角与气泡边都在素材里
         shape != WidgetShape.DIALOGUE &&
-        shape != WidgetShape.ROMANTIC &&
-        // 恐龙梦想 / 放风筝的小女孩：rx=5 的卡角与透明外围都在素材里，
-        // 裁圆角会把粉底 / 深灰底的圆角留白切掉
-        shape != WidgetShape.DINO_DREAM &&
+        // 放风筝的小女孩：rx=5 的卡角与透明外围都在素材里，裁圆角会切掉深灰底的圆角留白
         shape != WidgetShape.KITE_GIRL &&
         // 你好企鹅：木框与四角螺丝贴着素材边缘，裁圆角会切掉木框
         shape != WidgetShape.HELLO_PENGUIN &&
-        // 7 天：绿色卡面 rx=5 的圆角已烘在素材里，裁圆角会切掉卡角与徽章
-        shape != WidgetShape.SEVEN_DAYS &&
         // 小猫咪 / 暗夜精灵：横版萌宠花框的圆角边框与贴边装饰都在素材里，裁圆角会切到素材
         shape != WidgetShape.LITTLE_KITTEN &&
         shape != WidgetShape.NIGHT_ELF &&

@@ -23,8 +23,7 @@ import kotlin.math.abs
  * 1. 出处固定在组件内正文区的最底一行、紧贴可用右端；
  * 2. 右下角有装饰（鲸鱼 / 小人 / 星标 / 胶带 / 羽毛笔 / 梅枝 / 鲸影…）时停在装饰左侧，
  *    不覆盖装饰，也不再悬在装饰上方另占一行正文；
- * 3. 正文与出处互不重叠，正文遇到装饰块时只在纵向重叠的那一行收窄；
- * 4. 现代都市 / 情意绵绵的正文第一行重新铺满正文区宽度，不再整段缩窄在右侧留白。
+ * 3. 正文与出处互不重叠，正文遇到装饰块时只在纵向重叠的那一行收窄。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -123,35 +122,6 @@ class SourceBottomRowLayoutTest {
                     bodyOnly.recycle()
                     both.recycle()
                 }
-            }
-        }
-    }
-
-    @Test
-    fun `现代都市与情意绵绵正文第一行重新铺满正文区宽度`() {
-        for (presetId in listOf("p_modern_city", "p_romantic")) {
-            val style = WidgetStyle.PRESETS.single { it.presetId == presetId }
-            val blank = render(style, 250, 250, "", "")
-            val both = render(style, 250, 250, body, source)
-            try {
-                val box = textBoxOf(style, 250, 250, blank)
-                val bounds = diffBounds(blank, both)
-                assertNotNull("$presetId 应画得出正文", bounds)
-                val b = bounds!!
-                // 第一行墨迹的横向跨度：取正文墨迹最上方一线，与整块正文区宽度对比
-                val firstRow = firstLineInkBounds(blank, both, b.top.toInt())!!
-                val lineWidth = firstRow.right - firstRow.left
-                assertTrue(
-                    "$presetId 第一行宽度只有 $lineWidth，正文区宽 ${box.width}，右侧仍被整体收窄",
-                    lineWidth >= box.width * 0.80f,
-                )
-                assertTrue(
-                    "$presetId 第一行右沿 ${firstRow.right} 没有接近正文区右沿 ${box.left + box.width}",
-                    firstRow.right >= box.left + box.width * 0.90f,
-                )
-            } finally {
-                blank.recycle()
-                both.recycle()
             }
         }
     }

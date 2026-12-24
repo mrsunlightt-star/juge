@@ -17,16 +17,16 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 2026-12-19 回归：毛绒森林 / 萌宠乐园的正文与出处必须留在奶油面板内。
+ * 2026-12-19 回归：萌宠乐园的正文与出处必须留在奶油面板内。
  *
- * - 出处固定在安全区最底一行右端；右下角有小羊 / 毛绒小人时退到装饰物左侧，不压装饰；
+ * - 出处固定在安全区最底一行右端；右下角有毛绒小人时退到装饰物左侧，不压装饰；
  * - 正文末行遇到装饰块或出处时同样让位，不再把字写到面板外的透明花边上；
  * - 萌宠乐园 4×2 宽版素材右下角同样有毛绒小人（2026-12-19 实测），出处同样停在它左侧。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class PlushPetSourcePlacementTest {
+class PetParkSourcePlacementTest {
 
     private val context = RuntimeEnvironment.getApplication()
     private val source = "刘慈欣《三体》"
@@ -43,14 +43,12 @@ class PlushPetSourcePlacementTest {
     )
 
     private val cases = listOf(
-        Case("p_plush_forest", 250, 250, 0.07f, 0.92f, 0.29f, 0.825f, hasObstacle = true),
-        Case("p_plush_forest", 250, 110, 0.06f, 0.94f, 0.36f, 0.88f, hasObstacle = true),
         Case("p_pet_park", 250, 250, 0.08f, 0.92f, 0.38f, 0.78f, hasObstacle = true),
         Case("p_pet_park", 250, 110, 0.08f, 0.92f, 0.38f, 0.89f, hasObstacle = true),
     )
 
     @Test
-    fun `两款风格的正文安全区回到奶油面板内并记录右下装饰块`() {
+    fun `萌宠乐园的正文安全区回到奶油面板内并记录右下装饰块`() {
         for (case in cases) {
             val style = WidgetStyle.PRESETS.single { it.presetId == case.presetId }
             val bitmap = render(case, "", source = "")

@@ -25,9 +25,7 @@ internal fun requiresProForDesktop(
  */
 internal fun usesProFeature(style: WidgetStyle): Boolean =
     WidgetStyle.isProPreset(style) ||
-        !style.backgroundImagePath.isNullOrEmpty() ||
-        // 第二张图同样是「上传自定义图片」，漏掉它等于给非会员开了个后门
-        !style.secondaryImagePath.isNullOrEmpty()
+        !style.backgroundImagePath.isNullOrEmpty()
 
 /**
  * 真正画到桌面之前该用的样式。

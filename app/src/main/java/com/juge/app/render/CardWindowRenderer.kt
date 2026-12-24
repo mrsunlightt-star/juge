@@ -12,14 +12,14 @@ import com.juge.app.render.WidgetRenderKernel.getPresetImage
 /**
  * 「卡面里嵌一块图片容器」这条路线（`ShapeFamily.CARD_WINDOW`）的共用绘制。
  *
- * 多款风格走同一条路：**画中世界**（图 + 图下文本板）、**双栏杂志**（两扇并排窗口 + 下方正文区）、
+ * 多款风格走同一条路：**画中世界**（图 + 图下文本板）、
  * **3 号卡片 / 2 号卡片**（带不同容器比例的图片窗口 + 卡面正文区）与
  * **撕边照片卡**（照片只铺进撕边路径）。
  * 它们的差别只有几何与有没有额外的装饰条；窗口本身的画法完全一致——底色打底、图片铺满、
  * 容器内描边、自定义图随本次渲染回收。抽在这里，各款的容器画法只有一份，
  * 不会出现「改了一款、另一款细节不一致」。
  *
- * 几何仍由各自的渲染器声明（如 [PictureWorldRenderer] / [MagazineSplitRenderer]），
+ * 几何仍由各自的渲染器声明（如 [PictureWorldRenderer] / [CardNo3Renderer]），
  * 绘制与排版共用同一份矩形，这一点是当年 `picture_world` 正文区与容器对不上的根因。
  */
 internal object CardWindowRenderer {
@@ -31,7 +31,6 @@ internal object CardWindowRenderer {
         WidgetShape.SUNSET_POSTCARD -> SunsetPostcardRenderer.imageAspectRatio()
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.imageAspectRatio()
-        WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.imageAspectRatio()
         WidgetShape.FLOATING_PHOTO -> FloatingPhotoRenderer.imageAspectRatio()
         WidgetShape.POST -> PostRenderer.imageAspectRatio()
         else -> null
@@ -56,7 +55,6 @@ internal object CardWindowRenderer {
             }
             // 撕边照片卡：照片容器就是「撕纸线以上的整块」，裁剪路径是撕边折线
             WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.drawChrome(scene)
-            WidgetShape.MAGAZINE_SPLIT -> MagazineSplitRenderer.drawChrome(scene)
             else -> Unit
         }
     }
@@ -184,55 +182,6 @@ internal object CardWindowRenderer {
         // 自定义图片随本次渲染回收；内置素材由缓存统一管理
         if (bitmap != null && !scene.bgFromCache && !bitmap.isRecycled) {
             bitmap.recycle()
-        }
-    }
-
-    /**
-     * 画一块**指定图片**的图片容器。
-     *
-     * 双栏杂志的右窗用它：用户给这张窗选了自己的照片就用那张（`bitmap`），
-     * 没选时回退到设计稿那条线稿素材（`assetName`）。
-     * 两条来源的归属不同——自定义图由调用方传进来、绘制后随本次渲染回收；
-     * 内置素材来自 [WidgetRenderKernel.presetImageCache]，不能回收。
-     */
-    fun drawImageWindowWithAsset(
-        scene: RenderScene,
-        rect: RectF,
-        radiusDp: Float,
-        borderDp: Float,
-        borderColor: Int,
-        assetName: String,
-        bitmap: Bitmap? = null,
-    ) {
-        val canvas = scene.canvas
-        val radius = radiusDp * scene.densityScale
-        val windowPath = Path().apply {
-            addRoundRect(rect, radius, radius, Path.Direction.CW)
-        }
-        val painted = bitmap
-            ?: getPresetImage(scene.context, assetName, scene.targetWidth, scene.targetHeight)
-
-        canvas.save()
-        canvas.clipPath(windowPath)
-        val backing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = scene.style.backgroundColor
-            alpha = scene.alpha
-        }
-        canvas.drawRect(rect, backing)
-        painted?.let { BgImageRenderer.drawBgImage(canvas, it, rect, scene.style) }
-        canvas.restore()
-
-        if (borderDp > 0f) {
-            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = borderDp * 2f * scene.densityScale
-                color = borderColor
-                alpha = scene.alpha
-            }
-            canvas.save()
-            canvas.clipPath(windowPath)
-            canvas.drawPath(windowPath, borderPaint)
-            canvas.restore()
         }
     }
 }

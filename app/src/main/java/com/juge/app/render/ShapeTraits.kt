@@ -38,9 +38,6 @@ internal enum class ShapeFamily {
     /** 彩色便签：蓝紫圆角卡面 + 左上角矢量「#1」（卡面外侧留投影透明边） */
     COLOR_NOTE,
 
-    /** 梦想之书：橙色封套 + 奶油内衬 + 白色书页 + 居中装订线 */
-    DREAM_BOOK,
-
     /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
@@ -56,9 +53,6 @@ internal enum class ShapeFamily {
      * 几何各自在对应渲染器里声明，绘制共用 `CardWindowRenderer`。
      */
     CARD_WINDOW,
-
-    /** 弹窗提醒：白卡上沿一条绿色标题栏 + 三颗「红绿灯」圆点，栏下整片白面排正文 */
-    POPUP_REMINDER,
 
     /** 帖文：白卡上一条「32×33 头像 + 更多菜单」顶部栏，底部一排点赞 / 评论 / 收藏 / 分享图标 */
     POST,
@@ -195,14 +189,9 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 2 号卡片：卡面、左侧图片容器、正文区与星标全部按 outerRect 的比例算，内缩不会溢出。
     // 同样把投影挂在图片容器上（CardNo2Renderer.WINDOW_SHADOW），整卡投影关闭。
     WidgetShape.CARD_NO2,
-    // 梦想之书：三层卡框都按 outerRect 的比例算，内缩不会溢出。
-    // 设计稿的投影挂在封套外沿（由 DreamBookRenderer 自己画），不占整卡内缩。
-    WidgetShape.DREAM_BOOK,
     // 撕边照片卡：照片路径、纸边与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 撕边阴影画在照片下沿、不占整卡内缩，因此预设不开 showCardShadow。
     WidgetShape.TEAR_PHOTO,
-    // 弹窗提醒：卡面、标题栏与正文区全部按 outerRect 的比例算，内缩不会溢出
-    WidgetShape.POPUP_REMINDER,
     // 浮动：卡面、三层相框与正文区全部按 outerRect 的比例算，内缩不会溢出。
     // 设计稿的投影挂在卡面与相框外沿（由 FloatingPhotoRenderer 自己画），不占整卡内缩。
     WidgetShape.FLOATING_PHOTO,
@@ -212,8 +201,6 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 福：卡面、红色福块、书法字形与正文区全部按 outerRect 的比例算。
     // 设计稿投影挂在卡面与福块外沿，由 FuCardRenderer 自己画。
     WidgetShape.FU_CARD,
-    // 7 天：卡面与徽章都烘在整幅 2048×2048 素材里，不画代码投影，内缩不会溢出错位。
-    WidgetShape.SEVEN_DAYS,
 )
 
 /**
@@ -228,7 +215,6 @@ private val INSET_CAPABLE_SHAPES = setOf(
  * 其余 4×4 均为 0）：
  *  · SPRING_DOG     绿框四个角——**12dp 就会切到**：4×2 653/280px，4×4 273/34px；30dp 6473/4154px
  *  · PET_PARK       毛毡框下沿两角：12dp 0，30dp 1053/684px
- *  · PLUSH_FOREST   底部毛绒草地：12dp 0，30dp 780/775px
  *
  * **③ 别照 ② 的数字删条目**：上表是标准 4×2 / 4×4 预览下测的。用户在桌面上把组件**拖小**（占的格数
  * 变少）时，同一个圆角在卡片上占的比例更大、切得更多；再加上"从上一个风格继承来一个大圆角"
@@ -236,7 +222,6 @@ private val INSET_CAPABLE_SHAPES = setOf(
  * 只核对"强制直角 ⇒ 圆角步进器禁用"），而桌面上的老组件会当场多一刀。
  */
 private val SQUARE_CORNER_SHAPES = setOf(
-    WidgetShape.PLUSH_FOREST,
     WidgetShape.SPRING_DOG,
     WidgetShape.PET_PARK,
     // 蓝色鲸鱼：浅灰卡面与 #4998CD 描边本身的圆角都在素材里，管线再裁圆角会切到描边
@@ -252,18 +237,13 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.BIG_EYE_CAT,
     // 拟真报纸风：报纸文字环贴着画布边缘，圆角会切掉环上的排版文字
     WidgetShape.NEWSPAPER,
-    // 三款新手绘素材的卡角、气泡边与纸雕外框都在素材里，再裁圆角会切掉画面
-    WidgetShape.MODERN_CITY,
+    // 手绘素材的卡角与气泡边都在素材里，再裁圆角会切掉画面
     WidgetShape.DIALOGUE,
-    WidgetShape.ROMANTIC,
-    // 恐龙梦想 / 放风筝的小女孩：素材自己画了 rx=5 的卡角（粉底 / 深灰底），
+    // 放风筝的小女孩：素材自己画了 rx=5 的卡角（深灰底），
     // 而卡角外是透明区；管线再按用户圆角裁一刀，会在四角切掉素材的圆角留白
-    WidgetShape.DINO_DREAM,
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框与四角螺丝贴着素材边缘，裁圆角会切掉木框
     WidgetShape.HELLO_PENGUIN,
-    // 7 天：卡面 rx=5 的四个圆角已经烘在素材里，再按用户圆角裁会切掉圆角外的透明留白
-    WidgetShape.SEVEN_DAYS,
     // 小猫咪 / 暗夜精灵：横版萌宠花框的圆角边框、爪印、鱼骨与猫咪都贴着素材边缘，
     // 再裁用户圆角会切掉边框与装饰
     WidgetShape.LITTLE_KITTEN,
@@ -290,20 +270,15 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.BIG_EYE_CAT,
     // 拟真报纸风：报纸四周透明，背景色不能铺到整卡
     WidgetShape.NEWSPAPER,
-    // 三款新手绘素材主体四周透明，底色不能铺到整卡
-    WidgetShape.MODERN_CITY,
+    // 手绘素材主体四周透明，底色不能铺到整卡
     WidgetShape.DIALOGUE,
-    WidgetShape.ROMANTIC,
-    // 恐龙梦想 / 放风筝的小女孩：卡面（37% 粉底 / 深灰底）是素材里的一层，
+    // 放风筝的小女孩：卡面（深灰底）是素材里的一层，
     // 圆角之外是透明区；铺底色会在圆角外露出一圈方角色块
-    WidgetShape.DINO_DREAM,
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框留言板外是透明区，铺底色会在框外露出一圈方角
     WidgetShape.HELLO_PENGUIN,
     // 彩色便签：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
     WidgetShape.COLOR_NOTE,
-    // 梦想之书：封套按设计稿在四周留投影边，卡外那圈必须透壁纸
-    WidgetShape.DREAM_BOOK,
     // 浮动：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
     WidgetShape.FLOATING_PHOTO,
     // 花：卡面按设计稿在四周留投影边，卡外那圈必须透壁纸
@@ -312,8 +287,6 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.POST,
     // 福：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
     WidgetShape.FU_CARD,
-    // 7 天：徽章上方与卡面外侧都是透明区，铺底色会在卡外露出方角色块
-    WidgetShape.SEVEN_DAYS,
     // 小猫咪：外框与角色之外都是透明区，底色只由 PetFrameRenderer 铺在窗口内
     WidgetShape.LITTLE_KITTEN,
     // 暗夜精灵：框外透明、框内米色纸面自带，不铺任何整卡底色
@@ -332,15 +305,10 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.SUNSET_POSTCARD,
     // 2 号卡片：图片只铺进左侧容器，整卡铺图会把右侧正文区的米色卡面一起盖掉
     WidgetShape.CARD_NO2,
-    // 双栏杂志：两张图各铺进自己的窗口，右窗还是固定线稿，整卡铺图会把两窗与正文区一起盖掉
-    WidgetShape.MAGAZINE_SPLIT,
     WidgetShape.WINTER_PALACE,
     WidgetShape.DEEP_SEA,
     // 彩色便签：卡面比画布窄一圈（留给投影），整卡铺图会盖掉那圈透明边
     WidgetShape.COLOR_NOTE,
-    // 梦想之书：封套、内衬与书页由 DreamBookRenderer 分层绘制；
-    // 用户背景图只铺进白色书页，整卡铺图会盖掉橙色封套与内框
-    WidgetShape.DREAM_BOOK,
     // 撕边照片卡：照片只铺进撕边路径，纸面与正文区由管线铺底色；
     // 整卡铺图会把下半的纸面正文区一起盖掉
     WidgetShape.TEAR_PHOTO,
@@ -389,7 +357,6 @@ internal fun WidgetShape.traits(): ShapeTraits = TRAITS.getValue(this)
 internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.RECTANGLE,
     WidgetShape.CLASSROOM_BLACKBOARD,
-    WidgetShape.PLUSH_FOREST,
     // 春天与小狗：素材自带绿框与卡面，装饰由素材提供，走普通圆角矩形（无内缩、不额外绘制）
     // 春天与小狗：毛绒框、白卡与角色装饰都由素材提供，走普通圆角矩形（实际强制直角）
     WidgetShape.SPRING_DOG -> ShapeFamily.ROUND_RECT
@@ -402,24 +369,16 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.BLUE_WHALE,
     // 拟真报纸风：报纸文字环与纸面纹理全在素材里，装饰由素材提供
     WidgetShape.NEWSPAPER,
-    // 现代都市 / 对话 / 情意绵绵：卡面、边框、气泡与纸雕装饰全在素材里
-    WidgetShape.MODERN_CITY,
+    // 对话：气泡与手绘装饰全在素材里
     WidgetShape.DIALOGUE,
-    WidgetShape.ROMANTIC,
-    // 恐龙梦想 / 放风筝的小女孩：粉底留言板与恐龙线稿、深灰卡与风筝线稿全在素材里，
+    // 放风筝的小女孩：深灰卡与风筝线稿全在素材里，
     // 没有任何代码绘制的装饰，走普通圆角矩形（实际强制直角）
-    WidgetShape.DINO_DREAM,
     WidgetShape.KITE_GIRL,
     // 你好企鹅：木框、角色与奶油板面都在素材里，装饰由素材提供
-    WidgetShape.HELLO_PENGUIN,
-    // 7 天：绿色卡面、7 个表情徽章与投影全在素材里，没有任何代码绘制的装饰
-    WidgetShape.SEVEN_DAYS -> ShapeFamily.ROUND_RECT
+    WidgetShape.HELLO_PENGUIN -> ShapeFamily.ROUND_RECT
 
     // 5 号卡片：整幅蓝调插画（含 rx=5 圆角）就是卡面本身，装饰全在素材里，走普通圆角矩形
     WidgetShape.CARD_NO5 -> ShapeFamily.ROUND_RECT
-
-    // 弹窗提醒：白卡 + 绿色标题栏 + 三颗圆点全部由 PopupReminderRenderer 绘制
-    WidgetShape.POPUP_REMINDER -> ShapeFamily.POPUP_REMINDER
 
     // 浮动：粉色卡面 + 三层白色叠层相框 + 照片，由 FloatingPhotoRenderer 绘制
     WidgetShape.FLOATING_PHOTO -> ShapeFamily.FLOATING
@@ -436,15 +395,14 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 福：白卡 + 左侧红色福块与黑色书法字形，由 FuCardRenderer 绘制
     WidgetShape.FU_CARD -> ShapeFamily.FU_CARD
 
-    // 画中世界 / 双栏杂志 / 3 号卡片 / 2 号卡片：
+    // 画中世界 / 3 号卡片 / 2 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
     WidgetShape.CARD_NO3,
     WidgetShape.SUNSET_POSTCARD,
     WidgetShape.CARD_NO2,
     // 撕边照片卡：照片只铺进撕边路径裁剪的照片区，整卡铺图会把下方的纸面正文区一起盖掉
-    WidgetShape.TEAR_PHOTO,
-    WidgetShape.MAGAZINE_SPLIT -> ShapeFamily.CARD_WINDOW
+    WidgetShape.TEAR_PHOTO -> ShapeFamily.CARD_WINDOW
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
     WidgetShape.Q_PIRATE_CREW,
@@ -464,7 +422,6 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.SPLIT_CARD_HORIZONTAL -> ShapeFamily.SPLIT_CARD
     WidgetShape.BLUE_NOTE -> ShapeFamily.BLUE_NOTE
     WidgetShape.COLOR_NOTE -> ShapeFamily.COLOR_NOTE
-    WidgetShape.DREAM_BOOK -> ShapeFamily.DREAM_BOOK
     WidgetShape.BOOKSHELF -> ShapeFamily.BOOKSHELF
     WidgetShape.WEATHER_BOX -> ShapeFamily.WEATHER_BOX
     WidgetShape.WINTER_PALACE,

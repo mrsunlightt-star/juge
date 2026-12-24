@@ -155,27 +155,6 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             authorSignature = "—— 书香书架"
         ), // 37. 书香书架 (PRO)
-        // 毛绒森林 (PRO)：毛绒粉边卡片 + 顶部小树蘑菇，正文落在奶油色毛绒面板内
-        WidgetStyle(
-            presetId = "p_plush_forest",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 方版素材已交付（1536×1536）：4×4 上不再把 1.75 的横版纵向拉 76%
-            shape = WidgetShape.PLUSH_FOREST,
-            cornerRadiusDp = 0f,
-            backgroundColor = Color.TRANSPARENT,
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#6B4A34"),
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "plush_forest",
-            // 方版（4×4）：真透明底 1:1 图，避免 1.75 的横版在 4×4 上被纵向拉 76%
-            presetImageResNameSquare = "plush_forest_square",
-            authorSignature = "—— 毛绒森林"
-        ), // 40. 毛绒森林 (PRO)
         // 天气盒子 (免费)：白色盒体正面挖出一个内凹的方形小腔，腔底是蓝天微缩城市
         // （云/太阳/楼群），腔体四周留白即正文区。盒体、腔体内凹的暗角与高光全部由
         // 渲染器按当前组件尺寸现算，素材只是腔底那一块画面，因此 4×2 / 4×4 都不会拉伸。
@@ -262,7 +241,7 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 春天与小狗"
         ), // 54. 春天与小狗 (PRO)
         // 萌宠乐园 (PRO)：整幅毛毡风插画——粉色花边毛毡框 + 框顶六只毛毡小动物，框内奶油面板放正文。
-        // 素材比例 1.757:1，与「毛绒森林」「春天与小狗」同一套语言，同样 STRETCH 铺满。
+        // 素材比例 1.757:1，与「春天与小狗」同一套语言，同样 STRETCH 铺满。
         // 框外已抠成透明（透出壁纸），所以不设背景色、也不跟随外框圆角。
         WidgetStyle(
             presetId = "p_pet_park",
@@ -452,24 +431,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "picture_world",
             authorSignature = "—— 画中世界"
         ),
-        // 现代都市 (PRO)：2048×2048 真透明手绘城市卡。上半是城市线稿，
-        // 下半是素材自带的空白正文框；整幅 STRETCH 铺满 4×4，不铺底色、不叠加代码投影。
-        WidgetStyle(
-            presetId = "p_modern_city",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
-            shape = WidgetShape.MODERN_CITY,
-            cornerRadiusDp = 0f,
-            backgroundColor = Color.TRANSPARENT,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.SOURCE_HAN_SANS,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#303236"),
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "modern_city",
-            authorSignature = "—— 现代都市"
-        ),
         // 对话 (PRO)：2048×1024 真透明手绘对话气泡（入库已裁掉四周透明画布并补足标准横版画布）。
         // 气泡内胆留白承载正文，
         // 左下角尾巴与手绘阴影都在素材里；整幅 STRETCH 铺满 4×2。
@@ -488,52 +449,6 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             presetImageResName = "dialogue",
             authorSignature = "—— 对话"
-        ),
-        // 情意绵绵 (PRO)：2048×2048 真透明纸雕明信片。夜景人物与米色纸面都在素材里，
-        // 正文落在下半纸面；不铺底色、不叠加代码投影。
-        WidgetStyle(
-            presetId = "p_romantic",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
-            shape = WidgetShape.ROMANTIC,
-            cornerRadiusDp = 0f,
-            backgroundColor = Color.TRANSPARENT,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.SOURCE_HAN_SERIF,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#4F3B2D"),
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "romantic",
-            authorSignature = "—— 情意绵绵"
-        ),
-        // 双栏杂志 (PRO)：设计稿 250×250（`双栏杂志.svg`，与 4×4 卡面同比例）。
-        // 直角白卡上并排两扇图片窗口：左窗 x 6~121 / y 7~137 铺照片（用户可换图，
-        // 按窗口比例 0.885 裁切），右窗 x 130~245 固定铺设计稿那条老鹰线稿（`magazine_art`）；
-        // 两窗之间留 9px 白隙，无描边、无圆角。窗口下方 y 137~250 的整块白卡排正文。
-        // 卡面、窗口与分栏全部由代码绘制，走 CARD_WINDOW 家族；设计稿没有阴影滤镜，
-        // 不声明投影、不内缩。归类明信片风格、默认 4×4。
-        WidgetStyle(
-            presetId = "p_magazine_split",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
-            shape = WidgetShape.MAGAZINE_SPLIT,
-            cornerRadiusDp = 0f, // 设计稿是直角满幅白卡
-            backgroundColor = Color.WHITE,
-            backgroundOpacity = 1f,
-            // 素材比例已对齐左窗（973×1100 ≈ 0.885），直接铺满即不裁不拉伸
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 17f,
-            fontColor = Color.parseColor("#2F2F2F"), // 深灰：压在白色正文区上
-            textAlign = "CENTER",
-            // 版式是「图在上、字紧贴图排」：默认居中会让两行字悬浮在卡片正中，
-            // 窗口下沿与正文之间空出近 19% 的白（4×4 上约 210px），看起来像断层。
-            // 顶部对齐后正文从安全区顶端起排，短句贴住窗口下方，长句仍向下折行。
-            verticalAlign = "TOP",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "magazine_photo",
-            authorSignature = "—— 双栏杂志"
         ),
         // 3 号卡片 (PRO)：设计稿 250×250（`3 号卡片.svg`，与 4×4 卡面同比例）。
         // 整卡芥末黄 #F7B12E（圆角 5 / 250，满幅铺满组件），上方嵌一条图片容器
@@ -590,32 +505,6 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             presetImageResName = "card_no2",
             authorSignature = "—— 2 号卡片"
-        ),
-        // 恐龙梦想 (PRO)：设计稿 250×250（`恐龙梦想.svg`，与 4×4 卡面同比例）。
-        // 整幅是一张手绘明信片：最外层不透明粉底（#F485A1）+ 上方米色留言面板
-        // （#EDE1E1，x 9~241 / y 9~136，圆角 5）+ 面板下方一只趴睡的白色线稿小恐龙
-        // （x 13.9%~87.8% / y 57.6%~98.6%）与它头顶两团思考气泡。
-        // ⚠️ 设计稿 SVG 的粉底带 fill-opacity=0.37，入库时已去掉：那层透明度会被烘进图片，
-        // 预览与桌面各透出不同底色，同一款风格两处显示不同色（2026-12-04 用户反馈）。
-        // 面板、恐龙与气泡全部烘在素材里（按 STRETCH 铺满整卡），因此不铺背景色、
-        // 不叠加代码投影；正文落在米色面板内。
-        // 归类明信片风格、默认 4×4。
-        WidgetStyle(
-            presetId = "p_dino_dream",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
-            shape = WidgetShape.DINO_DREAM,
-            cornerRadiusDp = 5f, // 设计稿卡面圆角 5 / 250
-            backgroundColor = Color.TRANSPARENT, // 卡面在素材里，铺底色会在透明外围露出色块
-            backgroundOpacity = 1f,
-            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与卡面同为 1:1，铺满即不裁不拉伸
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 17f,
-            fontColor = Color.parseColor("#6B4A55"), // 深玫瑰灰：压在米色面板上，与粉底同调
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "dino_dream",
-            authorSignature = "—— 恐龙梦想"
         ),
         // 放风筝的小女孩 (PRO)：设计稿 250×250（`放风筝的小女孩.svg`，与 4×4 卡面同比例）。
         // 深灰卡面（#5C5E62）+ 左下角一位白色线稿小女孩牵着一只风筝（线稿实测
@@ -683,27 +572,6 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             authorSignature = "—— 彩色便签"
         ),
-        // 梦想之书 (PRO)：设计稿 259×234（`梦想之书.svg`），按产品归类明信片风格、默认 4×4。
-        // 橙色封套（#F7B12E，rx=5）+ 奶油内衬（#F3CEA8）+ 白色书页（#FAF9F6）+ 居中装订线。
-        // 三层卡框、描边与设计稿的封套投影全部由 `DreamBookRenderer` 现画（路线 A，无素材），
-        // 因此缩略图与桌面上都保持矢量清晰。外封底色跟「小组件背景颜色」走；
-        // 用户选的自定义背景图只铺进白色书页，不盖住内框。正文落在书页中央的留白区。
-        WidgetStyle(
-            presetId = "p_dream_book",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
-            shape = WidgetShape.DREAM_BOOK,
-            cornerRadiusDp = 5f, // 设计稿封套 rx=5 / 259
-            backgroundColor = Color.parseColor("#F7B12E"), // 设计稿封套底色，可换色
-            backgroundOpacity = 1f,
-            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#4A3A2A"), // 暖棕：压在白色书页上
-            textAlign = "CENTER",
-            showCardShadow = false, // 封套投影由 DreamBookRenderer 按设计稿 dy=2 / σ=0.5 画
-            cardBorderWidthDp = 0f,
-            authorSignature = "—— 梦想之书"
-        ),
         // 撕边照片卡 (PRO)：设计稿 `句阁 · 撕纸图片卡 4×4`（1000×1000，与 4×4 卡面同比例）。
         // 圆角卡面（64/1000）+ 上半可替换照片 + 撕纸线过渡 + 下半纸面排正文。
         // **照片的底边就是撕纸线**：用户换图只换图片内容，撕边路径由
@@ -728,26 +596,6 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             presetImageResName = "tear_photo",
             authorSignature = "—— 撕边照片卡"
-        ),
-        // 弹窗提醒 (PRO)：设计稿 250×120（`弹窗提醒.svg`，与 4×2 卡面同比例）。
-        // 白色圆角窗口卡（rx=5，满幅、**底色可换**）+ 顶部一条 #0FA463 标题栏（高 14、
-        // 上沿跟随卡角）+ 栏内三颗 r=3.5 的「红绿灯」圆点（#FC5151 / #F7B12E / 白）。
-        // 卡面、标题栏与圆点全部由 `PopupReminderRenderer` 现画（路线 A，无素材），
-        // 正文落在标题栏以下的整片白面。归类经典风格、默认 4×2。
-        WidgetStyle(
-            presetId = "p_popup_reminder",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
-            shape = WidgetShape.POPUP_REMINDER,
-            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 250
-            backgroundColor = Color.WHITE, // 设计稿白卡，可换色
-            backgroundOpacity = 1f,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 19f,
-            fontColor = Color.parseColor("#333A36"), // 深灰带一点绿：压在白色窗口面上
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            authorSignature = "—— 弹窗提醒"
         ),
         // 浮动 (PRO)：设计稿 254×129（`浮动.svg`）——粉色 #FEB2B2 圆角卡（rx=5，左右各留 2px、
         // 上下留 1/3px 给 `dy=1 / σ=0.5 / 13% 灰` 投影），左侧三层白色 20% 叠层相框
@@ -797,29 +645,6 @@ internal object WidgetStyleCatalog {
             showCardShadow = false, // 卡面投影由 PostRenderer 按设计稿画在外沿
             cardBorderWidthDp = 0f,
             authorSignature = "—— 帖文"
-        ),
-        // 7 天 (PRO)：245×245 设计稿（`7 天.svg` / `7 天.png`）——绿色圆角卡面
-        // （`rect x=9 y=47 w=232 h=195 rx=5`，`#5FC29B`，fill-opacity 0.94）上方一排
-        // 7 个表情徽章（28×21 圆角 4.5、白描边，第 7 个伸出卡面右缘）；卡面与徽章
-        // 都带设计稿的 `dy=2 / σ=1 / 25% 黑` 投影，全部烘在真透明的 2048×2048 素材里。
-        // 不铺背景色、不叠加代码投影、强制直角；正文落在徽章以下的绿色卡面留白。
-        // 归类明信片风格、默认 4×4。
-        WidgetStyle(
-            presetId = "p_seven_days",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
-            shape = WidgetShape.SEVEN_DAYS,
-            cornerRadiusDp = 0f, // 卡面圆角已烘在素材里，再裁一刀会切掉卡角
-            backgroundColor = Color.TRANSPARENT, // 徽章上方与卡面外是透明区，铺底色会露出方角
-            backgroundOpacity = 1f,
-            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材与 4×4 卡面同为 1:1
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#1F4A3A"), // 深墨绿：压在绿色卡面上
-            textAlign = "CENTER",
-            showCardShadow = false, // 素材自带卡面与徽章投影，再叠一层会在卡外多出一圈方角
-            cardBorderWidthDp = 0f,
-            presetImageResName = "seven_days",
-            authorSignature = "—— 7 天"
         ),
         // 花 (PRO)：设计稿 250×121（`花.svg` / `花.png`）——白色直角卡
         // `rect x=9 y=10 w=235 h=103`，卡外留 `dy=4 / σ=2 / 10% 黑` 投影；
@@ -1004,7 +829,6 @@ internal object WidgetStyleCatalog {
     private val SHAPES_WITHOUT_BACKGROUND_COLOR = setOf(
         WidgetShape.FEATHER_LETTER,
         WidgetShape.BOOKSHELF,
-        WidgetShape.PLUSH_FOREST,
         // 春天与小狗：毛绒框与白色卡面是素材本身的一部分，框外透明处透出壁纸；
         // 再铺一层背景色会在卡外露出一圈色块
         WidgetShape.SPRING_DOG,
@@ -1024,18 +848,13 @@ internal object WidgetStyleCatalog {
         WidgetShape.BIG_EYE_CAT,
         // 拟真报纸风：报纸与四周文字环都在素材里，纸外透明处要透出壁纸
         WidgetShape.NEWSPAPER,
-        // 三款新手绘素材的卡面、边框、气泡与纸面都在图里，铺底色会填掉透明外围
-        WidgetShape.MODERN_CITY,
+        // 手绘素材的卡面与气泡都在图里，铺底色会填掉透明外围
         WidgetShape.DIALOGUE,
-        WidgetShape.ROMANTIC,
-        // 恐龙梦想 / 放风筝的小女孩：卡面（粉底 / 深灰底）本身就是素材的最外层，
+        // 放风筝的小女孩：卡面（深灰底）本身就是素材的最外层，
         // 四角又是圆的（rx=5），铺底色会在圆角外露出一圈方角色块
-        WidgetShape.DINO_DREAM,
         WidgetShape.KITE_GIRL,
         // 你好企鹅：木框留言板与角色就是素材主体，板外透明处要透出壁纸
         WidgetShape.HELLO_PENGUIN,
-        // 7 天：卡面与 7 个徽章都在素材里，卡外透明处要透出壁纸
-        WidgetShape.SEVEN_DAYS,
         // 暗夜精灵：奶油纸面与边框都在素材里，框外透明处要透出壁纸；不铺底板。
         // 小猫咪不在这份名单里：它的透明窗口由代码铺可换色底板（默认纯白），
         // 与中华田园犬同一体例，见 [TEXT_AREA_BACKGROUND_SHAPES]。
@@ -1057,16 +876,6 @@ internal object WidgetStyleCatalog {
         // 小猫咪：框内窗口原始透明，代码先铺纯白（可换色）底板再压素材
         WidgetShape.LITTLE_KITTEN,
     )
-
-    /**
-     * 该形状是否**有两块图片容器**（因此要出第二个图片入口）。
-     *
-     * 目前只有双栏杂志：左窗吃 `backgroundImagePath`、右窗吃 `secondaryImagePath`，
-     * 用户要能分别替换两张图。其余「卡面 + 图片容器」款都只有一块容器，
-     * 第二张图的入口既无意义（画不出来），也会让用户以为能换而实际没反应。
-     */
-    fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
-        shape == WidgetShape.MAGAZINE_SPLIT
 
     /** 该形状是否支持设置背景色 */
     fun supportsBackgroundColor(shape: WidgetShape): Boolean =
@@ -1150,7 +959,6 @@ internal object WidgetStyleCatalog {
         "2 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no2" } ?: PRESETS[0]),
         "5 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no5" } ?: PRESETS[0]),
         "彩色便签" to (PRESETS.firstOrNull { it.presetId == "p_color_note" } ?: PRESETS[0]),
-        "弹窗提醒" to (PRESETS.firstOrNull { it.presetId == "p_popup_reminder" } ?: PRESETS[0]),
         "浮动" to (PRESETS.firstOrNull { it.presetId == "p_floating_photo" } ?: PRESETS[0]),
         "花" to (PRESETS.firstOrNull { it.presetId == "p_flower" } ?: PRESETS[0]),
         "悬浮直角" to (PRESETS.firstOrNull { it.presetId == "p_floating_right_angle" } ?: PRESETS[0]),
@@ -1178,7 +986,6 @@ internal object WidgetStyleCatalog {
         // 卡面、头像与底部动作栏
         // 都在渲染时按比例现画，归在「代码绘制」组。
         "帖文" to (PRESETS.firstOrNull { it.presetId == "p_post" } ?: PRESETS[0]),
-        "梦想之书" to (PRESETS.firstOrNull { it.presetId == "p_dream_book" } ?: PRESETS[0]),
         "撕边照片卡" to (PRESETS.firstOrNull { it.presetId == "p_tear_photo" } ?: PRESETS[0])
     )
 
@@ -1190,20 +997,13 @@ internal object WidgetStyleCatalog {
         "雪落宫墙" to (PRESETS.firstOrNull { it.presetId == "p_winter_palace" } ?: PRESETS[0]),
         "深海鲸歌" to (PRESETS.firstOrNull { it.presetId == "p_deep_sea" } ?: PRESETS[0]),
         "画中世界" to (PRESETS.firstOrNull { it.presetId == "p_picture_world" } ?: PRESETS[0]),
-        "现代都市" to (PRESETS.firstOrNull { it.presetId == "p_modern_city" } ?: PRESETS[0]),
-        "情意绵绵" to (PRESETS.firstOrNull { it.presetId == "p_romantic" } ?: PRESETS[0]),
-        // 双栏杂志 / 3 号卡片：2026-12-02 起新增的「图片窗口 + 卡面正文区」明信片，
+        // 3 号卡片：2026-12-02 起新增的「图片窗口 + 卡面正文区」明信片，
         // 卡面与窗口都由代码绘制，只有窗口里的照片是素材，所以按真实渲染出缩略图
-        "双栏杂志" to (PRESETS.firstOrNull { it.presetId == "p_magazine_split" } ?: PRESETS[0]),
         "3 号卡片" to (PRESETS.firstOrNull { it.presetId == "p_card_no3" } ?: PRESETS[0]),
-        // 恐龙梦想 / 放风筝的小女孩：2026-12-03 新增的两款手绘整幅贴图明信片。
-        // 素材自带卡面（粉底留言板 / 深灰留白卡）与手绘线稿，正文落点也在素材划分好的区域里，
+        // 放风筝的小女孩：2026-12-03 新增的手绘整幅贴图明信片。
+        // 素材自带卡面（深灰留白卡）与手绘线稿，正文落点也在素材划分好的区域里，
         // 因此同样按组件真实渲染出缩略图——裁原图看不出正文安全区在哪。
-        "恐龙梦想" to (PRESETS.firstOrNull { it.presetId == "p_dino_dream" } ?: PRESETS[0]),
         "放风筝的小女孩" to (PRESETS.firstOrNull { it.presetId == "p_kite_girl" } ?: PRESETS[0]),
-        // 7 天：2026-12-06 新增整幅贴图明信片。绿色卡面 + 顶部 7 个表情徽章，
-        // 正文安全区在徽章以下，同样按组件真实渲染出缩略图。
-        "7 天" to (PRESETS.firstOrNull { it.presetId == "p_seven_days" } ?: PRESETS[0]),
         // 落霞与孤鹜齐飞：2026-12-24 新增的「灰色卡面 + 上方照片容器 + 下方正文」明信片，
         // 与 3 号卡片同走 CARD_WINDOW 家族，按组件真实渲染出缩略图。
         "落霞与孤鹜齐飞" to (PRESETS.firstOrNull { it.presetId == "p_sunset_postcard" } ?: PRESETS[0])
@@ -1212,7 +1012,6 @@ internal object WidgetStyleCatalog {
     // 萌宠风格：动物/角色类卡通插画
     val PET_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
         "毛绒小狗" to (PRESETS.firstOrNull { it.presetImageResName == "fluffy_dog" } ?: PRESETS[0]),
-        "毛绒森林" to (PRESETS.firstOrNull { it.shape == WidgetShape.PLUSH_FOREST } ?: PRESETS[0]),
         "萌宠乐园" to (PRESETS.firstOrNull { it.presetId == "p_pet_park" } ?: PRESETS[0]),
         "蓝色鲸鱼" to (PRESETS.firstOrNull { it.presetId == "p_blue_whale" } ?: PRESETS[0]),
         "Q萌海盗团" to (PRESETS.firstOrNull { it.presetId == "p_q_pirate_crew" } ?: PRESETS[0]),
@@ -1253,7 +1052,6 @@ internal object WidgetStyleCatalog {
         "p_blue_note" to "蓝色便签",
         "p_classroom_blackboard" to "教室黑板",
         "p_bookshelf" to "书香书架",
-        "p_plush_forest" to "毛绒森林",
         "p_weather_box" to "天气盒子",
         "p_winter_palace" to "雪落宫墙",
         "p_deep_sea" to "深海鲸歌",
@@ -1268,22 +1066,15 @@ internal object WidgetStyleCatalog {
         "p_big_eye_cat" to "大眼猫咪",
         "p_newspaper" to "拟真报纸风",
         "p_picture_world" to "画中世界",
-        "p_modern_city" to "现代都市",
         "p_dialogue" to "对话",
-        "p_romantic" to "情意绵绵",
-        "p_magazine_split" to "双栏杂志",
         "p_card_no3" to "3 号卡片",
         "p_card_no2" to "2 号卡片",
-        "p_dino_dream" to "恐龙梦想",
         "p_kite_girl" to "放风筝的小女孩",
         "p_hello_penguin" to "你好企鹅",
         "p_color_note" to "彩色便签",
-        "p_dream_book" to "梦想之书",
         "p_tear_photo" to "撕边照片卡",
-        "p_popup_reminder" to "弹窗提醒",
         "p_floating_photo" to "浮动",
         "p_post" to "帖文",
-        "p_seven_days" to "7 天",
         "p_flower" to "花",
         "p_floating_right_angle" to "悬浮直角",
         "p_fu" to "福",

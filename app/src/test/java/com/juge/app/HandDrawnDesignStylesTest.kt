@@ -21,13 +21,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 三款新手绘设计素材：现代都市、对话、情意绵绵。
+ * 手绘设计素材：对话（`p_dialogue`）。
  *
  * 产品要求：
- * 1. 现代都市、情意绵绵归入明信片风格，默认 4×4；
- * 2. 对话归入经典风格，默认 4×2；
- * 3. 三款素材都是真透明整幅贴图，不铺背景色、不叠加代码投影；
- * 4. 正文分别落在城市版空白框、气泡内胆和米色纸面内。
+ * 1. 对话归入经典风格，默认 4×2；
+ * 2. 素材是真透明整幅贴图，不铺背景色、不叠加代码投影；
+ * 3. 正文落在气泡内胆里。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -53,20 +52,6 @@ class HandDrawnDesignStylesTest {
 
     private val cases = listOf(
         Case(
-            presetId = "p_modern_city",
-            displayName = "现代都市",
-            shape = WidgetShape.MODERN_CITY,
-            resName = "modern_city",
-            drawableId = R.drawable.modern_city,
-            width = 2048,
-            height = 2048,
-            displaySize = WidgetDisplaySize.SQUARE_4X4,
-            textLeft = 0.105f,
-            textRight = 0.885f,
-            textTop = 0.685f,
-            textHeight = 0.235f,
-        ),
-        Case(
             presetId = "p_dialogue",
             displayName = "对话",
             shape = WidgetShape.DIALOGUE,
@@ -79,20 +64,6 @@ class HandDrawnDesignStylesTest {
             textRight = 0.905f,
             textTop = 0.155f,
             textHeight = 0.57f,
-        ),
-        Case(
-            presetId = "p_romantic",
-            displayName = "情意绵绵",
-            shape = WidgetShape.ROMANTIC,
-            resName = "romantic",
-            drawableId = R.drawable.romantic,
-            width = 2048,
-            height = 2048,
-            displaySize = WidgetDisplaySize.SQUARE_4X4,
-            textLeft = 0.10f,
-            textRight = 0.885f,
-            textTop = 0.725f,
-            textHeight = 0.19f,
         ),
     )
 
@@ -132,11 +103,7 @@ class HandDrawnDesignStylesTest {
             assertEquals(case.displaySize, style.bestDisplaySize)
             assertTrue("${case.displayName} 应为会员风格", WidgetStyle.isProPreset(style))
 
-            val category = if (case.presetId == "p_dialogue") {
-                WidgetStyle.CLASSIC_PRESETS
-            } else {
-                WidgetStyle.POSTCARD_RENDERED_PRESETS
-            }
+            val category = WidgetStyle.CLASSIC_PRESETS
             assertEquals(
                 "${case.displayName} 应归入指定分类",
                 case.presetId,
@@ -158,39 +125,6 @@ class HandDrawnDesignStylesTest {
                 "${case.displayName} 强制直角时圆角步进器必须禁用",
                 canAdjustCardCorner(case.shape),
             )
-        }
-    }
-
-    @Test
-    fun `宽卡上整行正文仍落在面板内`() {
-        // 现代都市 / 情意绵绵 是按 4×4 出的方版稿；拖成 4×2 时整幅素材被纵向压到 24%，
-        // 下半面板只剩约 12% 卡高，比一行 18sp 正文还矮。这两款在宽卡上把安全区上探，
-        // 换来的是「整行落在面板内」，本用例钉住这条：正文顶/底都不许越出面板上下沿。
-        val wideCases = cases.filter { it.presetId != "p_dialogue" }
-        for (case in wideCases) {
-            val style = WidgetStyle.PRESETS.single { it.presetId == case.presetId }
-            for ((w, h) in listOf(250 to 110, 1125 to 495)) {
-                val scene = RenderScene(
-                    context = context,
-                    content = "",
-                    style = style,
-                    scale = 1f,
-                    densityScale = 1f,
-                    targetWidth = w,
-                    targetHeight = h,
-                    bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888),
-                )
-                val box = CardTextRenderer.textBoxFor(scene)
-                val top = box.top / h
-                val bottom = (box.top + box.height) / h
-                assertTrue("${case.displayName} 宽卡正文上沿越出面板：$top", top <= case.textTop)
-                assertTrue("${case.displayName} 宽卡正文下沿越出面板：$bottom", bottom <= 0.95f)
-                // 至少排得下一行：4×2 上一行 18sp 正文约占卡高 19%，安全区得比它高
-                assertTrue(
-                    "${case.displayName} 宽卡上放不下一行正文：${bottom - top}",
-                    bottom - top >= 0.20f,
-                )
-            }
         }
     }
 
@@ -217,50 +151,6 @@ class HandDrawnDesignStylesTest {
                 assertEquals(case.textHeight, box.height / case.height, 0.001f)
                 assertTrue("${case.displayName} 正文宽度不足", box.width / case.width >= 0.55f)
                 assertTrue("${case.displayName} 正文高度不足", box.height / case.height >= 0.18f)
-            } finally {
-                bitmap.recycle()
-            }
-        }
-    }
-
-    @Test
-    fun `顶部对齐时首行贴着面板上沿起排`() {
-        // 2026-12-04 真机反馈：两款窄面板顶部总有一行空白，选「顶部对齐」也顶不上去。
-        // 根因是 StaticLayout 的 includePad 把字体自带留白画进了首行上方；这里以渲染后的
-        // 墨迹位置为准，钉住「首行到面板上沿只隔一个正常内边距」，而不是只校验 TextBox 常量。
-        for (case in cases.filter { it.presetId != "p_dialogue" }) {
-            val style = WidgetStyle.PRESETS.single { it.presetId == case.presetId }
-                .copy(verticalAlign = "TOP")
-            val bitmap = WidgetCanvasRenderer.render(
-                context = context,
-                widthDp = 250,
-                heightDp = 250,
-                content = "晚安，做个好梦。",
-                style = style,
-            )
-            try {
-                val densityScale =
-                    (bitmap.width / 250f).coerceAtLeast(1f)
-                val scene = RenderScene(
-                    context = context,
-                    content = "",
-                    style = style,
-                    // render() 的位图尺寸 = dp × density × 1.5；按 xxhdpi 反推回同一套参数
-                    scale = context.resources.displayMetrics.density,
-                    densityScale = densityScale,
-                    targetWidth = bitmap.width,
-                    targetHeight = bitmap.height,
-                    bitmap = bitmap,
-                )
-                val box = CardTextRenderer.textBoxFor(scene)
-                val inkTop = firstTextRow(bitmap, box)
-                assertTrue("${case.displayName} 顶部对齐后没有画出正文", inkTop != null)
-                val gapPx = inkTop!! - box.top
-                assertTrue(
-                    "${case.displayName} 首行到面板上沿仍有 ${gapPx / densityScale}dp 空白，" +
-                        "超过一个正常内边距（12dp）",
-                    gapPx <= 12f * densityScale,
-                )
             } finally {
                 bitmap.recycle()
             }

@@ -114,7 +114,6 @@ enum class WidgetShape(val displayName: String) {
     BLUE_NOTE("蓝色便签"),
     CLASSROOM_BLACKBOARD("教室黑板"),
     BOOKSHELF("书香书架"),
-    PLUSH_FOREST("毛绒森林"),
     WEATHER_BOX("天气盒子"),
     WINTER_PALACE("雪落宫墙"),
     DEEP_SEA("深海鲸歌"),
@@ -147,20 +146,10 @@ enum class WidgetShape(val displayName: String) {
     // 文本容器。卡面与文本容器是同一块底色（`backgroundColor` 铺满整卡），
     // 图片容器只承载图片，图片可被用户替换。归类明信片风格、默认 4×4。
     PICTURE_WORLD("画中世界"),
-    // 现代都市：2048×2048 真透明手绘城市卡，上半是城市线稿，下半是带细边的空白正文框。
-    // 素材自带卡面、边框与投影，不铺背景色；归类明信片风格、默认 4×4。
-    MODERN_CITY("现代都市"),
     // 对话：2048×1024 真透明手绘对话气泡（入库已裁掉四周透明画布并补足标准横版画布），
     // 正文落在气泡内胆，左下角尾巴不参与排版。
     // 归类经典风格、默认 4×2。
     DIALOGUE("对话"),
-    // 情意绵绵：2048×2048 真透明纸雕明信片，上半是夜景人物，下半是米色纸面。
-    // 素材自带卡框与纸面，不铺背景色；归类明信片风格、默认 4×4。
-    ROMANTIC("情意绵绵"),
-    // 双栏杂志：直角白卡上并排两块图片窗口（左窗可换图、右窗固定线稿），窗口下方整幅留白排正文。
-    // 设计稿 250×250（`双栏杂志.svg`），窗口 x 6~121 / 130~245、y 7~137，无描边无圆角。
-    // 走 CARD_WINDOW 家族，窗口画法与其他图片容器卡片共用；归类明信片风格、默认 4×4。
-    MAGAZINE_SPLIT("双栏杂志"),
     // 3 号卡片：整块芥末黄卡面 + 上方一条带画框投影的横幅图片容器（可换图），
     // 画面以下整片卡面排正文。设计稿 250×250（`3 号卡片.svg`），卡面底色与图片容器
     // 都由代码绘制，只有容器里的画面是一条素材。归类明信片风格、默认 4×4。
@@ -173,10 +162,6 @@ enum class WidgetShape(val displayName: String) {
     // 设计稿 250×125（`5 号卡片.svg`，与 4×2 同比例），正文落在画面上半的蓝天留白里。
     // 归类经典风格、默认 4×2。
     CARD_NO5("5 号卡片"),
-    // 恐龙梦想：2048×2048 手绘明信片——37% 粉底上，上方一块米色留言面板、下方一只
-    // 趴睡的白色线稿小恐龙与两团思考气泡。面板、线稿与气泡都在素材里，不铺背景色；
-    // 归类明信片风格、默认 4×4。
-    DINO_DREAM("恐龙梦想"),
     // 放风筝的小女孩：2048×2048 手绘明信片——深灰底色上，左下角一位白色线稿小女孩
     // 牵着一只风筝，上半留白承载正文。卡面与线稿都在素材里，不铺背景色；
     // 归类明信片风格、默认 4×4。
@@ -189,18 +174,10 @@ enum class WidgetShape(val displayName: String) {
     // 卡面与角标都由代码绘制（路线 A），左上角标严格按设计稿字形轮廓还原；
     // 归类经典风格、默认 4×2。
     COLOR_NOTE("彩色便签"),
-    // 梦想之书：259×234 设计稿——橙色封套 (rx=5) + 奶油色内衬 + 白色书页 + 居中书脊线。
-    // 三层卡框与书脊线都由代码绘制（路线 A），外封底色跟 backgroundColor 走；
-    // 归类明信片风格、默认 4×4。
-    DREAM_BOOK("梦想之书"),
     // 撕边照片卡：圆角卡面，上半照片的**下边缘就是撕纸线**，下半同色纸面排正文。
     // 照片可替换，撕边由固定种子生成（换图不影响形状）；卡面底色可换。
     // 归类明信片风格、默认 4×4。
     TEAR_PHOTO("撕边照片卡"),
-    // 弹窗提醒：250×120 设计稿——白色圆角窗口卡，顶部一条 #0FA463 标题栏，
-    // 栏内是红 / 黄 / 白三颗"红绿灯"圆点，栏下整片白面承载正文。
-    // 卡面与标题栏全部由代码绘制（路线 A），无素材；归类经典风格、默认 4×2。
-    POPUP_REMINDER("弹窗提醒"),
     // 浮动：254×129 设计稿——粉色 #FEB2B2 圆角卡，左侧三层白色半透明叠层相框，
     // 最内层是一张可替换的照片；正文排在相框右侧。卡面、叠层与相框投影由代码绘制，
     // 只有相框里的照片是素材（`floating_photo`，可被用户替换）。
@@ -211,10 +188,6 @@ enum class WidgetShape(val displayName: String) {
     // 评论 / 收藏 / 分享 50% 不透明）。卡面、投影、头像框与图标都由代码绘制，
     // 只有头像是内置位图；1218 稿已移除分隔线。归类明信片风格、默认 4×4。
     POST("帖文"),
-    // 7 天：245×245 设计稿——绿色圆角卡面（rx=5，`#5FC29B` 94%）上方一排 7 个表情徽章，
-    // 第 7 个伸出卡面右缘；徽章与卡面都烘在真透明的 2048×2048 素材里，
-    // 正文落在徽章以下的绿色卡面留白。归类明信片风格、默认 4×4。
-    SEVEN_DAYS("7 天"),
     // 花：250×121 设计稿——白色直角卡 + 左上角多色花形矢量，卡外留投影边。
     // 卡面与投影由 FlowerRenderer 绘制，花形来自设计稿导出的矢量 `flower`；
     // 归类经典风格、默认 4×2。
@@ -324,16 +297,6 @@ data class WidgetStyle(
     val backgroundColor: Int = Color.parseColor("#F5F5F5"), // RGB背景颜色
     val backgroundOpacity: Float = 1.0f, // 0.0 - 1.0
     val backgroundImagePath: String? = null, // 自定义背景图路径
-    /**
-     * **第二张**自定义图片的路径：只有「卡面里有两块图片容器」的风格会用到。
-     *
-     * 目前是双栏杂志（`MAGAZINE_SPLIT`）：左窗吃 [backgroundImagePath]、右窗吃本字段，
-     * 因此用户可以把两扇窗换成两张各自挑的照片。为空时右窗铺内置线稿
-     * （`MagazineSplitRenderer.ARTWORK_ASSET`），外观与只有一张图时完全一致。
-     *
-     * 其余风格忽略本字段（渲染侧不问、界面也不出第二个入口），所以老存档读档后取值恒为 null。
-     */
-    val secondaryImagePath: String? = null,
     val bgImageScaleMode: ImageScaleMode = ImageScaleMode.CENTER_CROP,
     val font: WidgetFont = WidgetFont.DEFAULT,
     val fontSizeSp: Float = 19f, // 12-48sp
@@ -416,7 +379,6 @@ data class WidgetStyle(
         append(shape.name).append('|').append(presetId ?: "").append('|')
         append(cornerRadiusDp).append('|').append(backgroundColor).append('|')
         append(backgroundOpacity).append('|').append(backgroundImagePath ?: "").append('|')
-        append(secondaryImagePath ?: "").append('|')
         append(bgImageScaleMode.name).append('|').append(font.name).append('|')
         append(fontSizeSp).append('|').append(fontBold).append('|').append(fontItalic).append('|')
         append(fontColor).append('|').append(textAlign).append('|').append(verticalAlign).append('|')
@@ -439,7 +401,6 @@ data class WidgetStyle(
             put("backgroundColor", backgroundColor)
             put("backgroundOpacity", backgroundOpacity.toDouble())
             put("backgroundImagePath", backgroundImagePath ?: "")
-            put("secondaryImagePath", secondaryImagePath ?: "")
             put("bgImageScaleMode", bgImageScaleMode.name)
             put("font", font.name)
             put("fontSizeSp", fontSizeSp.toDouble())
@@ -494,7 +455,6 @@ data class WidgetStyle(
                     backgroundColor = json.optInt("backgroundColor", Color.parseColor("#F5F5F5")),
                     backgroundOpacity = json.optDouble("backgroundOpacity", 1.0).toFloat(),
                     backgroundImagePath = json.optString("backgroundImagePath", "").takeIf { it.isNotEmpty() },
-                    secondaryImagePath = json.optString("secondaryImagePath", "").takeIf { it.isNotEmpty() },
                     bgImageScaleMode = safeEnum(json.optString("bgImageScaleMode", ImageScaleMode.CENTER_CROP.name), ImageScaleMode.CENTER_CROP),
                     font = try {
                         val fontStr = json.optString("font", WidgetFont.DEFAULT.name)
@@ -628,9 +588,8 @@ data class WidgetStyle(
             "p_subor_console" to "p_weather_box",
             "p_cute_doro" to "p_pet_park",
             // 2026-12-02 下架：记忆港湾整款删除（形状 MEMORY_HARBOR 与素材 memory_harbor
-            // 一并删除），旧组件整份迁到同为明信片行、同样是「上半画面 + 下半纸面承载正文」
-            // 体例、同默认 4×4 的情意绵绵，正文落点几乎不变。
-            "p_memory_harbor" to "p_romantic",
+            // 一并删除）；原迁到情意绵绵，情意绵绵下架后改迁同为明信片行、同默认 4×4 的深海鲸歌。
+            "p_memory_harbor" to "p_deep_sea",
             // 2026-11-29 下架：纸条整款删除（形状 NOTE_SLIP 与素材 note_slip 一并删除），
             // 旧组件整份迁到同为经典行「纸 + 笔」、同画布 2048×1024、同默认 4×2 的拟真报纸风，
             // 桌面上只差一张纸的观感，正文落点也几乎不变。
@@ -678,9 +637,9 @@ data class WidgetStyle(
             "p_spring_arrival" to "p_pet_park",
             "p_hurdle_boy" to "p_tear_photo",
             // 2026-12-19 第二批下架 2 款：
-            //  · 蓝色便签明信片 → 梦想之书（同为 4×4、代码绘制的方形纸感明信片）
+            //  · 蓝色便签明信片 → 撕边照片卡（同为 4×4、代码绘制的纸感明信片；梦想之书下架后改迁）
             //  · 卡片分享 → 撕边照片卡（同为 4×4、可换底色并以上下分区承载图片与正文）
-            "p_blue_postcard" to "p_dream_book",
+            "p_blue_postcard" to "p_tear_photo",
             "p_share_card" to "p_tear_photo",
             // 2026-12-19 下架：信纸整款删除（预设、形状 RULED_LETTER、逐行卡线排版
             // RuledLetterRenderer 与素材 ruled_letter 一并删除），旧组件迁到同为纸面贴图、
@@ -694,6 +653,23 @@ data class WidgetStyle(
             // card_no1 一并删除），旧组件迁到同为经典行、4×2、卡面嵌左侧竖版图片容器 + 右侧
             // 正文区的 2 号卡片。
             "p_card_no1" to "p_card_no2",
+            // 2026-12-24 下架 8 款（预设、形状、专用渲染器与素材一并删除）：
+            //  · 毛绒森林 → 萌宠乐园（同为 4×4 萌宠花框）
+            //  · 梦想之书 → 撕边照片卡（同为 4×4 代码绘制纸感明信片）
+            //  · 现代都市 → 放风筝的小女孩（同为 4×4 手绘明信片）
+            //  · 情意绵绵 → 深海鲸歌（同为 4×4 上画面 + 下正文纸面明信片）
+            //  · 双栏杂志 → 画中世界（同为 4×4 白色卡面嵌图片容器 + 下方正文）
+            //  · 恐龙梦想 → 放风筝的小女孩（同为 4×4 手绘明信片）
+            //  · 7 天 → 你好企鹅（同为 4×4 整幅贴图明信片）
+            //  · 弹窗提醒 → 彩色便签（同为 4×2 代码绘制经典卡片）
+            "p_plush_forest" to "p_pet_park",
+            "p_dream_book" to "p_tear_photo",
+            "p_modern_city" to "p_kite_girl",
+            "p_romantic" to "p_deep_sea",
+            "p_magazine_split" to "p_picture_world",
+            "p_dino_dream" to "p_kite_girl",
+            "p_seven_days" to "p_hello_penguin",
+            "p_popup_reminder" to "p_color_note",
         )
 
         /**
@@ -756,9 +732,6 @@ data class WidgetStyle(
 
         fun hasTextAreaBackground(shape: WidgetShape): Boolean =
             WidgetStyleCatalog.hasTextAreaBackground(shape)
-
-        fun hasSecondaryImageSlot(shape: WidgetShape): Boolean =
-            WidgetStyleCatalog.hasSecondaryImageSlot(shape)
 
         fun isProPreset(style: WidgetStyle): Boolean = WidgetStyleCatalog.isProPreset(style)
 

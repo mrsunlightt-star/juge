@@ -262,7 +262,7 @@ class TearPhotoStyleTest {
     @Test
     fun `套用后在明信片行里能高亮`() {
         // 回归：本款带兜底素材名，而「代码绘制」组原先按「没有素材名」判选中，
-        // 导致套用它之后风格行一格都不亮（书香书架 / 梦想之书等没有这个问题）。
+        // 导致套用它之后风格行一格都不亮（书香书架等没有这个问题）。
         assertNotNull(
             "撕边照片卡套用后应能选中",
             WidgetStyle.POSTCARD_CODE_PRESETS.firstOrNull {

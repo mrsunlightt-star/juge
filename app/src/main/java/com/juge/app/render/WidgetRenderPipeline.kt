@@ -136,13 +136,6 @@ internal class RenderScene(
     /** 背景图是否来自预设缓存：来自缓存的图不能回收，由缓存统一管理 */
     var bgFromCache = false
 
-    /**
-     * 第二张自定义图片（只给「卡面里有两块图片容器」的风格用，目前是双栏杂志的右窗）。
-     *
-     * 与 [bgBitmap] 一样由加载它的阶段（管线第 3 步）负责回收；为空时家族绘制回退到内置素材。
-     */
-    var secondaryBitmap: Bitmap? = null
-
     init {
         val inset = cardInset
         rectF = RectF(inset, inset, targetWidth - inset, targetHeight - inset)
@@ -312,7 +305,6 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.FLOWER ||
                 traits.family == ShapeFamily.FLOATING_RIGHT_ANGLE ||
                 traits.family == ShapeFamily.FU_CARD ||
-                style.shape == WidgetShape.DREAM_BOOK ||
                 style.shape == WidgetShape.POST ||
                 traits.family == ShapeFamily.FLOATING
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
@@ -323,23 +315,6 @@ internal object WidgetRenderPipeline {
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load background image from path")
-            }
-        }
-
-        // 第二张自定义图：只有双栏杂志的第二块窗口会消费它。
-        // 解码尺寸按组件位图的量级给，与 bgBitmap 同一套路（窗口区域小，采样后内存可忽略）。
-        if (style.shape == WidgetShape.MAGAZINE_SPLIT) {
-            val secondPath = style.secondaryImagePath
-            if (!secondPath.isNullOrEmpty()) {
-                try {
-                    val file = File(secondPath)
-                    if (file.exists()) {
-                        scene.secondaryBitmap =
-                            decodeFileSampled(file.absolutePath, scene.targetWidth, scene.targetHeight)
-                    }
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to load secondary image from path")
-                }
             }
         }
 
@@ -419,14 +394,10 @@ internal object WidgetRenderPipeline {
             ShapeFamily.FLOATING_RIGHT_ANGLE -> FloatingRightAngleRenderer.drawChrome(scene)
             // 福：白卡 + 左侧红色福块与黑色书法字形
             ShapeFamily.FU_CARD -> FuCardRenderer.drawChrome(scene)
-            // 弹窗提醒：白卡上沿的绿色标题栏与三颗「红绿灯」圆点
-            ShapeFamily.POPUP_REMINDER -> PopupReminderRenderer.drawChrome(scene)
             // 帖文：白卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享图标
             ShapeFamily.POST -> PostRenderer.drawChrome(scene)
             // 浮动：卡面投影、三层叠层相框与最内层照片
             ShapeFamily.FLOATING -> FloatingPhotoRenderer.drawChrome(scene)
-            // 梦想之书：橙色封套 + 奶油内衬 + 白色书页 + 居中装订线
-            ShapeFamily.DREAM_BOOK -> DreamBookRenderer.drawChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板
             ShapeFamily.BOOKSHELF -> drawBookshelfChrome(
                 scene.canvas, scene.outerRect, scene.densityScale, scene.style, scene.context

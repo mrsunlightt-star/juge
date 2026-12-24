@@ -163,12 +163,12 @@ class WidgetStyleJsonTest {
 
     @Test
     fun `旧存档自动补上方版素材字段`() {
-        val plushForest = WidgetStyle.PRESETS.first { it.presetId == "p_plush_forest" }
-        val legacyJson = org.json.JSONObject(plushForest.toJsonString())
+        val petPark = WidgetStyle.PRESETS.first { it.presetId == "p_pet_park" }
+        val legacyJson = org.json.JSONObject(petPark.toJsonString())
             .apply { remove("presetImageResNameSquare") }.toString()
 
         // 字段是后加的，旧存档没有它——不补齐的话 4×4 上会继续拿横版素材纵向拉 76%
-        assertEquals("plush_forest_square", WidgetStyle.fromJsonString(legacyJson).presetImageResNameSquare)
+        assertEquals("pet_park_square", WidgetStyle.fromJsonString(legacyJson).presetImageResNameSquare)
         // 没有 presetId 的样式没有补齐来源，保持原样
         assertNull(WidgetStyle.fromJsonString("""{"shape":"RECTANGLE"}""").presetImageResNameSquare)
     }

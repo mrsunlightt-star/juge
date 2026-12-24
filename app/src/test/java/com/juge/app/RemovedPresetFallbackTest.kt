@@ -267,7 +267,7 @@ class RemovedPresetFallbackTest {
     @Test
     fun `2026-12-19 下架的蓝色便签明信片与卡片分享迁移到相近在售款`() {
         val removedToReplacement = mapOf(
-            "p_blue_postcard" to "p_dream_book",
+            "p_blue_postcard" to "p_tear_photo",
             "p_share_card" to "p_tear_photo",
         )
         removedToReplacement.forEach { (removedId, replacementId) ->
@@ -521,4 +521,42 @@ class RemovedPresetFallbackTest {
         val custom = WidgetStyle.fromJsonString("""{"shape":"RECTANGLE","backgroundColor":-1}""")
         assertNull("自定义样式不应被强行赋予预设 id", custom.presetId)
     }
+    @Test
+    fun `2026-12-24 下架的八款风格读档后迁移到在售替代款`() {
+        val removedToReplacement = mapOf(
+            "p_plush_forest" to "p_pet_park",
+            "p_dream_book" to "p_tear_photo",
+            "p_modern_city" to "p_kite_girl",
+            "p_romantic" to "p_deep_sea",
+            "p_magazine_split" to "p_picture_world",
+            "p_dino_dream" to "p_kite_girl",
+            "p_seven_days" to "p_hello_penguin",
+            "p_popup_reminder" to "p_color_note",
+        )
+        removedToReplacement.forEach { (removedId, replacementId) ->
+            val migrated = WidgetStyle.fromJsonString(
+                """
+                {
+                  "presetId": "$removedId",
+                  "shape": "REMOVED_SHAPE",
+                  "cornerRadiusDp": 9.0,
+                  "backgroundOpacity": 0.8,
+                  "presetImageResName": "removed_asset"
+                }
+                """.trimIndent()
+            )
+            val replacement = WidgetStyle.PRESETS.first { it.presetId == replacementId }
+            assertEquals("$removedId 未迁移到 $replacementId", replacementId, migrated.presetId)
+            assertEquals("$removedId 应使用替代预设的形状", replacement.shape, migrated.shape)
+            assertEquals(
+                "$removedId 应使用替代预设的素材",
+                replacement.presetImageResName,
+                migrated.presetImageResName,
+            )
+            assertNotEquals("迁移后不应继续引用已删除素材", "removed_asset", migrated.presetImageResName)
+            assertEquals(9f, migrated.cornerRadiusDp)
+            assertEquals(0.8f, migrated.backgroundOpacity)
+        }
+    }
+
 }
