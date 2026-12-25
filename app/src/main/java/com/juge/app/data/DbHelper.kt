@@ -94,6 +94,9 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         db.execSQL("INSERT INTO reminders (content, source, category_id, is_favorite, sort_order, created_at) VALUES ('\"你站在桥上看风景，看风景人在楼上看你。明月装饰了你的窗子，你装饰了别人的梦。\"', '卞之琳《断章》', 2, 0, 1, $now)")
         // 英文句用半角逗号：全角逗号占一整个汉字宽，会在英文中间凭空多出半字空隙
         db.execSQL("INSERT INTO reminders (content, source, category_id, is_favorite, sort_order, created_at) VALUES ('life is hard, always', '', 3, 0, 0, $now)")
+
+        // v12 起的内置金句与三条老种子一起进库，排在最顶
+        seedBuiltInQuotes(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -155,6 +158,98 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
         if (oldVersion < 11) {
             Timber.i("Migrating to version 11: adding widget_config.source")
             addWidgetConfigSourceColumn(db)
+        }
+
+        // 版本 12：补写内置金句（[BuiltInQuotes]），老用户升级后也能在文库看到。
+        // 只在本次版本升级里执行一次：用户之后删掉的句子不会被复活。
+        if (oldVersion < 12) {
+            Timber.i("Migrating to version 12: seeding built-in quotes")
+            seedBuiltInQuotes(db)
+        }
+    }
+
+    /**
+     * 把 [BuiltInQuotes] 里的句子写入文库（v12）。
+     *
+     * 建库（全新安装）与 v11 及更早版本升级共用这一条路径：
+     * - 正文已存在的跳过（用户提前自己录过同一句，不重复插）；
+     * - 分类按名称（忽略大小写与首尾空白）复用，缺目录才补建；
+     * - 整批在一个事务里，中途失败不会留下半截金句或空分类；
+     * - 排序沿用「新句在顶」：取当前 MIN(sort_order)，按 [BuiltInQuotes.quotes]
+     *   的顺序排在它前面，第一条显示在最顶。
+     *
+     * 版本迁移只跑一次，所以用户之后删掉内置句不会被重新补回来。
+     */
+    private fun seedBuiltInQuotes(db: SQLiteDatabase) {
+        // 极老结构或测试用的残缺库可能缺表：缺表时无事可做，不能把升级流程炸掉
+        if (!tableExists(db, "categories") || !tableExists(db, "reminders")) return
+        val quotes = BuiltInQuotes.quotes
+        if (quotes.isEmpty()) return
+        db.beginTransaction()
+        try {
+            val categoryIds = mutableMapOf<String, Long>()
+            var maxCategoryOrder = 0
+            db.rawQuery(
+                "SELECT id, name, sort_order FROM categories ORDER BY sort_order ASC, created_at DESC",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val key = categoryKey(cursor.stringOr("name", ""))
+                    if (key !in categoryIds) categoryIds[key] = cursor.longOr("id", 0L)
+                    maxCategoryOrder = maxOf(maxCategoryOrder, cursor.intOr("sort_order", 0))
+                }
+            }
+
+            val existingContents = mutableSetOf<String>()
+            db.rawQuery("SELECT content FROM reminders", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    existingContents += cursor.stringOr("content", "").trim()
+                }
+            }
+
+            val fresh = quotes
+                .distinctBy { it.content.trim() }
+                .filter { it.content.trim() !in existingContents }
+            if (fresh.isEmpty()) {
+                db.setTransactionSuccessful()
+                return
+            }
+
+            val now = System.currentTimeMillis()
+            fresh.forEach { quote ->
+                val key = categoryKey(quote.category)
+                if (key !in categoryIds) {
+                    maxCategoryOrder++
+                    val values = ContentValues().apply {
+                        put("name", quote.category)
+                        put("sort_order", maxCategoryOrder)
+                        put("created_at", now)
+                    }
+                    categoryIds[key] = db.insertOrThrow("categories", null, values)
+                }
+            }
+
+            var minOrder = 0
+            db.rawQuery("SELECT MIN(sort_order) FROM reminders", null).use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                    minOrder = cursor.getInt(0)
+                }
+            }
+            fresh.forEachIndexed { index, quote ->
+                val values = ContentValues().apply {
+                    put("content", quote.content)
+                    put("source", quote.source)
+                    put("category_id", categoryIds.getValue(categoryKey(quote.category)))
+                    put("is_favorite", 0)
+                    put("style_json", null as String?)
+                    put("sort_order", minOrder - fresh.size + index)
+                    put("created_at", now)
+                }
+                db.insertOrThrow("reminders", null, values)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
     }
 
@@ -1099,7 +1194,7 @@ class DbHelper private constructor(context: Context) : SQLiteOpenHelper(context,
 
     companion object {
         private const val DATABASE_NAME = "reminders.db"
-        private const val DATABASE_VERSION = 11
+        private const val DATABASE_VERSION = 12
 
         @Volatile
         private var instance: DbHelper? = null

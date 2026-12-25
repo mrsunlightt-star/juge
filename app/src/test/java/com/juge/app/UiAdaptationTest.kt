@@ -117,7 +117,7 @@ class UiAdaptationTest {
     /** 三页签都可见且在窗口内；每一页首屏的关键入口可见、可点、不越界 */
     private fun assertMainScreensUsable() {
         compose.waitForIdle()
-        waitForText("life is hard")
+        waitForText("要了解一个城市")
 
         // 「跃然纸上」：三段页签、分类条右端「全部金句」、底部「录入新句」、种子金句
         listOf("跃然纸上", "个性定制", "我的").forEach { label ->
@@ -128,7 +128,7 @@ class UiAdaptationTest {
         assertWithinWindow(compose.onNodeWithContentDescription("全部金句"), "「全部金句」")
         compose.onNodeWithText("录入新句").assertIsDisplayed()
         assertWithinWindow(compose.onNodeWithText("录入新句"), "「录入新句」")
-        compose.onNodeWithText("life is hard", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("要了解一个城市", substring = true).assertIsDisplayed()
 
         // 「个性定制」：教程卡（首屏第一条入口）
         compose.onNodeWithText("个性定制").performClick()

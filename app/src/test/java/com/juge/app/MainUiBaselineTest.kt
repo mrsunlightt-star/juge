@@ -119,8 +119,8 @@ class MainUiBaselineTest {
      */
     @Test
     fun `删除金句先弹二次确认`() {
-        // 第三张种子金句的文案全库唯一（第一句与组件预览默认文案相同，选择器会歧义）
-        compose.onAllNodesWithText("life is hard, always", substring = true).onFirst()
+        // 首屏第一张内置金句的文案全库唯一（老种子「弱小和无知…」与组件预览默认文案相同，选择器会歧义）
+        compose.onAllNodesWithText("要了解一个城市", substring = true).onFirst()
             .performTouchInput {
                 // 手写长按时序（按下→停满长按阈值→抬起），等价于长按手势
                 down(center)
@@ -134,7 +134,7 @@ class MainUiBaselineTest {
     }
 
     /**
-     * 分类快速切换后回到「全部」，三张金句都必须直接可见。
+     * 分类快速切换后回到「全部」，首屏内置金句必须直接可见。
      *
      * 回归背景：卡片曾包在逐项的 AnimatedVisibility 里。从「文学」切回「全部」时，
      * LazyColumn 保留旧条目的滚动位置、入场状态又可能停在不可见帧，结果第一张卡片
@@ -150,9 +150,8 @@ class MainUiBaselineTest {
         categoryChip("全部").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("life is hard", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("断章", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("三体", substring = true).assertIsDisplayed()
+        // v12 起内置金句排在最顶：加缪《鼠疫》稳居首屏第一张
+        compose.onNodeWithText("要了解一个城市", substring = true).assertIsDisplayed()
     }
 
     // 分类 chip 是互斥单选：2026-12 起语义角色从 Checkbox 更正为 RadioButton

@@ -3,6 +3,7 @@ package com.juge.app
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import com.juge.app.data.BuiltInQuotes
 import com.juge.app.data.DbHelper
 import com.juge.app.data.ReminderImportItem
 import com.juge.app.data.WidgetConfig
@@ -40,6 +41,137 @@ class DbHelperTest {
         context = RuntimeEnvironment.getApplication()
         resetDbSingleton()
         db = DbHelper.getInstance(context)
+    }
+
+    @Test
+    fun `全新安装写入内置金句且不新增默认分类`() {
+        val expected = BuiltInQuotes.quotes
+        val all = db.getAllReminders()
+        val categoryNames = db.getAllCategories().associate { it.id to it.name }
+
+        // 内置金句排在最顶，顺序与定义一致
+        assertEquals(expected.map { it.content }, all.take(expected.size).map { it.content })
+        expected.forEach { quote ->
+            val saved = all.single { it.content == quote.content }
+            assertEquals(quote.source, saved.source)
+            assertEquals(quote.category, categoryNames[saved.categoryId])
+            assertFalse("内置金句不应替用户预设收藏", saved.isFavorite)
+        }
+        // 分类沿用内置三个目录：文学 / 诗歌 / 激励
+        assertEquals(listOf("文学", "诗歌", "激励"), db.getAllCategories().map { it.name })
+        // 三条老种子仍然在文库里
+        val contents = all.map { it.content }
+        assertTrue("弱小和无知不是生存的障碍，傲慢才是。" in contents)
+        assertTrue("life is hard, always" in contents)
+        assertTrue(contents.any { it.contains("你站在桥上看风景") })
+    }
+
+    @Test
+    fun `内置金句定义满足落库约束`() {
+        val quotes = BuiltInQuotes.quotes
+        assertTrue(quotes.isNotEmpty())
+        assertEquals("内置金句正文不应重复", quotes.size, quotes.map { it.content.trim() }.distinct().size)
+        quotes.forEach { quote ->
+            assertTrue("正文不能为空", quote.content.isNotBlank())
+            assertTrue("正文最多 500 字", quote.content.length <= 500)
+            assertTrue("正文不能带换行，卡片按单段排版", '\n' !in quote.content)
+            assertTrue("出处不能为空", quote.source.isNotBlank())
+            assertTrue("出处最多 120 字", quote.source.length <= 120)
+            assertTrue("分类不能为空", quote.category.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `v11升级补写内置金句 已存在同正文跳过 删掉后不复活`() {
+        resetDbSingleton()
+        val dbPath = context.getDatabasePath("reminders.db")
+        dbPath.parentFile?.mkdirs()
+        val now = 1_700_000_000_000L
+        val duplicated = BuiltInQuotes.quotes.first { it.source == "阿尔贝·加缪《鼠疫》" }
+        SQLiteDatabase.openOrCreateDatabase(dbPath, null).use { old ->
+            old.version = 11
+            old.execSQL(
+                """
+                CREATE TABLE categories (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            old.execSQL(
+                """
+                CREATE TABLE reminders (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    content TEXT NOT NULL,
+                    category_id INTEGER NOT NULL,
+                    is_favorite INTEGER NOT NULL DEFAULT 0,
+                    style_json TEXT,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    source TEXT NOT NULL DEFAULT '',
+                    created_at INTEGER NOT NULL,
+                    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            old.execSQL(
+                """
+                CREATE TABLE widget_config (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    source TEXT NOT NULL DEFAULT '',
+                    size_type TEXT NOT NULL DEFAULT '4x2',
+                    style_json TEXT,
+                    auto_created INTEGER NOT NULL DEFAULT 0
+                )
+                """.trimIndent()
+            )
+            // 只保留文学、激励：诗歌目录由本次迁移补建
+            old.execSQL("INSERT INTO categories (id, name, sort_order, created_at) VALUES (1, '文学', 1, $now)")
+            old.execSQL("INSERT INTO categories (id, name, sort_order, created_at) VALUES (2, '激励', 3, $now)")
+            old.execSQL(
+                "INSERT INTO reminders (content, category_id, is_favorite, sort_order, source, created_at) " +
+                    "VALUES ('弱小和无知不是生存的障碍，傲慢才是。', 1, 1, 0, '刘慈欣《三体》', $now)"
+            )
+            old.execSQL(
+                "INSERT INTO reminders (content, category_id, is_favorite, sort_order, source, created_at) " +
+                    "VALUES ('life is hard, always', 2, 0, 1, '', $now)"
+            )
+            // 用户自己提前录过加缪这句（且归在文学目录）：迁移必须跳过，保留用户原来的分类与出处
+            old.execSQL(
+                "INSERT INTO reminders (content, category_id, is_favorite, sort_order, source, created_at) " +
+                    "VALUES (?, 1, 0, 2, ?, $now)",
+                arrayOf(duplicated.content, "我自己的出处"),
+            )
+        }
+
+        val upgraded = DbHelper.getInstance(context)
+        val all = upgraded.getAllReminders()
+        val categories = upgraded.getAllCategories()
+
+        // 每条内置金句在库里恰好一份；用户已有的加缪那句未被覆盖
+        BuiltInQuotes.quotes.forEach { quote ->
+            assertEquals(quote.content, 1, all.count { it.content == quote.content })
+        }
+        val existing = all.single { it.content == duplicated.content }
+        assertEquals("我自己的出处", existing.source)
+        assertEquals(1L, existing.categoryId)
+
+        // 缺的「诗歌」目录补建在排序末尾
+        assertEquals(listOf("文学", "激励", "诗歌"), categories.sortedBy { it.sortOrder }.map { it.name })
+        // 新写入的 5 条排在原先全部金句之前，顺序保持定义顺序
+        val fresh = BuiltInQuotes.quotes.filter { it.content != duplicated.content }
+        assertEquals(fresh.map { it.content }, all.take(fresh.size).map { it.content })
+        assertEquals(List(fresh.size) { -fresh.size + it }, all.take(fresh.size).map { it.sortOrder })
+
+        // 用户清空文库后重启，不能把内置金句再补回来（迁移只跑一次）
+        upgraded.deleteReminders(all.map { it.id })
+        upgraded.close()
+        resetDbSingleton()
+        val reopened = DbHelper.getInstance(context)
+        assertTrue(reopened.getAllReminders().isEmpty())
     }
 
     /**
@@ -382,10 +514,13 @@ class DbHelperTest {
         }
 
         val upgraded = DbHelper.getInstance(context)
-        val order = upgraded.getAllReminders().map { it.content }
-        assertEquals(listOf("life", "断章", "三体"), order)
-        // 序号连续 0..n-1，后续拖拽排序的整表重写可以无缝衔接
-        assertEquals(listOf(0, 1, 2), upgraded.getAllReminders().map { it.sortOrder })
+        val all = upgraded.getAllReminders()
+        // v12 起升级会补写内置金句并排在最顶
+        assertEquals(BuiltInQuotes.quotes.map { it.content }, all.take(BuiltInQuotes.quotes.size).map { it.content })
+        // 老三条种子的相对顺序与序号不变（life → 断章 → 三体），后续拖拽排序可无缝衔接
+        val legacy = all.filter { it.content in setOf("life", "断章", "三体") }
+        assertEquals(listOf("life", "断章", "三体"), legacy.map { it.content })
+        assertEquals(listOf(0, 1, 2), legacy.map { it.sortOrder })
     }
 
     @Test

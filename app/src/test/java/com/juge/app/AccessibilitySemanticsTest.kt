@@ -268,7 +268,7 @@ class MainClickableLabelAuditTest {
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline) {
             compose.waitForIdle()
-            val found = compose.onAllNodesWithText("life is hard", substring = true)
+            val found = compose.onAllNodesWithText("要了解一个城市", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
             if (found) return
             Thread.sleep(50)
