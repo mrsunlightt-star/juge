@@ -1,7 +1,12 @@
 package com.juge.app.ui.main
 
 import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -47,8 +52,20 @@ import com.juge.app.ui.AppIcons
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * 预览区内的同步回执。
+ *
+ * [id] 每次点按自增：同一条文案连续点按也要重新出现并重新计时，
+ * 不能因为文案相同被 equals 判成没变化。
+ */
+data class SyncHint(val message: String, val id: Long)
+
+/** 同步回执在预览区停留的时长；到点后自动淡出。 */
+internal const val SYNC_HINT_LINGER_MS = 2_000L
 
 /**
  * 预览过渡的展示槽位：一个「样式身份 key + 该 key 当前应展示的位图」。
@@ -85,6 +102,9 @@ fun WidgetPreviewPager(
     onSync: (() -> Unit)? = null,
     /** 主视觉 hero 的录制层；非空时预览区悬浮控件走液态玻璃，null 时保持旧实底样式（测试/预览） */
     glassBackdrop: LiquidGlassBackdrop? = null,
+    /** 同步按钮的预览区内回执（贴在按钮上方，自动淡出）；null 表示当前没有提示 */
+    syncHint: SyncHint? = null,
+    onSyncHintExpired: () -> Unit = {},
 ) {
     val context = LocalContext.current
     Box(
@@ -368,6 +388,36 @@ fun WidgetPreviewPager(
                 containerColor = cardBg,
                 overlay = syncOverlay,
             )
+        }
+
+        // 同步回执：贴在同步按钮正上方，二者同处预览区——按钮在顶部、提示在底部时
+        // 用户很容易错过，所以不再走底部 Toast。停留 [SYNC_HINT_LINGER_MS] 后自动淡出。
+        if (syncHint != null) {
+            var visible by remember { mutableStateOf(false) }
+            var message by remember { mutableStateOf(syncHint.message) }
+            LaunchedEffect(syncHint) {
+                message = syncHint.message
+                visible = true
+                delay(SYNC_HINT_LINGER_MS)
+                visible = false
+                delay(AppMotion.FastMs.toLong())
+                onSyncHintExpired()
+            }
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(tween(AppMotion.FastMs)) +
+                    scaleIn(tween(AppMotion.FastMs), initialScale = 0.92f),
+                exit = fadeOut(tween(AppMotion.FastMs)),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    // 同步按钮热区 48dp、底边距 6dp：回执停在按钮上方，不压住按钮
+                    .offset(x = (-4).dp, y = (-58).dp),
+            ) {
+                LiquidGlassLabel(
+                    text = message,
+                    backdrop = glassBackdrop,
+                )
+            }
         }
     }
 }

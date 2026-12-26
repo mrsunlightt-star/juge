@@ -503,20 +503,36 @@ fun MainAppScreen(
     var redeemOpenRequest by remember { mutableStateOf(0L) }
     // 顶栏刷新搬进抽屉后，刷新状态与重读回调都提到这里（页签行的快捷区要用）
     var isRefreshing by remember { mutableStateOf(false) }
-    val reloadAll: () -> Unit = {
-        if (!isRefreshing) {
-            isRefreshing = true
-            scope.installPullToSync(
-                context = context,
-                dbHelper = dbHelper,
-                onReloaded = { rems, cats, configs ->
-                    reminders = rems
-                    categories = cats
-                    widgetConfigs = configs
-                },
-                onSettled = { isRefreshing = false },
-            )
-        }
+    // 同步按钮的预览区内回执（贴在按钮上方）：null 表示当前没有提示；
+    // seq 每次点按自增，保证同一条文案连点也能重新出现并重新计时。
+    var syncHint by remember { mutableStateOf<SyncHint?>(null) }
+    var syncHintSeq by remember { mutableStateOf(0L) }
+    // [announceResult] 只给预览区右下角的同步按钮传 true：同步成功后按「桌面上是否已有组件」
+    // 在预览区内给回执；下拉刷新保持安静，不打扰阅读。
+    fun reloadAll(announceResult: Boolean = false) {
+        if (isRefreshing) return
+        isRefreshing = true
+        // 判据与预览 Pager 同一口径：appWidgetIds 就是桌面上真实存在的组件，
+        // 为空时预览页只是占位（selectedWidgetId == -1），并没有可同步的桌面组件。
+        val hasDesktopWidget = appWidgetIdsState.value.isNotEmpty()
+        scope.installPullToSync(
+            context = context,
+            dbHelper = dbHelper,
+            onReloaded = { rems, cats, configs ->
+                reminders = rems
+                categories = cats
+                widgetConfigs = configs
+            },
+            onSettled = { isRefreshing = false },
+            onSynced = if (announceResult) {
+                {
+                    syncHintSeq += 1L
+                    syncHint = SyncHint(syncResultMessage(hasDesktopWidget), syncHintSeq)
+                }
+            } else {
+                null
+            },
+        )
     }
     // 导入/导出忙碌状态与任务本体都在进程级 QuoteTransferManager 里：
     // 不再用 rememberSaveable 保存瞬态忙碌标记，旋转后任务继续跑、状态由任务真实复位。
@@ -773,8 +789,10 @@ fun MainAppScreen(
                         previewHeightForPage = ::previewHeightForPage,
                         onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } },
                         isSyncing = isRefreshing,
-                        onSync = reloadAll,
+                        onSync = { reloadAll(announceResult = true) },
                         glassBackdrop = heroBackdrop,
+                        syncHint = syncHint,
+                        onSyncHintExpired = { syncHint = null },
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 }
@@ -939,7 +957,7 @@ fun MainAppScreen(
                                 },
                                 onStyleChange = onStyleChange,
                                 onOpenDoc = { showLegalDoc = it },
-                                onPullToSync = reloadAll,
+                                onPullToSync = { reloadAll() },
                                 isSyncing = isRefreshing,
                             )
                             }
@@ -971,7 +989,7 @@ fun MainAppScreen(
                                 onSwipeBack = {
                                     scope.launch { subTabPagerState.animateToPageOnUserInput(0) }
                                 },
-                                onPullToSync = reloadAll,
+                                onPullToSync = { reloadAll() },
                                 isSyncing = isRefreshing,
                                 pagerState = subTabPagerState,
                                 initiallyTutorialExpanded = startTutorialExpanded
