@@ -174,6 +174,17 @@ internal object CardTextRenderer {
                     XiaoheiRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.DINGDING -> {
+                // 钉钉：正文落在浅灰内卡面里、避开左上角图钉（与 DingdingRenderer 共用几何）。
+                val rect = DingdingRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    DingdingRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.FLOWER -> {
                 // 花：正文落在花形下方、卡片内部的留白区（与 FlowerRenderer 共用几何）。
                 // 下沿之外只有纯色卡面，行数余量放到 4dp。

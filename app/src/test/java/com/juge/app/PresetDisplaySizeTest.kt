@@ -83,6 +83,8 @@ class PresetDisplaySizeTest {
             "p_card_no5" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：小黑归类经典风格，设计稿 258×133（`小黑.svg`）、默认 4:2
             "p_xiaohei" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：钉钉归类经典风格，设计稿 252×145（`钉钉 1226.svg`）、默认 4:2
+            "p_dingding" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：落霞与孤鹜齐飞归类明信片风格，设计稿 235×235（`落霞与孤鹜齐飞.svg`）、默认 4:4
             "p_sunset_postcard" to WidgetDisplaySize.SQUARE_4X4,
         )

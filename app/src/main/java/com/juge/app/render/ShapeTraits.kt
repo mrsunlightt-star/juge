@@ -69,6 +69,9 @@ internal enum class ShapeFamily {
     /** 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片 + 右侧正文 */
     XIAOHEI,
 
+    /** 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉 */
+    DINGDING,
+
 }
 
 /**
@@ -197,6 +200,8 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.FU_CARD,
     // 小黑：卡面、相纸、橘边与正文区全部按 outerRect 的比例算；投影由 XiaoheiRenderer 自己画。
     WidgetShape.XIAOHEI,
+    // 钉钉：外框、内卡面、图钉与正文区全部按 outerRect 的比例算（设计稿无投影，不触发内缩）。
+    WidgetShape.DINGDING,
 )
 
 /**
@@ -283,6 +288,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.FU_CARD,
     // 小黑：卡面按设计稿四周留 4px 放投影，卡外那圈必须透壁纸
     WidgetShape.XIAOHEI,
+    // 钉钉：外框按设计稿四周留透明边（图钉也探出卡面），卡外那圈必须透壁纸
+    WidgetShape.DINGDING,
     // 小猫咪：外框与角色之外都是透明区，底色只由 PetFrameRenderer 铺在窗口内
     WidgetShape.LITTLE_KITTEN,
     // 暗夜精灵：框外透明、框内米色纸面自带，不铺任何整卡底色
@@ -318,6 +325,8 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.FU_CARD,
     // 小黑：自定义图只铺进左侧倾斜相纸，整卡铺图会盖掉卡面与橘边
     WidgetShape.XIAOHEI,
+    // 钉钉：自定义图只铺进内卡面，整卡铺图会盖掉橙色外框与图钉
+    WidgetShape.DINGDING,
 )
 
 /**
@@ -390,6 +399,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
 
     // 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片，由 XiaoheiRenderer 绘制
     WidgetShape.XIAOHEI -> ShapeFamily.XIAOHEI
+
+    // 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉，由 DingdingRenderer 绘制
+    WidgetShape.DINGDING -> ShapeFamily.DINGDING
 
     // 画中世界 / 3 号卡片 / 2 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）

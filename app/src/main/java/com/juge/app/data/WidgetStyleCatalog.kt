@@ -802,6 +802,30 @@ internal object WidgetStyleCatalog {
             presetImageResName = "xiaohei",
             authorSignature = "—— 小黑"
         ),
+        // 钉钉 (PRO)：设计稿 `钉钉 1226.svg`（252×145 画布）——橙色圆角外框
+        // `<rect x=7 y=9 w=240 h=128 rx=5 fill=#FFB751>` + 浅灰内卡面
+        // `<rect x=10 y=11 w=235 h=124 rx=5 fill=#F6F6F6>`（左 3px、上/右/下 2px 的橙边），
+        // 左上角压着一枚红色图钉（#EF5343 主体 + 白高光 + #D84141 暗面 + #2D3742 轮廓，
+        // 矢量 `dingding_pin`，探出卡面压在左上角）；整体带 `σ=1 / #FFB751 72%` 橙色光晕与
+        // `σ=2 / 10% 黑` 卡面投影（均无偏移，只落在轮廓外）。
+        // 走路线 A：外框、内卡面、投影与图钉都由 `DingdingRenderer` 现画，没有整卡素材；
+        // 卡面底色可换，自定义背景图只铺进内卡面。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_dingding",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.DINGDING,
+            cornerRadiusDp = 5f, // 设计稿外框与内卡面 rx=5 / 250
+            backgroundColor = Color.parseColor("#F6F6F6"), // 设计稿浅灰内卡面，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP, // 自定义图只铺进内卡面
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#2D3742"), // 图钉轮廓的深蓝灰：压在浅灰卡面上
+            textAlign = "CENTER",
+            showCardShadow = false, // 橙色光晕与黑投影由 DingdingRenderer 按设计稿自己画
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 钉钉"
+        ),
     )
 
     /**
@@ -963,6 +987,7 @@ internal object WidgetStyleCatalog {
         "悬浮直角" to (PRESETS.firstOrNull { it.presetId == "p_floating_right_angle" } ?: PRESETS[0]),
         "福" to (PRESETS.firstOrNull { it.presetId == "p_fu" } ?: PRESETS[0]),
         "小黑" to (PRESETS.firstOrNull { it.presetId == "p_xiaohei" } ?: PRESETS[0]),
+        "钉钉" to (PRESETS.firstOrNull { it.presetId == "p_dingding" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -1082,6 +1107,7 @@ internal object WidgetStyleCatalog {
         "p_card_no5" to "5 号卡片",
         "p_sunset_postcard" to "落霞与孤鹜齐飞",
         "p_xiaohei" to "小黑",
+        "p_dingding" to "钉钉",
     )
 
     /**
