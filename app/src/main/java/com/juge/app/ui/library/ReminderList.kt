@@ -359,11 +359,15 @@ internal fun ReminderList(
                     // 出处独立成行：原先它被写在正文末尾，折行后与正文粘成一句，
                     // 读者分不清哪是引文、哪是作者（v9 起出处存在 source 列）。
                     // 用 caption 档（12sp 三级灰）而不是正文档——出处是注脚，不是内容。
+                    // 位置固定在文本栏右端（用户 2026-12-26 定案）：不论正文长短、出处本身
+                    // 多长，一律贴右，与桌面组件里出处的右对齐保持同一套读法。
                     if (reminder.source.isNotBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         AppText(
                             text = "—— " + reminder.source,
                             role = AppTextRole.caption,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.End,
                         )
                     }
                     // 「哪个组件在用它」：现状每条只显示分类，用户不知道这句是否已经上桌面。
