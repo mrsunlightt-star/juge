@@ -63,6 +63,8 @@ import com.juge.app.ui.swipeBackToPage
 import com.juge.app.ui.swipeForwardToPage
 import com.juge.app.ui.adjust.AdjustTabContent
 import com.juge.app.ui.adjust.SaveBarMode
+import com.juge.app.ui.tutorial.FaqDialog
+import com.juge.app.ui.tutorial.TutorialDialog
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import dev.chrisbanes.haze.ExperimentalHazeApi
@@ -184,6 +186,9 @@ fun MainAppScreen(
     }
     // 协议行打开的协议全文：null / "user" / "privacy" / "license"
     var showLegalDoc by rememberSaveable { mutableStateOf<String?>(null) }
+    /** 图文使用教程与独立「常见问题」浮层：从「我的」页打开，各自独立关闭 */
+    var showTutorial by rememberSaveable { mutableStateOf(false) }
+    var showFaq by rememberSaveable { mutableStateOf(false) }
 
     // 网页付款后浏览器唤起本 App：用 token 换凭证并激活。
     //
@@ -734,6 +739,8 @@ fun MainAppScreen(
         },
         openRedeemRequest = redeemOpenRequest,
     )
+    TutorialDialog(show = showTutorial, onDismiss = { showTutorial = false })
+    FaqDialog(show = showFaq, onDismiss = { showFaq = false })
 
     // 抽屉材质（补丁 5）：默认实底。毛玻璃每帧要实时模糊整屏，低端机可感；
     // 插画饱和度高时还会从卡片缝隙透出来干扰文字。灰度开关写进 AppPrefs，
@@ -1013,6 +1020,8 @@ fun MainAppScreen(
                                 onExportQuotes = { startExportQuotes() },
                                 onImportQuotes = { startImportQuotes() },
                                 onOpenDoc = { showLegalDoc = it },
+                                onOpenTutorial = { showTutorial = true },
+                                onOpenFaq = { showFaq = true },
                                 onSwipeBack = {
                                     scope.launch {
                                         subTabPagerState.animateToPageOnUserInput(

@@ -729,7 +729,9 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                 declaredSizes ?: "-"
             )
 
-            val views = RemoteViews(context.packageName, R.layout.widget_layout)
+            // 大多数风格用「整卡位图」布局；奶油闹钟在确定样式后会换成带原生 AnalogClock 的
+            // widget_clock_layout（见下方 style 门控之后），由桌面进程按系统时间转动指针。
+            var views = RemoteViews(context.packageName, R.layout.widget_layout)
             var currentConfigId = -1L
             // 桌面组件本体是一张位图，读屏只能读到布局里写死的 contentDescription
             // （此前固定为应用名）。把实际展示的金句一起报出来，读屏用户才听得到内容。
@@ -792,6 +794,12 @@ open class ReminderWidgetProvider : AppWidgetProvider() {
                     style = gated
                 }
                 contentDescription = config.content.ifBlank { context.getString(R.string.app_name) }
+
+                // 奶油闹钟：桌面指针走原生 AnalogClock（不依赖本进程刷新），因此换用带时钟控件的布局。
+                // 位图由 renderForWidget 渲染且会跳过烘焙指针（ClockRenderer 读 shape 自行判断）。
+                if (style.shape == com.juge.app.data.WidgetShape.CREAM_CLOCK) {
+                    views = RemoteViews(context.packageName, R.layout.widget_clock_layout)
+                }
 
                 // 使用 Canvas 渲染生成 Bitmap
                 WidgetCanvasRenderer.renderForWidget(

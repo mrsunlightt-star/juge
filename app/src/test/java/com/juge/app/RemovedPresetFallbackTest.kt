@@ -560,4 +560,25 @@ class RemovedPresetFallbackTest {
         }
     }
 
+    @Test
+    fun `2026-12-27 下架的云朵小羊读档后换成小猫咪`() {
+        val migrated = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_cloud_sheep",
+              "shape": "REMOVED_SHAPE",
+              "cornerRadiusDp": 5.0,
+              "backgroundOpacity": 0.9,
+              "presetImageResName": "cloud_sheep"
+            }
+            """.trimIndent()
+        )
+        assertEquals("p_little_kitten", migrated.presetId)
+        assertEquals(WidgetShape.LITTLE_KITTEN, migrated.shape)
+        assertEquals("little_kitten", migrated.presetImageResName)
+        assertNotEquals("迁移后不应继续引用已删除素材", "cloud_sheep", migrated.presetImageResName)
+        assertEquals(5f, migrated.cornerRadiusDp)
+        assertEquals(0.9f, migrated.backgroundOpacity)
+    }
+
 }

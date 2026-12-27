@@ -72,6 +72,12 @@ internal enum class ShapeFamily {
     /** 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉 */
     DINGDING,
 
+    /** 便签：浅黄圆角卡 + 上下两排灰蓝图标（返回 / 更多 / 清单 / 相机 / 调色板 / 编辑） */
+    NOTE,
+
+    /** 奶油闹钟：左侧双铃小闹钟（原生 AnalogClock 走针）+ 右侧正文 */
+    CLOCK,
+
 }
 
 /**
@@ -202,6 +208,11 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.XIAOHEI,
     // 钉钉：外框、内卡面、图钉与正文区全部按 outerRect 的比例算（设计稿无投影，不触发内缩）。
     WidgetShape.DINGDING,
+    // 便签：卡面、图标与正文区全部按 outerRect 的比例算；投影由 NoteRenderer 自己画，不触发内缩。
+    WidgetShape.NOTE,
+    // 奶油闹钟：卡面、装饰层、表盘与正文区全部按 outerRect 的比例算，内缩不会溢出；
+    // 预设不开整卡投影（showCardShadow=false），实际内缩为 0。
+    WidgetShape.CREAM_CLOCK,
 )
 
 /**
@@ -290,6 +301,8 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.XIAOHEI,
     // 钉钉：外框按设计稿四周留透明边（图钉也探出卡面），卡外那圈必须透壁纸
     WidgetShape.DINGDING,
+    // 便签：卡面按设计稿四周留投影边，卡外那圈必须透壁纸
+    WidgetShape.NOTE,
     // 小猫咪：外框与角色之外都是透明区，底色只由 PetFrameRenderer 铺在窗口内
     WidgetShape.LITTLE_KITTEN,
     // 暗夜精灵：框外透明、框内米色纸面自带，不铺任何整卡底色
@@ -327,6 +340,8 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.XIAOHEI,
     // 钉钉：自定义图只铺进内卡面，整卡铺图会盖掉橙色外框与图钉
     WidgetShape.DINGDING,
+    // 便签：自定义图只铺进卡面，整卡铺图会盖掉卡外投影透明边与图标
+    WidgetShape.NOTE,
 )
 
 /**
@@ -403,6 +418,9 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉，由 DingdingRenderer 绘制
     WidgetShape.DINGDING -> ShapeFamily.DINGDING
 
+    // 便签：浅黄圆角卡 + 上下两排灰蓝图标，由 NoteRenderer 绘制
+    WidgetShape.NOTE -> ShapeFamily.NOTE
+
     // 画中世界 / 3 号卡片 / 2 号卡片：
     // 图片容器与文本区由代码按比例摆，图片是容器里的内容（可替换）
     WidgetShape.PICTURE_WORLD,
@@ -421,6 +439,10 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 小猫咪 / 暗夜精灵：框与角色装饰都由素材提供，正文几何与可选承托层走萌宠花框
     WidgetShape.LITTLE_KITTEN,
     WidgetShape.NIGHT_ELF -> ShapeFamily.PET_FRAME
+
+    // 奶油闹钟：卡面由管线铺底色；装饰层、表盘与指针由 ClockRenderer 绘制，
+    // 桌面上的指针交给 RemoteViews 里的原生 AnalogClock 按系统时间走针
+    WidgetShape.CREAM_CLOCK -> ShapeFamily.CLOCK
 
     WidgetShape.TORN_PAPER -> ShapeFamily.TORN_PAPER
     WidgetShape.FEATHER_LETTER -> ShapeFamily.FEATHER_LETTER

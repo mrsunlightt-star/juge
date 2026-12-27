@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="gHand" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#66503F"/>
+    <stop offset="0.55" stop-color="#4A362B"/>
+    <stop offset="1" stop-color="#36261E"/>
+  </linearGradient>
+  <radialGradient id="gGold" cx="34%" cy="28%" r="82%">
+    <stop offset="0" stop-color="#FFF2B8"/>
+    <stop offset="0.5" stop-color="#FAD062"/>
+    <stop offset="1" stop-color="#DFA13A"/>
+  </radialGradient>
+</defs>
+<rect x="494" y="210" width="36" height="366" rx="18" fill="url(#gHand)"/><circle cx="512" cy="512" r="48" fill="url(#gHand)"/><rect x="505" y="244" width="8" height="150" rx="4" fill="#FFFFFF" opacity="0.17"/><circle cx="512" cy="512" r="20" fill="url(#gGold)" stroke="#D69B3C" stroke-width="3"/><ellipse cx="506" cy="505" rx="6.5" ry="4.5" fill="#FFF5CC" opacity="0.9"/></svg>

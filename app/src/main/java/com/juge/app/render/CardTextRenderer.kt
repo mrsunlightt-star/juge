@@ -185,6 +185,17 @@ internal object CardTextRenderer {
                     DingdingRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
+            WidgetShape.NOTE -> {
+                // 便签：正文落在上下两排图标之间的卡面留白（与 NoteRenderer 共用几何）。
+                val rect = NoteRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    NoteRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
             WidgetShape.FLOWER -> {
                 // 花：正文落在花形下方、卡片内部的留白区（与 FlowerRenderer 共用几何）。
                 // 下沿之外只有纯色卡面，行数余量放到 4dp。
@@ -195,6 +206,19 @@ internal object CardTextRenderer {
                     rect.top,
                     rect.height(),
                     FlowerRenderer.TEXT_BOTTOM_PADDING_DP,
+                )
+            }
+            WidgetShape.CREAM_CLOCK -> {
+                // 奶油闹钟：正文落在左侧闹钟右边的留白区（与 ClockRenderer 共用几何）。
+                // 右上太阳/云与右下花枝登记为障碍：压到它们的行逐行收窄，其余行用满宽。
+                val rect = ClockRenderer.textRect(outerRect)
+                TextBox(
+                    rect.left,
+                    rect.width(),
+                    rect.top,
+                    rect.height(),
+                    ClockRenderer.TEXT_BOTTOM_PADDING_DP,
+                    obstacles = ClockRenderer.obstacleRects(outerRect),
                 )
             }
             WidgetShape.FLOATING_RIGHT_ANGLE -> {

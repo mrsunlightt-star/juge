@@ -62,7 +62,8 @@ android {
         // 2026-12-11 上线前审查的修复（系统栏 inset、支付失败态、退款撤回等）。
         // 版本号必须在每次发版前递增：商店按 versionCode 判断新包，官网的
         // 「风格 / 形状 / 字体」数量文案也要与这一版安装包同步。
-        versionCode = 5
+        // 2026-12-26：教程与常见问题测试包。手机已装 versionCode 6，顺延到 7 以支持覆盖安装。
+        versionCode = 7
         versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

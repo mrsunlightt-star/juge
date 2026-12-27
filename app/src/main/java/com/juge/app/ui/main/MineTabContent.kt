@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.juge.app.data.AppFontSize
 import com.juge.app.data.CrashReporter
@@ -143,6 +144,10 @@ internal fun MineTabContent(
     fontSize: AppFontSize = AppFontSize.STANDARD,
     onFontSizeChange: (AppFontSize) -> Unit = {},
     onOpenDoc: (String) -> Unit,
+    /** 打开图文使用教程（会员卡正下方入口） */
+    onOpenTutorial: () -> Unit = {},
+    /** 打开独立「常见问题」页（「字体许可」下方入口） */
+    onOpenFaq: () -> Unit = {},
     modifier: Modifier = Modifier,
     /** 仅调试包：内存中切换会员与非会员界面（不改写本机激活记录） */
     onDebugMembershipChange: ((Boolean) -> Unit)? = null,
@@ -189,6 +194,9 @@ internal fun MineTabContent(
             )
         }
 
+        // 使用教程入口：紧跟在会员卡下方，是「我的」页唯一的新手引导入口。
+        TutorialEntryCard(onClick = onOpenTutorial)
+
         // 分组标题已去掉（2026-12 用户要求）：只保留内容与分组底部发丝线。
         // 主题、字号、金句导入/导出同属「外观与本机数据」；
         // 导入和导出都读写本机数据，不是 PRO 权益。
@@ -230,6 +238,7 @@ internal fun MineTabContent(
                 AppFormRow(label = "用户协议", horizontalPadding = 0.dp, onClick = { onOpenDoc("user") })
                 AppFormRow(label = "隐私政策", horizontalPadding = 0.dp, onClick = { onOpenDoc("privacy") })
                 AppFormRow(label = "字体许可", horizontalPadding = 0.dp, onClick = { onOpenDoc("license") })
+                AppFormRow(label = "常见问题", horizontalPadding = 0.dp, onClick = onOpenFaq)
             }
             // 设计稿「关于」里加了版本号：放在分组底部的小字，不占行高也不可点
             Spacer(modifier = Modifier.height(8.dp))
@@ -326,6 +335,81 @@ internal fun MineTabContent(
             onExportQuotes()
         },
     )
+}
+
+/**
+ * 使用教程入口卡：与鸿蒙版同一位置（会员卡正下方）与同一视觉语言。
+ * 整行可点，视觉 64dp 高；点击后由宿主拉起 [com.juge.app.ui.tutorial.TutorialDialog]。
+ */
+@Composable
+private fun TutorialEntryCard(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    AppSectionCard(
+        contentPadding = PaddingValues(16.dp),
+        animateSize = false,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = "打开使用教程",
+                    onClick = onClick,
+                )
+                .bouncyPress(interaction),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(surfaceSubtle),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppIcon(
+                    res = AppIcons.book,
+                    contentDescription = null,
+                    tint = accentBlue,
+                    size = 20.dp,
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppText(text = "使用教程", role = AppTextRole.bodyStrong)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    AppText(
+                        text = "图文",
+                        role = AppTextRole.micro,
+                        color = accentBlue,
+                        modifier = Modifier
+                            .background(surfaceSubtle, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                AppText(
+                    text = "从选句到桌面卡片，一步步教你上手",
+                    role = AppTextRole.caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            AppIcon(
+                res = AppIcons.chevronRight,
+                contentDescription = null,
+                tint = accentBlue,
+                size = 16.dp,
+            )
+        }
+    }
 }
 
 /**

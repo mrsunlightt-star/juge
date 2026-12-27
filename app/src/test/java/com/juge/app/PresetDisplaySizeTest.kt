@@ -79,12 +79,16 @@ class PresetDisplaySizeTest {
             // 产品点名：小猫咪 / 暗夜精灵归类萌宠风格，素材 2048×1024、默认 4:2
             "p_little_kitten" to WidgetDisplaySize.WIDE_4X2,
             "p_night_elf" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：奶油闹钟归类经典风格，左侧 38% 时钟栏 + 右侧正文、默认 4:2
+            "p_cream_clock" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：5 号卡片归类经典风格，设计稿 250×125（`5 号卡片.svg`）、默认 4:2
             "p_card_no5" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：小黑归类经典风格，设计稿 258×133（`小黑.svg`）、默认 4:2
             "p_xiaohei" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：钉钉归类经典风格，设计稿 252×145（`钉钉 1226.svg`）、默认 4:2
             "p_dingding" to WidgetDisplaySize.WIDE_4X2,
+            // 产品点名：便签归类经典风格，设计稿 254×129（`便签.svg`）、默认 4:2
+            "p_note" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：落霞与孤鹜齐飞归类明信片风格，设计稿 235×235（`落霞与孤鹜齐飞.svg`）、默认 4:4
             "p_sunset_postcard" to WidgetDisplaySize.SQUARE_4X4,
         )

@@ -219,6 +219,17 @@ enum class WidgetShape(val displayName: String) {
     // 光晕与 10% 黑/σ=2 卡面投影。卡面底色可换，自定义背景图只铺进内卡面；
     // 归类经典风格、默认 4×2。
     DINGDING("钉钉"),
+    // 便签：254×129 设计稿（`便签.svg`）——浅黄 #FFF1AB 圆角卡（rx=5），上下两排灰蓝图标
+    // （#948E8E，矢量 `note_*`）：左上返回、右上更多、底部清单 / 相机 / 调色板 / 编辑，
+    // 卡外带 `dilate 1 / dy=1 / σ=0.5 / 25% 黑` 投影。卡面底色可换，自定义图只铺进卡面；
+    // 归类经典风格、默认 4×2。
+    NOTE("便签"),
+    // 奶油闹钟：4×2 经典风格——左侧一只双铃奶油色小闹钟（奶油色圆角卡 #FFF4DC、
+    // #E8C791 内虚线框、右上太阳与云、右下雏菊花枝），右侧留白排正文。
+    // 表盘/时针/分针是独立位图素材，桌面由原生 AnalogClock 按系统时间走针
+    // （见 layout/widget_clock_layout.xml）；App 预览由 ClockRenderer 画固定 10:10。
+    // 归类经典风格、默认 4×2。
+    CREAM_CLOCK("奶油闹钟"),
 }
 
 /**
@@ -678,6 +689,10 @@ data class WidgetStyle(
             // 与素材 floating_photo 一并删除），旧组件迁到同为经典行、4×2、左侧可换图片容器 +
             // 右侧正文区的 2 号卡片。
             "p_floating_photo" to "p_card_no2",
+            // 2026-12-27 下架：云朵小羊整款删除（预设、形状 CLOUD_SHEEP、专属障碍块与素材
+            // cloud_sheep 一并删除），旧组件迁到同为 4×2 萌宠横框、窗口由代码铺可换色底板的
+            // 小猫咪。
+            "p_cloud_sheep" to "p_little_kitten",
         )
 
         /**

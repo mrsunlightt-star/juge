@@ -9,6 +9,7 @@ import com.juge.app.render.DingdingRenderer
 import com.juge.app.render.FloatingRightAngleRenderer
 import com.juge.app.render.FlowerRenderer
 import com.juge.app.render.FuCardRenderer
+import com.juge.app.render.NoteRenderer
 import com.juge.app.render.RenderScene
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,6 +56,7 @@ class RendererOwnershipTest {
             WidgetShape.FLOWER -> FlowerRenderer.drawChrome(scene)
             WidgetShape.FU_CARD -> FuCardRenderer.drawChrome(scene)
             WidgetShape.DINGDING -> DingdingRenderer.drawChrome(scene)
+            WidgetShape.NOTE -> NoteRenderer.drawChrome(scene)
             WidgetShape.FLOATING_RIGHT_ANGLE -> FloatingRightAngleRenderer.drawChrome(scene)
             else -> error("unexpected shape $shape")
         }
@@ -66,6 +68,7 @@ class RendererOwnershipTest {
             WidgetShape.FLOWER,
             WidgetShape.FU_CARD,
             WidgetShape.DINGDING,
+            WidgetShape.NOTE,
             WidgetShape.FLOATING_RIGHT_ANGLE,
         )) {
             val (scene, bg) = sceneFor(shape, alpha = 0f, fromCache = false)
@@ -85,6 +88,7 @@ class RendererOwnershipTest {
             WidgetShape.FLOWER,
             WidgetShape.FU_CARD,
             WidgetShape.DINGDING,
+            WidgetShape.NOTE,
             WidgetShape.FLOATING_RIGHT_ANGLE,
         )) {
             val (scene, bg) = sceneFor(shape, alpha = 0f, fromCache = true)

@@ -826,6 +826,57 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             authorSignature = "—— 钉钉"
         ),
+        // 便签 (PRO)：设计稿 `便签.svg`（254×129 画布）——浅黄圆角卡
+        // `<rect x=2 y=1 width=250 height=125 rx=5 fill=#FFF1AB>`（四周留透明边放投影），
+        // 卡外投影 `dilate 1 / dy=1 / σ=0.5 / 25% 黑`（`feComposite out`，只落在卡面外沿）。
+        // 上下两排灰蓝图标（#948E8E）：左上返回箭头 x 11.6~21.34 / y 4.05~11.95、
+        // 右上圆形更多钮 x 233.92~244.08 / y 5.11~14.60、底部清单 x 20~33.01 / y 111.5~122.5、
+        // 相机 x 83.94~97.06 / y 112~123.5、调色板 x 158.82~170.18 / y 111.91~123.83、
+        // 编辑 x 220.61~232.39 / y 112.5~123.5，由 `tools/svg_to_vectordrawable.py` 导出为
+        // 六枚矢量 `note_*`（保留原稿 #948E8E）。
+        // 走路线 A：卡面与投影由 `NoteRenderer` 现画，卡面底色可换；自定义图只铺进卡面，
+        // 图标按卡面宽度等比缩放、分别贴合上下沿，4×4 也不会被拉扁。
+        // 正文落在上下图标行之间的留白，归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_note",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.NOTE,
+            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 250
+            backgroundColor = Color.parseColor("#FFF1AB"), // 设计稿浅黄卡面，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP, // 自定义图只铺进卡面
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#5F5646"), // 深暖灰：压在浅黄卡面上
+            textAlign = "CENTER",
+            showCardShadow = false, // 卡面投影由 NoteRenderer 按设计稿自己画
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 便签"
+        ),
+        // 奶油闹钟 (PRO)：4×2 经典风格——奶油色圆角卡（#FFF4DC，可换色 / 可换背景图）上
+        // 一圈 #E8C791 内虚线框；左侧 38% 为双铃奶油色小闹钟（表盘素材 `clock_dial` 已烘入
+        // 珊瑚色双铃、金色表壳、刻度与 12/3/6/9 数字；时针/分针是独立透明素材），
+        // 右侧 62% 排正文。走路线 A：卡面底色由管线铺，装饰层（`clock_decor`）、表盘与
+        // 预览指针由 `ClockRenderer` 摆放；桌面组件的指针由原生 `AnalogClock` 按系统时间走针
+        // （布局 `widget_clock_layout.xml`，不需要定时刷新或闹钟权限）。
+        // 正文 x 44%~95% / y 17%~83%，右上太阳/云与右下花枝登记为障碍块逐行让位。
+        // app 内预览固定 10:10。归类经典风格、默认 4×2。
+        WidgetStyle(
+            presetId = "p_cream_clock",
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
+            shape = WidgetShape.CREAM_CLOCK,
+            cornerRadiusDp = 9f, // 卡面圆角：设计稿 72 / 2048 × 250dp ≈ 8.8dp；仍允许用户调节
+            backgroundColor = Color.parseColor("#FFF4DC"), // 奶油色卡面，可换色
+            backgroundOpacity = 1f,
+            bgImageScaleMode = ImageScaleMode.CENTER_CROP,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 18f,
+            fontColor = Color.parseColor("#5A4334"), // 深可可：压在奶油卡面上（对比度 > 8:1）
+            textAlign = "CENTER",
+            showCardShadow = false,
+            cardBorderWidthDp = 0f,
+            authorSignature = "—— 奶油闹钟"
+        ),
     )
 
     /**
@@ -988,6 +1039,9 @@ internal object WidgetStyleCatalog {
         "福" to (PRESETS.firstOrNull { it.presetId == "p_fu" } ?: PRESETS[0]),
         "小黑" to (PRESETS.firstOrNull { it.presetId == "p_xiaohei" } ?: PRESETS[0]),
         "钉钉" to (PRESETS.firstOrNull { it.presetId == "p_dingding" } ?: PRESETS[0]),
+        "便签" to (PRESETS.firstOrNull { it.presetId == "p_note" } ?: PRESETS[0]),
+        // 奶油闹钟：2026-12-27 新增的 4×2 经典风格（左侧双铃闹钟按系统时间走针）。
+        "奶油闹钟" to (PRESETS.firstOrNull { it.presetId == "p_cream_clock" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     // 明信片行**首位**的整幅贴图预设：按产品要求排在明信片风格第一个。
@@ -1108,6 +1162,8 @@ internal object WidgetStyleCatalog {
         "p_sunset_postcard" to "落霞与孤鹜齐飞",
         "p_xiaohei" to "小黑",
         "p_dingding" to "钉钉",
+        "p_note" to "便签",
+        "p_cream_clock" to "奶油闹钟",
     )
 
     /**

@@ -60,6 +60,14 @@ internal class RenderScene(
     val bitmap: Bitmap,
     /** 独立出处；为空时 [quoteSource] 会从正文尾部兼容识别（历史配置） */
     val source: String = "",
+    /**
+     * 桌面端是否已有原生走针的时钟控件叠在卡面上（奶油闹钟专用）。
+     *
+     * 为 true 时 `ClockRenderer` 只画表盘与装饰、跳过烘焙指针，把指针交给
+     * `widget_clock_layout.xml` 里的 `AnalogClock` 按系统时间绘制；
+     * App 内预览 / 缩略图走默认 false，由渲染器烘焙 10:10 的示例指针（画面稳定可复现）。
+     */
+    val nativeClockOverlay: Boolean = false,
 ) {
     val canvas = Canvas(bitmap)
 
@@ -307,6 +315,7 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.FU_CARD ||
                 traits.family == ShapeFamily.XIAOHEI ||
                 traits.family == ShapeFamily.DINGDING ||
+                traits.family == ShapeFamily.NOTE ||
                 style.shape == WidgetShape.POST
         if (!style.backgroundImagePath.isNullOrEmpty() && customBgConsumed) {
             try {
@@ -399,6 +408,10 @@ internal object WidgetRenderPipeline {
             ShapeFamily.XIAOHEI -> XiaoheiRenderer.drawChrome(scene)
             // 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉
             ShapeFamily.DINGDING -> DingdingRenderer.drawChrome(scene)
+            // 便签：浅黄圆角卡 + 上下两排灰蓝图标
+            ShapeFamily.NOTE -> NoteRenderer.drawChrome(scene)
+            // 奶油闹钟：装饰层 + 双铃闹钟表盘（预览时烘焙 10:10 指针，桌面交给原生 AnalogClock）
+            ShapeFamily.CLOCK -> ClockRenderer.drawChrome(scene)
             // 帖文：白卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享图标
             ShapeFamily.POST -> PostRenderer.drawChrome(scene)
             // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板

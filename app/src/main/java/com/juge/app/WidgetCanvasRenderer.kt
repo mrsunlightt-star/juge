@@ -63,7 +63,12 @@ object WidgetCanvasRenderer {
         val dimensions = calculateWidgetRenderDimensions(
             widthDp, heightDp, metrics.density, metrics.widthPixels, metrics.heightPixels
         )
-        return renderBitmap(context, widthDp, heightDp, content, style, source, dimensions)
+        return renderBitmap(
+            context, widthDp, heightDp, content, style, source, dimensions,
+            // 奶油闹钟的桌面组件由 RemoteViews 里的原生 AnalogClock 走针，位图不再烘焙指针；
+            // App 内预览 / 缩略图 / 单测走 render()，仍烘焙固定的示例指针。
+            nativeClockOverlay = style.shape == com.juge.app.data.WidgetShape.CREAM_CLOCK,
+        )
     }
 
     /**
@@ -91,7 +96,8 @@ object WidgetCanvasRenderer {
         content: String,
         style: WidgetStyle,
         source: String,
-        dimensions: RenderDimensions? = null
+        dimensions: RenderDimensions? = null,
+        nativeClockOverlay: Boolean = false,
     ): Bitmap {
         // 将 dp 尺寸转为像素，增加 RENDER_DENSITY_SCALE 倍分辨率防止桌面模糊
         val scale = dimensions?.scale ?: context.resources.displayMetrics.density
@@ -108,7 +114,8 @@ object WidgetCanvasRenderer {
         try {
             // 1. 形状裁切路径：随 RenderScene 一起算定
             val scene = RenderScene(
-                context, content, style, scale, densityScale, targetWidth, targetHeight, bitmap, source
+                context, content, style, scale, densityScale, targetWidth, targetHeight, bitmap, source,
+                nativeClockOverlay,
             )
             // 2. 整卡投影与底色
             WidgetRenderPipeline.drawCardBackground(scene)
