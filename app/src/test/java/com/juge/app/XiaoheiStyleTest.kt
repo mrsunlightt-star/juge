@@ -58,7 +58,7 @@ class XiaoheiStyleTest {
         assertEquals(WidgetDisplaySize.WIDE_4X2, style.bestDisplaySize)
         assertEquals(WidgetShape.XIAOHEI, style.shape)
         assertEquals("xiaohei", style.presetImageResName)
-        assertTrue("小黑是会员风格", WidgetStyle.isProPreset(style))
+        assertFalse("小黑 2026-12-28 起为免费脸面款", WidgetStyle.isProPreset(style))
         assertEquals("小黑", WidgetStyle.presetDisplayName(style))
         assertEquals("—— 小黑", style.authorSignature)
     }

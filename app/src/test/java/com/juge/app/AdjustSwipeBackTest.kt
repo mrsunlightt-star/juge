@@ -63,10 +63,15 @@ class AdjustSwipeBackTest {
     @Test
     fun `字号行距字间距只显示数值不显示单位`() {
         openAdjust()
-        compose.onNodeWithText("19").assertIsDisplayed()
-        compose.onNodeWithText("1.0").assertIsDisplayed()
-        compose.onNodeWithText("0.00").assertIsDisplayed()
-        listOf("19 sp", "1.0x", "0.00 em").forEach { withUnit ->
+        val style = com.juge.app.data.WidgetStyle.DEFAULT
+        compose.onNodeWithText("${style.fontSizeSp.toInt()}").assertIsDisplayed()
+        compose.onNodeWithText("%.1f".format(style.lineSpacingMultiplier)).assertIsDisplayed()
+        compose.onNodeWithText("%.2f".format(style.letterSpacing)).assertIsDisplayed()
+        listOf(
+            "${style.fontSizeSp.toInt()} sp",
+            "%.1fx".format(style.lineSpacingMultiplier),
+            "%.2f em".format(style.letterSpacing),
+        ).forEach { withUnit ->
             compose.onAllNodesWithText(withUnit).assertCountEquals(0)
         }
     }
@@ -110,10 +115,12 @@ class AdjustSwipeBackTest {
         val before = centerOf("字间距")
         rightSwipeAt(before)
         assertOnLibrary()
-        // 回到定制页确认值没被这次滑动改掉（字间距默认 0.00，界面只显示数值）
+        // 回到定制页确认值没被这次滑动改掉（界面只显示数值，不带单位）
         compose.onNodeWithText("个性定制").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("0.00").assertIsDisplayed()
+        compose.onNodeWithText(
+            "%.2f".format(com.juge.app.data.WidgetStyle.DEFAULT.letterSpacing)
+        ).assertIsDisplayed()
     }
 
     /** 形状面板的数值步进行右滑：必须翻回「跃然纸上」 */

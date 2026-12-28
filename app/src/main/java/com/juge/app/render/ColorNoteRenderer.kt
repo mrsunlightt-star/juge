@@ -13,14 +13,14 @@ import com.juge.app.R
  * 彩色便签：蓝紫圆角便签 + 左上角白色「#1」角标。
  *
  * 设计稿 `彩色便签.svg`（258×133 画布）实测：
- * - 卡面：`rect x=4 y=0 width=250 height=125 rx=5 fill=#6F8BEF`，即卡面左右各留 4px、
+ * - 卡面：`rect x=4 y=0 width=250 height=125 rx=5 fill=#2B5B84`，即卡面左右各留 4px、
  *   底部留 8px 给投影，卡面本身并不铺满整张画布；
  * - 投影：`feOffset dy=4` + `feGaussianBlur stdDeviation=2` + 25% 黑，只落在卡面外沿，
  *   设计稿的滤镜区域就是整张 133px 高画布，所以下沿会被画布切掉一点；
  * - 角标：左上角白色「#1」字形轮廓，包围盒 x 14.34~33.24 / y 9.45~24，
  *   由 `tools/svg_to_vectordrawable.py` 导出成矢量 `color_note_1`（不是系统字体）。
  *
- * 与「蓝色便签」（`BLUE_NOTE`，顶部 NOTE + 信息钮 + 底部签条）是两款不同的风格：
+ * 与「蓝色便签」（`BLUE_NOTE`，顶部 NOTE + 底部签条）是两款不同的风格：
  * 这款整卡只有一块纯色卡面与一枚角标，正文落在角标下方的留白区。
  */
 internal object ColorNoteRenderer {
@@ -99,7 +99,7 @@ internal object ColorNoteRenderer {
     /**
      * 画投影、卡面与角标。
      *
-     * 卡面底色跟「小组件背景颜色」与「背景不透明度」走（默认 #6F8BEF）；
+     * 卡面底色跟「小组件背景颜色」与「背景不透明度」走（默认 #2B5B84）；
      * 自定义背景图只铺进卡面，不会盖到卡外那圈透明投影区。
      *
      * 卡面由本渲染器自己摆（形状登记在 `OWN_BACKGROUND_SHAPES`，管线不再整卡铺图），

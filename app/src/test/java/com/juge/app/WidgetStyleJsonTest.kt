@@ -200,11 +200,11 @@ class WidgetStyleJsonTest {
 
     @Test
     fun `free presets are not pro`() {
-        // 当前规则：「纯色圆角」与「天气盒子」免费，其余风格一律会员专属。
-        // （2026-11-25 青年雕塑下架，免费名额按产品要求转给天气盒子。）
+        // 当前规则：纯色圆角、天气盒子、小黑免费，其余风格一律会员专属。
+        // （2026-12-28 小黑作为品牌脸面款转免费。）
         // 按 id 逐个点名而不是只数个数——免费名单变化时，失败信息要能直接指出多/少了哪一款
         val freePresetIds = WidgetStyle.PRESETS.filterNot { WidgetStyle.isProPreset(it) }.map { it.presetId }
-        assertEquals(listOf("p_pure_round", "p_weather_box"), freePresetIds)
+        assertEquals(listOf("p_pure_round", "p_weather_box", "p_xiaohei"), freePresetIds)
     }
 
     @Test

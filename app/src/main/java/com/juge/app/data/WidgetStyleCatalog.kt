@@ -26,12 +26,14 @@ internal object WidgetStyleCatalog {
             cornerRadiusDp = 12f,
             backgroundColor = Color.parseColor("#FFFFFF"),
             fontColor = Color.parseColor("#1F2937"),
-            font = WidgetFont.DEFAULT,
+            font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 19f,
             fontBold = false,
             // 不加投影/描边：纯白卡面直接铺到组件边缘（投影还会带 4dp 内缩，
             // 描边会把白边压成灰边，看起来就不是纯白了）
-            textAlign = "CENTER"
+            textAlign = "CENTER",
+            lineSpacingMultiplier = 1.20f,
+            letterSpacing = 0.02f,
         ), // 0. 纯色圆角 (免费)
         WidgetStyle(
             presetId = "p_torn_paper",
@@ -40,9 +42,12 @@ internal object WidgetStyleCatalog {
             cornerRadiusDp = 16f,
             backgroundColor = Color.parseColor("#E2EAD8"),
             fontColor = Color.parseColor("#5E6852"),
+            textAlign = "CENTER",
             font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 19f,
             textureType = "PAPER",
+            lineSpacingMultiplier = 1.28f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 撕纸手账"
         ), // 4. 拟物撕纸风格 (PRO)
         WidgetStyle(
@@ -52,12 +57,16 @@ internal object WidgetStyleCatalog {
             cornerRadiusDp = 12f,
             backgroundColor = Color.parseColor("#FCF6E5"),
             fontColor = Color.parseColor("#8A6F4E"),
+            textAlign = "CENTER",
             font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 19f,
             fontBold = true,
             // 原先有一条 1.5dp 的米色描边（#DCD0BA）。描边改为「只画在卡面内」之后，
             // 它从"半条压在卡上、半条压在壁纸上"变成整条实心落在卡面上，可见宽度翻倍，
             // 在桌面上显成卡片外一圈浅色带。这层厚度感本来也不是必需的，直接去掉，卡片更干净。
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.30f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 手账心情"
         ), // 5. 复古手账风格 (PRO)
         WidgetStyle(
@@ -66,7 +75,11 @@ internal object WidgetStyleCatalog {
             shape = WidgetShape.SPLIT_CARD,
             backgroundColor = Color.WHITE,
             font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 19f,
             fontColor = Color.parseColor("#374151"),
+            textAlign = "CENTER",
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 搏击俱乐部",
             presetImageResName = "boji_julebu"
         ), // 21. 搏击俱乐部风格 (PRO)
@@ -77,44 +90,30 @@ internal object WidgetStyleCatalog {
             shape = WidgetShape.SPLIT_CARD_HORIZONTAL,
             backgroundColor = Color.WHITE,
             font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 19f,
             fontColor = Color.parseColor("#374151"),
+            textAlign = "CENTER",
+            lineSpacingMultiplier = 1.25f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 毛绒小狗",
             presetImageResName = "fluffy_dog"
         ), // 毛绒小狗 (PRO)
-        // 羽毛信纸 (PRO)：信纸即卡片(信纸外透明透桌面)，文字落信纸内部
-        WidgetStyle(
-            presetId = "p_feather_letter",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 横版素材 2051×1313：4×2 下等比铺满，横向只多铺约 45%
-            shape = WidgetShape.FEATHER_LETTER,
-            cornerRadiusDp = 8f,
-            backgroundColor = android.graphics.Color.TRANSPARENT, // 信纸外透明
-            backgroundOpacity = 1f,
-            backgroundImagePath = null,
-            bgImageScaleMode = ImageScaleMode.STRETCH, // 信纸图铺满卡片区
-            font = WidgetFont.SOURCE_HAN_SERIF,
-            fontSizeSp = 20f,
-            fontColor = Color.parseColor("#5C4A3A"), // 信纸上的深褐色文字
-            textAlign = "CENTER",
-            showCardShadow = false,
-            cardBorderWidthDp = 0f,
-            presetImageResName = "feather_letter",
-            authorSignature = "—— 羽毛信纸"
-        ), // 29. 羽毛信纸 (PRO)
-
-        // 蓝色便签 (PRO)：SVG 设计稿还原 — #43A8F0 蓝底圆角 + 顶部 NOTE + 右上信息钮 + 底部米白手写签条
+        // 蓝色便签 (PRO)：SVG 设计稿还原 — #3A6E96 靛蓝底圆角 + 顶部 NOTE + 底部米白签条（保留英文手写）
         WidgetStyle(
             presetId = "p_blue_note",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 设计稿 578×363（横版）：NOTE 区与底部签条按它的比例现画
             shape = WidgetShape.BLUE_NOTE,
             cornerRadiusDp = 16f,
-            backgroundColor = Color.parseColor("#43A8F0"),
+            backgroundColor = Color.parseColor("#3A6E96"),
             backgroundOpacity = 1f,
-            font = WidgetFont.DEFAULT,
+            font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 19f,
             fontColor = Color.WHITE,
             textAlign = "CENTER",
             fontBold = false,
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.30f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 蓝色便签"
         ), // 32. 蓝色便签 (PRO)
         // 教室黑板 (PRO)：黑板即卡片，粉笔白字写在绿色板面上
@@ -134,6 +133,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "classroom_blackboard",
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 教室黑板"
         ), // 36. 教室黑板 (PRO)
         // 书香书架 (PRO)：书架本身就是组件——顶部一排彩色书脊立在横板上，底部米色摘录面板承载正文。
@@ -147,12 +148,14 @@ internal object WidgetStyleCatalog {
             backgroundOpacity = 1f,
             backgroundImagePath = null,
             bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.DEFAULT,
-            fontSizeSp = 18f,
+            font = WidgetFont.LXGW_WENKAI,
+            fontSizeSp = 17f,
             fontColor = Color.parseColor("#2B2B2B"),
             textAlign = "LEFT",
             showCardShadow = false,
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.00f,
+            letterSpacing = 0.00f,
             authorSignature = "—— 书香书架"
         ), // 37. 书香书架 (PRO)
         // 天气盒子 (免费)：白色盒体正面挖出一个内凹的方形小腔，腔底是蓝天微缩城市
@@ -174,6 +177,8 @@ internal object WidgetStyleCatalog {
             textAlign = "CENTER",
             cardBorderWidthDp = 0f,
             presetImageResName = "weather_box_cavity",
+            lineSpacingMultiplier = 1.30f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 天气盒子"
         ), // 49. 天气盒子 (免费)
         // 雪落宫墙 (PRO)：整卡米色卡纸，木框雪景宫墙照片按真实比例摆在上方，
@@ -196,6 +201,8 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             textureType = "PAPER", // 卡纸的细颗粒：与素材羽化边的纸纹衔接
             presetImageResName = "winter_frame",
+            lineSpacingMultiplier = 1.35f,
+            letterSpacing = 0.04f,
             authorSignature = "—— 雪落宫墙"
         ), // 50. 雪落宫墙 (PRO)
         // 深海鲸歌 (PRO)：整卡白蓝卡纸，木框日光海面照片按真实比例摆上方，
@@ -217,6 +224,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "deepsea_frame",
+            lineSpacingMultiplier = 1.35f,
+            letterSpacing = 0.04f,
             authorSignature = "—— 深海鲸歌"
         ), // 51. 深海鲸歌 (PRO)
         // 春天与小狗 (PRO)：2176×1088 真透明萌宠花框，浅色毛绒边框内是白色正文面板；
@@ -238,6 +247,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "spring_dog",
+            lineSpacingMultiplier = 1.22f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 春天与小狗"
         ), // 54. 春天与小狗 (PRO)
         // 萌宠乐园 (PRO)：整幅毛毡风插画——粉色花边毛毡框 + 框顶六只毛毡小动物，框内奶油面板放正文。
@@ -262,9 +273,11 @@ internal object WidgetStyleCatalog {
             // 方版（4×4）：用户按 2048×2048 规格另出的一张真透明底方图。
             // 有了它，4×4 上不再把 1.757 的横版纵向拉 76%，毛毡小动物保持本来比例。
             presetImageResNameSquare = "pet_park_square",
+            lineSpacingMultiplier = 1.22f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 萌宠乐园"
         ), // 61. 萌宠乐园 (PRO)
-        // 蓝色鲸鱼 (PRO)：4×2 萌宠卡——浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼。
+        // 蓝色鲸鱼 (PRO)：4×2 萌宠卡——浅灰圆角卡 + #3F7198 描边 + 右下角小鲸鱼。
         // 设计稿 250×110，卡面/描边/鲸鱼都烘在 2048×1024 素材里；
         // 白框与描边本身是圆角，形状强制 0 圆角避免管线再把卡角切一刀。
         WidgetStyle(
@@ -278,11 +291,13 @@ internal object WidgetStyleCatalog {
             bgImageScaleMode = ImageScaleMode.STRETCH,
             font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 18f,
-            fontColor = Color.parseColor("#2F5D7A"), // 深蓝灰：与 #4998CD 描边同调
+            fontColor = Color.parseColor("#2F5D7A"), // 深蓝灰：与 #3F7198 描边同调
             textAlign = "CENTER",
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "blue_whale",
+            lineSpacingMultiplier = 1.30f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 蓝色鲸鱼"
         ), // 68. 蓝色鲸鱼 (PRO)
         // 中华田园犬 (PRO)：2176×1088 真透明萌宠花框，黄色骨头/爪印边框 + 顶部探头小狗。
@@ -301,6 +316,8 @@ internal object WidgetStyleCatalog {
             fontColor = Color.parseColor("#5A3B1F"),
             textAlign = "CENTER",
             presetImageResName = "chinese_rural_dog",
+            lineSpacingMultiplier = 1.25f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 中华田园犬"
         ),
         // 熊猫宝宝 (PRO)：2176×1088 真透明萌宠花框，竹框内自带米色纸面。
@@ -316,6 +333,8 @@ internal object WidgetStyleCatalog {
             fontColor = Color.parseColor("#3F4E2F"),
             textAlign = "CENTER",
             presetImageResName = "panda_baby",
+            lineSpacingMultiplier = 1.30f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 熊猫宝宝"
         ),
         // 极速 (PRO)：1872×878 真透明赛车仪表框（已裁掉原画布透明外圈，避免桌面主体偏小），
@@ -335,6 +354,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "speed",
+            lineSpacingMultiplier = 1.20f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 极速"
         ),
         // 极速机车 (PRO)：1715×862 真透明摩托车仪表框（同样裁掉透明外圈），
@@ -354,6 +375,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "speed_motorcycle",
+            lineSpacingMultiplier = 1.20f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 极速机车"
         ),
         // 大眼猫咪 (PRO)：2176×1088 真透明毛绒花框，粉色卡面左侧留白、右侧大眼猫咪。
@@ -372,6 +395,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "big_eye_cat",
+            lineSpacingMultiplier = 1.05f,
+            letterSpacing = 0.00f,
             authorSignature = "—— 大眼猫咪"
         ),
         // 拟真报纸风 (PRO)：2048×1024 真透明报纸。报纸排版文字沿四周边缘围成一圈，
@@ -414,6 +439,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "picture_world",
+            lineSpacingMultiplier = 1.00f,
+            letterSpacing = 0.00f,
             authorSignature = "—— 画中世界"
         ),
         // 对话 (PRO)：2048×1024 真透明手绘对话气泡（入库已裁掉四周透明画布并补足标准横版画布）。
@@ -433,10 +460,12 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "dialogue",
+            lineSpacingMultiplier = 1.30f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 对话"
         ),
         // 3 号卡片 (PRO)：设计稿 250×250（`3 号卡片.svg`，与 4×4 卡面同比例）。
-        // 整卡芥末黄 #F7B12E（圆角 5 / 250，满幅铺满组件），上方嵌一条图片容器
+        // 整卡芥末黄 #D9AE62（圆角 5 / 250，满幅铺满组件），上方嵌一条图片容器
         // （x 1.6%~98.8% / y 3.6%~50%，圆角 5，无描边），容器按设计稿挂 dy=2 / σ=1 / 25% 黑
         // 的画框投影——投影只包住容器矩形，所以走 `CardNo3Renderer.WINDOW_SHADOW`，
         // 不进 `ShapeTraits.DESIGN_CARD_SHADOWS`（那是整卡投影）。
@@ -448,7 +477,7 @@ internal object WidgetStyleCatalog {
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
             shape = WidgetShape.CARD_NO3,
             cornerRadiusDp = 5f, // 设计稿卡面圆角 5 / 250
-            backgroundColor = Color.parseColor("#F7B12E"), // 设计稿卡面底色，整卡可换
+            backgroundColor = Color.parseColor("#D9AE62"), // 设计稿卡面底色，整卡可换
             backgroundOpacity = 1f,
             // 素材比例已对齐图片容器（2048×978 ≈ 2.094），直接铺满即不裁不拉伸
             bgImageScaleMode = ImageScaleMode.STRETCH,
@@ -462,6 +491,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "card_no3",
+            lineSpacingMultiplier = 1.00f,
+            letterSpacing = 0.00f,
             authorSignature = "—— 3 号卡片"
         ),
         // 2 号卡片 (PRO)：设计稿 250×120（`2 号卡片.svg`，与 4×2 卡面同比例）。
@@ -489,6 +520,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "card_no2",
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 2 号卡片"
         ),
         // 放风筝的小女孩 (PRO)：设计稿 250×250（`放风筝的小女孩.svg`，与 4×4 卡面同比例）。
@@ -511,6 +544,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "kite_girl",
+            lineSpacingMultiplier = 1.35f,
+            letterSpacing = 0.04f,
             authorSignature = "—— 放风筝的小女孩"
         ),
         // 你好企鹅 (PRO)：2048×2048 真透明整幅贴图，素材原生就是方图，默认 4×4。
@@ -533,10 +568,12 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "hello_penguin",
+            lineSpacingMultiplier = 1.28f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 你好企鹅"
         ),
         // 彩色便签 (PRO)：设计稿 258×133（`彩色便签.svg`，与 4×2 横版卡面同比例）。
-        // 卡面 `<rect x=4 y=0 w=250 h=125 rx=5 fill=#6F8BEF>`，左右各留 4px、底部留 8px
+        // 卡面 `<rect x=4 y=0 w=250 h=125 rx=5 fill=#2B5B84>`，左右各留 4px、底部留 8px
         // 给设计稿那层 `dy=4 / σ=2 / 25% 黑` 的投影；左上角是一枚白色「#1」字形轮廓
         // （矢量 `color_note_1`，用 `tools/svg_to_vectordrawable.py` 从稿子导出，不是系统字体）。
         // 走**路线 A（无素材）**：投影、卡面与角标全部由 `ColorNoteRenderer` 现画，
@@ -547,14 +584,16 @@ internal object WidgetStyleCatalog {
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
             shape = WidgetShape.COLOR_NOTE,
             cornerRadiusDp = 5f, // 设计稿 rx=5 / 258
-            backgroundColor = Color.parseColor("#6F8BEF"), // 设计稿卡面蓝紫，可换色
+            backgroundColor = Color.parseColor("#2B5B84"), // 品牌靛（2026-12-28 由设计稿蓝紫压到靛系），可换色
             backgroundOpacity = 1f,
             font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 19f,
-            fontColor = Color.WHITE, // 与角标一致：压在 #6F8BEF 卡面上的白字
+            fontColor = Color.WHITE, // 与角标一致：压在 #2B5B84 卡面上的白字
             textAlign = "CENTER",
             showCardShadow = false, // 投影由 ColorNoteRenderer 按设计稿 dy=4 / σ=2 画在卡面外沿
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.30f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 彩色便签"
         ),
         // 撕边照片卡 (PRO)：设计稿 `句阁 · 撕纸图片卡 4×4`（1000×1000，与 4×4 卡面同比例）。
@@ -580,6 +619,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "tear_photo",
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 撕边照片卡"
         ),
         // 帖文 (PRO)：设计稿 `帖文 1223.svg`（244×254 画布）——白色方卡
@@ -607,6 +648,8 @@ internal object WidgetStyleCatalog {
             textAlign = "LEFT",
             showCardShadow = false, // 卡面投影由 PostRenderer 按设计稿画在外沿
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.35f,
+            letterSpacing = 0.01f,
             authorSignature = "—— 帖文"
         ),
         // 花 (PRO)：设计稿 250×121（`花.svg` / `花.png`）——白色直角卡
@@ -628,6 +671,8 @@ internal object WidgetStyleCatalog {
             textAlign = "CENTER",
             showCardShadow = false, // 投影由 FlowerRenderer 按设计稿画在卡面外沿
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 花"
         ),
         // 悬浮直角 (PRO)：设计稿 249×124（`悬浮直角.svg` / `悬浮直角.png`）——
@@ -644,16 +689,18 @@ internal object WidgetStyleCatalog {
             backgroundColor = Color.parseColor("#C3967B"), // 设计稿底面棕色，可换色
             backgroundOpacity = 1f,
             bgImageScaleMode = ImageScaleMode.CENTER_CROP, // 自定义图只铺进白卡，居中裁切
-            font = WidgetFont.DEFAULT,
+            font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 19f,
             fontColor = Color.parseColor("#2B2B2B"), // 暖深灰：压在白色悬浮卡上
             textAlign = "CENTER",
             showCardShadow = false, // 投影由 FloatingRightAngleRenderer 按设计稿画在白卡外沿
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.04f,
             authorSignature = "—— 悬浮直角"
         ),
         // 福 (PRO)：设计稿 `福.svg` / `福.png`（258×133 画布）——白色 250×125 卡片，
-        // 左侧红色 92×113 福块（#F91A1A，带 dx1 / dy2 / σ1 / 25% 黑投影），
+        // 左侧红色 92×113 福块（#B23A2E，带 dx1 / dy2 / σ1 / 25% 黑投影），
         // 福块内是黑色书法「福」字 SVG 矢量轮廓；右侧白色留白排正文。
         // 卡面外沿带 dy4 / σ2 / 25% 黑投影；卡面、福块与投影都由 `FuCardRenderer`
         // 按设计稿比例绘制，无整幅素材。归类经典风格、默认 4×2。
@@ -671,6 +718,8 @@ internal object WidgetStyleCatalog {
             textAlign = "CENTER",
             showCardShadow = false, // 卡面投影由 FuCardRenderer 按设计稿画在外沿
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.04f,
             authorSignature = "—— 福"
         ),
         // 小猫咪 (PRO)：2048×1024 真透明萌宠横框——奶油色圆角边框 + 右上爪印/鱼骨 +
@@ -692,6 +741,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "little_kitten",
+            lineSpacingMultiplier = 1.25f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 小猫咪"
         ),
         // 暗夜精灵 (PRO)：2048×1024 真透明萌宠横框——深色圆角边框 + 框内自带米色纸面，
@@ -713,6 +764,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "night_elf",
+            lineSpacingMultiplier = 1.28f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 暗夜精灵"
         ),
         // 5 号卡片 (PRO)：设计稿 250×125（`5 号卡片.svg`，与 4×2 卡面同比例）。
@@ -735,6 +788,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "card_no5",
+            lineSpacingMultiplier = 1.35f,
+            letterSpacing = 0.04f,
             authorSignature = "—— 5 号卡片"
         ),
         // 落霞与孤鹜齐飞 (PRO)：设计稿 235×235（`落霞与孤鹜齐飞.svg`，与 4×4 卡面同比例）。
@@ -763,6 +818,8 @@ internal object WidgetStyleCatalog {
             showCardShadow = false,
             cardBorderWidthDp = 0f,
             presetImageResName = "sunset_postcard",
+            lineSpacingMultiplier = 1.35f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 落霞与孤鹜齐飞"
         ),
         // 小黑 (PRO)：设计稿 `小黑.svg`（258×133 画布）——暖杏色 #F7DDC3 圆角卡（rx=5，满幅
@@ -785,14 +842,16 @@ internal object WidgetStyleCatalog {
             showCardShadow = false, // 卡面与相纸投影由 XiaoheiRenderer 按设计稿画
             cardBorderWidthDp = 0f,
             presetImageResName = "xiaohei",
+            lineSpacingMultiplier = 1.35f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 小黑"
         ),
-        // 钉钉 (PRO)：设计稿 `钉钉 1226.svg`（252×145 画布）——橙色圆角外框
-        // `<rect x=7 y=9 w=240 h=128 rx=5 fill=#FFB751>` + 浅灰内卡面
-        // `<rect x=10 y=11 w=235 h=124 rx=5 fill=#F6F6F6>`（左 3px、上/右/下 2px 的橙边），
+        // 钉一下（原名钉钉）(PRO)：设计稿 `钉钉 1226.svg`（252×145 画布）——赭石圆角外框
+        // `<rect x=7 y=9 w=240 h=128 rx=5 fill=#B07A4A>` + 浅灰内卡面
+        // `<rect x=10 y=11 w=235 h=124 rx=5 fill=#F6F6F6>`（左 3px、上/右/下 2px 的赭石边），
         // 左上角压着一枚红色图钉（#EF5343 主体 + 白高光 + #D84141 暗面 + #2D3742 轮廓，
-        // 矢量 `dingding_pin`，探出卡面压在左上角）；整体带 `σ=1 / #FFB751 72%` 橙色光晕与
-        // `σ=2 / 10% 黑` 卡面投影（均无偏移，只落在轮廓外）。
+        // 矢量 `dingding_pin`，探出卡面压在左上角）；只保留 `σ=2 / 10% 黑` 卡面投影（无偏移，只落在轮廓外），
+        // 原橙色光晕已于 2026-12-28 去掉。
         // 走路线 A：外框、内卡面、投影与图钉都由 `DingdingRenderer` 现画，没有整卡素材；
         // 卡面底色可换，自定义背景图只铺进内卡面。归类经典风格、默认 4×2。
         WidgetStyle(
@@ -807,9 +866,11 @@ internal object WidgetStyleCatalog {
             fontSizeSp = 18f,
             fontColor = Color.parseColor("#2D3742"), // 图钉轮廓的深蓝灰：压在浅灰卡面上
             textAlign = "CENTER",
-            showCardShadow = false, // 橙色光晕与黑投影由 DingdingRenderer 按设计稿自己画
+            showCardShadow = false, // 黑投影由 DingdingRenderer 按设计稿自己画（原橙色光晕已去掉）
             cardBorderWidthDp = 0f,
-            authorSignature = "—— 钉钉"
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.03f,
+            authorSignature = "—— 钉一下"
         ),
         // 便签 (PRO)：设计稿 `便签.svg`（254×129 画布）——浅黄圆角卡
         // `<rect x=2 y=1 width=250 height=125 rx=5 fill=#FFF1AB>`（四周留透明边放投影），
@@ -836,6 +897,8 @@ internal object WidgetStyleCatalog {
             textAlign = "CENTER",
             showCardShadow = false, // 卡面投影由 NoteRenderer 按设计稿自己画
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.02f,
             authorSignature = "—— 便签"
         ),
         // 奶油闹钟 (PRO)：4×2 经典风格——奶油色圆角卡（#FFF4DC，可换色 / 可换背景图）上
@@ -860,6 +923,8 @@ internal object WidgetStyleCatalog {
             textAlign = "CENTER",
             showCardShadow = false,
             cardBorderWidthDp = 0f,
+            lineSpacingMultiplier = 1.32f,
+            letterSpacing = 0.03f,
             authorSignature = "—— 奶油闹钟"
         ),
     )
@@ -880,14 +945,14 @@ internal object WidgetStyleCatalog {
     // 字体、字号、颜色、圆角、不透明度等细节调整不在此列，全部免费。
     private val FREE_PRESET_IDS = setOf(
         "p_pure_round",   // 纯色圆角
-        "p_weather_box"   // 天气盒子（2026-11-25 青年雕塑下架后接手的免费名额）
+        "p_weather_box",  // 天气盒子（2026-11-25 青年雕塑下架后接手的免费名额）
+        "p_xiaohei"       // 小黑（2026-12-28 起作为品牌脸面款免费）
     )
 
     // 主体四周透明的形状：这些形状的插画/装饰并不铺满整个组件位图，背景色只会在主体外围
-    // 露出一圈圆角卡片（羽毛信纸/撕纸/书架），因此不支持设置背景色。
+    // 露出一圈圆角卡片（撕纸/书架），因此不支持设置背景色。
     // 与「外框圆角」的禁用名单不同（撕裂纸片圆角不可调，但背景色就是它的纸面颜色，仍可用）。
     private val SHAPES_WITHOUT_BACKGROUND_COLOR = setOf(
-        WidgetShape.FEATHER_LETTER,
         WidgetShape.BOOKSHELF,
         // 春天与小狗：毛绒框与白色卡面是素材本身的一部分，框外透明处透出壁纸；
         // 再铺一层背景色会在卡外露出一圈色块
@@ -1007,7 +1072,6 @@ internal object WidgetStyleCatalog {
         "纯色圆角" to PRESETS[0],
         "拟物撕纸" to PRESETS[1],
         "复古手账" to PRESETS[2],
-        "羽毛信纸" to (PRESETS.firstOrNull { it.shape == WidgetShape.FEATHER_LETTER } ?: PRESETS[0]),
         "蓝色便签" to (PRESETS.firstOrNull { it.shape == WidgetShape.BLUE_NOTE } ?: PRESETS[0]),
         "教室黑板" to (PRESETS.firstOrNull { it.shape == WidgetShape.CLASSROOM_BLACKBOARD } ?: PRESETS[0]),
         "极速" to (PRESETS.firstOrNull { it.presetId == "p_speed" } ?: PRESETS[0]),
@@ -1021,7 +1085,7 @@ internal object WidgetStyleCatalog {
         "悬浮直角" to (PRESETS.firstOrNull { it.presetId == "p_floating_right_angle" } ?: PRESETS[0]),
         "福" to (PRESETS.firstOrNull { it.presetId == "p_fu" } ?: PRESETS[0]),
         "小黑" to (PRESETS.firstOrNull { it.presetId == "p_xiaohei" } ?: PRESETS[0]),
-        "钉钉" to (PRESETS.firstOrNull { it.presetId == "p_dingding" } ?: PRESETS[0]),
+        "钉一下" to (PRESETS.firstOrNull { it.presetId == "p_dingding" } ?: PRESETS[0]),
         "便签" to (PRESETS.firstOrNull { it.presetId == "p_note" } ?: PRESETS[0]),
         // 奶油闹钟：2026-12-27 新增的 4×2 经典风格（左侧双铃闹钟按系统时间走针）。
         "奶油闹钟" to (PRESETS.firstOrNull { it.presetId == "p_cream_clock" } ?: PRESETS[0]),
@@ -1118,7 +1182,6 @@ internal object WidgetStyleCatalog {
         "p_handbook_tape" to "复古手账",
         "p_fight_club" to "搏击俱乐部",
         "p_fluffy_dog" to "毛绒小狗",
-        "p_feather_letter" to "羽毛信纸",
         "p_blue_note" to "蓝色便签",
         "p_classroom_blackboard" to "教室黑板",
         "p_bookshelf" to "书香书架",
@@ -1151,7 +1214,7 @@ internal object WidgetStyleCatalog {
         "p_card_no5" to "5 号卡片",
         "p_sunset_postcard" to "落霞与孤鹜齐飞",
         "p_xiaohei" to "小黑",
-        "p_dingding" to "钉钉",
+        "p_dingding" to "钉一下",
         "p_note" to "便签",
         "p_cream_clock" to "奶油闹钟",
     )

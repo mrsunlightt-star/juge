@@ -51,10 +51,10 @@ internal object PictureWorldRenderer {
      */
     const val TEXT_BOTTOM_PADDING_DP = 2f
 
-    // 图片容器圆角与描边（设计稿 3px / 1px）
+    // 图片容器圆角（设计稿 3px）。
+    // 2026-12-28：设计稿那圈 1px #C9C9C9 是 UI 语言，去掉描边、由图片本身与卡面明度差表达边界。
     private const val WINDOW_RADIUS_DP = 3f
-    private const val WINDOW_BORDER_DP = 1f
-    private val WINDOW_BORDER_COLOR = Color.parseColor("#C9C9C9")
+    private const val WINDOW_BORDER_DP = 0f
 
     /** 图片容器矩形（含容器自带描边的那一圈） */
     fun imageRect(outerRect: RectF): RectF =
@@ -94,7 +94,7 @@ internal object PictureWorldRenderer {
             rect = imageRect(scene.outerRect),
             radiusDp = WINDOW_RADIUS_DP,
             borderDp = WINDOW_BORDER_DP,
-            borderColor = WINDOW_BORDER_COLOR,
+            borderColor = Color.TRANSPARENT,
             fallbackAsset = "picture_world",
         )
     }

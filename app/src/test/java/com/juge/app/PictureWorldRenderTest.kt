@@ -21,7 +21,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * 画中世界：卡面里嵌图片容器，图片容器下方是文本容器。
  *
- * 设计稿（`句阁设计素材/画中世界.png`，250×250）实测：图片容器含 1px #C9C9C9 描边，
+ * 设计稿（`句阁设计素材/画中世界.png`，250×250）实测：图片容器原带 1px #C9C9C9 描边
+ * （2026-12-28 起去掉这圈 UI 式描边），
  * x 10~240 / y 8~179；文本容器是图片下方的整幅卡面（y 180~248），与卡面同色。
  * 这里钉住三件事：几何对位、正文不越进图片容器、换色只改卡面而图片仍在容器里。
  */
@@ -103,10 +104,7 @@ class PictureWorldRenderTest {
             )
             assertTrue("图片容器内不应被底色盖掉", inImage != tint)
 
-            // 图片容器四周的描边仍存在：容器上沿（3.2%）附近应比卡面深
-            val borderY = (bitmap.height * 0.032f).toInt()
-            val border = bitmap.getPixel((bitmap.width * 0.5f).toInt(), borderY)
-            assertTrue("图片容器应保留描边", Color.luminance(border) < Color.luminance(tint))
+            // 2026-12-28：原设计稿的 1px 灰描边已去掉，容器上沿不再出现那圈 UI 边线
         } finally {
             bitmap.recycle()
         }

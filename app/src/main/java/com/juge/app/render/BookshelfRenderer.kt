@@ -60,19 +60,21 @@ internal object BookshelfRenderer {
     )
 
     val SHELF_BOOKS: List<ShelfBook> = listOf(
-        ShelfBook("活着", 0xFF3F3F3F.toInt(), 0.86f),
-        ShelfBook("围城", 0xFF2B4A6B.toInt(), 0.77f),
-        ShelfBook("百年孤独", 0xFF2F5D3A.toInt(), 0.92f),
-        ShelfBook("小王子", 0xFFF0A81E.toInt(), 0.76f, highlighted = true),
-        ShelfBook("人间失格", 0xFF8E2B2B.toInt(), 0.82f),
-        ShelfBook("月亮与六便士", 0xFF8FB8D8.toInt(), 0.80f),
-        ShelfBook("平凡的世界", 0xFFA83232.toInt(), 0.92f),
-        ShelfBook("三体", 0xFF1F3D6E.toInt(), 0.87f),
-        ShelfBook("解忧杂货店", 0xFFE0642E.toInt(), 0.80f),
-        ShelfBook("追风筝的人", 0xFF2E9E6B.toInt(), 0.91f),
-        ShelfBook("城南旧事", 0xFFF0A8C0.toInt(), 0.72f),
-        ShelfBook("瓦尔登湖", 0xFF4E8C3A.toInt(), 0.92f),
-        ShelfBook("红楼梦", 0xFF5B3E9E.toInt(), 0.93f)
+        // 2026-12-28：书脊由高饱和色块降到纸/墨/靛体系（哑光、低饱和），
+        // 亮色书脊仍由 isLightSpine 改用深色书名保持对比。
+        ShelfBook("活着", 0xFF4A4642.toInt(), 0.86f),
+        ShelfBook("围城", 0xFF3F566E.toInt(), 0.77f),
+        ShelfBook("百年孤独", 0xFF405C4B.toInt(), 0.92f),
+        ShelfBook("小王子", 0xFFC99A45.toInt(), 0.76f, highlighted = true),
+        ShelfBook("人间失格", 0xFF7A4A45.toInt(), 0.82f),
+        ShelfBook("月亮与六便士", 0xFF8FA6B8.toInt(), 0.80f),
+        ShelfBook("平凡的世界", 0xFF9A5349.toInt(), 0.92f),
+        ShelfBook("三体", 0xFF3A4F6E.toInt(), 0.87f),
+        ShelfBook("解忧杂货店", 0xFFB9784F.toInt(), 0.80f),
+        ShelfBook("追风筝的人", 0xFF4E7A63.toInt(), 0.91f),
+        ShelfBook("城南旧事", 0xFFB98A94.toInt(), 0.72f),
+        ShelfBook("瓦尔登湖", 0xFF5C7A4E.toInt(), 0.92f),
+        ShelfBook("红楼梦", 0xFF5C4F7A.toInt(), 0.93f)
     )
 
     // 书脊底色偏亮时改用深色书名，保证竖排书名始终清晰

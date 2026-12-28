@@ -55,7 +55,7 @@ internal object BlueNoteRenderer {
             color = Color.parseColor("#F7F4F0")
             this.style = Paint.Style.FILL
         }
-        // 只在底部条区域填充，保持顶部仍为 #43A8F0
+        // 只在底部条区域填充，保持顶部仍为 #3A6E96
         canvas.drawRect(RectF(outerRect.left, footerTop, outerRect.right, outerRect.bottom), footerPaint)
 
         // 底部条内：底部基线的分隔细线（微灰）

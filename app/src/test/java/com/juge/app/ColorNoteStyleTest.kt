@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 彩色便签（`p_color_note`）：设计稿 `彩色便签.svg` 是 258×133 的画布，
- * 卡面 `<rect x=4 y=0 w=250 h=125 rx=5 fill=#6F8BEF>`，左上角一枚白色「#1」字形，
+ * 卡面 `<rect x=4 y=0 w=250 h=125 rx=5 fill=#6F8BEF>`（2026-12-28 起压到品牌靛 #2B5B84），左上角一枚白色「#1」字形，
  * 卡面外沿挂 `dy=4 / σ=2 / 25% 黑` 的投影。纯代码绘制（路线 A）。
  *
  * 本文件锁住产品要求的四件事：**归类经典风格、默认 4×2**；
@@ -61,8 +61,8 @@ class ColorNoteStyleTest {
     }
 
     @Test
-    fun `卡面是设计稿的蓝紫色且留出投影边距`() {
-        assertEquals(Color.parseColor("#6F8BEF"), style.backgroundColor)
+    fun `卡面是品牌靛蓝且留出投影边距`() {
+        assertEquals(Color.parseColor("#2B5B84"), style.backgroundColor)
         assertEquals(5f, style.cornerRadiusDp, 0.001f) // 设计稿 rx=5 / 258
         assertFalse("设计稿投影由 ColorNoteRenderer 画在卡面外沿", style.showCardShadow)
         // 卡面外那圈要给投影留位置，不能铺底色
@@ -117,15 +117,15 @@ class ColorNoteStyleTest {
     }
 
     @Test
-    fun `渲染出蓝紫卡面与白色角标且卡外透明`() {
+    fun `渲染出靛蓝卡面与白色角标且卡外透明`() {
         val bitmap = render(250, 110, "生活不止眼前的苟且")
         try {
             // 取右上角卡面：正文居中、角标在左上，这里没有字覆盖
             val center = bitmap.getPixel((bitmap.width * 0.9f).toInt(), (bitmap.height * 0.12f).toInt())
             assertEquals(255, Color.alpha(center))
-            assertTrue("卡面红通道应接近 #6F，实际 ${Color.red(center)}", kotlin.math.abs(Color.red(center) - 0x6F) <= 6)
-            assertTrue("卡面绿通道应接近 #8B，实际 ${Color.green(center)}", kotlin.math.abs(Color.green(center) - 0x8B) <= 6)
-            assertTrue("卡面蓝通道应接近 #EF，实际 ${Color.blue(center)}", kotlin.math.abs(Color.blue(center) - 0xEF) <= 6)
+            assertTrue("卡面红通道应接近 #2B，实际 ${Color.red(center)}", kotlin.math.abs(Color.red(center) - 0x2B) <= 6)
+            assertTrue("卡面绿通道应接近 #5B，实际 ${Color.green(center)}", kotlin.math.abs(Color.green(center) - 0x5B) <= 6)
+            assertTrue("卡面蓝通道应接近 #84，实际 ${Color.blue(center)}", kotlin.math.abs(Color.blue(center) - 0x84) <= 6)
 
             // 卡面左侧那 4/258 的留白是投影区，最左一列必须透明（卡面没有铺满整幅）
             assertEquals(0, Color.alpha(bitmap.getPixel(0, bitmap.height / 2)))

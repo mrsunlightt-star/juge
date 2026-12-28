@@ -1,7 +1,7 @@
 # 组件风格总览与实现方案
 
 > 这份文档回答两件事：
-> 1. **现有 41 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
+> 1. **现有 40 个组件风格各自是怎么实现的** —— 方便你对照着描述新风格。
 > 2. **新增一个风格要动哪些地方** —— 一份可照着做的改动清单。
 >
 > 配套文档：`docs/component-style-guide.md`（图片处理脚本 `tools/process_component_image.py` 的用法与踩坑）。
@@ -24,9 +24,9 @@
 > `note_palette` / `note_edit`，按卡面宽度等比缩放并贴住上下沿）；正文落在上下图标行之间，
 > 卡面底色可换、自定义图只铺进卡面。走路线 A（`NoteRenderer`），新增 `NOTE` 形状。
 >
-> 2026-12-26 新增「钉钉」（经典风格，默认 4×2，设计稿 `钉钉 1226.svg` 252×145）：
-> 橙色圆角外框（#FFB751）+ 浅灰内卡面（#F6F6F6，可换色）+ 左上角红色图钉（矢量 `dingding_pin`），
-> 整体带 `σ=1 / #FFB751 72%` 橙色光晕与 `σ=2 / 10% 黑` 卡面投影（均无偏移，只落在轮廓外）；
+> 2026-12-26 新增「钉一下」（经典风格，默认 4×2，设计稿 `钉钉 1226.svg` 252×145）：
+> 赭石圆角外框（#B07A4A）+ 浅灰内卡面（#F6F6F6，可换色）+ 左上角红色图钉（矢量 `dingding_pin`），
+> 整体只保留 `σ=2 / 10% 黑` 卡面投影（原橙色光晕已去掉）；
 > 正文落在内卡面里、避开图钉。走路线 A（`DingdingRenderer`），新增 `DINGDING` 形状。
 >
 > 2026-12-24 新增「小黑」（经典风格，默认 4×2，设计稿 `小黑.svg` 258×133）：
@@ -60,7 +60,7 @@
 > 正文几何与装饰障碍块（小猫咪：右上爪印/鱼骨、左下橘猫；暗夜精灵：左上黑猫、右上铜铃、
 > 右侧爪印/小鱼）复用 `PetFrameRenderer`。新增 `LITTLE_KITTEN` / `NIGHT_ELF` 两个形状。
 >
-> 2026-12-03 新增「3 号卡片」（明信片风格，设计稿 250×250、默认 4×4）：芥末黄 #F7B12E 满幅卡面
+> 2026-12-03 新增「3 号卡片」（明信片风格，设计稿 250×250、默认 4×4）：芥末黄 #D9AE62 满幅卡面
 > + 上方一条带画框投影的横幅图片容器（可换图）+ 容器以下整片卡面排正文；卡面底色可换。
 > 走 `CARD_WINDOW` 家族，容器画法共用 `CardWindowRenderer`，投影挂在容器上而不是整卡
 > （新增 `drawImageWindow(shadow=)` 参数，与 `ShapeTraits.cardShadow` 的整卡投影是两件事）。
@@ -73,7 +73,7 @@
 > 2026-12-19 按产品要求把「你好企鹅」的归类从明信片风格移到萌宠风格，素材、尺寸与渲染不变。
 >
 > 2026-12-05 新增「彩色便签」（经典风格，设计稿 258×133、默认 4×2）：
-> 卡面 `<rect x=4 y=0 w=250 h=125 rx=5 fill=#6F8BEF>`——左右各留 4px、底部留 8px 放设计稿那层
+> 卡面 `<rect x=4 y=0 w=250 h=125 rx=5 fill=#2B5B84>`——左右各留 4px、底部留 8px 放设计稿那层
 > `dy=4 / σ=2 / 25% 黑` 投影；左上角一枚白色「#1」字形轮廓（`tools/svg_to_vectordrawable.py`
 > 导出的矢量 `color_note_1`，不是系统字体）。走**路线 A（无素材）**：投影、卡面与角标全部由
 > `ColorNoteRenderer` 现画，卡面底色跟「小组件背景颜色」走，正文落在角标下方的留白区。
@@ -121,8 +121,8 @@
 > `ruled_letter` 一并删除），旧组件整份迁到同为纸面贴图、文字落在纸上的拟真报纸风。
 >
 >
-> **与代码对齐核对：2026-12-28** —— `PRESETS` 41 条、`WidgetShape` 41 个取值、
-> `ShapeFamily` 21 个家族、免费预设 2 款（纯色圆角 / 天气盒子）。
+> **与代码对齐核对：2026-12-28** —— `PRESETS` 40 条、`WidgetShape` 40 个取值、
+> `ShapeFamily` 20 个家族、免费预设 3 款（纯色圆角 / 天气盒子 / 小黑）。
 > 本批下架款式的预设、形状、专用渲染器、素材与缓存一并删除，旧组件通过
 > `REMOVED_PRESET_FALLBACKS` 自动迁到仍在架的替代款。
 > 2026-12-02 下架「记忆港湾」（形状 `MEMORY_HARBOR`、素材 `memory_harbor` 一并删除，
@@ -151,7 +151,7 @@
 | 要素 | 说明 | 取值 |
 | --- | --- | --- |
 | **① 路线** | 这个风格靠什么画出来 | A 纯代码卡片 / B 整卡贴图 / C 图文明信片（见 §3） |
-| **② 形状** | 组件的外轮廓 | `WidgetShape` 的 41 个取值之一（见 §5） |
+| **② 形状** | 组件的外轮廓 | `WidgetShape` 的 40 个取值之一（见 §5） |
 | **③ 素材** | 有没有图、图的透明处理方式 | 无素材 / 整幅抠图 / 实景照片不抠 |
 | **④ 文字落点** | 正文压在哪个区域 | 留白区、避开装饰（见 §6） |
 
@@ -182,7 +182,7 @@
 | `presetImageResName` | 内置素材名（= drawable 名，不带扩展名） | 空则无素材 |
 | `presetImageResNameSquare` | **方版素材**（4×4 用） | 组件比例 < 1.4 时优先用它；为空则一律用横版。见 style-guide §0.1 |
 | `bestDisplaySize` | **最佳显示尺寸**（App 预览按它出图） | `WIDE_4X2`（250×110）/ `SQUARE_4X4`（250×250）；按素材原生画布定，见 style-guide §0.1.2。**不落 JSON**：读档时按 `presetId` 解析当前预设定义 |
-| `font` / `fontSizeSp` / `fontBold` / `fontItalic` / `fontColor` / `textAlign` | 文字排版 | `WidgetFont` 有 13 种（系统默认 + 10 款中文字体 + 2 款英文字体；英文款 `latinOnly`，中文仍回退系统字体） |
+| `font` / `fontSizeSp` / `fontBold` / `fontItalic` / `fontColor` / `textAlign` | 文字排版 | `WidgetFont` 有 11 种（系统默认 + 8 款中文字体 + 2 款英文字体；英文款 `latinOnly`，中文仍回退系统字体） |
 | `shadow` | 文字阴影 | 可开关；文案类风格默认关闭 |
 | `gradientColors` / `gradientAngle` | 背景渐变 | **已停用**（2026-10-24 按产品要求全部组件停用：读档清零、预设不再声明、界面无入口；渲染通路保留仅作 JSON 兼容） |
 | `bgBlurRadius` / `bgScrimAlpha` | 背景模糊 / 压暗 | **已停用**（同上：读档清零、预设不声明、界面无入口） |
@@ -191,9 +191,13 @@
 | `textureType` | 纸张纹理 | `PAPER` / `GRAIN` / `NONE`；用 `PAPER` 的有 2 条：拟物撕纸、雪落宫墙 |
 | `lineSpacingMultiplier` / `letterSpacing` | 行距 / 字距 | 个性定制页「文本内容与字形定制」可调：行距 0.5–3.0x 步进器、字间距 0–0.5em 步进器（字距单位是 `Paint.letterSpacing` 的 em） |
 
+> 2026-12-28：除「拟真报纸风」保持现状外，其余 39 款预设都补齐了默认
+> `lineSpacingMultiplier` / `letterSpacing`；纯色圆角、蓝色便签、书香书架、悬浮直角
+> 四款由系统默认字体改为霞鹜文楷（书香书架 17sp）。新增预设时必须同时声明这两项。
+
 ### 2.2 免费与会员
 
-- **免费预设只有 2 个**：`FREE_PRESET_IDS = {"p_pure_round", "p_weather_box"}`（纯色圆角、天气盒子）。
+- **免费预设只有 3 个**：`FREE_PRESET_IDS = {"p_pure_round", "p_weather_box", "p_xiaohei"}`（纯色圆角、天气盒子、小黑）。
 - 判定走 `isProPreset(style)`：**按 `presetId` 身份**，不按字段匹配（字段匹配能被"改一个字段"绕过）。
 - 字体、字号、颜色、圆角、不透明度这些**细节调整全部免费**，不在会员范围内。
 - ⚠️ `PRESETS` 列表**中间删条目会导致按下标取用的地方错位**；新增一律**追加到末尾**，并在分类列表里按 `presetId`/`shape`/`presetImageResName` 定位而不是按下标。
@@ -211,13 +215,13 @@
 | 风格 | 画法 |
 | --- | --- |
 | 纯色圆角 | 圆角矩形 + 浅阴影 + 细描边 |
-| 彩色便签 | `ColorNoteRenderer.drawChrome()`：蓝紫 #6F8BEF 圆角卡面（可换色、可换背景图）+ 设计稿 `dy=4 / σ=2 / 25% 黑` 卡面外沿投影 + 矢量角标 `color_note_1` |
+| 彩色便签 | `ColorNoteRenderer.drawChrome()`：蓝紫 #2B5B84 圆角卡面（可换色、可换背景图）+ 设计稿 `dy=4 / σ=2 / 25% 黑` 卡面外沿投影 + 矢量角标 `color_note_1` |
 | 拟物撕纸 | `generateTornPath()` 用固定种子 `TORN_SEED=42` 生成锯齿边 + `PAPER` 纹理 |
 | 复古手账 | 内缩卡片 + `drawTape()` 在左上/右下角画两条半透明胶带 |
-| 蓝色便签 | `drawBlueNoteChrome()`：顶部 NOTE 区 + 右上信息钮 + 底部米白手写签条 |
+| 蓝色便签 | `drawBlueNoteChrome()`：顶部 NOTE 区 + 底部米白手写签条（含英文手写；右上信息钮 2026-12-23 已删除） |
 | 书香书架 | `drawBookshelfChrome()`：顶部彩色书脊立在横板上 + 底部米色摘录面板 |
 | 小黑 | `XiaoheiRenderer.drawChrome()`：暖杏色圆角卡（#F7DDC3，可换色）+ 左侧倾斜橘边相纸照片（可换图）+ 右侧正文 |
-| 钉钉 | `DingdingRenderer.drawChrome()`：橙色圆角外框（#FFB751）+ 浅灰内卡面（#F6F6F6，可换色）+ 左上角红色图钉矢量 `dingding_pin` + 橙色光晕（σ=1 / 72%）与 10% 黑卡面投影（σ=2） |
+| 钉一下 | `DingdingRenderer.drawChrome()`：赭石圆角外框（#B07A4A）+ 浅灰内卡面（#F6F6F6，可换色）+ 左上角红色图钉矢量 `dingding_pin` + 10% 黑卡面投影（σ=2，原橙色光晕已去掉） |
 | 便签 | `NoteRenderer.drawChrome()`：浅黄 #FFF1AB 圆角卡（可换色、可换背景图）+ 卡外轻投影 + 六枚灰蓝矢量图标 `note_*`（返回 / 更多 / 清单 / 相机 / 调色板 / 编辑） |
 > 路线 A 的完整名单见 §4 表里「路线 = A」的行（当前 13 条）。
 ### 路线 B：整卡贴图（图即主体）
@@ -229,12 +233,11 @@
 
 | 风格 | 形状 | 素材 | 特殊处理 |
 | --- | --- | --- | --- |
-| 羽毛信纸 | `FEATHER_LETTER` | `feather_letter` | 专用轮廓 `drawFeatherLetterPath()`，信纸居中、四周留边 |
 | 教室黑板 | `CLASSROOM_BLACKBOARD` | `classroom_blackboard` | 粉笔白字写在绿板面上 |
 | 萌宠乐园 | `PET_PARK` | `pet_park` | 粉色花边毛毡框 + 框顶六只毛毡小动物（猫狗兔鼠狐熊猫），框内奶油面板承载正文。素材原稿是**纯白底**（同样被压成无 alpha 的 RGB），按「低饱和 + 高亮 + 与边界连通」抠掉；白猫的绒毛与白底之间原图就没有硬边，门槛提到 240 才保住耳朵 |
 | 春天与小狗 **（4×2）** | `SPRING_DOG` | `spring_dog` | 萌宠横框：2176×1088 真透明素材，浅色毛绒边框 + 顶部探头小狗 + 左侧毛绒树花丛 + 右下角小人；白色面板承载正文，不铺底色、强制直角，正文避开左右装饰。归类萌宠、默认 **4×2** |
 | 大眼猫咪 **（4×2）** | `BIG_EYE_CAT` | `big_eye_cat` | 萌宠横框：2176×1088 真透明素材，粉色卡面 + 米色毛绒边框 + 右侧大眼猫咪 + 左下沙发/台灯 + 右上爱心气球；正文落在猫咪左侧净空区，不铺底色、强制直角。归类萌宠、默认 **4×2** |
-| 蓝色鲸鱼 **（4×2 专属）** | `BLUE_WHALE` | `blue_whale` | 萌宠卡：浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼。设计稿 250×110（2.27:1），按 4×2 画布渲染成 2048×1024（横向压缩约 12%，圆角和鲸鱼几乎看不出）。卡面、描边、鲸鱼都烘在素材里，不铺背景色（加入 `SHAPES_WITHOUT_BACKGROUND_COLOR`）；浅灰卡与描边自带 9.5 圆角，渲染时**强制 0 圆角**（加入 `SQUARE_CORNER_SHAPES`）避免管线再切一刀。正文落在卡面留白区，右下角鲸鱼作为障碍块，末行与出处停在鲸鱼左侧。产品要求归类为萌宠风格、默认 **4×2** |
+| 蓝色鲸鱼 **（4×2 专属）** | `BLUE_WHALE` | `blue_whale` | 萌宠卡：浅灰圆角卡 + #3F7198 描边 + 右下角小鲸鱼。设计稿 250×110（2.27:1），按 4×2 画布渲染成 2048×1024（横向压缩约 12%，圆角和鲸鱼几乎看不出）。卡面、描边、鲸鱼都烘在素材里，不铺背景色（加入 `SHAPES_WITHOUT_BACKGROUND_COLOR`）；浅灰卡与描边自带 9.5 圆角，渲染时**强制 0 圆角**（加入 `SQUARE_CORNER_SHAPES`）避免管线再切一刀。正文落在卡面留白区，右下角鲸鱼作为障碍块，末行与出处停在鲸鱼左侧。产品要求归类为萌宠风格、默认 **4×2** |
 | 中华田园犬 **（4×2）** | `CHINESE_RURAL_DOG` | `chinese_rural_dog` | 萌宠横框：2176×1088 真透明素材，黄色骨头/爪印边框 + 顶部探头小狗；中央窗口由 `PetFrameRenderer` 先铺一层**可换色底板**（默认纯白，跟随「文本显示区背景颜色」）再把素材压上去，正文落在这块底板上、不再直接压壁纸。归类萌宠、默认 **4×2** |
 | 熊猫宝宝 **（4×2）** | `PANDA_BABY` | `panda_baby` | 萌宠横框：2176×1088 真透明素材，竹节边框 + 顶部趴着的熊猫，框内自带米色纸面；不铺底色，正文落在纸面内并避开竹节与熊猫。归类萌宠、默认 **4×2** |
 | 小猫咪 **（4×2）** | `LITTLE_KITTEN` | `little_kitten` | 萌宠横框：2048×1024 真透明素材（原图 2848×1600，裁透明外圈并等比居中到 4:2 画布），奶油色圆角边框 + 右上爪印/鱼骨 + 左下探头橘猫。框内窗口透明，由 `PetFrameRenderer` 先铺**可换色底板**（默认纯白，跟随「文本显示区背景颜色」）再把素材压上去，正文落在底板上；右上爪印鱼骨（右障碍）与左下橘猫（左障碍）登记为障碍块。不铺整卡底色、强制直角。归类萌宠、默认 **4×2** |
@@ -286,7 +289,7 @@
 
 | 形状 | 图片容器 | 文本区 | 预设（当前） |
 | --- | --- | --- | --- |
-| `PICTURE_WORLD` | x 4%~96.4% / y 3.2%~72%，1px #C9C9C9 描边、圆角 3（设计稿 250×250 实测） | 图片容器下方整幅（x 4%~96.4% / y 74%~97.2%，设计稿文本板实测） | 画中世界（1 条） |
+| `PICTURE_WORLD` | x 4%~96.4% / y 3.2%~72%，圆角 3，无描边（2026-12-28 去掉 1px #C9C9C9 描边；设计稿 250×250 实测） | 图片容器下方整幅（x 4%~96.4% / y 74%~97.2%，设计稿文本板实测） | 画中世界（1 条） |
 | `CARD_NO3` | 卡面内一条横幅容器 x 1.6%~98.8% / y 3.6%~50%，圆角 5、无描边，带设计稿的 `dy=2 / σ=1 / 25% 黑` **画框投影** | 容器以下整片卡面（x 6%~94% / y 52.8%~95%） | 3 号卡片（1 条） |
 | `CARD_NO2` | 左侧竖版容器 x 2%~39.6% / y 4.17%~95.83%，圆角 5、无描边，带设计稿的 `dx=2 / dy=2 / σ=1 / 25% 黑` **画框投影**；右下角另有一枚圆形星标（1px #CAC4D0 圆环 + 矢量星） | 容器右侧整片卡面（x 42%~96% / y 8.3%~95%）；星标作为障碍块，末行与出处退到星标左侧 | 2 号卡片（1 条） |
 | `TEAR_PHOTO` | **整卡宽** / y 0~撕纸线（基线 40.4%），下沿是固定种子 `20261205` 生成的撕边折线（14 个三角缺口 + 6 个撕裂尖角），无圆角、无描边 | 撕纸线下方的同色纸面（x 7.2%~92.8% / y 49%~89%，设计稿 1000×1000 的 x 72~928 / y 490~890） | 撕边照片卡（1 条） |
@@ -301,7 +304,7 @@
   撕边照片卡 2.33（按撕边最高点算的照片区，与内置素材 `tear_photo` 同比例）。
 - **几何只有一份**：`PictureWorldRenderer.imageRect` / `textRect`，绘制与
   `CardTextRenderer.textBoxFor` 共用，不会两处各写一遍比例。
-## 4. 全部 41 个风格清单
+## 4. 全部 40 个风格清单
 
 `PRESETS` 的顺序**就是**下表下标（新增只能追加到末尾）。名称取自 §4.1 的六份分类清单，
 完整清单由脚本从 `WidgetStyle.kt` 反查生成，不要手抄。
@@ -313,42 +316,41 @@
 | 2 |复古手账 | `p_handbook_tape` | HANDBOOK_TAPE | A | — | PRO |
 | 3 |搏击俱乐部 | `p_fight_club` | SPLIT_CARD | C | `boji_julebu` | PRO |
 | 4 |毛绒小狗 | `p_fluffy_dog` | SPLIT_CARD_HORIZONTAL | C | `fluffy_dog` | PRO |
-| 5 |羽毛信纸 | `p_feather_letter` | FEATHER_LETTER | B | `feather_letter` | PRO |
-| 6 |蓝色便签 | `p_blue_note` | BLUE_NOTE | A | — | PRO |
-| 7 |教室黑板 | `p_classroom_blackboard` | CLASSROOM_BLACKBOARD | B | `classroom_blackboard` | PRO |
-| 8 |书香书架 | `p_bookshelf` | BOOKSHELF | A | — | PRO |
-| 9 |天气盒子 | `p_weather_box` | WEATHER_BOX | B | `weather_box_cavity` | **免费** |
-| 10 |雪落宫墙 | `p_winter_palace` | WINTER_PALACE | B | `winter_frame` | PRO |
-| 11 |深海鲸歌 | `p_deep_sea` | DEEP_SEA | B | `deepsea_frame` | PRO |
-| 12 |春天与小狗 | `p_spring_dog` | SPRING_DOG | B | `spring_dog` | PRO |
-| 13 |萌宠乐园 | `p_pet_park` | PET_PARK | B | `pet_park` | PRO |
-| 14 |蓝色鲸鱼 | `p_blue_whale` | BLUE_WHALE | B | `blue_whale` | PRO |
-| 15 |中华田园犬 | `p_chinese_rural_dog` | CHINESE_RURAL_DOG | B | `chinese_rural_dog` | PRO |
-| 16 |熊猫宝宝 | `p_panda_baby` | PANDA_BABY | B | `panda_baby` | PRO |
-| 17 |极速 | `p_speed` | SPEED | B | `speed` | PRO |
-| 18 |极速机车 | `p_speed_motorcycle` | SPEED | B | `speed_motorcycle` | PRO |
-| 19 |大眼猫咪 | `p_big_eye_cat` | BIG_EYE_CAT | B | `big_eye_cat` | PRO |
-| 20 |拟真报纸风 | `p_newspaper` | NEWSPAPER | B | `newspaper` | PRO |
-| 21 |画中世界 | `p_picture_world` | PICTURE_WORLD | 路线 D（卡面 + 图片容器 + 文本容器） | `picture_world` | PRO |
-| 22 |对话 | `p_dialogue` | DIALOGUE | B | `dialogue` | PRO |
-| 23 |3 号卡片 | `p_card_no3` | CARD_NO3 | 路线 D（芥末黄卡面 + 横幅图片容器 + 下方正文区） | `card_no3` | PRO |
-| 24 |2 号卡片 | `p_card_no2` | CARD_NO2 | 路线 D（米色卡面 + 左侧竖版图片容器 + 右下角星标 + 右侧正文区） | `card_no2` | PRO |
-| 25 |放风筝的小女孩 | `p_kite_girl` | KITE_GIRL | B（整幅手绘贴图：深灰卡 + 小女孩与风筝线稿） | `kite_girl` | PRO |
-| 26 |你好企鹅 | `p_hello_penguin` | HELLO_PENGUIN | B（整幅贴图：木框留言板 + 顶部企鹅与女孩） | `hello_penguin` | PRO |
-| 27 |彩色便签 | `p_color_note` | COLOR_NOTE | A（蓝紫卡面 + 设计稿投影 + 矢量角标 #1） | — | PRO |
-| 28 |撕边照片卡 | `p_tear_photo` | TEAR_PHOTO | D（可换照片 + 撕纸线 + 下方纸面正文区） | `tear_photo` | PRO |
-| 29 |帖文 | `p_post` | POST | A（白色直角卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享细线矢量图标，次要图标 50% 不透明） | —（头像兜底图 `post_avatar`） | PRO |
-| 30 |花 | `p_flower` | FLOWER | A（白色直角卡 + 卡外轻投影 + 左上角多色花形矢量） | —（矢量 `flower`） | PRO |
-| 31 |悬浮直角 | `p_floating_right_angle` | FLOATING_RIGHT_ANGLE | A（棕色底面 + 白色直角悬浮卡 + 卡外轻投影） | — | PRO |
-| 32 |福 | `p_fu` | FU_CARD | A（白色直角卡 + 红底黑色书法福字块） | —（矢量 `fu_calligraphy`） | PRO |
-| 33 |小猫咪 | `p_little_kitten` | LITTLE_KITTEN | B（萌宠横框：奶油边框 + 爪印鱼骨 + 探头橘猫，透明窗口由代码铺白底板） | `little_kitten` | PRO |
-| 34 |暗夜精灵 | `p_night_elf` | NIGHT_ELF | B（萌宠横框：深色边框 + 自带米色纸面 + 黑猫/铜铃/爪印/小鱼） | `night_elf` | PRO |
-| 35 |5 号卡片 | `p_card_no5` | CARD_NO5 | B（整幅插画：蓝天 + 草地 + 仰躺读书的两人） | `card_no5` | PRO |
-| 36 |落霞与孤鹜齐飞 | `p_sunset_postcard` | SUNSET_POSTCARD | 路线 D（灰卡面 + 上方横幅照片容器 + 下方正文区） | `sunset_postcard` | PRO |
-| 37 |小黑 | `p_xiaohei` | XIAOHEI | A（暖杏色圆角卡 + 左侧倾斜橘边相纸照片 + 右侧正文） | `xiaohei` | PRO |
-| 38 |钉钉 | `p_dingding` | DINGDING | A（橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉 + 橙色光晕 / 轻投影） | —（矢量 `dingding_pin`） | PRO |
-| 39 |便签 | `p_note` | NOTE | A（浅黄圆角卡 + 卡外轻投影 + 上下两排灰蓝矢量图标 `note_*`，正文落在图标行之间） | —（矢量 `note_*`） | PRO |
-| 40 |奶油闹钟 | `p_cream_clock` | CREAM_CLOCK | A（奶油色圆角卡 + 内虚线框 + 左侧双铃闹钟：表盘 `clock_dial` 素材、指针桌面由原生 AnalogClock 走针、预览烘焙 10:10；右侧正文） | —（`clock_dial` / `clock_hand_*` / `clock_decor` 部件素材，非整卡图） | PRO |
+| 5 |蓝色便签 | `p_blue_note` | BLUE_NOTE | A | — | PRO |
+| 6 |教室黑板 | `p_classroom_blackboard` | CLASSROOM_BLACKBOARD | B | `classroom_blackboard` | PRO |
+| 7 |书香书架 | `p_bookshelf` | BOOKSHELF | A | — | PRO |
+| 8 |天气盒子 | `p_weather_box` | WEATHER_BOX | B | `weather_box_cavity` | **免费** |
+| 9 |雪落宫墙 | `p_winter_palace` | WINTER_PALACE | B | `winter_frame` | PRO |
+| 10 |深海鲸歌 | `p_deep_sea` | DEEP_SEA | B | `deepsea_frame` | PRO |
+| 11 |春天与小狗 | `p_spring_dog` | SPRING_DOG | B | `spring_dog` | PRO |
+| 12 |萌宠乐园 | `p_pet_park` | PET_PARK | B | `pet_park` | PRO |
+| 13 |蓝色鲸鱼 | `p_blue_whale` | BLUE_WHALE | B | `blue_whale` | PRO |
+| 14 |中华田园犬 | `p_chinese_rural_dog` | CHINESE_RURAL_DOG | B | `chinese_rural_dog` | PRO |
+| 15 |熊猫宝宝 | `p_panda_baby` | PANDA_BABY | B | `panda_baby` | PRO |
+| 16 |极速 | `p_speed` | SPEED | B | `speed` | PRO |
+| 17 |极速机车 | `p_speed_motorcycle` | SPEED | B | `speed_motorcycle` | PRO |
+| 18 |大眼猫咪 | `p_big_eye_cat` | BIG_EYE_CAT | B | `big_eye_cat` | PRO |
+| 19 |拟真报纸风 | `p_newspaper` | NEWSPAPER | B | `newspaper` | PRO |
+| 20 |画中世界 | `p_picture_world` | PICTURE_WORLD | 路线 D（卡面 + 图片容器 + 文本容器） | `picture_world` | PRO |
+| 21 |对话 | `p_dialogue` | DIALOGUE | B | `dialogue` | PRO |
+| 22 |3 号卡片 | `p_card_no3` | CARD_NO3 | 路线 D（芥末黄卡面 + 横幅图片容器 + 下方正文区） | `card_no3` | PRO |
+| 23 |2 号卡片 | `p_card_no2` | CARD_NO2 | 路线 D（米色卡面 + 左侧竖版图片容器 + 右下角星标 + 右侧正文区） | `card_no2` | PRO |
+| 24 |放风筝的小女孩 | `p_kite_girl` | KITE_GIRL | B（整幅手绘贴图：深灰卡 + 小女孩与风筝线稿） | `kite_girl` | PRO |
+| 25 |你好企鹅 | `p_hello_penguin` | HELLO_PENGUIN | B（整幅贴图：木框留言板 + 顶部企鹅与女孩） | `hello_penguin` | PRO |
+| 26 |彩色便签 | `p_color_note` | COLOR_NOTE | A（蓝紫卡面 + 设计稿投影 + 矢量角标 #1） | — | PRO |
+| 27 |撕边照片卡 | `p_tear_photo` | TEAR_PHOTO | D（可换照片 + 撕纸线 + 下方纸面正文区） | `tear_photo` | PRO |
+| 28 |帖文 | `p_post` | POST | A（白色直角卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享细线矢量图标，次要图标 50% 不透明） | —（头像兜底图 `post_avatar`） | PRO |
+| 29 |花 | `p_flower` | FLOWER | A（白色直角卡 + 卡外轻投影 + 左上角多色花形矢量） | —（矢量 `flower`） | PRO |
+| 30 |悬浮直角 | `p_floating_right_angle` | FLOATING_RIGHT_ANGLE | A（棕色底面 + 白色直角悬浮卡 + 卡外轻投影） | — | PRO |
+| 31 |福 | `p_fu` | FU_CARD | A（白色直角卡 + 红底米白书法福字块） | —（矢量 `fu_calligraphy`） | PRO |
+| 32 |小猫咪 | `p_little_kitten` | LITTLE_KITTEN | B（萌宠横框：奶油边框 + 爪印鱼骨 + 探头橘猫，透明窗口由代码铺白底板） | `little_kitten` | PRO |
+| 33 |暗夜精灵 | `p_night_elf` | NIGHT_ELF | B（萌宠横框：深色边框 + 自带米色纸面 + 黑猫/铜铃/爪印/小鱼） | `night_elf` | PRO |
+| 34 |5 号卡片 | `p_card_no5` | CARD_NO5 | B（整幅插画：蓝天 + 草地 + 仰躺读书的两人） | `card_no5` | PRO |
+| 35 |落霞与孤鹜齐飞 | `p_sunset_postcard` | SUNSET_POSTCARD | 路线 D（灰卡面 + 上方横幅照片容器 + 下方正文区） | `sunset_postcard` | PRO |
+| 36 |小黑 | `p_xiaohei` | XIAOHEI | A（暖杏色圆角卡 + 左侧倾斜橘边相纸照片 + 右侧正文） | `xiaohei` | PRO |
+| 37 |钉一下 | `p_dingding` | DINGDING | A（赭石圆角外框 + 浅灰内卡面 + 左上角红色图钉 + 轻投影；原橙色光晕已去掉） | —（矢量 `dingding_pin`） | PRO |
+| 38 |便签 | `p_note` | NOTE | A（浅黄圆角卡 + 卡外轻投影 + 上下两排灰蓝矢量图标 `note_*`，正文落在图标行之间） | —（矢量 `note_*`） | PRO |
+| 39 |奶油闹钟 | `p_cream_clock` | CREAM_CLOCK | A（奶油色圆角卡 + 内虚线框 + 左侧双铃闹钟：表盘 `clock_dial` 素材、指针桌面由原生 AnalogClock 走针、预览烘焙 10:10；右侧正文） | —（`clock_dial` / `clock_hand_*` / `clock_decor` 部件素材，非整卡图） | PRO |
 
 
 ### 4.1 界面上怎么分组展示
@@ -357,13 +359,12 @@
 
 | 列表 | 界面标题 | 内容（当前） |
 | --- | --- | --- |
-| `CLASSIC_PRESETS` | 经典风格 | 纯色圆角、拟物撕纸、复古手账、羽毛信纸、蓝色便签、教室黑板、极速、极速机车、拟真报纸风、对话、2 号卡片、5 号卡片、彩色便签、花、悬浮直角、福、小黑、钉钉、便签、奶油闹钟（20 条） |
 | `POSTCARD_LEADING_PRESETS` | 明信片风格（**行首**的整幅贴图，唯一的免费款） | 天气盒子（1 条） |
 | `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书香书架、帖文、撕边照片卡（3 条） |
 | `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、画中世界、3 号卡片、放风筝的小女孩、落霞与孤鹜齐飞（6 条） |
 | `ILLUSTRATION_PRESETS` | 明信片风格（插图素材） | 1 张插图的 `资源名 → 展示名` 映射 |
 
-> 六份清单合计覆盖**全部 41 条**预设。
+> 六份清单合计覆盖**全部 40 条**预设。
 >
 > 2026-12-28 起，「个性定制」页不再有单独的「组件风格」标题行；经典风格 / 萌宠风格 /
 > 明信片风格三行各自的标题右端挂「全部 N 款 ›」入口，进入的是同一个「全部风格」网格页，
@@ -387,7 +388,7 @@
 
 ## 5. 形状清单（`WidgetShape`）
 
-41 个取值（其中 40 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
+40 个取值（其中 39 个被预设实际使用），**`ELLIPSE` 是历史遗留，没有任何预设使用**。
 「可内缩」列直接对应 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`；其他开关
 （强制直角 / 整幅透明底 / 素材自己摆放）见 §7 与 `ShapeTraits.kt` 的对应名单。
 
@@ -399,7 +400,6 @@
 | `TORN_PAPER` | `generateTornPath()` 固定种子锯齿 | ❌ |  |
 | `SPLIT_CARD` | 圆角矩形 | ✅ |  |
 | `SPLIT_CARD_HORIZONTAL` | 圆角矩形 | ✅ |  |
-| `FEATHER_LETTER` | `drawFeatherLetterPath()` | ❌ |  |
 | `BLUE_NOTE` | 圆角矩形 | ❌ |  |
 | `CLASSROOM_BLACKBOARD` | 圆角矩形 | ❌ |  |
 | `BOOKSHELF` | 圆角矩形（**自身即组件**，无外框） | ❌ | 圆角步进器不生效 |
@@ -408,7 +408,7 @@
 | `DEEP_SEA` | 圆角矩形（卡纸 + 相框 + 角落点缀） | ❌ | 素材由家族自己摆放；背景色是卡纸底色（见 §7.1） |
 | `SPRING_DOG` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠花框；毛绒框、白色面板与角色装饰都在素材里 |
 | `PET_PARK` | 圆角矩形（**强制 0 圆角**） | ❌ | 整幅毛毡风插画：粉色花边毛毡框 + 框顶六只小动物，框外已抠透明 |
-| `BLUE_WHALE` | 圆角矩形（**强制 0 圆角**） | ❌ | 浅灰卡面 + #4998CD 描边 + 右下角鲸鱼都在素材里；卡面/描边自带圆角，不铺背景色 |
+| `BLUE_WHALE` | 圆角矩形（**强制 0 圆角**） | ❌ | 浅灰卡面 + #3F7198 描边 + 右下角鲸鱼都在素材里；卡面/描边自带圆角，不铺背景色 |
 | `CHINESE_RURAL_DOG` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，中央窗口由 `PetFrameRenderer` 补可换色底板（默认白）；正文几何复用同一套 `textRect` |
 | `PANDA_BABY` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，框内自带米色纸面；正文几何复用 `PetFrameRenderer` |
 | `BIG_EYE_CAT` | 圆角矩形（**强制 0 圆角**） | ❌ | 2176×1088 真透明萌宠横框，右侧猫咪与房间装饰都在素材里；正文几何复用 `PetFrameRenderer` |
@@ -416,23 +416,23 @@
 | `NIGHT_ELF` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明萌宠横框，框内自带米色纸面；不铺底板，正文几何复用 `PetFrameRenderer` |
 | `SPEED` | 圆角矩形（**强制 0 圆角**） | ❌ | 真透明赛车 / 摩托车仪表框，中央浅色面板承载正文；不铺背景色 |
 | `NEWSPAPER` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明报纸；四周排版文字围成环（纸外留透明边，内沿 x 5.5%~95.2% / y 13.7%~90.3%），中央干净纸面承载正文；不铺背景色 |
-| `PICTURE_WORLD` | 圆角矩形（圆角跟随用户，预设 10） | ❌ | 250×250 设计稿：卡面里嵌一块图片容器（1px #C9C9C9 描边、圆角 3），下方是整幅文本容器；两者与卡面**同一块底色**，图片只铺进容器、可被用户替换 |
+| `PICTURE_WORLD` | 圆角矩形（圆角跟随用户，预设 10） | ❌ | 250×250 设计稿：卡面里嵌一块图片容器（圆角 3，2026-12-28 去掉原 1px #C9C9C9 描边），下方是整幅文本容器；两者与卡面**同一块底色**，图片只铺进容器、可被用户替换 |
 | `DIALOGUE` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×1024 真透明手绘对话气泡；内胆、左下角尾巴与手绘阴影都在素材里，不铺背景色。入库裁透明画布到 2470×1211 后补到标准横版画布 |
 | `CARD_NO2` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 250×120 设计稿：米色 #F8E8CE 满幅卡面（可换色） + 左侧竖版图片容器（x 5~99 / y 5~115，圆角 5，无描边）带设计稿的 `dx=2 / dy=2 / σ=1 / 25% 黑` 画框投影（`CardNo2Renderer.WINDOW_SHADOW`，**不是整卡投影**），右下角另绘设计稿那枚圆形星标（`card_no2_badge` 矢量 + #CAC4D0 圆环）；正文排在容器右侧、星标上方。卡面/容器/星标由代码绘制，只有容器里的画面是素材（1432×1536 ≈ 0.932，可换图） |
-| `CARD_NO3` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 250×250 设计稿：芥末黄 #F7B12E 满幅卡面（可换色） + 上方横幅图片容器（x 4~247 / y 9~125，圆角 5，无描边，**在卡面内部**不从卡片边出血），容器带设计稿的 `dy=2 / σ=1 / 25% 黑` 画框投影（`CardNo3Renderer.WINDOW_SHADOW`，**不是整卡投影**）；容器以下整片卡面排正文。卡面与容器由代码绘制，只有容器里的画面是素材（2048×978 ≈ 2.095，可换图） |
+| `CARD_NO3` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 250×250 设计稿：芥末黄 #D9AE62 满幅卡面（可换色） + 上方横幅图片容器（x 4~247 / y 9~125，圆角 5，无描边，**在卡面内部**不从卡片边出血），容器带设计稿的 `dy=2 / σ=1 / 25% 黑` 画框投影（`CardNo3Renderer.WINDOW_SHADOW`，**不是整卡投影**）；容器以下整片卡面排正文。卡面与容器由代码绘制，只有容器里的画面是素材（2048×978 ≈ 2.095，可换图） |
 | `SUNSET_POSTCARD` | 圆角矩形（圆角跟随用户，预设 0） | ✅ | 235×235 设计稿 `落霞与孤鹜齐飞.svg`：灰色 #4A4A4A 满幅卡面（直角、可换色）+ 上方横幅照片容器（x 32~208 / y 19~89，即 x 13.6%~88.5% / y 8.1%~37.9%，直角、无描边、无投影）；容器以下整片卡面排正文。卡面与容器由代码绘制，只有容器里的画面是素材（2048×815 ≈ 2.513，按容器比例 2.514 裁切，可换图） |
 | `KITE_GIRL` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×2048 手绘明信片：深灰卡面（#5C5E62）+ 左下角一位白色线稿小女孩牵着一只风筝（线稿实测 x 39.5%~64.3% / y 64.2%~98.4%），画面上半整片留白承载正文。卡面与线稿都在素材里，不铺背景色、不叠加代码投影 |
 | `HELLO_PENGUIN` | 圆角矩形（**强制 0 圆角**） | ❌ | 2048×2048 真透明整幅贴图：木框留言板上方趴着两只企鹅与两位女孩，框内是奶油色板面（实测 x 6.0%~93.8% / y 33.4%~96.0%）。木框、角色、四角螺丝与板面都在素材里，不铺背景色、不叠加代码投影。入库裁掉透明外圈并补方到 2048×2048，透明区做了颜色外扩 |
-| `COLOR_NOTE` | 圆角矩形（圆角跟随用户，预设 5） | ❌ | 258×133 设计稿：`rect x=4 y=0 w=250 h=125 rx=5 fill=#6F8BEF`，左右各留 4px、底部留 8px 放投影；左上角矢量 `#1`（`color_note_1`）。卡面、投影与角标都由 `ColorNoteRenderer` 绘制，卡面可换色/换图，卡外透明。无素材 |
+| `COLOR_NOTE` | 圆角矩形（圆角跟随用户，预设 5） | ❌ | 258×133 设计稿：`rect x=4 y=0 w=250 h=125 rx=5 fill=#2B5B84`（2026-12-28 由 #6F8BEF 压到品牌靛），左右各留 4px、底部留 8px 放投影；左上角矢量 `#1`（`color_note_1`）。卡面、投影与角标都由 `ColorNoteRenderer` 绘制，卡面可换色/换图，卡外透明。无素材 |
 | `TEAR_PHOTO` | 圆角矩形（圆角跟随用户，预设 16） | ✅ | 1000×1000 设计稿：圆角卡面（64/1000）+ 上半可替换照片（照片下沿即撕纸线，固定种子生成）+ 下半同色纸面排正文。照片只铺进撕边路径，卡面与正文区由管线铺底色；撕边阴影挂在照片下沿、由 `TearPhotoRenderer` 自己画 |
 | `POST` | 圆角矩形（圆角跟随用户，预设 0） | ✅ | 244×254 设计稿 `帖文 1223.svg`：白色直角方卡 `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`（无 `rx`，卡外留投影边，可换色）+ 左上角 32×33 圆角头像（内置 `post_avatar`，带 `dy=1 / σ=0.5 / 25% 黑` 投影，底边齐平顶部栏下沿）+ 右上角竖排三点菜单（`#948E8E fill-opacity=0.5`）+ 底部点赞 `#FC5151` / 评论 / 收藏 / 分享 `#79747E` 矢量图标（1223 稿缩小四枚图标；评论 / 收藏 / 分享带 `opacity=0.5`，爱心不透明；应用户要求二次改纤细：评论 / 收藏 / 分享 1.0 单位描边、爱心改 1.2 单位空心描边、更多菜单圆点 r=1.5，外框尺寸不变）；1218 稿已移除旧分隔线。卡面、投影、头像框与图标全由 `PostRenderer` 绘制，无整幅素材 |
 | `CARD_NO5` | 圆角矩形（**强制 0 圆角**） | ❌ | 250×125 设计稿 `5 号卡片.svg`：整幅蓝调插画 `rect rx=5 fill-opacity=0.9`（蓝天、草地与仰躺读书的两人，内嵌 2176×1088 位图），按 4×2 栅格化为 2048×1024 真透明整幅贴图（卡角外透明、卡面 alpha 0.9 烘进素材）。整幅 `STRETCH`，不铺背景色、不叠加代码投影，正文落在上半蓝天留白 |
 | `FLOWER` | 圆角矩形（圆角跟随用户，预设 0） | ❌ | 250×121 设计稿：白色直角卡 `rect x=9 y=10 w=235 h=103`（卡外留 `dy=4 / σ=2 / 10% 黑` 投影与透明边），左上角一组 30×29 的多色花形矢量 `flower`。卡面、投影与花形由 `FlowerRenderer` 绘制，卡面底色可换、自定义图只铺进卡面；正文落在花形下方，不压装饰 |
 | `FLOATING_RIGHT_ANGLE` | 圆角矩形（圆角跟随用户，预设 0） | ❌ | 249×124 设计稿：棕色 #C3967B 满幅底面 + 白色直角悬浮卡 `x 4~244 / y 4~119`，卡外带 `dx=1 / dy=1 / σ=2 / 25% 黑` 投影。底面吃背景色，白卡、投影与只进白卡的自定义图由 `FloatingRightAngleRenderer` 绘制；底面无整卡贴图，正文落在白卡内部 |
-| `FU_CARD` | 圆角矩形（圆角跟随用户，预设 0） | ✅ | 258×133 设计稿：白色 250×125 直角卡（卡外留 `dy=4 / σ=2 / 25% 黑` 投影）+ 左侧 92×113 #F91A1A 红块（带 `dx=1 / dy=2 / σ=1 / 25% 黑` 投影）与黑色书法矢量 `fu_calligraphy`。卡面、投影与红块由 `FuCardRenderer` 绘制；卡面底色可换、自定义图只铺进白色卡面，正文落在红块右侧 |
+| `FU_CARD` | 圆角矩形（圆角跟随用户，预设 0） | ✅ | 258×133 设计稿：白色 250×125 直角卡（卡外留 `dy=4 / σ=2 / 25% 黑` 投影）+ 左侧 92×113 #B23A2E 红块（带 `dx=1 / dy=2 / σ=1 / 25% 黑` 投影）与米白书法矢量 `fu_calligraphy`。卡面、投影与红块由 `FuCardRenderer` 绘制；卡面底色可换、自定义图只铺进白色卡面，正文落在红块右侧 |
 | `XIAOHEI` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 258×133 设计稿：暖杏色 #F7DDC3 满幅圆角卡（x 4~254 / y 4~129，rx=5，四周留 `σ=2 / 37% 灰` 投影边）+ 左侧倾斜 -15.6455° 的白底橘边相纸照片（x=-10.1977 y=19.981 w=92.6297 h=114.128，带 `σ=1 / 25% 黑` 投影，`#D0651F` 3px 描边，裁在卡面内）。卡面、投影、相纸与描边由 `XiaoheiRenderer` 绘制，只有相纸里的画面是素材（1461×1536 ≈ 0.951，可换图）；卡面底色可换，正文落在相纸右侧 |
 | `NOTE` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 254×129 设计稿 `便签.svg`：浅黄 #FFF1AB 圆角卡（x 2~252 / y 1~126，rx=5，四周留透明边放投影）+ 卡外 `dilate 1 / dy=1 / σ=0.5 / 25% 黑` 投影 + 上排两枚（返回 x 11.6~21.341 / y 4.052~11.948、更多 x 233.92~244.08 / y 5.111~14.597）与下排四枚（清单 / 相机 / 调色板 / 编辑）灰蓝矢量图标 `note_*`。卡面、投影与图标由 `NoteRenderer` 绘制，卡面底色可换、自定义图只铺进卡面；图标按卡面宽度等比缩放并贴住上下沿，正文落在上下图标行之间 |
-| `DINGDING` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 252×145 设计稿 `钉钉 1226.svg`：橙色 #FFB751 圆角外框（x 7~247 / y 9~137，rx=5，四周留透明边）+ 内层浅灰 #F6F6F6 圆角卡面（x 10~245 / y 11~135，rx=5，左 3px、上/右/下 2px 露橙边）+ 左上角红色图钉矢量 `dingding_pin`（5 条路径，#EF5343 主体 + 白高光 + #D84141 暗面 + #2D3742 轮廓，包围盒 x 4.71~22.29 / y 3.50~25.49，压在卡角并探出卡面）；整体带 `σ=1 / #FFB751 72%` 橙色光晕与 `σ=2 / 10% 黑` 卡面投影（均无偏移、只落在轮廓外，由 `DingdingRenderer` 自己画）。外框、卡面、投影与图钉由 `DingdingRenderer` 绘制；内卡面底色可换，自定义图只铺进内卡面，正文落在内卡面里、避开图钉 |
+| `DINGDING` | 圆角矩形（圆角跟随用户，预设 5） | ✅ | 252×145 设计稿 `钉钉 1226.svg`：赭石 #B07A4A 圆角外框（x 7~247 / y 9~137，rx=5，四周留透明边）+ 内层浅灰 #F6F6F6 圆角卡面（x 10~245 / y 11~135，rx=5，左 3px、上/右/下 2px 露赭石边）+ 左上角红色图钉矢量 `dingding_pin`（5 条路径，#EF5343 主体 + 白高光 + #D84141 暗面 + #2D3742 轮廓，包围盒 x 4.71~22.29 / y 3.50~25.49，压在卡角并探出卡面）；只保留 `σ=2 / 10% 黑` 卡面投影（无偏移、只落在轮廓外；原 `σ=1 / #FFB751 72%` 橙色光晕已于 2026-12-28 去掉，由 `DingdingRenderer` 自己画）。外框、卡面、投影与图钉由 `DingdingRenderer` 绘制；内卡面底色可换，自定义图只铺进内卡面，正文落在内卡面里、避开图钉 |
 | `CREAM_CLOCK` | 圆角矩形（圆角跟随用户，预设 9） | ✅ | 4×2 经典风格：奶油色圆角卡（#FFF4DC，可换色 / 可换背景图）+ #E8C791 内虚线框 + 竖向虚线分隔；左侧 38% 时钟栏里的双铃闹钟 = `clock_dial`（1024² 表盘，已烘入珊瑚铃铛 / 金表壳 / 刻度 / 12·3·6·9 数字，绘制区为 `min(0.38×宽, 高)` 的居中正方形）+ `clock_hand_hour` / `clock_hand_minute`（1024² 透明指针，预览固定 10:10 烘焙）；右上太阳/云、右下花枝在透明装饰层 `clock_decor`（2048×1024）。**桌面组件指针由 `widget_clock_layout.xml` 里的原生 `AnalogClock` 按系统时间转动**：它占左侧 38% 权重、dial 指向全透明 `clock_dial_blank`，`renderForWidget` 传 `nativeClockOverlay=true` 跳过烘焙指针。正文 x 44%~95% / y 17%~83%，右上太阳/云和右下花枝登记为障碍块 |
 
 **「可内缩」（`CARD_INSET_DP = 4dp`）**：名单在 `ShapeTraits.kt` 的 `INSET_CAPABLE_SHAPES`——`RECTANGLE` / `HANDBOOK_TAPE` / `SPLIT_CARD` / `SPLIT_CARD_HORIZONTAL` / `WEATHER_BOX` / `CARD_NO3` / `SUNSET_POSTCARD` / `CARD_NO2` / `TEAR_PHOTO` / `POST` / `FU_CARD` / `XIAOHEI` / `DINGDING` / `NOTE`。
@@ -446,7 +446,7 @@
 > 也白留了 4dp 透明边——那圈边除了透出壁纸，还给 launcher 重新挂载组件时垫的白色占位底留了个出风口。
 > 其余形状有各自按整幅位图绘制的装饰，保持满幅以免错位。
 
-**未列入「跟随用户圆角」名单的形状**，外框圆角统一用 `DEFAULT_OUTER_CORNER_RADIUS_DP = 16dp`（即 `TORN_PAPER` / `FEATHER_LETTER` / `ELLIPSE`）。
+**未列入「跟随用户圆角」名单的形状**，外框圆角统一用 `DEFAULT_OUTER_CORNER_RADIUS_DP = 16dp`（即 `TORN_PAPER` / `ELLIPSE`）。
 
 ---
 
@@ -460,7 +460,6 @@
 | RECTANGLE / HANDBOOK_TAPE / TORN_PAPER / ELLIPSE | 卡片内缩 | 卡片内缩 | 16dp | 16dp | 默认分支 |
 | SPLIT_CARD | 48% + 12dp | 12dp | 16dp | 16dp | 落下半 |
 | SPLIT_CARD_HORIZONTAL | 12dp | 12dp | 33.3% + 12dp | 12dp | 落右半 |
-| FEATHER_LETTER | 16% | 14% | 10% | 20% | 右侧多留避羽毛笔 |
 | BLUE_NOTE | 高度×76/363×0.85 | 高度×76/363 | 8% | 8% | 避 NOTE 与底部签条 |
 | CLASSROOM_BLACKBOARD | 12% | 高 70%（止于 82%） | 9% | 9% | 避木框与粉笔槽 |
 | BOOKSHELF | 面板内 + 6dp | 面板内 − 6dp | 面板内 + 14dp | 面板内 − 14dp | 与摘录面板同一矩形 |
@@ -513,7 +512,6 @@
 
 主体四周透明、插画不铺满整幅位图 —— 设了背景色会在主体外围露出一圈圆角卡片。
 
-`FEATHER_LETTER`、`BOOKSHELF`、`SPRING_DOG`、`PET_PARK`、`BLUE_WHALE`、`PANDA_BABY`、`BIG_EYE_CAT`、`SPEED`、`NEWSPAPER`、`DIALOGUE`、`KITE_GIRL`、`HELLO_PENGUIN`、`NIGHT_ELF`、`CARD_NO5`
 
 > **`POST` 不在这份名单里**：卡面就是整张白底，背景色是这张卡的底色（界面文案是
 > 「小组件背景颜色」）；头像、分隔线与底部图标的颜色固定为设计稿配色，不跟背景色走。
@@ -522,7 +520,7 @@
 > 背景色只画在窗口内部，不会在骨头/爪印 / 奶油边框外露出方角色块（小猫咪默认纯白），
 > 界面上文案是「文本显示区背景颜色」（判定入口 `WidgetStyle.hasTextAreaBackground(shape)`）。
 
-> `CARD_NO3` 同理：芥末黄卡面（默认 #F7B12E）铺满整卡、含容器以下的正文区，界面文案同样是「小组件背景颜色」；容器里的画面先铺同色承托再压图，换色不会盖掉图片。
+> `CARD_NO3` 同理：芥末黄卡面（默认 #D9AE62）铺满整卡、含容器以下的正文区，界面文案同样是「小组件背景颜色」；容器里的画面先铺同色承托再压图，换色不会盖掉图片。
 >
 > `CARD_NO2` 同理：米色卡面（默认 #F8E8CE）铺满整卡、含容器右侧的正文区，界面文案同样是「小组件背景颜色」；容器里的画面先铺同色承托再压图，换色不会盖掉图片，右下角星标颜色跟 `fontColor` 走。
 
@@ -555,7 +553,7 @@
 而套用预设时圆角是**继承**上一个风格的（`StylePresetCard` 里 `preset.copy(cornerRadiusDp = …)`），
 用户还能把步进器加到 30dp，靠"预设自己写 0 圆角"兜不住，所以统一在渲染层强制。
 
-> `BLUE_WHALE` 的圆角也画在素材里（浅灰卡 + #4998CD 描边都是 9.5 圆角）；管线再裁 12dp/30dp
+> `BLUE_WHALE` 的圆角也画在素材里（浅灰卡 + #3F7198 描边都是 9.5 圆角）；管线再裁 12dp/30dp
 > 会切到描边，因此同样强制 0 圆角，让素材自己的圆角生效。
 
 下面这张表是**实测**的"用户真把圆角调大时会切掉多少"（口径：4×2 预览位图 1125px 宽 = 4.5px/dp，

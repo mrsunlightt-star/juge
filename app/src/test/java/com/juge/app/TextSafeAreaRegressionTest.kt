@@ -20,10 +20,10 @@ import kotlin.math.abs
 
 /**
  * 2026-12-19 回归：正文必须留在各风格自己的文字安全区内，不得越出可见组件进入透明区，
- * 也不得盖到 NOTE / 羽毛笔等装饰物上。
+ * 也不得盖到 NOTE / 底部签条等装饰物上。
  *
- * 前一轮「整框满版」把 textBoxFor 统一成 outerRect，导致羽毛信纸的正文跑到纸外的
- * 透明区、蓝色便签压到 NOTE 标题上；这里锁住恢复后的安全区几何与真实渲染边界。
+ * 前一轮「整框满版」把 textBoxFor 统一成 outerRect，导致蓝色便签的正文压到 NOTE
+ * 标题和底部签条上；这里锁住恢复后的安全区几何与真实渲染边界。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -67,16 +67,8 @@ class TextSafeAreaRegressionTest {
     }
 
     @Test
-    fun `羽毛信纸与蓝色便签的正文避开装饰区`() {
-        // 羽毛信纸：纸面四周透明；正文落纸内 x 10%~80% / y 16%~86%，右侧避开羽毛笔。
-        val feather = WidgetStyle.PRESETS.single { it.presetId == "p_feather_letter" }
-        val featherBox = boxOf(feather, 250, 110)
-        assertEquals(0.10f, featherBox.left / 250f, 0.001f)
-        assertEquals(0.80f, (featherBox.left + featherBox.width) / 250f, 0.001f)
-        assertEquals(0.16f, featherBox.top / 110f, 0.001f)
-        assertEquals(0.70f, featherBox.height / 110f, 0.001f)
-
-        // 蓝色便签：顶部 NOTE + 信息钮高，底部米白签条高，正文只在中间蓝面内、左右 8%。
+    fun `蓝色便签的正文避开装饰区`() {
+        // 蓝色便签：顶部 NOTE 高，底部米白签条高，正文只在中间蓝面内、左右 8%。
         val blueNote = WidgetStyle.PRESETS.single { it.presetId == "p_blue_note" }
         val blueBox = boxOf(blueNote, 250, 110)
         val footerH = 110f * (76f / 363f)
@@ -91,8 +83,8 @@ class TextSafeAreaRegressionTest {
     }
 
     @Test
-    fun `羽毛信纸与蓝色便签渲染出的文字墨迹不越出安全区`() {
-        for (presetId in listOf("p_feather_letter", "p_blue_note")) {
+    fun `蓝色便签渲染出的文字墨迹不越出安全区`() {
+        for (presetId in listOf("p_blue_note")) {
             val style = WidgetStyle.PRESETS.single { it.presetId == presetId }
             val blank = WidgetCanvasRenderer.render(context, 250, 110, "", style)
             val longBody = "生活不止眼前的苟且，还有诗和远方的田野。".repeat(6)
@@ -129,17 +121,14 @@ class TextSafeAreaRegressionTest {
                             abs(Color.blue(a) - Color.blue(b))
                         if (diff > 40) {
                             total++
-                            // 不许画到透明区（羽毛信纸纸外透明）
+                            // 不许画到透明区
                             val transparent = Color.alpha(a) <= 200
                             // 不许压到蓝色便签的 NOTE 标题栏 / 底部签条，也不许越过纸张左右安全边
                             val blueNoteDecoration = presetId == "p_blue_note" && (
                                 y < headerBottom - 2f || y > footerTop + 2f ||
                                     x < bodyLeft || x > bodyRight
                                 )
-                            // 羽毛笔在纸面右侧；正文不许越过右侧 80% 的避让边界
-                            val featherDecoration = presetId == "p_feather_letter" &&
-                                x > (blank.width * 0.80f).toInt()
-                            if (transparent || blueNoteDecoration || featherDecoration) {
+                            if (transparent || blueNoteDecoration) {
                                 outside++
                                 if (x < minX) minX = x
                                 if (y < minY) minY = y

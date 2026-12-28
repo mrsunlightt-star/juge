@@ -1203,7 +1203,7 @@ class DynamicSmoke:
             description="打开全部风格页",
         )
         self.driver.tap(
-            # ColorOS/Compose exposes the chip as "免费 2" (label + live
+            # ColorOS/Compose exposes the chip as "免费 3" (label + live
             # count).  The trailing space distinguishes it from the many
             # literal "免费" badges rendered on style tiles.
             "免费 ",

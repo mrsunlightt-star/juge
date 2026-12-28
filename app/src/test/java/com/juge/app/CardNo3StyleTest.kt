@@ -30,7 +30,7 @@ import java.io.File
  * 3 号卡片（`p_card_no3`）：芥末黄卡面 + 上方一条带画框投影的横幅图片容器 + 下方整片卡面排正文。
  *
  * 设计稿 `3 号卡片.svg` 是 250×250 画布，与 4×4 卡面同比例，因此几何断言直接锁设计稿的像素值：
- * 卡面 `<rect width=250 height=250 rx=5 fill=#F7B12E>`、图片容器
+ * 卡面 `<rect width=250 height=250 rx=5 fill=#F7B12E>`（2026-12-28 起压到暖纸赭黄 #D9AE62）、图片容器
  * `<rect x=4 y=9 width=243 height=116 rx=5>`。
  *
  * 本文件锁住产品要求的三件事：**归类明信片风格、默认 4:4**；
@@ -75,8 +75,8 @@ class CardNo3StyleTest {
             "底色铺整卡（含正文区），不是文本区专用底板",
             WidgetStyle.hasTextAreaBackground(WidgetShape.CARD_NO3),
         )
-        // 设计稿卡面 #F7B12E
-        assertEquals(Color.parseColor("#F7B12E"), cardStyle.backgroundColor)
+        // 2026-12-28：芥末黄 #F7B12E 压到纸系暖赭 #D9AE62
+        assertEquals(Color.parseColor("#D9AE62"), cardStyle.backgroundColor)
         assertEquals(5f, cardStyle.cornerRadiusDp, 0.001f)
         // 圆角是卡面的圆角，步进器可用（不在强制直角名单里）
         assertFalse(WidgetShape.CARD_NO3.traits().forcesSquareCorners)

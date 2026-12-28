@@ -17,9 +17,6 @@ internal enum class ShapeFamily {
     /** 撕裂纸片：形状是从固定种子生成的撕边路径 */
     TORN_PAPER,
 
-    /** 羽毛信纸：居中撕纸信纸，四周透出底色 */
-    FEATHER_LETTER,
-
     /** 椭圆 */
     ELLIPSE,
 
@@ -69,7 +66,7 @@ internal enum class ShapeFamily {
     /** 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片 + 右侧正文 */
     XIAOHEI,
 
-    /** 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉 */
+    /** 钉一下：赭石圆角外框 + 浅灰内卡面 + 左上角红色图钉 */
     DINGDING,
 
     /** 便签：浅黄圆角卡 + 上下两排灰蓝图标（返回 / 更多 / 清单 / 相机 / 调色板 / 编辑） */
@@ -156,12 +153,11 @@ internal class ShapeTraits(
     /**
      * 外框圆角是否跟随用户的圆角设置。
      *
-     * 撕纸 / 羽毛信纸 / 椭圆的「外框」只是给投影和底色用的一个方形兜底，不是可见的卡片边框，
+     * 撕纸 / 椭圆的「外框」只是给投影和底色用的一个方形兜底，不是可见的卡片边框，
      * 用户也看不到它的圆角，因此固定用默认圆角。
      */
     val followsUserCornerRadius: Boolean
         get() = family != ShapeFamily.TORN_PAPER &&
-            family != ShapeFamily.FEATHER_LETTER &&
             family != ShapeFamily.ELLIPSE
 
     /** 填充与裁剪跟随撕边路径，而不是外框 */
@@ -206,7 +202,7 @@ private val INSET_CAPABLE_SHAPES = setOf(
     WidgetShape.FU_CARD,
     // 小黑：卡面、相纸、橘边与正文区全部按 outerRect 的比例算；投影由 XiaoheiRenderer 自己画。
     WidgetShape.XIAOHEI,
-    // 钉钉：外框、内卡面、图钉与正文区全部按 outerRect 的比例算（设计稿无投影，不触发内缩）。
+    // 钉一下：外框、内卡面、图钉与正文区全部按 outerRect 的比例算（设计稿无投影，不触发内缩）。
     WidgetShape.DINGDING,
     // 便签：卡面、图标与正文区全部按 outerRect 的比例算；投影由 NoteRenderer 自己画，不触发内缩。
     WidgetShape.NOTE,
@@ -236,7 +232,7 @@ private val INSET_CAPABLE_SHAPES = setOf(
 private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.SPRING_DOG,
     WidgetShape.PET_PARK,
-    // 蓝色鲸鱼：浅灰卡面与 #4998CD 描边本身的圆角都在素材里，管线再裁圆角会切到描边
+    // 蓝色鲸鱼：浅灰卡面与 #3F7198 描边本身的圆角都在素材里，管线再裁圆角会切到描边
     WidgetShape.BLUE_WHALE,
     // 中华田园犬 / 熊猫宝宝：边框和角色都贴到素材边缘，圆角会切掉骨头、爪印与竹节
     WidgetShape.CHINESE_RURAL_DOG,
@@ -295,7 +291,7 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.FU_CARD,
     // 小黑：卡面按设计稿四周留 4px 放投影，卡外那圈必须透壁纸
     WidgetShape.XIAOHEI,
-    // 钉钉：外框按设计稿四周留透明边（图钉也探出卡面），卡外那圈必须透壁纸
+    // 钉一下：外框按设计稿四周留透明边（图钉也探出卡面），卡外那圈必须透壁纸
     WidgetShape.DINGDING,
     // 便签：卡面按设计稿四周留投影边，卡外那圈必须透壁纸
     WidgetShape.NOTE,
@@ -334,7 +330,7 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.FU_CARD,
     // 小黑：自定义图只铺进左侧倾斜相纸，整卡铺图会盖掉卡面与橘边
     WidgetShape.XIAOHEI,
-    // 钉钉：自定义图只铺进内卡面，整卡铺图会盖掉橙色外框与图钉
+    // 钉一下：自定义图只铺进内卡面，整卡铺图会盖掉赭石外框与图钉
     WidgetShape.DINGDING,
     // 便签：自定义图只铺进卡面，整卡铺图会盖掉卡外投影透明边与图标
     WidgetShape.NOTE,
@@ -411,7 +407,7 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     // 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片，由 XiaoheiRenderer 绘制
     WidgetShape.XIAOHEI -> ShapeFamily.XIAOHEI
 
-    // 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉，由 DingdingRenderer 绘制
+    // 钉一下：赭石圆角外框 + 浅灰内卡面 + 左上角红色图钉，由 DingdingRenderer 绘制
     WidgetShape.DINGDING -> ShapeFamily.DINGDING
 
     // 便签：浅黄圆角卡 + 上下两排灰蓝图标，由 NoteRenderer 绘制
@@ -440,7 +436,6 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.CREAM_CLOCK -> ShapeFamily.CLOCK
 
     WidgetShape.TORN_PAPER -> ShapeFamily.TORN_PAPER
-    WidgetShape.FEATHER_LETTER -> ShapeFamily.FEATHER_LETTER
     WidgetShape.ELLIPSE -> ShapeFamily.ELLIPSE
     WidgetShape.HANDBOOK_TAPE -> ShapeFamily.HANDBOOK_TAPE
     WidgetShape.SPLIT_CARD,

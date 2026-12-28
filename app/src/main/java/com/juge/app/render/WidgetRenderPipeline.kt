@@ -14,7 +14,6 @@ import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.BlueNoteRenderer.drawBlueNoteChrome
 import com.juge.app.render.BookshelfRenderer.drawBookshelfChrome
-import com.juge.app.render.FeatherRenderer.drawFeatherLetterPath
 import com.juge.app.render.PaperRenderer.drawPaperTexture
 import com.juge.app.render.SplitCardRenderer.SPLIT_CARD_HORIZONTAL_RATIO
 import com.juge.app.render.SplitCardRenderer.SPLIT_CARD_RATIO
@@ -35,7 +34,7 @@ import timber.log.Timber
 // 没有这两样的样式内缩只是白留一圈透壁纸的透明带。
 internal const val CARD_INSET_DP = 4f
 
-// 外框圆角的默认值：撕纸/羽毛信纸/椭圆的外框只是投影与底色的兜底形状，不跟随用户的圆角设置
+// 外框圆角的默认值：撕纸/椭圆的外框只是投影与底色的兜底形状，不跟随用户的圆角设置
 internal const val DEFAULT_OUTER_CORNER_RADIUS_DP = 16f
 
 // 「该用方版素材吗」的分界：目标比例低于它就算方形组件。
@@ -110,7 +109,7 @@ internal class RenderScene(
     val effectiveCornerRadiusDp: Float =
         if (traits.forcesSquareCorners) 0f else style.cornerRadiusDp
 
-    /** 形状裁切路径（内圈）：撕纸/羽毛信纸/椭圆各不相同 */
+    /** 形状裁切路径（内圈）：撕纸/椭圆各不相同 */
     val path = Path()
 
     /** 外框路径：投影、底色、背景图与外圈圆角都用它 */
@@ -155,16 +154,12 @@ internal class RenderScene(
      * 1. 形状裁切路径。
      *
      * 只对「纯圆角矩形」这一族做内缩：它们的内容完全按 rectF/outerRect 布局，内缩不会溢出；
-     * 其余形状（撕纸/八角/羽毛信纸/萌宠/像素/书架等）有各自按整幅位图绘制的装饰，保持满幅以免错位。
+     * 其余形状（撕纸/八角/萌宠/像素/书架等）有各自按整幅位图绘制的装饰，保持满幅以免错位。
      */
     private fun buildShapePaths() {
         when (traits.family) {
             ShapeFamily.TORN_PAPER -> {
                 path.set(generateTornPath(targetWidth.toFloat(), targetHeight.toFloat(), densityScale))
-            }
-            ShapeFamily.FEATHER_LETTER -> {
-                // 羽毛信纸：居中撕纸信纸矩形，四周留出卡片边距
-                drawFeatherLetterPath(path, targetWidth.toFloat(), targetHeight.toFloat(), densityScale)
             }
             ShapeFamily.ELLIPSE -> {
                 path.addOval(rectF, Path.Direction.CW)
@@ -406,7 +401,7 @@ internal object WidgetRenderPipeline {
             ShapeFamily.FU_CARD -> FuCardRenderer.drawChrome(scene)
             // 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片
             ShapeFamily.XIAOHEI -> XiaoheiRenderer.drawChrome(scene)
-            // 钉钉：橙色圆角外框 + 浅灰内卡面 + 左上角红色图钉
+            // 钉一下：赭石圆角外框 + 浅灰内卡面 + 左上角红色图钉
             ShapeFamily.DINGDING -> DingdingRenderer.drawChrome(scene)
             // 便签：浅黄圆角卡 + 上下两排灰蓝图标
             ShapeFamily.NOTE -> NoteRenderer.drawChrome(scene)
@@ -423,7 +418,6 @@ internal object WidgetRenderPipeline {
             ShapeFamily.CARD_WINDOW -> CardWindowRenderer.drawCardWindowChrome(scene)
             ShapeFamily.ROUND_RECT,
             ShapeFamily.TORN_PAPER,
-            ShapeFamily.FEATHER_LETTER,
             ShapeFamily.ELLIPSE,
             ShapeFamily.HANDBOOK_TAPE,
             ShapeFamily.PET_FRAME -> Unit

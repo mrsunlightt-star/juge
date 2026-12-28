@@ -106,31 +106,8 @@ internal object CardTextRenderer {
                 val cardTop = targetHeight * SPLIT_CARD_RATIO + 12f * densityScale
                 TextBox(paddingLeft, paddingRight - paddingLeft, cardTop, targetHeight - cardTop - 12f * densityScale)
             }
-            WidgetShape.FEATHER_LETTER -> {
-                // 羽毛信纸：文字落在信纸留白区（扩大区域，右侧多留避羽毛笔，顶部避开尖角）
-                val verticalInset = targetHeight * 0.16f
-                val leftLateral = targetWidth * 0.10f
-                val rightLateral = targetWidth * 0.20f
-                val paddingLeft = leftLateral
-                val paddingRight = targetWidth - rightLateral
-                val textWidth = (paddingRight - paddingLeft).coerceAtLeast(100f)
-                val cardTop = verticalInset // 顶部让出信封尖角
-                // 右下角羽毛笔在底部向左探进正文安全区（x 约 69.5% 起、y 约 72% 以下）：
-                // 正文末行与出处遇到它时退到笔的左侧，出处留在纸面最底一行。
-                val quill = RectF(
-                    targetWidth * 0.695f, targetHeight * 0.72f,
-                    targetWidth, targetHeight,
-                )
-                TextBox(
-                    paddingLeft,
-                    textWidth,
-                    cardTop,
-                    targetHeight - cardTop - targetHeight * 0.14f,
-                    obstacles = listOf(quill),
-                )
-            }
             WidgetShape.BLUE_NOTE -> {
-                // 蓝色便签：顶部让出 NOTE + 信息钮，底部让出米白签条
+                // 蓝色便签：顶部让出 NOTE，底部让出米白签条（右上信息钮已删除）
                 val footerH = targetHeight * (76f / 363f)
                 val headerH = targetHeight * (76f / 363f) * 0.85f
                 val lateral = targetWidth * 0.08f
@@ -175,7 +152,7 @@ internal object CardTextRenderer {
                 )
             }
             WidgetShape.DINGDING -> {
-                // 钉钉：正文落在浅灰内卡面里、避开左上角图钉（与 DingdingRenderer 共用几何）。
+                // 钉一下：正文落在浅灰内卡面里、避开左上角图钉（与 DingdingRenderer 共用几何）。
                 val rect = DingdingRenderer.textRect(outerRect)
                 TextBox(
                     rect.left,

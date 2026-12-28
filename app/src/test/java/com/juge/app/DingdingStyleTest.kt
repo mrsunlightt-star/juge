@@ -26,11 +26,11 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * 钉钉（`p_dingding`）：设计稿 `钉钉 1226.svg`（252×145 画布）——
- * 橙色圆角外框 `rect x=7 y=9 w=240 h=128 rx=5 fill=#FFB751`，
+ * 钉一下（`p_dingding`，展示名 2026-12-28 由「钉钉」改名）：设计稿 `钉钉 1226.svg`（252×145 画布）——
+ * 圆角外框 `rect x=7 y=9 w=240 h=128 rx=5`（2026-12-28 起由 #FFB751 改为赭石 #B07A4A），
  * 里面嵌一层浅灰内卡面 `rect x=10 y=11 w=235 h=124 rx=5 fill=#F6F6F6`，
  * 左上角压着一枚红色图钉（矢量 `dingding_pin`，包围盒 x 4.71~22.29 / y 3.50~25.49）；
- * 另有橙色光晕（σ=1 / #FFB751 72%）与 10% 黑卡面投影（σ=2）。
+ * 橙色光晕已去掉，只保留 10% 黑卡面投影（σ=2）。
  *
  * 锁住：**归类经典风格、默认 4×2**；**无整卡素材**；**内卡面底色可换**；
  * 图钉保留原稿多色、不被染色。
@@ -47,20 +47,20 @@ class DingdingStyleTest {
         WidgetCanvasRenderer.render(context, 250, 110, content, style)
 
     @Test
-    fun `钉钉归类经典风格且默认四比二`() {
+    fun `钉一下归类经典风格且默认四比二`() {
         assertNotNull(
-            "钉钉应出现在经典风格行",
-            WidgetStyle.CLASSIC_PRESETS.firstOrNull { it.first == "钉钉" },
+            "钉一下应出现在经典风格行",
+            WidgetStyle.CLASSIC_PRESETS.firstOrNull { it.first == "钉一下" },
         )
         assertEquals(
             "p_dingding",
-            WidgetStyle.CLASSIC_PRESETS.single { it.first == "钉钉" }.second.presetId,
+            WidgetStyle.CLASSIC_PRESETS.single { it.first == "钉一下" }.second.presetId,
         )
         assertEquals(WidgetDisplaySize.WIDE_4X2, style.bestDisplaySize)
         assertEquals(WidgetShape.DINGDING, style.shape)
-        assertTrue("钉钉是会员风格", WidgetStyle.isProPreset(style))
-        assertEquals("钉钉", WidgetStyle.presetDisplayName(style))
-        assertEquals("—— 钉钉", style.authorSignature)
+        assertTrue("钉一下是会员风格", WidgetStyle.isProPreset(style))
+        assertEquals("钉一下", WidgetStyle.presetDisplayName(style))
+        assertEquals("—— 钉一下", style.authorSignature)
         assertNull("图钉是矢量资源，不需要整卡位图", style.presetImageResName)
         assertNull(style.presetImageResNameSquare)
     }
@@ -153,7 +153,7 @@ class DingdingStyleTest {
     }
 
     @Test
-    fun `渲染橙色外框浅灰卡面与多色图钉且卡外透明`() {
+    fun `渲染赭石外框浅灰卡面与多色图钉且卡外透明`() {
         val bitmap = render(style)
         try {
             val outer = RectF(0f, 0f, 250f, 110f)
@@ -168,11 +168,11 @@ class DingdingStyleTest {
                 (frame.centerY() * sy).toInt(),
             )
             assertTrue(
-                "橙边应为 #FFB751，实际 #${Integer.toHexString(framePixel)}",
+                "外框应为赭石 #B07A4A，实际 #${Integer.toHexString(framePixel)}",
                 Color.alpha(framePixel) == 255 &&
-                    Color.red(framePixel) in 250..255 &&
-                    Color.green(framePixel) in 180..188 &&
-                    Color.blue(framePixel) in 78..86,
+                    Color.red(framePixel) in 170..182 &&
+                    Color.green(framePixel) in 116..128 &&
+                    Color.blue(framePixel) in 68..80,
             )
 
             val cardPixel = bitmap.getPixel(
@@ -187,31 +187,17 @@ class DingdingStyleTest {
                     Color.blue(cardPixel) in 240..250,
             )
 
-            // 外框外侧紧挨一圈设计稿光晕（带宽约 σ=1~2px），再往外才是透明边
+            // 橙色光晕已去掉：外框外侧直接透出，不应再有半透明光晕
             val halo = bitmap.getPixel(
                 ((frame.left - 1.2f) * sx).toInt(),
                 (frame.centerY() * sy).toInt(),
             )
             assertTrue(
-                "外框外沿应有橙色光晕，实际 alpha=${Color.alpha(halo)} #${Integer.toHexString(halo)}",
-                Color.alpha(halo) in 8..220 &&
-                    Color.red(halo) > Color.green(halo) && Color.green(halo) > Color.blue(halo),
+                "外框外沿不应再有光晕（仅允许边缘抗锯齿），实际 alpha=${Color.alpha(halo)}",
+                Color.alpha(halo) <= 8,
             )
-            assertEquals("光晕之外应透出壁纸", 0, Color.alpha(bitmap.getPixel(0, bitmap.height / 2)))
+            assertEquals("外框之外应透出壁纸", 0, Color.alpha(bitmap.getPixel(0, bitmap.height / 2)))
             assertEquals("四角不应画出内容", 0, Color.alpha(bitmap.getPixel(0, 0)))
-
-            // 图钉探出卡面（外框上方）的部分，外侧也带橙色光晕
-            var pinGlow = 0
-            for (y in 1 until (frame.top * sy).toInt()) {
-                for (x in 1 until bitmap.width) {
-                    val c = bitmap.getPixel(x, y)
-                    val a = Color.alpha(c)
-                    if (a in 8..220 && Color.red(c) > Color.green(c) && Color.green(c) > Color.blue(c)) {
-                        pinGlow++
-                    }
-                }
-            }
-            assertTrue("图钉探出卡面的轮廓外应有橙色光晕，实际 $pinGlow 像素", pinGlow > 50)
 
             // 图钉保留设计稿配色：红色主体 + 深蓝灰轮廓
             var red = 0
@@ -256,8 +242,8 @@ class DingdingStyleTest {
                 (frame.centerY() * sy).toInt(),
             )
             assertTrue(
-                "橙色外框不应被底色盖掉，实际 #${Integer.toHexString(onFrame)}",
-                Color.red(onFrame) in 250..255 && Color.blue(onFrame) in 78..86,
+                "赭石外框不应被底色盖掉，实际 #${Integer.toHexString(onFrame)}",
+                Color.red(onFrame) in 170..182 && Color.blue(onFrame) in 68..80,
             )
         } finally {
             tinted.recycle()
@@ -295,8 +281,8 @@ class DingdingStyleTest {
                 (frame.centerY() * sy).toInt(),
             )
             assertTrue(
-                "自定义图不应盖住橙色外框，实际 #${Integer.toHexString(onFrame)}",
-                Color.red(onFrame) in 250..255 && Color.blue(onFrame) in 78..86,
+                "自定义图不应盖住赭石外框，实际 #${Integer.toHexString(onFrame)}",
+                Color.red(onFrame) in 170..182 && Color.blue(onFrame) in 68..80,
             )
         } finally {
             withImage.recycle()

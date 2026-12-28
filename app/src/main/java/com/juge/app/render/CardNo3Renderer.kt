@@ -8,7 +8,7 @@ import com.juge.app.data.WidgetShape
  * 3 号卡片：整块芥末黄卡面 + 上方一张出血感很弱的横幅画框，画面以下整片留白排正文。
  *
  * 设计稿 `3 号卡片.svg`（250×250 画布，与 4×4 卡面同比例）实测：
- * - 卡面：`<rect width=250 height=250 rx=5 fill=#F7B12E>`，满幅直角圆角卡，**底色可换**；
+ * - 卡面：`<rect width=250 height=250 rx=5 fill=#D9AE62>`，满幅直角圆角卡，**底色可换**；
  * - 图片容器：`<rect x=4 y=9 width=243 height=116 rx=5>`，即 **x 4~247 / y 9~125**，
  *   换算成卡面比例 **x 1.6%~98.8% / y 3.6%~50%**，圆角 5/250，**无描边**；
  * - 画框投影：设计稿给图片容器挂了 `feOffset dy=2` + `feGaussianBlur stdDeviation=1`
@@ -21,7 +21,7 @@ import com.juge.app.data.WidgetShape
  * 本文件只声明几何与那层画框投影。
  *
  * **两样东西都是可换的**（产品要求）：
- * - 卡面底色：`backgroundColor`，默认取设计稿的芥末黄 #F7B12E，整卡（含正文区）一起变；
+ * - 卡面底色：`backgroundColor`，默认取设计稿的芥末黄 #D9AE62，整卡（含正文区）一起变；
  * - 图片容器里的图：`backgroundImagePath`（用户自选）→ 内置 `card_no3`；
  *   裁切按容器宽高比 [imageAspectRatio] 出图，裁切框里看到什么、容器里就显示什么。
  */

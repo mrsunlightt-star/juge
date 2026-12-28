@@ -3,7 +3,7 @@
 108,129,1125,669 | ContentDescription='[组件预览，点击进入个性定制]' | Role='Button'
 108,1431,1125,1556 | Role='Button' | Text='[使用教程, 图文, 从选句到桌面卡片，一步步教你上手]'
 438,867,795,1011 | Role='Tab' | Text='[个性定制]'
-555,1680,1095,2042 | ContentDescription='[羽毛信纸]' | Text='[羽毛信纸]'
+555,1680,1095,2042 | ContentDescription='[蓝色便签]' | Text='[蓝色便签]'
 555,2260,1095,2622 | ContentDescription='[熊猫宝宝]' | Text='[熊猫宝宝]'
 561,1652,765,1796 | Role='RadioButton' | Text='[系统]'
 561,1832,765,1976 | Role='RadioButton' | Text='[小]'

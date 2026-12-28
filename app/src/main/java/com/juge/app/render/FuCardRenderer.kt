@@ -8,13 +8,14 @@ import androidx.core.content.ContextCompat
 import com.juge.app.R
 
 /**
- * 福：白色方卡，左侧红底黑色书法「福」字块，右侧留白排正文。
+ * 福：白色方卡，左侧朱砂底米白书法「福」字块，右侧留白排正文。
+ * （2026-12-28 起朱底从 #B23A2E 压到印泥朱 #B23A2E，书法字由黑改米白。）
  *
  * 设计稿 `福.svg`（258×133 画布）实测：
  * - 卡面：`<rect width=250 height=125 transform="translate(4)" fill="white">`，
  *   左右各留 4px、底部留 8px 给投影；
  * - 卡面投影：`feOffset dy=4` + `feGaussianBlur stdDeviation=2` + 25% 黑；
- * - 福块：`rect x=7 y=6 w=92 h=113 fill=#F91A1A`，
+ * - 福块：`rect x=7 y=6 w=92 h=113 fill=#B23A2E`，
  *   带 `dx=1 / dy=2 / σ=1 / 25% 黑` 投影；
  * - 书法字形：福块内的黑色矢量轮廓，包围盒 x 12.296~93.832 / y 18.36~103，
  *   由 `tools/svg_to_vectordrawable.py` 导出为 `fu_calligraphy`。
@@ -34,7 +35,9 @@ internal object FuCardRenderer {
     private const val SHADOW_SIGMA = 2f / CANVAS_HEIGHT
     private const val SHADOW_COLOR = 0x40000000
 
-    private const val PANEL_COLOR = 0xFFF91A1A.toInt()
+    /** 印泥朱：装饰色，不是 UI 语义色 dangerRed（后者只用于错误/删除）。 */
+    private const val PANEL_COLOR = 0xFFB23A2E.toInt()
+    private val GLYPH_COLOR = Color.parseColor("#FFF1D6")
     private const val PANEL_SHADOW_DX = 1f / CANVAS_WIDTH
     private const val PANEL_SHADOW_DY = 2f / CANVAS_HEIGHT
     private const val PANEL_SHADOW_SIGMA = 1f / CANVAS_HEIGHT
@@ -161,6 +164,7 @@ internal object FuCardRenderer {
             glyph.right.toInt(),
             glyph.bottom.toInt(),
         )
+        drawable.setTint(GLYPH_COLOR)
         drawable.alpha = alpha
         drawable.draw(canvas)
     }
