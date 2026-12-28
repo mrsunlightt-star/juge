@@ -233,7 +233,7 @@ class RemovedPresetFallbackTest {
     }
 
     @Test
-    fun `2026-12-03 下架的太空小狗和绿色便签迁移到相近在售款`() {
+    fun `下架的太空小狗、Q萌海盗团和绿色便签迁移到相近在售款`() {
         val spaceDog = WidgetStyle.fromJsonString(
             """
             {
@@ -244,10 +244,25 @@ class RemovedPresetFallbackTest {
             }
             """.trimIndent()
         )
-        assertEquals("p_q_pirate_crew", spaceDog.presetId)
-        assertEquals(WidgetShape.Q_PIRATE_CREW, spaceDog.shape)
-        assertEquals("q_pirate_crew", spaceDog.presetImageResName)
+        assertEquals("p_pet_park", spaceDog.presetId)
+        assertEquals(WidgetShape.PET_PARK, spaceDog.shape)
+        assertEquals("pet_park", spaceDog.presetImageResName)
         assertEquals(0.8f, spaceDog.backgroundOpacity)
+
+        val pirateCrew = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_q_pirate_crew",
+              "shape": "Q_PIRATE_CREW",
+              "backgroundOpacity": 0.85,
+              "presetImageResName": "q_pirate_crew"
+            }
+            """.trimIndent()
+        )
+        assertEquals("p_pet_park", pirateCrew.presetId)
+        assertEquals(WidgetShape.PET_PARK, pirateCrew.shape)
+        assertEquals("pet_park", pirateCrew.presetImageResName)
+        assertEquals(0.85f, pirateCrew.backgroundOpacity)
 
         val greenNote = WidgetStyle.fromJsonString(
             """

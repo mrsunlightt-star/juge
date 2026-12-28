@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -36,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppTextRole
@@ -106,8 +106,6 @@ fun AppNumberStepperRow(
     enabled: Boolean = true,
     /** 不可调整时在右侧替代步进器显示的说明（例如「此形状无需调整」） */
     disabledHint: String? = null,
-    /** 标签左侧缩进：用于与上方胶囊选项的文字起点对齐（胶囊内有水平内边距） */
-    labelIndent: Dp = 0.dp,
     snap: (Float) -> Float = { it },
     decrementDescription: String = "减小$label",
     incrementDescription: String = "增大$label",
@@ -131,8 +129,10 @@ fun AppNumberStepperRow(
             style = tightVertical(labelRole),
             color = labelRole.color,
             modifier = Modifier
-                .weight(1f)
-                .padding(start = labelIndent),
+                // 标签与分组标签 / 分区标题同一条左缘：不另加缩进。
+                // （此前按胶囊文字起点缩进 12dp，会让字号/行距/字间距三行比
+                // 外框圆角、背景不透明度两行更靠右，整页左缘参差不齐。）
+                .weight(1f),
         )
         if (!enabled && disabledHint != null) {
             val hintRole = AppTextRole.caption
@@ -169,15 +169,20 @@ fun AppNumberStepperRow(
                     .widthIn(min = 74.dp)
                     .padding(horizontal = 2.dp),
             )
-            StepButton(
-                enabled = canIncrement,
-                contentDescription = incrementDescription,
-                isPlus = true,
-                onPressChange = { adjusting = it },
-                onStep = {
-                    onValueChange(snap((value + step).coerceIn(valueRange.start, valueRange.endInclusive)))
-                },
-            )
+            // 右侧「+」的可见圆钮直径 34dp，在 48dp 热区里居中，天然比内容右缘缩进 7dp。
+            // 整颗按钮右移 7dp 让可见圆钮贴齐内容右缘——与色板末尾的「+」方块同一条右缘；
+            // 48dp 热区保持原尺寸，多出的 7dp 落在页面留白里，不裁切、不越界。
+            Box(modifier = Modifier.offset(x = 7.dp)) {
+                StepButton(
+                    enabled = canIncrement,
+                    contentDescription = incrementDescription,
+                    isPlus = true,
+                    onPressChange = { adjusting = it },
+                    onStep = {
+                        onValueChange(snap((value + step).coerceIn(valueRange.start, valueRange.endInclusive)))
+                    },
+                )
+            }
         }
     }
 }

@@ -55,18 +55,18 @@ EMAIL = "787415091@qq.com"
 ALL_TABS = ("跃然纸上", "个性定制", "我的")
 DEFAULT_EXPORT_NAME = "句阁金句合集.md"
 
-# 风格目录（当前 42 款；与 WidgetStyleCatalog 中的展示名保持一致）。
+# 风格目录（当前 41 款；与 WidgetStyleCatalog 中的展示名保持一致）。
 EXPECTED_STYLE_NAMES = [
     "纯色圆角", "拟物撕纸", "复古手账", "羽毛信纸", "蓝色便签", "教室黑板",
     "极速", "极速机车", "拟真报纸风", "对话", "2 号卡片",
     "彩色便签", "花", "悬浮直角", "福", "小黑", "钉钉", "便签", "奶油闹钟",
-    "毛绒小狗", "萌宠乐园", "蓝色鲸鱼", "Q萌海盗团", "你好企鹅",
+    "毛绒小狗", "萌宠乐园", "蓝色鲸鱼", "你好企鹅",
     "中华田园犬", "熊猫宝宝", "春天与小狗", "大眼猫咪", "小猫咪", "暗夜精灵",
     "天气盒子", "书香书架", "帖文", "撕边照片卡", "雪落宫墙",
     "深海鲸歌", "画中世界", "3 号卡片", "5 号卡片", "放风筝的小女孩",
     "落霞与孤鹜齐飞", "搏击俱乐部",
 ]
-assert len(EXPECTED_STYLE_NAMES) == 42 and len(set(EXPECTED_STYLE_NAMES)) == 42
+assert len(EXPECTED_STYLE_NAMES) == 41 and len(set(EXPECTED_STYLE_NAMES)) == 41
 
 
 class CaseSkipped(RuntimeError):
@@ -517,7 +517,7 @@ class MultiRoundUiTest:
         )
 
     def open_style_library(self) -> Snapshot:
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         hits: list[UiNode] = []
         for _ in range(6):
             snap = self.dump()
@@ -1284,14 +1284,14 @@ class MultiRoundUiTest:
             and not s.has("录入新句", by="text"),
             timeout=10,
         )
-        snap, _ = self.driver.scroll_to("组件风格", by="text", direction="up", max_swipes=14)
+        snap, _ = self.driver.scroll_to("经典风格", by="text", direction="up", max_swipes=14)
         time.sleep(0.4)
         snap = self.dump()
         # 进入个性定制时顶部预览的正文应来自当前编辑目标；默认全新安装是文学种子金句。
         # 文案框此时可能仍在下方，只需要确认页面确实切到了定制且没有停留在文库。
         fields = self.app_edittexts(snap)
         self.note("点击预览进入个性定制", {"visible_fields_in_viewport": [n.text[:40] for n in fields]})
-        self.check(snap.has("组件风格", by="text") and snap.has("全部 ", by="text", contains=True),
+        self.check(snap.has("经典风格", by="text") and snap.has("全部 ", by="text", contains=True),
                    "点击顶部预览进入个性定制页，风格区可见")
 
         # 点三个页签并核对各自顶部标记。
@@ -1301,8 +1301,8 @@ class MultiRoundUiTest:
         self.check(snap.has("金句导入/导出", by="text") or True, "点“我的”进入设置页")
         self.check(snap.has("主题", by="text") and snap.has("字体大小", by="text"),
                    "“我的”页显示主题与字体大小设置")
-        snap = self.goto_tab("个性定制", "组件风格")
-        self.check(snap.has("组件风格", by="text") and snap.has("全部 ", by="text", contains=True),
+        snap = self.goto_tab("个性定制", "经典风格")
+        self.check(snap.has("经典风格", by="text") and snap.has("全部 ", by="text", contains=True),
                    "点“个性定制”进入风格定制页")
         snap = self.goto_tab("跃然纸上", "录入新句")
         self.check(snap.has("录入新句", by="text"), "三页签来回切换正常")
@@ -1355,7 +1355,7 @@ class MultiRoundUiTest:
         self.require(bool(hits), "文库中找不到英文种子金句")
         self.tap_node(hits[0])
         time.sleep(0.55)
-        snap = self.goto_tab("个性定制", "组件风格")
+        snap = self.goto_tab("个性定制", "经典风格")
         snap, _ = self.driver.scroll_to(life, by="text", direction="down", max_swipes=12)
         fields = self.app_edittexts(snap)
         self.check(
@@ -2124,9 +2124,9 @@ class MultiRoundUiTest:
         snap = self.wait("全部筛选恢复 41 款", lambda s: self._style_grid_node(s, "拟物撕纸") is not None, timeout=8)
         # 分类筛选。
         for chip, present, absent in (
-            ("经典 19", "拟物撕纸", "天气盒子"),
+            ("经典 20", "拟物撕纸", "天气盒子"),
             ("明信片 11", "天气盒子", "纯色圆角"),
-            ("萌宠 11", "毛绒小狗", "天气盒子"),
+            ("萌宠 10", "毛绒小狗", "天气盒子"),
         ):
             # 筛选条在顶部，滚动后可能不在视口，先滚回顶部。
             for _ in range(5):
@@ -2300,7 +2300,7 @@ class MultiRoundUiTest:
         self.tap_text("套用风格", by="text")
         snap = self.wait(
             "套用天气盒子返回个性定制",
-            lambda s: not s.has("全部风格", by="text") and s.has("组件风格", by="text"),
+            lambda s: not s.has("全部风格", by="text") and s.has("经典风格", by="text"),
             timeout=10,
         )
         self.check(True, "点击“套用风格”返回个性定制，风格选择流程完成")
@@ -2309,7 +2309,7 @@ class MultiRoundUiTest:
         self.audit_layout("套用天气盒子后")
         self.finish_case()
         return {
-            "filters": ["全部 41", "经典 19", "明信片 11", "萌宠 11", "免费 2"],
+            "filters": ["全部 41", "经典 20", "明信片 11", "萌宠 10", "免费 2"],
             "search": {"hit": "5 号卡片", "empty": True},
             "sweep_mode": sweep_mode,
             "sweep_targets": len(sweep_targets),
@@ -2350,7 +2350,7 @@ class MultiRoundUiTest:
 
     # ---------------------------------------------------------------- 14 ---
     def case_14_customize_text_edit_keyboard(self) -> dict[str, object]:
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         # 从定制页顶部开始小步下滚，第一次同时看到正文/出处两个完整输入框时停下。
         # 不能先滚到“选择金句字体”再回找：长滑常让标题贴顶，输入框已在其上方，
         # 大步回滚又容易一步跨过两个输入框同时可见的窗口。
@@ -2459,7 +2459,7 @@ class MultiRoundUiTest:
 
     # ---------------------------------------------------------------- 15 ---
     def case_15_typography_controls(self) -> dict[str, object]:
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         snap, _ = self.driver.scroll_to("选择金句字体", by="text", direction="down", max_swipes=12)
         # 让字体选项和字号行进入视口。
         for _ in range(6):
@@ -2690,7 +2690,7 @@ class MultiRoundUiTest:
 
     # ---------------------------------------------------------------- 16 ---
     def case_16_colors_and_pickers(self) -> dict[str, object]:
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         snap, _ = self.driver.scroll_to("字体颜色", by="text", direction="down", max_swipes=16)
         time.sleep(0.35)
         snap = self.dump()
@@ -2879,7 +2879,7 @@ class MultiRoundUiTest:
 
     # ---------------------------------------------------------------- 17 ---
     def case_17_shape_controls_and_photo_picker(self) -> dict[str, object]:
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         snap, _ = self.driver.scroll_to("外框圆角大小", by="text", direction="down", max_swipes=16)
         time.sleep(0.35)
         # 圆角：+ 后变化，- 后恢复。
@@ -3121,7 +3121,7 @@ class MultiRoundUiTest:
         self.close_all_quotes()
 
         # 3) 个性定制：从顶部逐步滚到底，逐屏巡检。
-        snap = self.goto_tab("个性定制", "组件风格")
+        snap = self.goto_tab("个性定制", "经典风格")
         for idx in range(6):
             if idx > 0:
                 self.driver.swipe(100, int(snap.height * 0.72), 100, int(snap.height * 0.34), 650)

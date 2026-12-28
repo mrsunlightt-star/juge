@@ -36,8 +36,6 @@ class PresetDisplaySizeTest {
             "p_deep_sea" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：萌宠乐园的最佳显示尺寸是 4:4
             "p_pet_park" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：Q萌海盗团使用 2048×2048 透明素材，默认 4:4
-            "p_q_pirate_crew" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：中华田园犬 / 熊猫宝宝归类萌宠风格，素材原生 2176×1088，默认 4:2
             "p_chinese_rural_dog" to WidgetDisplaySize.WIDE_4X2,
             "p_panda_baby" to WidgetDisplaySize.WIDE_4X2,

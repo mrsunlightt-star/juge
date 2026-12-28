@@ -225,7 +225,11 @@ private fun ColorPresetFlow(
         verticalAlignment = Alignment.Top
     ) {
         FlowRow(
-            modifier = Modifier.weight(1f),
+            // 色块可见边长 34dp，在 48dp 热区里居中 → 天然比内容左缘缩进 7dp。
+            // 整列左移 7dp，让**最左色块的可见左缘**贴齐标签（字体颜色 / 小组件背景颜色）
+            // 与页面内容左缘；热区不缩小，多出的 7dp 落在页面留白里（与末尾「+」的
+            // 右移 7dp 对称，见 AddColorPresetButtonFlushEnd）。
+            modifier = Modifier.weight(1f).offset(x = (-7).dp),
             horizontalArrangement = Arrangement.Start
             // verticalArrangement 用默认的 Top + 0 间距：每格 48dp 热区自带 14dp 视觉留白，
             // 换行后的行距与行内色块间距一致

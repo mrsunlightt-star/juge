@@ -483,7 +483,6 @@ internal object CardTextRenderer {
                     obstacles = listOf(CardNo2Renderer.badgeRect(outerRect)),
                 )
             }
-            WidgetShape.Q_PIRATE_CREW,
             WidgetShape.CHINESE_RURAL_DOG,
             WidgetShape.PANDA_BABY,
             WidgetShape.BIG_EYE_CAT,

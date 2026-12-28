@@ -48,7 +48,7 @@ class MineSwipeBackTest {
         openMine()
         rightSwipeAt(centerOf("深色"))
         compose.onNodeWithText("主题").assertIsDisplayed()
-        compose.onNodeWithText("组件风格").assertIsNotDisplayed()
+        compose.onNodeWithText("经典风格").assertIsNotDisplayed()
     }
 
     /**
@@ -62,7 +62,7 @@ class MineSwipeBackTest {
         openMine()
         fastRightSwipeAt(centerOf("系统"))
         compose.onNodeWithText("主题").assertIsDisplayed()
-        compose.onNodeWithText("组件风格").assertIsNotDisplayed()
+        compose.onNodeWithText("经典风格").assertIsNotDisplayed()
     }
 
     /** 页面上其他区域右滑：仍应退回「个性定制」 */
@@ -70,7 +70,7 @@ class MineSwipeBackTest {
     fun `我的页普通区域右滑返回个性定制`() {
         openMine()
         rightSwipeAt(centerOf("用户协议"))
-        compose.onNodeWithText("组件风格").assertIsDisplayed()
+        compose.onNodeWithText("经典风格").assertIsDisplayed()
     }
 
     private fun openMine() {

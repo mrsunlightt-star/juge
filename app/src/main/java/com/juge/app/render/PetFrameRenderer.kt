@@ -10,8 +10,8 @@ import kotlin.math.min
 /**
  * 透明花框：素材负责外框、角色与装饰，正文落在中央或下方窗口。
  *
- * 熊猫宝宝、大眼猫咪与暗夜精灵自带浅色纸面 / 卡面；Q 萌海盗团的中央是真透明窗口，
- * 因此在正文下方补一层半透明浅色承托。中华田园犬与小猫咪的窗口同样由代码补一层底板，
+ * 熊猫宝宝、大眼猫咪与暗夜精灵自带浅色纸面 / 卡面；中华田园犬与小猫咪的窗口
+ * 由代码补一层底板，
  * 底板跟随「文本显示区背景颜色」（默认白色），让正文不再直接压在壁纸上。
  *
  * 底板（textBackingRect）在铺素材**之前**画，素材随后压在最上层，
@@ -24,10 +24,6 @@ internal object PetFrameRenderer {
     // 萌宠方版入库时已裁掉透明外圈并补成 2048×2048，
     // 三张萌宠横版保持原生 2176×1088。下列比例均按各自画布实测，避免文字落偏。
     fun textRect(shape: WidgetShape, outerRect: RectF): RectF = when (shape) {
-        // 2176×…：右下角海盗少女从 x 73.5% / y 60% 起压进奶油面板，底部面板留白到 y 88.5%；
-        // 正文与出处压到她时退到左侧，出处留在面板最底一行而不是悬在她上方。
-        WidgetShape.Q_PIRATE_CREW ->
-            proportionalRect(outerRect, 0.156f, 0.292f, 0.776f, 0.885f)
         // 2176×1088 横版素材：透明窗口实测 x 7.4%~92.6% / y 27.6%~88.4%，
         // 正文再向内留一点，避免贴住骨头、爪印与窗口圆角。
         // 窗口内由 [textBackingRect] 铺可换色底板（默认白色），正文落在这块底板上。
@@ -57,13 +53,9 @@ internal object PetFrameRenderer {
     /**
      * 压在正文安全区内的右下角装饰块（比例按各自素材实测）。
      *
-     * 目前只有 Q 萌海盗团：右下角海盗少女的帽子、旗杆与身体从 x 73.5% / y 60% 起
-     * 伸进奶油面板；正文行与出处遇到她时退到左侧，不会被她挡住。
+     * 目前只有大眼猫咪、小猫咪与暗夜精灵有登记。
      */
     fun obstacleRects(shape: WidgetShape, outerRect: RectF): List<RectF> = when (shape) {
-        WidgetShape.Q_PIRATE_CREW -> listOf(
-            proportionalRect(outerRect, 0.735f, 0.60f, 1.0f, 1.0f),
-        )
         // 大眼猫咪：左下角沙发伸进左侧正文区（台灯在 x 12% 以左，不进入 13% 起排的正文区）
         WidgetShape.BIG_EYE_CAT -> listOf(
             proportionalRect(outerRect, 0.07f, 0.69f, 0.185f, 0.875f),
@@ -115,8 +107,6 @@ internal object PetFrameRenderer {
      * 中华田园犬使用用户选择的文本区背景色，其余花框保持固定浅色。
      */
     fun textBackingRect(shape: WidgetShape, outerRect: RectF): RectF? = when (shape) {
-        WidgetShape.Q_PIRATE_CREW ->
-            proportionalRect(outerRect, 0.111f, 0.255f, 0.821f, 0.900f)
         // 中华田园犬的窗口实测 x 7.4%~92.6% / y 27.6%~88.4%（四角是圆角）；
         // 底板取 7.5%~92.5% / 27.8%~88.3%，整块落在窗口内，边缘由素材盖住。
         WidgetShape.CHINESE_RURAL_DOG ->

@@ -150,6 +150,8 @@ fun AdjustTabContent(
     var sizeHint by remember { mutableStateOf<WidgetSizeHint?>(null) }
     // 全部风格页（补丁 4）：全屏网格，点选后回填并退出；落库仍走 onSelectPreset。
     var showStyleLibrary by rememberSaveable { mutableStateOf(false) }
+    // 从哪个分类标题的「全部 N 款」进来：决定风格页初次打开的预选标签。
+    var styleLibraryFilter by rememberSaveable { mutableStateOf(StyleFilter.ALL) }
 
     // 吸底保存条的状态源（补丁 2）：以「进入本页时的样式/正文」为基线，
     // 与当前值比较得出未确认的修改。保存成功后基线跟上，状态行回到「已保存」。
@@ -324,7 +326,10 @@ fun AdjustTabContent(
                     onSelectPreset = onSelectPreset,
                     onStyleStateChange = onStyleStateChange,
                     onStyleChange = onStyleChange,
-                    onOpenStyleLibrary = { showStyleLibrary = true },
+                    onOpenStyleLibrary = { filter ->
+                        styleLibraryFilter = filter
+                        showStyleLibrary = true
+                    },
                 )
             }
         }
@@ -480,6 +485,7 @@ fun AdjustTabContent(
         ) {
             StyleLibraryScreen(
                 selectedStyle = selectedStyle,
+                initialFilter = styleLibraryFilter,
                 onApply = { preset ->
                     val withTuning = preset.withInheritedUserTuningFrom(selectedStyle)
                     previewOrApplyPreset(withTuning, isActivated, onStyleStateChange) {

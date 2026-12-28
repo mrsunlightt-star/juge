@@ -24,7 +24,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -93,16 +92,19 @@ internal fun presetThumbnailSize(style: WidgetStyle): IntSize {
  *
  * @param onPresetClick 点击回调，只拿到原始 preset；是「仅预览」还是「套用并落库」
  *   （含会员拦截）由调用方决定，统一走 `previewOrApplyPreset`
- * 缩略图外面不画任何描边/状态环：直接显示组件缩略图（2026-12-23 用户要求）。
- * 选中态由名称的 `accentBlue` + SemiBold 字重和读屏「已选中」共同表达，
- * 不靠框线，也不回到已废弃的「蓝底白勾」角标。
+ * 缩略图选中时显示 3dp `accentBlue` 状态环，未选中时不显示环（2026-12-28 用户要求）；
+ * 名称的 `accentBlue` + SemiBold 字重和读屏「已选中」同时保留。
  * @param imageContentDescription 缩略图的无障碍描述；两处文案不同，故由调用方给定
  * @param nameColor 名称配色规则（两处的"是否高亮"判据不同）
+ * @param titleAction 行标题右端的入口文案（如「全部 20 款 ›」）；null 不渲染入口
+ * @param onTitleAction 行标题入口的点击回调
  */
 @Composable
 fun PresetRow(
     presets: List<Pair<String, WidgetStyle>>,
     title: String? = null,
+    titleAction: String? = null,
+    onTitleAction: (() -> Unit)? = null,
     onPresetClick: (presetName: String, preset: WidgetStyle) -> Unit,
     modifier: Modifier = Modifier,
     isSelected: (WidgetStyle) -> Boolean = { false },
@@ -122,7 +124,28 @@ fun PresetRow(
     val scrollState = rememberScrollState()
     Column(modifier = modifier) {
         if (title != null) {
-            AppText(title, role = AppTextRole.sectionTitleNeutral, color = titleColor)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppText(
+                    text = title,
+                    role = AppTextRole.sectionTitleNeutral,
+                    color = titleColor,
+                    modifier = Modifier.weight(1f),
+                )
+                if (titleAction != null && onTitleAction != null) {
+                    AppText(
+                        text = titleAction,
+                        role = AppTextRole.sectionTitleAccent,
+                        modifier = Modifier
+                            .clickable(onClickLabel = "浏览全部风格") { onTitleAction() }
+                            // 热区补到 48dp：与行标题同一行、垂直居中；右缘贴齐内容右缘，
+                            // 文本自身不加左右留白，避免右侧出现一条只属于链接的缩进。
+                            .padding(start = 8.dp, top = 14.dp, bottom = 14.dp),
+                    )
+                }
+            }
             if (titleBottomSpacing > 0.dp) {
                 Spacer(modifier = Modifier.height(titleBottomSpacing))
             }
@@ -185,11 +208,11 @@ fun PresetRow(
                         },
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
+                    PresetSelectionRingBox(
+                        selected = selected,
                         modifier = Modifier
                             .width(PresetThumbnailBox.width.dp)
-                            .height(PresetThumbnailBox.height.dp)
-                            .clip(AppShape.thumbnail)
+                            .height(PresetThumbnailBox.height.dp),
                     ) {
                         if (presetBitmap != null) {
                             Image(
@@ -213,8 +236,8 @@ fun PresetRow(
                             }
                         }
 
-                        // 缩略图上不叠选中角标，也不画状态环：只显示组件本身。
-                        // 选中由下方名称的 accentBlue + SemiBold 与 onClickLabel「已选中」承担。
+                        // 选中态由外框的状态环表达（未选中不显示环），不叠角标；
+                        // 下方名称的 accentBlue + SemiBold 与 onClickLabel「已选中」同时保留。
                     }
                     Text(
                         text = presetName,

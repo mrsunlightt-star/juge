@@ -24,7 +24,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +35,7 @@ import com.juge.app.data.WidgetShape
 import com.juge.app.data.QuoteText
 import com.juge.app.data.WidgetStyle
 import com.juge.app.ui.AppText
+import com.juge.app.ui.PresetSelectionRingBox
 import com.juge.app.ui.PresetThumbnailBox
 import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.horizontalControlUsage
@@ -66,6 +66,8 @@ internal fun PostcardPresetsRow(
     onStyleStateChange: (WidgetStyle) -> Unit,
     onStyleChange: (Int, Long, QuoteText, WidgetStyle) -> SaveOutcome,
     title: String? = null,
+    titleAction: String? = null,
+    onTitleAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -79,7 +81,25 @@ internal fun PostcardPresetsRow(
         // 从 2e9f34b 拆分 AdjustTabContent 起整行标题就丢了，行标题因为搬进了
         // PresetRow(title=) 才活下来（见 StylePresetCard）。
         if (title != null) {
-            AppText(title, role = AppTextRole.sectionTitleNeutral)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppText(
+                    text = title,
+                    role = AppTextRole.sectionTitleNeutral,
+                    modifier = Modifier.weight(1f),
+                )
+                if (titleAction != null && onTitleAction != null) {
+                    AppText(
+                        text = titleAction,
+                        role = AppTextRole.sectionTitleAccent,
+                        modifier = Modifier
+                            .clickable(onClickLabel = "浏览全部风格") { onTitleAction() }
+                            .padding(start = 8.dp, top = 14.dp, bottom = 14.dp),
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(AppSpacing.itemGap))
         }
         Row(
@@ -214,8 +234,8 @@ private fun RenderedPresetItem(
         }
     }
 
-    // 缩略图不描边、不叠状态环（2026-12-23 用户要求：直接显示组件缩略图）；
-    // 选中由名称的 accentBlue + SemiBold 承担。
+    // 选中时套 3dp accentBlue 状态环，未选中不显示环（2026-12-28 用户定档）；
+    // 名称的 accentBlue + SemiBold 同时保留。
     Column(
         modifier = Modifier
             .width(PresetThumbnailBox.width.dp)
@@ -230,21 +250,17 @@ private fun RenderedPresetItem(
             },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
+        PresetSelectionRingBox(
+            selected = isSelected,
             modifier = Modifier
                 .width(PresetThumbnailBox.width.dp)
-                .height(PresetThumbnailBox.height.dp)
-                // 盒内等比显示后，横卡上下/方卡左右会有留白：留白保持透明，透出页面近白底色
-                // （2026-10-24 按用户要求去掉浅灰衬底——衬底让缩略图像蒙了一层灰）
-                .clip(AppShape.thumbnail)
+                .height(PresetThumbnailBox.height.dp),
         ) {
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap!!.asImageBitmap(),
                     contentDescription = presetName,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(AppShape.thumbnail),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
             }
@@ -311,11 +327,11 @@ private fun IllustrationPresetItems(
                 },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-        Box(
+        PresetSelectionRingBox(
+            selected = isSelected,
             modifier = Modifier
                 .width(PresetThumbnailBox.width.dp)
-                .height(PresetThumbnailBox.height.dp)
-                .clip(AppShape.thumbnail)
+                .height(PresetThumbnailBox.height.dp),
         ) {
             // 图内只放画面；名称以独立文本显示在缩略图下方（与其他风格行统一）
             AsyncImage(

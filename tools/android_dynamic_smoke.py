@@ -996,7 +996,7 @@ class DynamicSmoke:
         if not snapshot.has(SEED_QUOTE, by="text"):
             raise SmokeFailure("“跃然纸上”没有显示种子金句")
 
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         self.goto_tab("我的", "会员")
         self.goto_tab("跃然纸上", "录入新句")
         self.driver.scroll_to("文学", by="text", direction="up")
@@ -1225,7 +1225,7 @@ class DynamicSmoke:
             "套用风格",
             by="text",
             check=lambda snap: not snap.has("全部风格", by="text")
-            and snap.has("组件风格", by="text"),
+            and snap.has("经典风格", by="text"),
             description="套用风格并返回个性定制",
         )
 
@@ -1253,7 +1253,7 @@ class DynamicSmoke:
 
     def case_09_paid_style_intercept_and_pro_dialog(self) -> dict[str, object]:
         self.ensure_bound_widget()
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         self.driver.scroll_to(
             "款 ›", by="text", contains=True, direction="up", max_swipes=10
         )
@@ -1418,7 +1418,7 @@ class DynamicSmoke:
 
     def case_11_typography_controls(self) -> dict[str, object]:
         self.recover_to_main()
-        self.goto_tab("个性定制", "组件风格")
+        self.goto_tab("个性定制", "经典风格")
         font_snapshot = self.driver.scroll_to(
             "选择金句字体", by="text", direction="down", max_swipes=12
         )[0]

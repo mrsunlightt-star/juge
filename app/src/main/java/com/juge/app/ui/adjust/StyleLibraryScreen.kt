@@ -56,6 +56,7 @@ import com.juge.app.ui.AppFilterChip
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppText
 import com.juge.app.ui.DialogSystemBarsFollowTheme
+import com.juge.app.ui.PresetSelectionRingBox
 import com.juge.app.ui.presetThumbnailSize
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
@@ -72,6 +73,18 @@ import com.juge.app.ui.theme.textTertiary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** 「全部风格」网格的分类筛选；也是三个分类标题「全部」入口预选的标签。 */
+internal enum class StyleFilter(val label: String) {
+    ALL("全部"),
+    CLASSIC("经典"),
+    POSTCARD("明信片"),
+    PET("萌宠"),
+    FREE("免费"),
+}
+
+/** 一款风格在网格里的展示条目：样式 + 中文名 */
+private data class StyleEntry(val name: String, val style: WidgetStyle)
+
 /**
  * 全部风格页（补丁 4）。
  *
@@ -83,21 +96,13 @@ import kotlinx.coroutines.withContext
  *   不能在这里另起炉灶，否则整屏缩略图会把列表拖到掉帧；
  * - 选中即回填：点卡片后把样式交回定制页，落库路径与现状完全一致（不新建草稿）；
  * - 返回后选中态仍由父级的 `selectedStyle.presetId` 决定，本页不保留任何状态。
+ *
+ * @param initialFilter 进入时预选的分类标签：三个分类标题的「全部 N 款」入口各自传入对应分类
  */
-private enum class StyleFilter(val label: String) {
-    ALL("全部"),
-    CLASSIC("经典"),
-    POSTCARD("明信片"),
-    PET("萌宠"),
-    FREE("免费"),
-}
-
-/** 一款风格在网格里的展示条目：样式 + 中文名 */
-private data class StyleEntry(val name: String, val style: WidgetStyle)
-
 @Composable
 internal fun StyleLibraryScreen(
     selectedStyle: WidgetStyle,
+    initialFilter: StyleFilter = StyleFilter.ALL,
     onApply: (WidgetStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -111,21 +116,13 @@ internal fun StyleLibraryScreen(
         WidgetStyle.PET_PRESETS.map { StyleEntry(it.first, it.second) }
     }
     val postcard = remember {
-        // 三行明信片各自独立成组；去重按「素材名 + presetId」——三组里同一款风格
-        // （如天气盒子）会以不同展示名出现，直接 distinctBy(name) 会把总数算少。
-        (WidgetStyle.POSTCARD_LEADING_PRESETS +
-            WidgetStyle.POSTCARD_CODE_PRESETS +
-            WidgetStyle.POSTCARD_RENDERED_PRESETS)
-            .distinctBy { it.second.presetId ?: it.second.presetImageResName ?: it.first }
-            .map { StyleEntry(it.first, it.second) } +
-            // 插画款（搏击俱乐部）只走「换插图」入口，不在任何横滑行里，但它是
-            // PRESETS 的一员——否则入口总数会与网格里的实际条目数不一致。
-            WidgetStyle.ILLUSTRATION_PRESETS.map {
-                StyleEntry(it.second, WidgetStyle.illustrationStyle(it.first, WidgetStyle.DEFAULT))
-            }
+        // 与三个分类标题的「全部 N 款」共用同一份清单（WidgetStyleCatalog.POSTCARD_LIBRARY_PRESETS），
+        // 三行去重 + 插图款的计数不再各算各的。
+        WidgetStyle.POSTCARD_LIBRARY_PRESETS.map { StyleEntry(it.first, it.second) }
     }
 
-    var filter by remember { mutableStateOf(StyleFilter.ALL) }
+    // 从哪个分类标题进来就先选中哪个筛选标签：同一个「全部风格」页，只是预选分类不同。
+    var filter by rememberSaveable { mutableStateOf(initialFilter) }
     var query by remember { mutableStateOf("") }
 
     val allEntries = remember(classic, pet, postcard) {
@@ -383,12 +380,12 @@ private fun StyleGridCell(
             )
             .semantics { selected = isSelected },
     ) {
-        Box(
+        PresetSelectionRingBox(
+            selected = isSelected,
+            selectedRingWidth = 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp),
-                // 缩略图直接显示组件本身：不铺背板、不描边（2026-12-23 用户要求），
-                // 透明区域直接透出页面底色；选中态由下方名称表达，不给图套状态环。
             contentAlignment = Alignment.Center,
         ) {
             bitmap?.let { bmp ->
@@ -402,9 +399,8 @@ private fun StyleGridCell(
                         .padding(6.dp),
                 )
             }
-            // 选中态不叠角标也不再套状态环，与「个性定制」页的预设行同一种语言：
-            // 名称变 accentBlue + SemiBold；读屏侧由 Role.RadioButton +
-            // semantics { selected } 承担。
+            // 选中态：2dp accentBlue 状态环（未选中不显示环）+ 名称 accentBlue + SemiBold；
+            // 读屏侧由 Role.RadioButton + semantics { selected } 承担。
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

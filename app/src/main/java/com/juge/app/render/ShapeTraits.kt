@@ -238,8 +238,6 @@ private val SQUARE_CORNER_SHAPES = setOf(
     WidgetShape.PET_PARK,
     // 蓝色鲸鱼：浅灰卡面与 #4998CD 描边本身的圆角都在素材里，管线再裁圆角会切到描边
     WidgetShape.BLUE_WHALE,
-    // 方版萌宠花框：外框四角都有角色、花枝或船饰，裁圆角会直接切掉素材
-    WidgetShape.Q_PIRATE_CREW,
     // 中华田园犬 / 熊猫宝宝：边框和角色都贴到素材边缘，圆角会切掉骨头、爪印与竹节
     WidgetShape.CHINESE_RURAL_DOG,
     WidgetShape.PANDA_BABY,
@@ -271,8 +269,6 @@ private val SQUARE_CORNER_SHAPES = setOf(
  * [ShapeTraits.transparentCard] 与这份名单一并保留，方便后续同类透明素材复用。
  */
 private val TRANSPARENT_CARD_SHAPES = setOf(
-    // 方版萌宠花框都是真透明素材，外框之外没有整卡底色，投影不应包住整个组件
-    WidgetShape.Q_PIRATE_CREW,
     // 中华田园犬中央透明、熊猫宝宝框外透明，背景色都不能铺到整卡
     WidgetShape.CHINESE_RURAL_DOG,
     WidgetShape.PANDA_BABY,
@@ -431,7 +427,6 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
     WidgetShape.TEAR_PHOTO -> ShapeFamily.CARD_WINDOW
 
     // 萌宠花框：外框与角色都在素材里；需要时由家族在透明窗口补正文承托
-    WidgetShape.Q_PIRATE_CREW,
     WidgetShape.CHINESE_RURAL_DOG,
     WidgetShape.PANDA_BABY,
     // 大眼猫咪：毛绒框、猫咪与房间装饰都由素材提供，正文几何走萌宠花框

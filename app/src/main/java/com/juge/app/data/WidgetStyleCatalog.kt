@@ -285,21 +285,6 @@ internal object WidgetStyleCatalog {
             presetImageResName = "blue_whale",
             authorSignature = "—— 蓝色鲸鱼"
         ), // 68. 蓝色鲸鱼 (PRO)
-        // Q萌海盗团 (PRO)：2048×2048 真透明萌宠花框，中央透明窗口由代码补浅色承托。
-        WidgetStyle(
-            presetId = "p_q_pirate_crew",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
-            shape = WidgetShape.Q_PIRATE_CREW,
-            cornerRadiusDp = 0f,
-            backgroundColor = android.graphics.Color.TRANSPARENT,
-            bgImageScaleMode = ImageScaleMode.STRETCH,
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 18f,
-            fontColor = Color.parseColor("#4A3027"),
-            textAlign = "CENTER",
-            presetImageResName = "q_pirate_crew",
-            authorSignature = "—— Q萌海盗团"
-        ),
         // 中华田园犬 (PRO)：2176×1088 真透明萌宠花框，黄色骨头/爪印边框 + 顶部探头小狗。
         // 中央窗口原本直接透出壁纸，正文压在桌面壁纸上很难读——现在由 PetFrameRenderer
         // 在窗口内先铺一层底板、素材随后压在最上层，底板颜色跟随「文本显示区背景颜色」，
@@ -911,8 +896,6 @@ internal object WidgetStyleCatalog {
         WidgetShape.PET_PARK,
         // 蓝色鲸鱼：浅灰卡面与蓝色描边都烘在素材里，铺底色会填掉卡外四角
         WidgetShape.BLUE_WHALE,
-        // 方版萌宠花框：角色与装饰周围是透明区，铺底色会变成方形色块
-        WidgetShape.Q_PIRATE_CREW,
         // 熊猫宝宝：外框与中央窗口都在素材里，铺底色会填掉透明区域。
         // 中华田园犬已从这份名单移出：它的中央窗口由代码铺可换色底板（见 PetFrameRenderer），
         // 背景色只作用于窗口内部，不会在骨头/爪印边框外露出方角色块。
@@ -1088,12 +1071,20 @@ internal object WidgetStyleCatalog {
         "落霞与孤鹜齐飞" to (PRESETS.firstOrNull { it.presetId == "p_sunset_postcard" } ?: PRESETS[0])
     )
 
+    /**
+     * 明信片分类在「全部风格」网格里的完整条目：三份横滑行清单去重后，再接插图素材。
+     * 网格页与分类标题右端的「全部 N 款」共用这一份，计数不再各算各的。
+     */
+    val POSTCARD_LIBRARY_PRESETS: List<Pair<String, WidgetStyle>> =
+        (POSTCARD_LEADING_PRESETS + POSTCARD_CODE_PRESETS + POSTCARD_RENDERED_PRESETS)
+            .distinctBy { it.second.presetId ?: it.second.presetImageResName ?: it.first } +
+            ILLUSTRATION_PRESETS.map { it.second to illustrationStyle(it.first, DEFAULT) }
+
     // 萌宠风格：动物/角色类卡通插画
     val PET_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
         "毛绒小狗" to (PRESETS.firstOrNull { it.presetImageResName == "fluffy_dog" } ?: PRESETS[0]),
         "萌宠乐园" to (PRESETS.firstOrNull { it.presetId == "p_pet_park" } ?: PRESETS[0]),
         "蓝色鲸鱼" to (PRESETS.firstOrNull { it.presetId == "p_blue_whale" } ?: PRESETS[0]),
-        "Q萌海盗团" to (PRESETS.firstOrNull { it.presetId == "p_q_pirate_crew" } ?: PRESETS[0]),
         // 你好企鹅：2026-12-19 从明信片行移入萌宠行（整幅贴图木框留言板 + 企鹅与女孩）。
         "你好企鹅" to (PRESETS.firstOrNull { it.presetId == "p_hello_penguin" } ?: PRESETS[0]),
         "中华田园犬" to (PRESETS.firstOrNull { it.presetId == "p_chinese_rural_dog" } ?: PRESETS[0]),
@@ -1137,7 +1128,6 @@ internal object WidgetStyleCatalog {
         "p_spring_dog" to "春天与小狗",
         "p_pet_park" to "萌宠乐园",
         "p_blue_whale" to "蓝色鲸鱼",
-        "p_q_pirate_crew" to "Q萌海盗团",
         "p_chinese_rural_dog" to "中华田园犬",
         "p_panda_baby" to "熊猫宝宝",
         "p_speed" to "极速",

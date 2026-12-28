@@ -125,8 +125,6 @@ enum class WidgetShape(val displayName: String) {
     // 蓝色鲸鱼：4×2 萌宠卡——浅灰圆角卡 + #4998CD 描边 + 右下角小鲸鱼，
     // 卡面与描边都烘在素材里（设计稿 250×110），右上/左上留白放正文。
     BLUE_WHALE("蓝色鲸鱼"),
-    // Q萌海盗团：2048×2048 真透明萌宠花框，中央是透明窗口；同样由代码补正文承托层。
-    Q_PIRATE_CREW("Q萌海盗团"),
     // 中华田园犬：2176×1088 真透明萌宠花框，黄色骨头/爪印边框 + 顶部探头小狗；
     // 中央窗口由代码铺一层可换色的正文底板（默认白色），默认 4×2。
     CHINESE_RURAL_DOG("中华田园犬"),
@@ -610,8 +608,11 @@ data class WidgetStyle(
             // 桌面上只差一张纸的观感，正文落点也几乎不变。
             "p_note_slip" to "p_newspaper",
             // 2026-12-03 下架：太空小狗整款删除（形状 SPACE_DOG 与素材 space_dog 一并删除），
-            // 旧组件迁到同为 4×4 透明萌宠花框、中央窗口承载正文的 Q 萌海盗团。
-            "p_space_dog" to "p_q_pirate_crew",
+            // 原迁到同为 4×4 透明萌宠花框的 Q 萌海盗团；海盗团 2026-12-28 下架后改迁萌宠乐园。
+            "p_space_dog" to "p_pet_park",
+            // 2026-12-28 下架：Q萌海盗团整款删除（预设、形状 Q_PIRATE_CREW、专属窗口几何与素材
+            // q_pirate_crew 一并删除），旧组件迁到同为 4×4 萌宠花框的萌宠乐园。
+            "p_q_pirate_crew" to "p_pet_park",
             // 2026-12-03 下架：绿色便签整款删除（形状 GREEN_NOTE 与专属代码渲染一并删除）。
             // 原迁到卡片分享；卡片分享下架后改迁同为 4×4、可换底并带图片区与下方正文区的
             // 撕边照片卡。
@@ -782,6 +783,8 @@ data class WidgetStyle(
         val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> get() = WidgetStyleCatalog.POSTCARD_CODE_PRESETS
 
         val POSTCARD_RENDERED_PRESETS: List<Pair<String, WidgetStyle>> get() = WidgetStyleCatalog.POSTCARD_RENDERED_PRESETS
+
+        val POSTCARD_LIBRARY_PRESETS: List<Pair<String, WidgetStyle>> get() = WidgetStyleCatalog.POSTCARD_LIBRARY_PRESETS
 
         val PET_PRESETS: List<Pair<String, WidgetStyle>> get() = WidgetStyleCatalog.PET_PRESETS
     }

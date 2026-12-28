@@ -49,9 +49,6 @@ import com.juge.app.ui.theme.dangerRed
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** 与 [CheckChip] 的水平内边距一致：三行步进器标签要和「系统默认」胶囊里的文字同一起点 */
-private val StepperLabelIndent = 12.dp
-
 /** 同一次点击里正文失焦与出处聚焦可能先后回调；用上一次识别的输入做一次幂等保护 */
 private class SourceDetectionGuard {
     var lastKey: String? = null
@@ -331,7 +328,6 @@ internal fun TextStyleCard(
             step = 1f,
             format = { "${it.roundToInt()}" },
             snap = { it.roundToInt().toFloat() },
-            labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(fontSizeSp = it)) },
         )
         AppNumberStepperRow(
@@ -342,7 +338,6 @@ internal fun TextStyleCard(
             step = 0.1f,
             format = { "%.1f".format(it) },
             snap = { (it * 10f).roundToInt() / 10f },
-            labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(lineSpacingMultiplier = it)) },
         )
         AppNumberStepperRow(
@@ -353,7 +348,6 @@ internal fun TextStyleCard(
             step = 0.05f,
             format = { "%.2f".format(it) },
             snap = { (it * 100f).roundToInt() / 100f },
-            labelIndent = StepperLabelIndent,
             onValueChange = { applyStyle(selectedStyle.copy(letterSpacing = it)) },
         )
         AppText(

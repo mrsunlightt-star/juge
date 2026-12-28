@@ -246,6 +246,6 @@ class AdjustSwipeBackTest {
 
     private fun assertOnMine() {
         compose.onNodeWithText("主题").assertIsDisplayed()
-        compose.onNodeWithText("组件风格").assertIsNotDisplayed()
+        compose.onNodeWithText("经典风格").assertIsNotDisplayed()
     }
 }

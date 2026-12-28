@@ -353,7 +353,7 @@ internal object WidgetRenderPipeline {
         }
 
         // 萌宠花框的透明窗口先铺正文承托，再把素材压在最上层：
-        // 这样海盗的旗杆与手臂等伸进窗口边缘的装饰不会被浅色面板盖住。
+        // 这样小猫的爪印、田园犬的骨头等伸进窗口边缘的装饰不会被浅色面板盖住。
         if (traits.family == ShapeFamily.PET_FRAME) {
             PetFrameRenderer.drawTextBacking(scene)
         }
