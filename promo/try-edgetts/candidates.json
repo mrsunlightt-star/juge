@@ -1,0 +1,190 @@
+{
+  "xiaoxiao": {
+    "voice": "zh-CN-XiaoxiaoNeural",
+    "rate": "+18%",
+    "pitch": "-2Hz",
+    "segments": [
+      {
+        "name": "01_hook",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_01_hook.wav",
+        "raw": 2.568
+      },
+      {
+        "name": "02_brand",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_02_brand.wav",
+        "raw": 3.936
+      },
+      {
+        "name": "03_library",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_03_library.wav",
+        "raw": 4.968
+      },
+      {
+        "name": "04_styles",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_04_styles.wav",
+        "raw": 6.12
+      },
+      {
+        "name": "05_widget",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_05_widget.wav",
+        "raw": 6.312
+      },
+      {
+        "name": "06_trust",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_06_trust.wav",
+        "raw": 5.4
+      },
+      {
+        "name": "07_price",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_07_price.wav",
+        "raw": 5.28
+      },
+      {
+        "name": "08_outro",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoxiao_08_outro.wav",
+        "raw": 5.16
+      }
+    ]
+  },
+  "xiaoyi": {
+    "voice": "zh-CN-XiaoyiNeural",
+    "rate": "+20%",
+    "pitch": "-3Hz",
+    "segments": [
+      {
+        "name": "01_hook",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_01_hook.wav",
+        "raw": 2.76
+      },
+      {
+        "name": "02_brand",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_02_brand.wav",
+        "raw": 4.008
+      },
+      {
+        "name": "03_library",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_03_library.wav",
+        "raw": 5.016
+      },
+      {
+        "name": "04_styles",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_04_styles.wav",
+        "raw": 6.384
+      },
+      {
+        "name": "05_widget",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_05_widget.wav",
+        "raw": 6.192
+      },
+      {
+        "name": "06_trust",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_06_trust.wav",
+        "raw": 5.736
+      },
+      {
+        "name": "07_price",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_07_price.wav",
+        "raw": 5.28
+      },
+      {
+        "name": "08_outro",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/xiaoyi_08_outro.wav",
+        "raw": 5.448
+      }
+    ]
+  },
+  "yunxi": {
+    "voice": "zh-CN-YunxiNeural",
+    "rate": "+20%",
+    "pitch": "-2Hz",
+    "segments": [
+      {
+        "name": "01_hook",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_01_hook.wav",
+        "raw": 2.664
+      },
+      {
+        "name": "02_brand",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_02_brand.wav",
+        "raw": 3.96
+      },
+      {
+        "name": "03_library",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_03_library.wav",
+        "raw": 5.04
+      },
+      {
+        "name": "04_styles",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_04_styles.wav",
+        "raw": 6.192
+      },
+      {
+        "name": "05_widget",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_05_widget.wav",
+        "raw": 6.096
+      },
+      {
+        "name": "06_trust",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_06_trust.wav",
+        "raw": 5.424
+      },
+      {
+        "name": "07_price",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_07_price.wav",
+        "raw": 5.472
+      },
+      {
+        "name": "08_outro",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunxi_08_outro.wav",
+        "raw": 5.184
+      }
+    ]
+  },
+  "yunyang": {
+    "voice": "zh-CN-YunyangNeural",
+    "rate": "+22%",
+    "pitch": "+0Hz",
+    "segments": [
+      {
+        "name": "01_hook",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_01_hook.wav",
+        "raw": 2.184
+      },
+      {
+        "name": "02_brand",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_02_brand.wav",
+        "raw": 3.696
+      },
+      {
+        "name": "03_library",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_03_library.wav",
+        "raw": 4.392
+      },
+      {
+        "name": "04_styles",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_04_styles.wav",
+        "raw": 5.616
+      },
+      {
+        "name": "05_widget",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_05_widget.wav",
+        "raw": 5.52
+      },
+      {
+        "name": "06_trust",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_06_trust.wav",
+        "raw": 4.728
+      },
+      {
+        "name": "07_price",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_07_price.wav",
+        "raw": 4.848
+      },
+      {
+        "name": "08_outro",
+        "wav": "/Users/sunqiqi/ans/promo/try-edgetts/raw/yunyang_08_outro.wav",
+        "raw": 4.824
+      }
+    ]
+  }
+}

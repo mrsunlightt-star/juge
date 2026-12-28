@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>句阁 DeskQuotes · 宣传片</title>
+<style>
+@font-face{font-family:"WenKai";src:url("../../app/src/main/assets/fonts/LXGWWenKai-Medium.ttf");font-weight:500}
+@font-face{font-family:"WenKaiR";src:url("../../app/src/main/assets/fonts/LXGWWenKai-Regular.ttf");font-weight:400}
+@font-face{font-family:"SerifB";src:url("../../app/src/main/assets/fonts/SourceHanSerifCN-Bold.otf");font-weight:700}
+@font-face{font-family:"Serif";src:url("../../app/src/main/assets/fonts/SourceHanSerifCN-Regular.otf");font-weight:400}
+@font-face{font-family:"SansCN";src:url("../../app/src/main/assets/fonts/SourceHanSansCN-Regular.otf");font-weight:400}
+@font-face{font-family:"Garamond";src:url("../../app/src/main/assets/fonts/EBGaramond-Bold.ttf");font-weight:700}
+@font-face{font-family:"GaramondR";src:url("../../app/src/main/assets/fonts/EBGaramond-Regular.ttf");font-weight:400}
+@font-face{font-family:"Caveat";src:url("../../app/src/main/assets/fonts/Caveat-Bold.ttf");font-weight:700}
+@font-face{font-family:"CaveatR";src:url("../../app/src/main/assets/fonts/Caveat-Regular.ttf");font-weight:400}
+@font-face{font-family:"MaShan";src:url("../../app/src/main/assets/fonts/MaShanZheng-Regular.ttf");font-weight:400}
+@font-face{font-family:"ZhiMang";src:url("../../app/src/main/assets/fonts/ZhiMangXing-Regular.ttf");font-weight:400}
+
+:root{
+  --bg:#FFFBF3; --bg2:#FDF5E7; --ink:#4A3B2E; --body:#6E5C49; --muted:#8A7762; --line:#E9DDC9;
+  --brand:#42B8EC; --brand-d:#1E97CE; --brand-ink:#0E729B;
+  --yellow:#FFE7A3; --yellow-ink:#9A6E12; --pink:#FFD8DE; --pink-ink:#B84A62;
+  --sky:#CDE9F8; --sky-ink:#1B7BA6; --green:#D7EFDA; --green-ink:#378253; --lilac:#E8DDF7;
+}
+*{box-sizing:border-box;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+html,body{margin:0;padding:0;background:#06141d;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#0B1F2C;font-family:"SansCN",sans-serif;color:var(--ink)}
+.scene{position:absolute;inset:0;overflow:hidden;display:none;background:var(--bg)}
+.abs{position:absolute}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(135,105,70,.15) 2.6px,transparent 2.9px);background-size:42px 42px}
+.dots.fine{background-image:radial-gradient(rgba(135,105,70,.11) 2.1px,transparent 2.4px);background-size:34px 34px}
+.grain{position:absolute;inset:0;z-index:900;background:url("../assets/grain.png") center/cover no-repeat;pointer-events:none;mix-blend-mode:soft-light;opacity:.74}
+#fadeout{position:absolute;inset:0;background:#06141d;z-index:950;opacity:0;pointer-events:none}
+.mask{overflow:hidden;display:block}
+.mask>div,.mask>span{display:block;white-space:nowrap;will-change:transform}
+.marker{position:relative;z-index:1;display:inline-block;white-space:nowrap}
+.marker::after{content:"";position:absolute;z-index:-1;left:-8px;right:-8px;bottom:6px;height:36%;border-radius:48% 52% 44% 56%/58% 50% 50% 42%;transform:rotate(-1.6deg)}
+.marker.y::after{background:var(--yellow)}
+.marker.p::after{background:var(--pink)}
+.marker.s::after{background:var(--sky)}
+.marker.g::after{background:#CFECDD}
+.eyebrow{font-family:"Caveat",cursive;color:var(--brand-ink);font-size:48px;letter-spacing:1px;display:flex;align-items:center;gap:16px;white-space:nowrap}
+.eyebrow::before{content:"";width:42px;height:4px;background:currentColor;border-radius:4px;transform:rotate(-4deg);opacity:.9}
+.eyebrow.center{justify-content:center}
+.eyebrow.center::after{content:"";width:42px;height:4px;background:currentColor;border-radius:4px;transform:rotate(4deg);opacity:.9}
+.eyebrow.light{color:#8BDBF8}
+.chip{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-family:"SansCN";white-space:nowrap}
+.tape{position:absolute;height:46px;width:160px;background:rgba(255,231,163,.86);top:-22px;left:50%;transform:translateX(-50%) rotate(-2deg);z-index:5;box-shadow:0 3px 8px rgba(100,75,40,.12)}
+.tape::before,.tape::after{content:"";position:absolute;top:0;bottom:0;width:12px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 5px,transparent 5px 10px)}
+.tape::before{left:0}.tape::after{right:0}
+.tape.pink{background:rgba(255,204,214,.9)}
+.tape.sky{background:rgba(176,220,244,.9)}
+
+/* ============ S1 ============ */
+#s1{background:var(--bg)}
+.s1-dots{opacity:.9}
+.s1-wash{left:-280px;top:-320px;width:820px;height:820px;border-radius:50%;background:radial-gradient(circle,rgba(255,231,163,.62) 0%,rgba(255,231,163,0) 68%)}
+.s1-wash2{right:-300px;top:1060px;width:800px;height:800px;border-radius:50%;background:radial-gradient(circle,rgba(205,233,248,.72) 0%,rgba(205,233,248,0) 70%)}
+.s1-top{position:absolute;left:86px;top:102px;display:flex;align-items:center;gap:16px}
+.s1-pill{height:64px;padding:0 30px;background:#fff;border:2px solid var(--line);box-shadow:0 8px 22px rgba(125,98,62,.1);font-family:"WenKai";font-size:34px;color:var(--body)}
+.s1-sun{position:absolute;right:78px;top:92px;width:152px;height:152px}
+.s1-head{position:absolute;left:84px;top:226px}
+.s1-l1{font-family:"WenKai";font-weight:500;font-size:108px;line-height:1.24;letter-spacing:1px;color:var(--ink)}
+.s1-l2{font-family:"WenKai";font-weight:500;font-size:118px;line-height:1.24;letter-spacing:1px;color:var(--ink);margin-top:4px}
+.s1-card{position:absolute;left:102px;top:694px;width:876px;height:616px;background:#fffdf8;border:2.5px solid var(--line);border-radius:42px;box-shadow:0 34px 76px rgba(112,82,45,.16),0 6px 14px rgba(112,82,45,.06);transform-origin:50% 60%;padding:78px 70px 54px}
+.s1-qmark{position:absolute;left:58px;top:20px;font-family:"Garamond";font-size:210px;line-height:1;color:var(--yellow);opacity:.9}
+.s1-quote{font-family:"WenKai";font-weight:500;font-size:58px;line-height:1.58;color:var(--ink);letter-spacing:1px;white-space:nowrap}
+.s1-author{position:absolute;right:74px;bottom:52px;font-family:"WenKaiR";font-size:36px;color:var(--muted);letter-spacing:1px}
+.s1-spark{position:absolute;width:34px;height:34px;background:var(--brand);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%)}
+.s1-sticker{position:absolute;right:58px;top:650px;width:156px;height:156px;border-radius:50%;background:var(--pink);border:4px solid #fff;box-shadow:0 10px 22px rgba(150,70,85,.2);display:flex;align-items:center;justify-content:center;text-align:center;font-family:"WenKai";font-size:33px;line-height:1.28;color:#8E384B;font-weight:500;transform:rotate(10deg);white-space:nowrap}
+.s1-note{position:absolute;left:0;right:0;top:1412px;text-align:center;font-family:"WenKaiR";font-size:42px;color:var(--muted);letter-spacing:1px}
+.s1-brand{position:absolute;left:0;right:0;top:1722px;display:flex;align-items:center;justify-content:center;gap:18px}
+.s1-brand img{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 18px rgba(30,151,206,.24)}
+.s1-brand b{font-family:"WenKai";font-weight:500;font-size:46px;letter-spacing:3px;color:var(--ink)}
+.s1-brand i{font-family:"Caveat";font-style:normal;font-size:46px;color:var(--brand-ink);margin-left:2px}
+.s1-doodle{position:absolute;left:728px;top:538px;width:150px;height:112px;opacity:.55}
+
+/* ============ S2 ============ */
+#s2{background:#FFF5E2}
+.s2-wash{left:-300px;top:780px;width:920px;height:920px;border-radius:50%;background:radial-gradient(circle,rgba(255,216,222,.72) 0%,rgba(255,216,222,0) 69%)}
+.s2-wash2{right:-240px;top:-200px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(205,233,248,.85) 0%,rgba(205,233,248,0) 70%)}
+.s2-brand{position:absolute;left:0;right:0;top:116px;display:flex;align-items:center;justify-content:center;gap:28px}
+.s2-icon{width:150px;height:150px;border-radius:38px;box-shadow:0 18px 36px rgba(30,151,206,.28),0 0 0 6px rgba(255,255,255,.56)}
+.s2-namecol{display:flex;flex-direction:column;align-items:flex-start}
+.s2-name{font-family:"WenKai";font-weight:500;font-size:178px;line-height:.98;letter-spacing:8px;color:var(--ink);white-space:nowrap}
+.s2-en{font-family:"Caveat";font-size:70px;line-height:1;color:var(--brand-ink);margin:4px 0 0 8px;letter-spacing:1px}
+.s2-tag{position:absolute;left:0;right:0;top:390px;text-align:center;font-family:"Serif";font-size:44px;letter-spacing:2px;color:var(--body);white-space:nowrap}
+.s2-tag b{color:var(--ink);font-weight:700}
+.s2-deck{position:absolute;inset:0}
+.fan{position:absolute;left:204px;top:800px;width:672px;height:504px;border-radius:44px;box-shadow:0 34px 68px rgba(74,52,28,.24),0 8px 18px rgba(74,52,28,.12);overflow:hidden;background:#fff;transform-origin:50% 55%;will-change:transform,opacity}
+.fan img{width:100%;height:100%;display:block;object-fit:cover}
+.fan::after{content:"";position:absolute;inset:0;border-radius:44px;border:2px solid rgba(255,255,255,.42);box-shadow:inset 0 0 0 1px rgba(74,59,46,.08)}
+.s2-caption{position:absolute;left:0;right:0;top:1456px;text-align:center;font-family:"WenKai";font-weight:500;font-size:48px;letter-spacing:3px;color:var(--ink)}
+.s2-chips{position:absolute;left:0;right:0;top:1560px;display:flex;justify-content:center;gap:18px}
+.s2-chip{height:74px;padding:0 32px;font-family:"WenKai";font-size:36px;color:var(--ink);border:2px solid rgba(74,59,46,.14);box-shadow:0 8px 20px rgba(98,74,45,.08)}
+.s2-chip:nth-child(1){background:#FFE9AD;transform:rotate(-2deg)}
+.s2-chip:nth-child(2){background:#D8EFFA;transform:rotate(1.4deg)}
+.s2-chip:nth-child(3){background:#FFDDE3;transform:rotate(-1deg)}
+.s2-dots-bottom{left:0;right:0;top:1700px;height:200px;background-image:radial-gradient(rgba(135,105,70,.14) 2.5px,transparent 2.8px);background-size:42px 42px;opacity:.7}
+
+/* ============ S3 ============ */
+#s3{background:#EDF7FB}
+.s3-blob{right:-330px;top:-220px;width:940px;height:940px;border-radius:50%;background:radial-gradient(circle,rgba(255,231,163,.9) 0%,rgba(255,231,163,0) 68%)}
+.s3-blob2{left:-360px;top:1120px;width:860px;height:860px;border-radius:50%;background:radial-gradient(circle,rgba(255,216,222,.8) 0%,rgba(255,216,222,0) 70%)}
+.s3-head{position:absolute;left:84px;top:96px}
+.s3-head .eyebrow{font-size:44px;margin-bottom:20px}
+.s3-title{font-family:"WenKai";font-weight:500;font-size:98px;line-height:1.22;letter-spacing:1px;color:var(--ink)}
+.s3-title .marker::after{height:40%;bottom:8px}
+.phone{position:absolute;background:#2C3035;border-radius:88px;padding:13px;box-shadow:0 42px 90px rgba(44,58,72,.28),0 10px 24px rgba(44,58,72,.14),inset 0 0 0 3px rgba(255,255,255,.12);will-change:transform}
+.phone-screen{position:relative;width:100%;height:100%;border-radius:76px;overflow:hidden;background:#fff}
+.phone-screen>img{width:100%;height:100%;display:block;object-fit:cover}
+.s3-phone{left:250px;top:462px;width:580px;height:1258px}
+.phone-notch{position:absolute;left:50%;top:25px;transform:translateX(-50%);width:132px;height:34px;background:#23272C;border-radius:999px;z-index:8;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
+.s3-glare{position:absolute;inset:0;border-radius:76px;z-index:7;pointer-events:none;background:linear-gradient(116deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 74%,rgba(255,255,255,.05) 100%)}
+.ftag{position:absolute;height:84px;padding:0 34px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-family:"WenKai";font-weight:500;font-size:40px;white-space:nowrap;border:2.5px solid rgba(255,255,255,.86);box-shadow:0 16px 34px rgba(70,60,45,.2);will-change:transform,opacity}
+.ftag i{font-style:normal;font-family:"Garamond";font-size:44px;margin-right:12px;line-height:1}
+.s3-tag1{left:28px;top:716px;background:#FFE7A3;color:#6F5010;transform:rotate(-5deg)}
+.s3-tag2{right:22px;top:884px;background:#FFD8DE;color:#8B3B4F;transform:rotate(5deg)}
+.s3-tag3{left:24px;top:1116px;background:#CDE9F8;color:#145D82;transform:rotate(3.2deg)}
+.s3-tag4{right:18px;top:1342px;background:#D7EFDA;color:#2F6F48;transform:rotate(-3.4deg);font-size:34px;height:78px;padding:0 30px}
+.s3-note{position:absolute;left:0;right:0;top:1748px;text-align:center;font-family:"WenKaiR";font-size:31px;color:var(--body);letter-spacing:1px}
+
+/* ============ S4 ============ */
+#s4{background:radial-gradient(1050px 980px at 18% 8%,#1C4D69 0%,#123348 47%,#0B2130 100%)}
+.s4-pattern{inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 2px,transparent 2.3px);background-size:46px 46px;opacity:.42}
+.s4-glow1{left:-180px;top:-220px;width:780px;height:780px;border-radius:50%;background:radial-gradient(circle,rgba(66,184,236,.36) 0%,rgba(66,184,236,0) 68%)}
+.s4-glow2{right:-260px;top:1220px;width:880px;height:880px;border-radius:50%;background:radial-gradient(circle,rgba(255,207,112,.2) 0%,rgba(255,207,112,0) 69%)}
+.s4-top{position:absolute;left:82px;top:86px}
+.s4-top .eyebrow{font-size:46px;margin-bottom:16px}
+.s4-title{font-family:"WenKai";font-weight:500;font-size:94px;line-height:1.2;letter-spacing:1px;color:#FFF8EA}
+.s4-title .hl{position:relative;z-index:1;display:inline-block;white-space:nowrap}
+.s4-title .hl::after{content:"";position:absolute;left:-6px;right:-6px;bottom:7px;height:34%;z-index:-1;border-radius:48% 52% 44% 56%/60% 52% 48% 40%;background:#FFD870;transform:rotate(-1.7deg);opacity:.96}
+.s4-title .hl{color:#FFF8EA;text-shadow:0 0 0 rgba(0,0,0,0)}
+.s4-title .hl.on::after{box-shadow:0 0 26px rgba(255,216,112,.6)}
+.s4-stats{position:absolute;left:62px;top:424px;display:flex;gap:18px}
+.stat{position:relative;width:306px;height:136px;border-radius:32px;background:rgba(255,255,255,.075);border:2px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;gap:0;overflow:hidden;will-change:transform}
+.stat .stat-bg{position:absolute;inset:0;border-radius:30px;opacity:0;background:linear-gradient(135deg,rgba(66,184,236,.45),rgba(66,184,236,.12))}
+.stat:nth-child(2) .stat-bg{background:linear-gradient(135deg,rgba(255,216,112,.44),rgba(255,216,112,.1))}
+.stat:nth-child(3) .stat-bg{background:linear-gradient(135deg,rgba(255,179,198,.42),rgba(255,179,198,.1))}
+.stat-num{position:relative;z-index:1;font-family:"Garamond";font-weight:700;font-size:86px;line-height:1;color:#FFF8EA;min-width:104px;text-align:center}
+.stat-label{position:relative;z-index:1;font-family:"WenKai";font-weight:500;font-size:34px;color:#B8DDEC;margin-left:6px}
+.s4-stage{position:absolute;inset:0;overflow:hidden}
+.carousel-card{position:absolute;left:150px;top:746px;width:780px;height:585px;border-radius:46px;overflow:hidden;background:#fff;box-shadow:0 46px 90px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.1);transform-origin:50% 52%;will-change:transform,opacity}
+.carousel-card img{width:100%;height:100%;display:block;object-fit:cover;border-radius:46px}
+.style-pill{position:absolute;left:26px;top:24px;height:64px;padding:0 26px;display:flex;align-items:center;border-radius:999px;background:rgba(16,38,53,.84);border:1.5px solid rgba(255,255,255,.24);font-family:"WenKai";font-weight:500;font-size:32px;color:#fff;letter-spacing:1px;backdrop-filter:blur(8px)}
+.s4-foot{position:absolute;left:0;right:0;top:1702px;text-align:center;font-family:"WenKaiR";font-size:42px;color:rgba(255,248,234,.74);letter-spacing:3px}
+.s4-spark{position:absolute;width:26px;height:26px;background:#FFE7A3;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);opacity:.85}
+
+/* ============ S5 ============ */
+#s5{background:#FFF8EC}
+.s5-wash{left:-260px;top:380px;width:1020px;height:1020px;border-radius:50%;background:radial-gradient(circle,rgba(205,233,248,.9) 0%,rgba(205,233,248,0) 68%)}
+.s5-wash2{right:-320px;top:1100px;width:880px;height:880px;border-radius:50%;background:radial-gradient(circle,rgba(255,231,163,.75) 0%,rgba(255,231,163,0) 69%)}
+.s5-head{position:absolute;left:0;right:0;top:88px;text-align:center}
+.s5-head .eyebrow{margin-bottom:12px}
+.s5-title{font-family:"WenKai";font-weight:500;font-size:96px;line-height:1.22;letter-spacing:1px;color:var(--ink);white-space:nowrap}
+.s5-sub{font-family:"WenKaiR";font-size:40px;color:var(--body);margin-top:8px;letter-spacing:1px}
+.s5-phone{left:230px;top:424px;width:620px;height:1344px}
+.s5-adjust{position:absolute;inset:0;background:#fff;will-change:transform}
+.s5-adjust img{width:100%;height:100%;display:block;object-fit:cover}
+.s5-home{position:absolute;inset:0;overflow:hidden;background:linear-gradient(164deg,#9DD8F3 0%,#67BCE6 35%,#8BD1EF 58%,#F5D5B8 100%);will-change:transform}
+.wall-sun{position:absolute;right:-64px;top:-80px;width:390px;height:390px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,196,.96) 0%,rgba(255,238,180,.5) 42%,rgba(255,238,180,0) 70%)}
+.wall-cloud{position:absolute;height:76px;border-radius:999px;background:rgba(255,255,255,.54);filter:blur(1px)}
+.wc1{left:-40px;top:350px;width:330px;box-shadow:70px -26px 0 10px rgba(255,255,255,.5)}
+.wc2{right:-60px;top:690px;width:270px;height:66px;box-shadow:-70px -18px 0 8px rgba(255,255,255,.42)}
+.wall-hill{position:absolute;left:-120px;right:-120px;bottom:-160px;height:560px;border-radius:50% 50% 0 0;background:linear-gradient(180deg,rgba(109,183,164,.72),rgba(68,140,142,.9));transform:rotate(-4deg)}
+.wall-hill2{position:absolute;left:-160px;right:-200px;bottom:-260px;height:500px;border-radius:50% 50% 0 0;background:linear-gradient(180deg,rgba(46,112,128,.82),rgba(31,79,105,.95));transform:rotate(6deg)}
+.home-status{position:absolute;left:0;right:0;top:24px;height:46px;padding:0 40px;display:flex;align-items:center;justify-content:space-between;color:#12344A;font-family:"SansCN";font-size:30px;font-weight:700;z-index:4}
+.home-status .icons{display:flex;gap:12px;align-items:center}
+.home-status svg{display:block}
+.widget-zone{position:absolute;left:26px;top:166px;width:540px;height:405px;z-index:5;will-change:transform}
+.widget-zone::before{content:"";position:absolute;inset:14px -10px -16px -10px;border-radius:44px;background:rgba(12,53,76,.26);filter:blur(20px)}
+.widget-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:32px;box-shadow:0 18px 34px rgba(10,47,68,.28),0 0 0 2px rgba(255,255,255,.38);will-change:opacity}
+.widget-tag{position:absolute;right:4px;bottom:-38px;height:44px;padding:0 18px;border-radius:999px;background:rgba(16,45,62,.68);color:#fff;font-family:"WenKai";font-size:24px;display:flex;align-items:center;backdrop-filter:blur(8px)}
+.home-grid{position:absolute;left:38px;right:38px;top:782px;display:grid;grid-template-columns:repeat(4,1fr);row-gap:34px;z-index:3}
+.app-ic{display:flex;flex-direction:column;align-items:center;gap:10px}
+.app-ic .sq{width:100px;height:100px;border-radius:27px;box-shadow:0 10px 18px rgba(8,41,58,.2),inset 0 2px 0 rgba(255,255,255,.38);display:flex;align-items:center;justify-content:center}
+.app-ic .lbl{font-family:"SansCN";font-size:22px;color:#fff;text-shadow:0 2px 5px rgba(0,30,48,.55);white-space:nowrap}
+.home-dock{position:absolute;left:30px;right:30px;bottom:24px;height:118px;border-radius:40px;background:rgba(255,255,255,.32);border:1.5px solid rgba(255,255,255,.48);backdrop-filter:blur(13px);display:flex;align-items:center;justify-content:space-around;padding:0 34px;z-index:4}
+.dock-ic{width:82px;height:82px;border-radius:23px;box-shadow:0 8px 15px rgba(8,41,58,.18);display:flex;align-items:center;justify-content:center}
+.home-toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);height:66px;padding:0 26px;border-radius:999px;background:rgba(15,42,58,.86);color:#FFF8EA;font-family:"WenKai";font-weight:500;font-size:30px;display:flex;align-items:center;gap:10px;white-space:nowrap;z-index:9;box-shadow:0 12px 26px rgba(0,0,0,.24);backdrop-filter:blur(10px);will-change:transform,opacity}
+.s5-tag1{left:18px;top:754px;background:#FFE7A3;color:#6F5010;transform:rotate(-5deg)}
+.s5-tag2{right:6px;top:1044px;background:#FFD8DE;color:#8B3B4F;transform:rotate(4.6deg)}
+.s5-tag3{left:18px;top:1586px;background:#D7EFDA;color:#2F6F48;transform:rotate(2.6deg);font-size:32px;height:74px;padding:0 28px}
+
+/* ============ S6 ============ */
+#s6{background:linear-gradient(165deg,#EEF8F2 0%,#F8FCF8 46%,#FFF9EE 100%)}
+.s6-blob{left:-280px;top:-260px;width:920px;height:920px;border-radius:50%;background:radial-gradient(circle,rgba(205,233,248,.72) 0%,rgba(205,233,248,0) 68%)}
+.s6-blob2{right:-340px;top:900px;width:920px;height:920px;border-radius:50%;background:radial-gradient(circle,rgba(255,231,163,.7) 0%,rgba(255,231,163,0) 70%)}
+.s6-head{position:absolute;left:0;right:0;top:82px;text-align:center}
+.s6-head .eyebrow{margin-bottom:8px}
+.s6-title{font-family:"WenKai";font-weight:500;font-size:92px;line-height:1.22;letter-spacing:1px;color:var(--ink);white-space:nowrap}
+.s6-script{font-family:"Caveat";font-size:48px;color:var(--brand-ink);letter-spacing:1px;margin-top:10px}
+.s6-grid{position:absolute;left:70px;top:424px;width:940px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.promise{position:relative;height:420px;border-radius:40px;padding:38px 40px 36px;border:2px solid rgba(74,59,46,.055);box-shadow:0 22px 48px rgba(110,86,56,.12);will-change:transform,opacity}
+.promise .p-tape{width:110px;height:38px;top:-17px}
+.promise .p-big{font-family:"Garamond";font-weight:700;font-size:142px;line-height:.92;letter-spacing:-3px;display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.promise .p-big small{font-family:"WenKai";font-weight:500;font-size:42px;letter-spacing:0;margin-left:4px}
+.promise h3{font-family:"WenKai";font-weight:500;font-size:62px;line-height:1.15;margin:28px 0 0;color:var(--ink);white-space:nowrap}
+.promise p{font-family:"WenKaiR";font-size:32px;line-height:1.5;color:var(--body);margin:14px 0 0;white-space:nowrap}
+.p1{background:#FFF1C9;transform:rotate(-1.5deg)}
+.p1 .p-big{color:#9A6E12}
+.p2{background:#DDF0FA;transform:rotate(1.3deg)}
+.p2 .p-big{color:#1B7BA6}
+.p3{background:#FCE4EA;transform:rotate(1.2deg)}
+.p3 .p-big{color:#B84A62;font-family:"MaShan";font-weight:400;font-size:130px}
+.p4{background:#DFF1E0;transform:rotate(-1.2deg)}
+.p4 .p-big{color:#378253;font-size:116px}
+.s6-ribbon{position:absolute;left:70px;top:1356px;width:940px;height:174px;border-radius:38px;background:#3D3A36;box-shadow:0 24px 50px rgba(52,45,35,.24);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-1deg);will-change:transform,opacity}
+.s6-ribbon b{font-family:"WenKai";font-weight:500;font-size:46px;color:#FFF8EA;letter-spacing:2px;line-height:1.2}
+.s6-ribbon span{font-family:"WenKaiR";font-size:32px;color:#A9D9EC;margin-top:9px;letter-spacing:2px}
+.s6-local{position:absolute;left:0;right:0;top:1602px;display:flex;align-items:center;justify-content:center;gap:18px;will-change:transform,opacity}
+.s6-local .lock{width:78px;height:78px;border-radius:50%;background:#fff;border:2px solid var(--line);box-shadow:0 10px 22px rgba(110,86,56,.12);display:flex;align-items:center;justify-content:center}
+.s6-local b{font-family:"WenKai";font-weight:500;font-size:52px;color:var(--ink);letter-spacing:2px}
+.s6-local i{font-family:"Caveat";font-style:normal;font-size:52px;color:var(--brand-ink);margin-left:4px}
+
+/* ============ S7 ============ */
+#s7{background:#FFF2CF}
+.s7-wash{right:-260px;top:-280px;width:960px;height:960px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.86) 0%,rgba(255,255,255,0) 68%)}
+.s7-wash2{left:-340px;top:1120px;width:1000px;height:1000px;border-radius:50%;background:radial-gradient(circle,rgba(255,216,222,.8) 0%,rgba(255,216,222,0) 70%)}
+.s7-head{position:absolute;left:84px;top:88px}
+.s7-head .eyebrow{font-size:46px;margin-bottom:16px;color:#A46C0D}
+.s7-title{font-family:"WenKai";font-weight:500;font-size:100px;line-height:1.19;letter-spacing:1px;color:var(--ink)}
+.s7-title .marker::after{height:40%;bottom:8px}
+.price-card{position:absolute;left:90px;top:514px;width:900px;height:516px;border-radius:50px;background:#FFFDF7;border:3px solid #fff;box-shadow:0 40px 82px rgba(118,83,26,.22),0 8px 18px rgba(118,83,26,.1);transform-origin:50% 55%;will-change:transform;padding:64px 52px 44px;text-align:center}
+.price-card .tape{width:190px;height:52px;top:-26px}
+.price-kicker{display:inline-flex;height:68px;padding:0 30px;align-items:center;border-radius:999px;background:#FFE7A3;color:#78520F;font-family:"WenKai";font-weight:500;font-size:36px;letter-spacing:2px;border:2px solid rgba(154,110,18,.12)}
+.price-row{display:flex;align-items:baseline;justify-content:center;margin-top:16px;font-family:"Garamond";font-weight:700;color:var(--ink);line-height:1}
+.price-row .cur{font-size:100px;margin-right:12px;margin-bottom:12px}
+.price-row .amt{font-size:252px;letter-spacing:-7px}
+.price-sub{font-family:"WenKaiR";font-size:42px;color:var(--body);letter-spacing:2px;margin-top:8px}
+.price-sub b{font-family:"Caveat";font-weight:700;font-size:52px;color:var(--brand-ink);letter-spacing:1px;margin-right:8px}
+.price-chips{display:flex;justify-content:center;gap:14px;margin-top:22px}
+.price-chips span{height:58px;padding:0 24px;display:inline-flex;align-items:center;border-radius:999px;background:#F7EFE0;border:1.5px solid var(--line);font-family:"WenKai";font-size:31px;color:var(--body)}
+.seal{position:absolute;left:800px;top:434px;width:198px;height:198px;border-radius:50%;background:#FFD96B;border:6px solid #FFF9E7;box-shadow:0 18px 34px rgba(124,86,13,.25);display:flex;align-items:center;justify-content:center;text-align:center;font-family:"WenKai";font-weight:500;font-size:46px;line-height:1.2;color:#6D4A09;transform:rotate(12deg);z-index:6;will-change:transform,opacity}
+.seal::before{content:"";position:absolute;inset:13px;border-radius:50%;border:2.5px dashed rgba(109,74,9,.48)}
+.receipt{position:absolute;left:104px;top:1096px;width:872px;height:304px;border-radius:38px;background:#FFFDF8;border:2px solid var(--line);box-shadow:0 22px 48px rgba(112,82,45,.13);transform:rotate(1.4deg);padding:46px 44px;will-change:transform,opacity}
+.receipt-row{display:flex;align-items:center;gap:24px;height:106px}
+.receipt-row+.receipt-row{border-top:2px dashed var(--line)}
+.receipt-row .ck{width:58px;height:58px;flex:none;border-radius:50%;background:#D7EFDA;display:flex;align-items:center;justify-content:center}
+.receipt-row p{margin:0;font-family:"WenKai";font-weight:500;font-size:40px;color:var(--ink);letter-spacing:.5px;white-space:nowrap}
+.s7-note{position:absolute;left:0;right:0;top:1486px;text-align:center;font-family:"WenKai";font-weight:500;font-size:52px;color:var(--brand-ink);letter-spacing:2px;white-space:nowrap}
+.s7-foot{position:absolute;left:0;right:0;top:1708px;display:flex;justify-content:center;gap:16px}
+.s7-foot span{height:68px;padding:0 28px;display:inline-flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.58);border:2px solid rgba(74,59,46,.1);font-family:"WenKai";font-size:34px;color:var(--body)}
+.s7-doodle{position:absolute;right:72px;top:1424px;width:130px;height:108px;opacity:.55;transform:rotate(-7deg)}
+
+/* ============ S8 ============ */
+#s8{background:#3FB4E8}
+.s8-glow1{left:-250px;top:-260px;width:980px;height:980px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.30) 0%,rgba(255,255,255,0) 68%)}
+.s8-glow2{right:-300px;top:1020px;width:960px;height:960px;border-radius:50%;background:radial-gradient(circle,rgba(255,231,163,.25) 0%,rgba(255,231,163,0) 70%)}
+.s8-pattern{inset:0;background-image:radial-gradient(rgba(255,255,255,.22) 2.4px,transparent 2.7px);background-size:44px 44px;opacity:.6}
+.s8-watermark{position:absolute;right:-120px;top:820px;font-family:"WenKai";font-size:640px;line-height:1;color:rgba(255,255,255,.055);transform:rotate(-8deg);font-weight:500;pointer-events:none}
+.s8-icon{position:absolute;left:450px;top:132px;width:180px;height:180px;border-radius:46px;box-shadow:0 24px 48px rgba(8,73,105,.3),0 0 0 8px rgba(255,255,255,.34);will-change:transform,opacity}
+.s8-brand{position:absolute;left:0;right:0;top:320px;text-align:center;font-family:"WenKai";font-weight:500;font-size:214px;line-height:1.05;letter-spacing:14px;color:#fff;text-shadow:0 10px 28px rgba(8,72,104,.24);white-space:nowrap}
+.s8-en{position:absolute;left:0;right:0;top:554px;text-align:center;font-family:"Caveat";font-size:92px;line-height:1;color:#FFF1B8;letter-spacing:2px;text-shadow:0 5px 14px rgba(8,72,104,.2);white-space:nowrap}
+.s8-ticket{position:absolute;left:96px;top:734px;width:888px;height:332px;border-radius:42px;background:#FFFBF2;box-shadow:0 30px 64px rgba(8,68,98,.25),0 6px 14px rgba(8,68,98,.12);transform-origin:50% 50%;will-change:transform,opacity;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.s8-ticket .tape{width:180px;height:46px;top:-22px;background:rgba(255,222,123,.94)}
+.s8-ticket p{margin:0;font-family:"WenKai";font-weight:500;font-size:66px;line-height:1.5;color:var(--ink);letter-spacing:2px;text-align:center;white-space:nowrap}
+.s8-cta{position:absolute;left:248px;top:1140px;width:584px;height:126px;border-radius:999px;background:#3A3129;box-shadow:0 22px 42px rgba(8,66,96,.26),inset 0 3px 0 rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;gap:20px;color:#FFF8EA;font-family:"WenKai";font-weight:500;font-size:52px;letter-spacing:3px;will-change:transform,opacity;white-space:nowrap}
+.s8-cta svg{width:42px;height:42px}
+.s8-url{position:absolute;left:0;right:0;top:1292px;text-align:center;font-family:"Garamond";font-weight:700;font-size:82px;color:#fff;letter-spacing:1px;text-shadow:0 6px 16px rgba(8,72,104,.2);line-height:1.1;will-change:transform,opacity}
+.s8-url small{font-family:"Caveat";font-weight:400;font-size:46px;color:#FFF1B8;margin-left:16px;letter-spacing:1px;vertical-align:middle}
+.s8-meta{position:absolute;left:0;right:0;top:1412px;text-align:center;font-family:"WenKaiR";font-size:36px;color:rgba(255,255,255,.94);letter-spacing:2px;white-space:nowrap;will-change:transform,opacity}
+.s8-badges{position:absolute;left:0;right:0;top:1518px;display:flex;justify-content:center;gap:16px;will-change:transform,opacity}
+.s8-badges span{height:68px;padding:0 28px;display:inline-flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.42);font-family:"WenKai";font-weight:500;font-size:32px;color:#fff;letter-spacing:1.5px;backdrop-filter:blur(6px)}
+.s8-foot{position:absolute;left:0;right:0;top:1762px;text-align:center;font-family:"SansCN";font-size:28px;color:rgba(255,255,255,.76);letter-spacing:2px}
+.s8-spark{position:absolute;background:#FFF1B8;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);opacity:.9;will-change:transform,opacity}
+.s8-dot{position:absolute;border-radius:50%;background:#FFE1E8;opacity:.8;will-change:transform,opacity}
+
+/* ============ global bars ============ */
+#progress{position:absolute;left:0;right:0;bottom:0;height:8px;z-index:940;background:rgba(255,255,255,.16)}
+#progress i{display:block;height:100%;width:0;background:rgba(255,255,255,.86);border-radius:0 4px 4px 0}
+#dotsnav{position:absolute;left:0;right:0;bottom:44px;z-index:930;display:flex;justify-content:center;gap:12px;align-items:center}
+#dotsnav span{display:block;width:12px;height:12px;border-radius:99px;background:rgba(110,92,73,.28);transition:none}
+#dotsnav span.on{width:44px;background:var(--brand-d)}
+body.dark #dotsnav span{background:rgba(255,255,255,.28)}
+body.dark #dotsnav span.on{background:#FFE7A3}
+body.blue #dotsnav span{background:rgba(255,255,255,.34)}
+body.blue #dotsnav span.on{background:#fff}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ================= SCENE 1 ================= -->
+  <section class="scene" id="s1">
+    <div class="abs dots s1-dots"></div>
+    <div class="abs s1-wash"></div>
+    <div class="abs s1-wash2"></div>
+    <div class="s1-top" id="s1top">
+      <div class="chip s1-pill">给每天，一句喜欢</div>
+    </div>
+    <svg class="s1-sun" id="s1sun" viewBox="0 0 160 160" fill="none">
+      <g stroke="#E9AE2E" stroke-width="8" stroke-linecap="round">
+        <path class="sunray" d="M80 8v18M80 134v18M8 80h18M134 80h18M29 29l13 13M118 118l13 13M131 29l-13 13M42 118l-13 13"/>
+      </g>
+      <circle cx="80" cy="80" r="42" fill="#FFD45E"/>
+      <circle cx="67" cy="76" r="4.5" fill="#946B22"/><circle cx="93" cy="76" r="4.5" fill="#946B22"/>
+      <path d="M69 94c7 7 15 7 22 0" stroke="#946B22" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="56" cy="88" r="7" fill="#FF9E92" opacity=".55"/><circle cx="104" cy="88" r="7" fill="#FF9E92" opacity=".55"/>
+    </svg>
+    <div class="s1-head">
+      <div class="mask"><div class="s1-l1" id="s1l1">有没有一句话，</div></div>
+      <div class="mask"><div class="s1-l2" id="s1l2">想每天<span class="marker y">看见</span>？</div></div>
+    </div>
+    <svg class="s1-doodle" id="s1doodle" viewBox="0 0 170 120" fill="none">
+      <path d="M12 24c42-20 92 2 112 42 9 17 8 33-2 42" stroke="#42B8EC" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 15"/>
+      <path d="M105 101l18 9 10-18" stroke="#42B8EC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="s1-card" id="s1card">
+      <div class="tape pink"></div>
+      <div class="s1-qmark">“</div>
+      <div class="s1-quote">且视他人之疑目，<br>如盏盏鬼火，<br>大胆地去走自己的夜路。</div>
+      <div class="s1-author">—— 史铁生《病隙碎笔》</div>
+    </div>
+    <div class="s1-sticker" id="s1sticker">今天也要<br>开心呀</div>
+    <div class="s1-note" id="s1note">把它放在每天都会经过的地方</div>
+    <div class="s1-brand" id="s1brand">
+      <img src="../assets/app_icon.png" alt="">
+      <b>句阁</b><i>DeskQuotes</i>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 2 ================= -->
+  <section class="scene" id="s2">
+    <div class="abs dots fine"></div>
+    <div class="abs s2-wash"></div>
+    <div class="abs s2-wash2"></div>
+    <div class="abs s2-dots-bottom"></div>
+    <div class="s2-brand" id="s2brand">
+      <img class="s2-icon" id="s2icon" src="../assets/app_icon.png" alt="">
+      <div class="s2-namecol">
+        <div class="mask"><div class="s2-name" id="s2name">句阁</div></div>
+        <div class="s2-en" id="s2en">DeskQuotes</div>
+      </div>
+    </div>
+    <div class="s2-tag" id="s2tag">把阳光与力量，<b>留在每天看得见的地方。</b></div>
+    <div class="s2-deck">
+      <div class="fan" id="fanA"><img src="../assets/style_deepsea.png" alt=""></div>
+      <div class="fan" id="fanB"><img src="../assets/style_winter.png" alt=""></div>
+      <div class="fan" id="fanC"><img src="../assets/style_feather.png" alt=""></div>
+      <div class="fan" id="fanD"><img src="../assets/style_blackboard.png" alt=""></div>
+      <div class="fan" id="fanE"><img src="../assets/style_cat.png" alt=""></div>
+    </div>
+    <div class="s2-caption" id="s2cap">一句金句 · 一张小纸 · 一份好心情</div>
+    <div class="s2-chips" id="s2chips">
+      <div class="chip s2-chip">54 款风格</div>
+      <div class="chip s2-chip">12 款字体</div>
+      <div class="chip s2-chip">桌面小组件</div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 3 ================= -->
+  <section class="scene" id="s3">
+    <div class="abs dots fine"></div>
+    <div class="abs s3-blob"></div>
+    <div class="abs s3-blob2"></div>
+    <div class="s3-head">
+      <div class="eyebrow" id="s3eye">01 / 收录与整理</div>
+      <div class="s3-title">
+        <div class="mask"><div id="s3l1">好句子，</div></div>
+        <div class="mask"><div id="s3l2">值得被好好<span class="marker s">安放</span>。</div></div>
+      </div>
+    </div>
+    <div class="phone s3-phone" id="s3phone">
+      <div class="phone-screen">
+        <img src="../assets/app_library.png" alt="">
+        <div class="s3-glare"></div>
+      </div>
+      <div class="phone-notch"></div>
+    </div>
+    <div class="ftag s3-tag1" id="s3tag1"><i>＋</i>收录金句</div>
+    <div class="ftag s3-tag2" id="s3tag2"><i>⌕</i>分类整理</div>
+    <div class="ftag s3-tag3" id="s3tag3"><i>♡</i>收藏与搜索</div>
+    <div class="ftag s3-tag4" id="s3tag4">Markdown 导入导出</div>
+    <div class="s3-note" id="s3note">文字、分类、样式，都在一台手机里</div>
+  </section>
+
+  <!-- ================= SCENE 4 ================= -->
+  <section class="scene" id="s4">
+    <div class="abs s4-pattern"></div>
+    <div class="abs s4-glow1"></div>
+    <div class="abs s4-glow2"></div>
+    <div class="s4-top">
+      <div class="eyebrow light" id="s4eye">02 / 风格玩具箱</div>
+      <div class="s4-title">
+        <div class="mask"><div id="s4l1">换一张纸，</div></div>
+        <div class="mask"><div id="s4l2">就换一种<span class="hl" id="s4hl">心情</span>。</div></div>
+      </div>
+    </div>
+    <div class="s4-stats" id="s4stats">
+      <div class="stat" id="stat1"><div class="stat-bg"></div><span class="stat-num" id="num1">54</span><span class="stat-label">款风格</span></div>
+      <div class="stat" id="stat2"><div class="stat-bg"></div><span class="stat-num" id="num2">54</span><span class="stat-label">种形状</span></div>
+      <div class="stat" id="stat3"><div class="stat-bg"></div><span class="stat-num" id="num3">12</span><span class="stat-label">款字体</span></div>
+    </div>
+    <div class="s4-stage" id="s4stage">
+      <div class="carousel-card" data-i="0"><span class="style-pill">大眼猫咪</span><img src="../assets/style_cat.png" alt=""></div>
+      <div class="carousel-card" data-i="1"><span class="style-pill">教室黑板</span><img src="../assets/style_blackboard.png" alt=""></div>
+      <div class="carousel-card" data-i="2"><span class="style-pill">深海鲸歌</span><img src="../assets/style_deepsea.png" alt=""></div>
+      <div class="carousel-card" data-i="3"><span class="style-pill">羽毛信纸</span><img src="../assets/style_feather.png" alt=""></div>
+      <div class="carousel-card" data-i="4"><span class="style-pill">熊猫宝宝</span><img src="../assets/style_panda.png" alt=""></div>
+      <div class="carousel-card" data-i="5"><span class="style-pill">雪落宫墙</span><img src="../assets/style_winter.png" alt=""></div>
+      <div class="carousel-card" data-i="6"><span class="style-pill">极速</span><img src="../assets/style_speed.png" alt=""></div>
+      <div class="carousel-card" data-i="7"><span class="style-pill">夏日荷花</span><img src="../assets/style_lotus.png" alt=""></div>
+      <div class="carousel-card" data-i="8"><span class="style-pill">中华田园犬</span><img src="../assets/style_dog.png" alt=""></div>
+      <div class="carousel-card" data-i="9"><span class="style-pill">春日小狗</span><img src="../assets/style_springdog.png" alt=""></div>
+    </div>
+    <div class="s4-spark" id="s4sp1" style="left:886px;top:180px;width:32px;height:32px"></div>
+    <div class="s4-spark" id="s4sp2" style="left:996px;top:382px;width:22px;height:22px;background:#9FDDF7"></div>
+    <div class="s4-spark" id="s4sp3" style="left:56px;top:640px;width:26px;height:26px;background:#FFC9D4"></div>
+    <div class="s4-foot" id="s4foot">风格 · 文字 · 颜色 · 背景　自由组合</div>
+  </section>
+
+  <!-- ================= SCENE 5 ================= -->
+  <section class="scene" id="s5">
+    <div class="abs dots fine"></div>
+    <div class="abs s5-wash"></div>
+    <div class="abs s5-wash2"></div>
+    <div class="s5-head">
+      <div class="eyebrow center" id="s5eye">03 / 桌面组件</div>
+      <div class="s5-title" id="s5title">一键，贴到桌面上。</div>
+      <div class="s5-sub" id="s5sub">每天解锁，都能和喜欢的句子碰面。</div>
+    </div>
+    <div class="phone s5-phone" id="s5phone">
+      <div class="phone-screen">
+        <div class="s5-adjust" id="s5adjust"><img src="../assets/app_adjust.png" alt=""></div>
+        <div class="s5-home" id="s5home">
+          <div class="wall-sun"></div>
+          <div class="wall-cloud wc1"></div>
+          <div class="wall-cloud wc2"></div>
+          <div class="wall-hill"></div>
+          <div class="wall-hill2"></div>
+          <div class="home-status">
+            <span>9:41</span>
+            <span class="icons">
+              <svg width="36" height="28" viewBox="0 0 36 28" fill="none"><path d="M2 10c9-8 23-8 32 0M7 15c6-5 16-5 22 0M12 20c4-3 8-3 12 0" stroke="#12344A" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="24" r="2.6" fill="#12344A"/></svg>
+              <svg width="44" height="24" viewBox="0 0 44 24" fill="none"><rect x="1.5" y="1.5" width="36" height="21" rx="6" stroke="#12344A" stroke-width="3"/><rect x="6" y="6" width="27" height="12" rx="3" fill="#12344A"/><rect x="40" y="8" width="3" height="8" rx="1.5" fill="#12344A"/></svg>
+            </span>
+          </div>
+          <div class="widget-zone" id="s5wz">
+            <img class="widget-img" id="wcat" src="../assets/style_cat.png" alt="">
+            <img class="widget-img" id="wboard" src="../assets/style_blackboard.png" alt="">
+            <img class="widget-img" id="wsea" src="../assets/style_deepsea.png" alt="">
+            <div class="widget-tag">句阁 · 4×2 组件</div>
+          </div>
+          <div class="home-grid">
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#FFD86E,#FFB948)"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="16" stroke="#fff" stroke-width="4"/><path d="M26 14v24M14 26h24" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></div><span class="lbl">日历</span></div>
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#FF9EAA,#F76C85)"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><path d="M26 38c-10-6-16-11-16-18a8 8 0 0114-5 8 8 0 0114 5c0 7-6 12-16 18z" fill="#fff" opacity=".94"/></svg></div><span class="lbl">健康</span></div>
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#7FD4A0,#3DB279)"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><rect x="12" y="12" width="28" height="28" rx="7" stroke="#fff" stroke-width="4"/><path d="M19 26l5 5 9-11" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="lbl">清单</span></div>
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#9BD6FF,#4B9FEF)"><svg width="54" height="54" viewBox="0 0 54 54" fill="none"><path d="M13 21h28v18a4 4 0 01-4 4H17a4 4 0 01-4-4V21z" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M17 16h20M12 27h30" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></div><span class="lbl">天气</span></div>
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#C6A7F5,#8E6CD9)"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><path d="M22 12h8v10l10 17a4 4 0 01-3.5 6h-21A4 4 0 0112 39l10-17V12z" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></div><span class="lbl">专注</span></div>
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#FFBF8A,#F18D52)"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="15" stroke="#fff" stroke-width="4"/><path d="M26 18v9l6 4" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="lbl">时钟</span></div>
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#89D5DD,#3D9FAE)"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><path d="M12 28l9-9 8 6 11-12" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 39h26" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></div><span class="lbl">记录</span></div>
+            <div class="app-ic"><div class="sq" style="background:linear-gradient(160deg,#F3C5D6,#D98EB3)"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><rect x="12" y="14" width="28" height="25" rx="6" stroke="#fff" stroke-width="4"/><circle cx="20" cy="25" r="2.4" fill="#fff"/><circle cx="32" cy="25" r="2.4" fill="#fff"/><path d="M20 32c4 3 8 3 12 0" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></div><span class="lbl">相册</span></div>
+          </div>
+          <div class="home-dock">
+            <div class="dock-ic" style="background:linear-gradient(160deg,#7AD8A3,#3BB778)"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M11 12l9 8 9-8M11 20l9 8 9-8" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="dock-ic" style="background:linear-gradient(160deg,#8CCBFF,#4B98EC)"><svg width="42" height="42" viewBox="0 0 42 42" fill="none"><circle cx="21" cy="21" r="12" stroke="#fff" stroke-width="3.6"/><path d="M21 15v7l5 3" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></div>
+            <div class="dock-ic" style="background:linear-gradient(160deg,#FFE18A,#F5B640)"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="9" y="12" width="22" height="18" rx="5" stroke="#fff" stroke-width="3.6"/><path d="M14 12l6-5 6 5" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="dock-ic" style="background:#42B8EC"><img src="../assets/app_icon.png" style="width:74px;height:74px;border-radius:20px" alt=""></div>
+          </div>
+          <div class="home-toast" id="s5toast">
+            <svg width="30" height="30" viewBox="0 0 30 30" fill="none"><circle cx="15" cy="15" r="13" fill="#8AD6AE"/><path d="M8.5 15.5l4.2 4.2 8.8-9.2" stroke="#173C35" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            已同步到桌面
+          </div>
+        </div>
+      </div>
+      <div class="phone-notch"></div>
+    </div>
+    <div class="ftag s5-tag1" id="s5tag1"><i>✓</i>保存并应用</div>
+    <div class="ftag s5-tag2" id="s5tag2">组件 1 / 2 / 3</div>
+    <div class="ftag s5-tag3" id="s5tag3">保存时重绘一次</div>
+  </section>
+
+  <!-- ================= SCENE 6 ================= -->
+  <section class="scene" id="s6">
+    <div class="abs dots fine"></div>
+    <div class="abs s6-blob"></div>
+    <div class="abs s6-blob2"></div>
+    <div class="s6-head">
+      <div class="eyebrow center" id="s6eye">04 / 轻，净，不打扰</div>
+      <div class="s6-title" id="s6title">安静得像一张<span class="marker g">便利贴</span>。</div>
+      <div class="s6-script" id="s6script">little promises · 小承诺</div>
+    </div>
+    <div class="s6-grid">
+      <div class="promise p1" id="p1"><div class="tape p-tape"></div><div class="p-big">0<small>广告</small></div><h3>零广告</h3><p>没有开屏，没有信息流</p></div>
+      <div class="promise p2" id="p2"><div class="tape p-tape sky"></div><div class="p-big">0<small>SDK</small></div><h3>无统计 SDK</h3><p>不追踪，不给你画像</p></div>
+      <div class="promise p3" id="p3"><div class="tape p-tape pink"></div><div class="p-big">无<small style="font-family:WenKai;font-size:46px">账号</small></div><h3>不设账号</h3><p>不填手机号，不设密码</p></div>
+      <div class="promise p4" id="p4"><div class="tape p-tape"></div><div class="p-big">100%<small style="font-family:WenKai;font-size:40px">本地</small></div><h3>本地保存</h3><p>文字与样式只留在本机</p></div>
+    </div>
+    <div class="s6-ribbon" id="s6ribbon"><b>没有开屏广告 · 没有后台心跳</b><span>只在保存时，安静地重绘一次</span></div>
+    <div class="s6-local" id="s6local">
+      <div class="lock">
+        <svg width="42" height="42" viewBox="0 0 42 42" fill="none"><rect x="9" y="18" width="24" height="18" rx="6" stroke="#4A3B2E" stroke-width="3.4"/><path d="M14 18v-5a7 7 0 0114 0v5" stroke="#4A3B2E" stroke-width="3.4" stroke-linecap="round"/><circle cx="21" cy="27" r="2.6" fill="#4A3B2E"/></svg>
+      </div>
+      <b>金句，只存在你的手机里</b><i>local first</i>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 7 ================= -->
+  <section class="scene" id="s7">
+    <div class="abs dots"></div>
+    <div class="abs s7-wash"></div>
+    <div class="abs s7-wash2"></div>
+    <div class="s7-head">
+      <div class="eyebrow" id="s7eye">05 / 一次买断</div>
+      <div class="s7-title">
+        <div class="mask"><div id="s7l1">一次买断，</div></div>
+        <div class="mask"><div id="s7l2"><span class="marker p">没有第二次</span>。</div></div>
+      </div>
+    </div>
+    <div class="price-card" id="pricecard">
+      <div class="tape"></div>
+      <div class="price-kicker">PRO 永久会员</div>
+      <div class="price-row"><span class="cur">¥</span><span class="amt" id="priceamt">2.99</span></div>
+      <div class="price-sub"><b>permanent</b>一次付费，永久有效</div>
+      <div class="price-chips">
+        <span>54 款风格</span><span>54 种形状</span><span>12 款字体</span>
+      </div>
+    </div>
+    <div class="seal" id="seal">永久<br>有效</div>
+    <div class="receipt" id="receipt">
+      <div class="receipt-row" id="rrow1">
+        <div class="ck"><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><path d="M7 17.5l6.5 6.5L27 10" stroke="#2F7D4F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <p>之后新增的风格，买断用户直接免费获得</p>
+      </div>
+      <div class="receipt-row" id="rrow2">
+        <div class="ck"><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><path d="M7 17.5l6.5 6.5L27 10" stroke="#2F7D4F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <p>不设账号 · 换机可用支付宝找回已购权益</p>
+      </div>
+    </div>
+    <div class="s7-note" id="s7note">一杯饮料的价钱，换每天一句好心情。</div>
+    <svg class="s7-doodle" id="s7doodle" viewBox="0 0 150 120" fill="none"><path d="M16 76c22-40 54-55 92-49" stroke="#42B8EC" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 15"/><path d="M94 13l16 13-16 13" stroke="#42B8EC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="s7-foot" id="s7foot">
+      <span>无订阅</span><span>无自动续费</span><span>安卓 7.0+</span>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 8 ================= -->
+  <section class="scene" id="s8">
+    <div class="abs s8-pattern"></div>
+    <div class="abs s8-glow1"></div>
+    <div class="abs s8-glow2"></div>
+    <div class="s8-watermark">句</div>
+    <div class="s8-spark" id="sp1" style="left:118px;top:196px;width:52px;height:52px"></div>
+    <div class="s8-spark" id="sp2" style="left:884px;top:130px;width:38px;height:38px;background:#fff"></div>
+    <div class="s8-spark" id="sp3" style="left:920px;top:640px;width:56px;height:56px;background:#FFD5DF"></div>
+    <div class="s8-spark" id="sp4" style="left:90px;top:672px;width:34px;height:34px;background:#fff"></div>
+    <div class="s8-dot" id="dt1" style="left:178px;top:492px;width:22px;height:22px"></div>
+    <div class="s8-dot" id="dt2" style="left:874px;top:422px;width:17px;height:17px;background:#FFF1B8"></div>
+    <div class="s8-dot" id="dt3" style="left:790px;top:1116px;width:26px;height:26px;background:#FFF1B8"></div>
+    <img class="s8-icon" id="s8icon" src="../assets/app_icon.png" alt="">
+    <div class="s8-brand" id="s8brand">句阁</div>
+    <div class="s8-en" id="s8en">DeskQuotes</div>
+    <div class="s8-ticket" id="s8ticket">
+      <div class="tape"></div>
+      <p>把阳光与力量，<br>留在每天看得见的地方。</p>
+    </div>
+    <div class="s8-cta" id="s8cta">
+      官网免费下载
+      <svg viewBox="0 0 42 42" fill="none"><circle cx="21" cy="21" r="19" fill="#FFF1B8"/><path d="M13 21h15M22 14l7 7-7 7" stroke="#3A3129" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="s8-url" id="s8url">puretxt.cn<small>· 句阁官网</small></div>
+    <div class="s8-meta" id="s8meta">Android 7.0+　·　v1.4.0　·　一次买断 ¥2.99</div>
+    <div class="s8-badges" id="s8badges">
+      <span>零广告</span><span>无统计 SDK</span><span>本地优先</span>
+    </div>
+    <div class="s8-foot" id="s8foot">© 2026 句阁 DeskQuotes　·　于都县虞都之南科技工作室</div>
+  </section>
+
+  <div id="dotsnav">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div id="progress"><i id="progbar"></i></div>
+  <div class="grain"></div>
+  <div id="fadeout"></div>
+</div>
+
+<script>
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const pr=(t,a,b)=>clamp((t-a)/(b-a));
+const lerp=(a,b,p)=>a+(b-a)*p;
+const eOut=p=>1-Math.pow(1-clamp(p),3);
+const eIn=p=>Math.pow(clamp(p),3);
+const eIO=p=>{p=clamp(p);return p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2};
+const eBack=(p,s=1.55)=>{p=clamp(p);return 1+(s+1)*Math.pow(p-1,3)+s*Math.pow(p-1,2)};
+const eBackSoft=(p,s=1.15)=>{p=clamp(p);return 1+(s+1)*Math.pow(p-1,3)+s*Math.pow(p-1,2)};
+const $=id=>document.getElementById(id);
+const qsa=(s,r=document)=>[...r.querySelectorAll(s)];
+
+const T=42.0;
+const CUTS=[0,3.2,7.8,12.9,19.5,25.6,31.4,36.3,42.0];
+const FADE=0.42;
+const sceneEls=[...Array(8)].map((_,i)=>$('s'+(i+1)));
+const navEls=qsa('#dotsnav span');
+const progbar=$('progbar');
+const fadeout=$('fadeout');
+let v=0; // dummy to keep declarations below stable
+
+// Helper to set transforms and visibility quickly.
+function tf(el,str,op){ if(op!==undefined) el.style.opacity=op; el.style.transform=str; }
+function appear(t,start,dur=0.55,ease=eBack){ return ease(pr(t,start,start+dur)); }
+function settle(el,show,extra='',opMax=1){
+  el.style.opacity=Math.max(0,Math.min(1,show))*opMax;
+  el.style.transform=extra;
+}
+
+// ---------- SCENE 1 ----------
+const s1={};
+['s1top','s1sun','s1l1','s1l2','s1card','s1sticker','s1note','s1brand','s1doodle'].forEach(k=>s1[k]=$(k));
+function uS1(t){
+  const p=pr(t,0.06,0.75);
+  s1.s1top.style.opacity=eOut(pr(t,0.05,0.55));
+  s1.s1top.style.transform=`translateY(${lerp(22,0,eOut(pr(t,0.05,0.55)))}px)`;
+  s1.s1sun.style.opacity=eOut(pr(t,0.15,0.85));
+  s1.s1sun.style.transform=`rotate(${lerp(-28,0,eOut(pr(t,0.15,0.9)))+Math.sin(t*0.8)*3}deg) scale(${lerp(.55,1,eBack(pr(t,0.15,0.85)))})`;
+  s1.s1l1.style.transform=`translateY(${lerp(115,0,eOut(pr(t,0.28,0.98)))}%)`;
+  s1.s1l2.style.transform=`translateY(${lerp(118,0,eOut(pr(t,0.52,1.22)))}%)`;
+  s1.s1doodle.style.opacity=pr(t,1.05,1.5)*0.65;
+  s1.s1doodle.style.transform=`translate(${lerp(-16,0,eOut(pr(t,1.05,1.5)))}px, ${Math.sin(t*1.2)*3}px)`;
+  const cp=eOut(pr(t,0.82,1.62));
+  const cin=(1-eBack(pr(t,0.82,1.6)));
+  s1.s1card.style.opacity=clamp(pr(t,0.82,1.1));
+  s1.s1card.style.transform=`translateY(${lerp(190,0,cp)}px) rotate(${lerp(7,-2.2,cp)+Math.sin(t*0.9)*0.25}deg) scale(${lerp(.9,1,eBack(pr(t,0.82,1.62)))})`;
+  const st=eBack(pr(t,1.55,2.02));
+  s1.s1sticker.style.opacity=pr(t,1.55,1.8);
+  s1.s1sticker.style.transform=`translateY(${lerp(28,0,eOut(pr(t,1.55,2.0)))}px) rotate(${lerp(-14,10,st)}deg) scale(${lerp(.4,1,st)})`;
+  s1.s1note.style.opacity=eOut(pr(t,1.68,2.15));
+  s1.s1note.style.transform=`translateY(${lerp(18,0,eOut(pr(t,1.68,2.15)))}px)`;
+  s1.s1brand.style.opacity=eOut(pr(t,1.95,2.4));
+  s1.s1brand.style.transform=`translateY(${lerp(16,0,eOut(pr(t,1.95,2.4)))}px)`;
+}
+
+// ---------- SCENE 2 ----------
+const s2={};
+['s2icon','s2name','s2en','s2tag','fanA','fanB','fanC','fanD','fanE','s2cap','s2chips'].forEach(k=>s2[k]=$(k));
+function uS2(t){
+  const b=4.2;
+  const i=eBack(pr(t,b-0.02,b+0.52));
+  s2.s2icon.style.transform=`scale(${lerp(.35,1,i)}) rotate(${lerp(-16,0,i)}deg)`;
+  s2.s2name.style.transform=`translateY(${lerp(112,0,eOut(pr(t,b+0.04,b+0.72)))}%)`;
+  s2.s2en.style.opacity=eOut(pr(t,b+0.34,b+0.86));
+  s2.s2en.style.transform=`translateY(${lerp(20,0,eOut(pr(t,b+0.34,b+0.86)))}px)`;
+  s2.s2tag.style.opacity=eOut(pr(t,b+0.5,b+1.05));
+  s2.s2tag.style.transform=`translateY(${lerp(18,0,eOut(pr(t,b+0.5,b+1.05)))}px)`;
+  // fan poses: [x,y,rot,scale,delay]
+  const poses=[
+    ['fanA',-304,96,-17,.80,0.52],
+    ['fanB', 306,92, 16,.80,0.60],
+    ['fanC',-198,22, -8,.92,0.38],
+    ['fanD', 206,30,  8,.92,0.46],
+    ['fanE',   0, 0,  0, 1.0,0.16],
+  ];
+  for(const [k,x,y,r,s,dl] of poses){
+    const p=pr(t,b+dl,b+dl+0.72);
+    const e=eOut(p);
+    const eb=eBackSoft(p,1.05);
+    const fy=Math.sin(t*1.1+dl*9)*7;
+    s2[k].style.opacity=clamp(pr(t,b+dl,b+dl+0.28));
+    s2[k].style.transform=`translate(${lerp(x*0.65,x,e)}px, ${lerp(y+330,y,e)+fy}px) rotate(${lerp(r*2.4,r,eb)}deg) scale(${lerp(.6,s,eBackSoft(p,1.25))})`;
+  }
+  s2.s2cap.style.opacity=eOut(pr(t,b+0.95,b+1.5));
+  s2.s2cap.style.transform=`translateY(${lerp(18,0,eOut(pr(t,b+0.95,b+1.5)))}px)`;
+  const cp=eOut(pr(t,b+1.22,b+1.74));
+  s2.s2chips.style.opacity=cp;
+  s2.s2chips.style.transform=`translateY(${lerp(24,0,cp)}px)`;
+}
+
+// ---------- SCENE 3 ----------
+const s3={};
+['s3eye','s3l1','s3l2','s3phone','s3tag1','s3tag2','s3tag3','s3tag4','s3note'].forEach(k=>s3[k]=$(k));
+function uS3(t){
+  const b=8.8;
+  s3.s3eye.style.opacity=eOut(pr(t,b,b+0.5));
+  s3.s3eye.style.transform=`translateY(${lerp(16,0,eOut(pr(t,b,b+0.5)))}px)`;
+  s3.s3l1.style.transform=`translateY(${lerp(118,0,eOut(pr(t,b+0.05,b+0.72)))}%)`;
+  s3.s3l2.style.transform=`translateY(${lerp(118,0,eOut(pr(t,b+0.24,b+0.9)))}%)`;
+  const pp=pr(t,b-0.03,b+0.72);
+  s3.s3phone.style.opacity=clamp(pr(t,b-0.03,b+0.3));
+  s3.s3phone.style.transform=`translateY(${lerp(190,0,eOut(pp))}px) rotate(${lerp(2.2,0,eOut(pp))}deg) scale(${lerp(.94,1,eOut(pp)) + pr(t,9.2,13.0)*0.012})`;
+  const tg=[
+    ['s3tag1',9.12,-5,0],
+    ['s3tag2',9.82, 5,1],
+    ['s3tag3',10.52,3.2,2],
+    ['s3tag4',11.22,-3.4,3]
+  ];
+  for(const [k,st,rot,ix] of tg){
+    const p=pr(t,st,st+0.5);
+    const sc=eBack(p,1.32);
+    const side=ix%2===0?-1:1;
+    s3[k].style.opacity=clamp(pr(t,st,st+0.22));
+    s3[k].style.transform=`translate(${lerp(side*44,0,eOut(p))}px, ${Math.sin(t*1.5+ix)*4}px) rotate(${rot}deg) scale(${lerp(.45,1,sc)})`;
+  }
+  s3.s3note.style.opacity=eOut(pr(t,11.45,11.95));
+  s3.s3note.style.transform=`translateY(${lerp(14,0,eOut(pr(t,11.45,11.95)))}px)`;
+}
+
+// ---------- SCENE 4 ----------
+const s4={};
+['s4eye','s4l1','s4l2','s4hl','stat1','stat2','stat3','num1','num2','num3','s4foot','s4sp1','s4sp2','s4sp3'].forEach(k=>s4[k]=$(k));
+const carEls=qsa('.carousel-card');
+const STEPS=[13.02,13.62,14.22,14.82,15.42,16.02,16.78,17.48,18.18,18.88];
+function uS4(t){
+  const b=12.9;
+  s4.s4eye.style.opacity=eOut(pr(t,b,b+0.48));
+  s4.s4eye.style.transform=`translateY(${lerp(16,0,eOut(pr(t,b,b+0.48)))}px)`;
+  s4.s4l1.style.transform=`translateY(${lerp(118,0,eOut(pr(t,b+0.02,b+0.68)))}%)`;
+  s4.s4l2.style.transform=`translateY(${lerp(118,0,eOut(pr(t,b+0.2,b+0.86)))}%)`;
+  const hl=pr(t,16.58,17.15);
+  s4.s4hl.classList.toggle('on',t>16.5);
+  s4.s4hl.style.transform=`scale(${1+Math.sin(pr(t,16.58,17.3)*Math.PI)*0.055})`;
+  const cues=[13.25+b-12.95,14.25+b-12.95,15.28+b-12.95];
+  const nums=[54,54,12];
+  for(let i=0;i<3;i++){
+    const el=s4['stat'+(i+1)];
+    const cue=13.25+(i===0?0:i===1?1.02:2.08);
+    const p=pr(t,cue-0.08,cue+0.46);
+    const pulse=Math.sin(p*Math.PI);
+    const pop=pr(t,b+0.15+i*0.10,b+0.68+i*0.10);
+    el.style.opacity=eOut(pr(t,b+0.1+i*0.08,b+0.55+i*0.08));
+    el.style.transform=`translateY(${lerp(26,0,eOut(pop))}px) scale(${lerp(.8,1,eBack(pop,1.15))*(1+pulse*0.075)})`;
+    el.style.boxShadow=`0 0 ${40*pulse}px rgba(255,235,180,${0.45*pulse})`;
+    el.querySelector('.stat-bg').style.opacity=pulse*0.95;
+    const cnt=Math.round(nums[i]*eOut(pr(t,cue,cue+0.35)));
+    s4['num'+(i+1)].textContent=String(cnt);
+  }
+  // carousel position p
+  let p=0;
+  for(const st of STEPS){ p+=eIO(pr(t,st,st+0.42)); }
+  const N=carEls.length;
+  // entrance progress
+  const enter=eOut(pr(t,b+0.12,b+0.78));
+  for(let i=0;i<N;i++){
+    const el=carEls[i];
+    let d=((i-p+N*1.5)%N)-N/2;
+    const ad=Math.abs(d);
+    const vis=ad<2.35;
+    el.style.display=vis?'block':'none';
+    if(!vis) continue;
+    const sc=(1-ad*0.18)*lerp(.72,1,enter);
+    const x=d*300;
+    const y=ad*36 + Math.sin(t*1.05+i*1.8)*4 + (1-enter)*160;
+    const rot=d*8.2 + (1-enter)*3;
+    el.style.zIndex=Math.round(60-ad*12);
+    el.style.opacity=clamp((1-ad*0.13)*pr(t,b+0.12,b+0.45));
+    el.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;
+    el.style.boxShadow=`0 ${46-10*ad}px ${90-18*ad}px rgba(0,0,0,${.48-.10*ad}),0 0 0 3px rgba(255,255,255,.10)`;
+  }
+  s4.s4foot.style.opacity=eOut(pr(t,16.56,17.15));
+  s4.s4foot.style.transform=`translateY(${lerp(18,0,eOut(pr(t,16.56,17.15)))}px)`;
+  for(const [k,ph] of [['s4sp1',0],['s4sp2',1.4],['s4sp3',2.8]]){
+    const e=s4[k];
+    e.style.opacity=0.55+0.35*Math.sin(t*2.2+ph);
+    e.style.transform=`rotate(${t*20+ph*30}deg) scale(${0.85+0.2*Math.sin(t*1.8+ph)})`;
+  }
+}
+
+// ---------- SCENE 5 ----------
+const s5={};
+['s5eye','s5title','s5sub','s5phone','s5adjust','s5home','s5wz','s5toast','wcat','wboard','wsea','s5tag1','s5tag2','s5tag3'].forEach(k=>s5[k]=$(k));
+function uS5(t){
+  const b=19.5;
+  s5.s5eye.style.opacity=eOut(pr(t,b,b+0.46));
+  s5.s5eye.style.transform=`translateY(${lerp(16,0,eOut(pr(t,b,b+0.46)))}px)`;
+  s5.s5title.style.opacity=eOut(pr(t,b+0.05,b+0.6));
+  s5.s5title.style.transform=`translateY(${lerp(36,0,eOut(pr(t,b+0.05,b+0.62)))}px)`;
+  s5.s5sub.style.opacity=eOut(pr(t,b+0.3,b+0.84));
+  s5.s5sub.style.transform=`translateY(${lerp(24,0,eOut(pr(t,b+0.3,b+0.84)))}px)`;
+  const pp=pr(t,b+0.02,b+0.72);
+  s5.s5phone.style.opacity=clamp(pr(t,b+0.02,b+0.34));
+  s5.s5phone.style.transform=`translateY(${lerp(210,0,eOut(pp))}px) rotate(${lerp(1.8,0,eOut(pp))}deg) scale(${lerp(.95,1,eOut(pp))})`;
+  // screen switch at 22.02..22.42
+  const sw=eIO(pr(t,22.02,22.42));
+  s5.s5adjust.style.transform=`translateX(${-100*sw}%)`;
+  s5.s5home.style.transform=`translateX(${100*(1-sw)}%)`;
+  // widget pop
+  const wp=eBack(pr(t,22.12,22.66),1.22);
+  s5.s5wz.style.transform=`translateY(${lerp(-28,0,eOut(pr(t,22.12,22.6)))}px) scale(${lerp(.82,1,wp)})`;
+  const wz=pulse(t,22.55,0.9);
+  // style crossfades: cat -> board (23.52-23.82) -> sea (24.38-24.68)
+  const f1=eIO(pr(t,23.52,23.84));
+  const f2=eIO(pr(t,24.38,24.70));
+  s5.wcat.style.opacity=1;
+  s5.wboard.style.opacity=f1*(1-f2);
+  s5.wsea.style.opacity=f2;
+  s5.s5wz.style.filter=`drop-shadow(0 0 ${wz*18}px rgba(255,255,255,${wz*0.55}))`;
+  // toast
+  const tin=eOut(pr(t,22.34,22.72));
+  const tout=pr(t,24.55,24.95);
+  s5.s5toast.style.opacity=clamp(pr(t,22.34,22.58))*(1-tout);
+  s5.s5toast.style.transform=`translateX(-50%) translateY(${lerp(-26,0,tin)}px) scale(${lerp(.86,1,eBack(pr(t,22.34,22.75),1.3))})`;
+  const tg=[
+    ['s5tag1',19.68,-5,0],
+    ['s5tag2',21.95, 4.6,1],
+    ['s5tag3',22.72, 2.6,2]
+  ];
+  for(const [k,st,rot,ix] of tg){
+    const p=pr(t,st,st+0.5);
+    const side=ix%2===0?-1:1;
+    s5[k].style.opacity=clamp(pr(t,st,st+0.22));
+    s5[k].style.transform=`translate(${lerp(side*42,0,eOut(p))}px, ${Math.sin(t*1.45+ix)*4}px) rotate(${rot}deg) scale(${lerp(.45,1,eBack(p,1.32))})`;
+  }
+}
+function pulse(t,start,dur){
+  const x=(t-start)/dur;
+  if(x<=0||x>=2) return 0;
+  return Math.sin(Math.PI*clamp(x))*(x<1?1:0);
+}
+
+// ---------- SCENE 6 ----------
+const s6={};
+['s6eye','s6title','s6script','p1','p2','p3','p4','s6ribbon','s6local'].forEach(k=>s6[k]=$(k));
+function uS6(t){
+  const b=25.6;
+  s6.s6eye.style.opacity=eOut(pr(t,b,b+0.46));
+  s6.s6eye.style.transform=`translateY(${lerp(16,0,eOut(pr(t,b,b+0.46)))}px)`;
+  const tp=pr(t,b+0.04,b+0.66);
+  s6.s6title.style.opacity=eOut(tp);
+  s6.s6title.style.transform=`translateY(${lerp(30,0,eOut(tp))}px) scale(${lerp(.96,1,eOut(tp))})`;
+  s6.s6script.style.opacity=eOut(pr(t,b+0.28,b+0.74));
+  s6.s6script.style.transform=`translateY(${lerp(16,0,eOut(pr(t,b+0.28,b+0.74)))}px)`;
+  const times=[[25.82,-1.5],[26.92,1.3],[28.28,1.2],[29.44,-1.2]];
+  ['p1','p2','p3','p4'].forEach((k,i)=>{
+    const [st,rot]=times[i];
+    const p=pr(t,st,st+0.56);
+    const side=i%2===0?-1:1;
+    s6[k].style.opacity=clamp(pr(t,st,st+0.24));
+    s6[k].style.transform=`translate(${lerp(side*46,0,eOut(p))}px, ${lerp(50,0,eOut(p))+Math.sin(t*1.15+i*1.4)*4}px) rotate(${rot+lerp(side*5,0,eOut(p))}deg) scale(${lerp(.72,1,eBack(p,1.28))})`;
+  });
+  const rp=pr(t,26.5,27.1);
+  s6.s6ribbon.style.opacity=eOut(rp);
+  s6.s6ribbon.style.transform=`translateY(${lerp(36,0,eOut(rp))}px) rotate(${lerp(-1, -1 + Math.sin(t*0.8)*0.18, rp)}deg)`;
+  const lp=pr(t,29.50,30.08);
+  s6.s6local.style.opacity=eOut(lp);
+  s6.s6local.style.transform=`translateY(${lerp(22,0,eOut(lp))}px) scale(${lerp(.92,1,eBack(lp,1.25))})`;
+}
+
+// ---------- SCENE 7 ----------
+const s7={};
+['s7eye','s7l1','s7l2','pricecard','priceamt','seal','receipt','rrow1','rrow2','s7note','s7doodle','s7foot'].forEach(k=>s7[k]=$(k));
+function uS7(t){
+  const b=31.4;
+  s7.s7eye.style.opacity=eOut(pr(t,b,b+0.46));
+  s7.s7eye.style.transform=`translateY(${lerp(16,0,eOut(pr(t,b,b+0.46)))}px)`;
+  s7.s7l1.style.transform=`translateY(${lerp(118,0,eOut(pr(t,b+0.03,b+0.66)))}%)`;
+  s7.s7l2.style.transform=`translateY(${lerp(118,0,eOut(pr(t,b+0.18,b+0.82)))}%)`;
+  const pp=pr(t,b+0.16,b+0.86);
+  s7.pricecard.style.opacity=clamp(pr(t,b+0.16,b+0.42));
+  s7.pricecard.style.transform=`translateY(${lerp(120,0,eOut(pp))}px) rotate(${lerp(-9,-2.4,eBackSoft(pp,1.15))}deg) scale(${lerp(.72,1,eBack(pp,1.38))})`;
+  const sp=pr(t,32.28,32.82);
+  s7.seal.style.opacity=clamp(pr(t,32.28,32.45));
+  s7.seal.style.transform=`rotate(${lerp(-22,12,eBack(sp,1.45))}deg) scale(${lerp(.35,1,eBack(sp,1.55))})`;
+  const rp=pr(t,32.86,33.38);
+  s7.receipt.style.opacity=eOut(rp);
+  s7.receipt.style.transform=`translateY(${lerp(70,0,eOut(rp))}px) rotate(${1.4+Math.sin(t*0.85)*0.16}deg)`;
+  const rowTimes=[33.48,34.42];
+  [s7.rrow1,s7.rrow2].forEach((el,i)=>{
+    const p=pr(t,rowTimes[i],rowTimes[i]+0.46);
+    el.style.opacity=eOut(p);
+    el.style.transform=`translateX(${lerp(-32,0,eOut(p))}px)`;
+  });
+  const np=pr(t,34.8,35.35);
+  s7.s7note.style.opacity=eOut(np);
+  s7.s7note.style.transform=`translateY(${lerp(18,0,eOut(np))}px)`;
+  s7.s7doodle.style.opacity=pr(t,34.9,35.3)*0.7;
+  s7.s7doodle.style.transform=`translateY(${Math.sin(t*1.4)*4}px) rotate(-7deg)`;
+  s7.s7foot.style.opacity=eOut(pr(t,35.15,35.62));
+  s7.s7foot.style.transform=`translateY(${lerp(16,0,eOut(pr(t,35.15,35.62)))}px)`;
+}
+
+// ---------- SCENE 8 ----------
+const s8={};
+['s8icon','s8brand','s8en','s8ticket','s8cta','s8url','s8meta','s8badges','s8foot'].forEach(k=>s8[k]=$(k));
+function uS8(t){
+  const b=36.3;
+  const ip=pr(t,b+0.02,b+0.62);
+  s8.s8icon.style.opacity=clamp(pr(t,b+0.02,b+0.3));
+  s8.s8icon.style.transform=`translateY(${lerp(-54,0,eOut(ip))}px) rotate(${lerp(-12,0,eBackSoft(ip,1.1))}deg) scale(${lerp(.4,1,eBack(ip,1.5))})`;
+  const bp=pr(t,b+0.10,b+0.78);
+  s8.s8brand.style.opacity=eOut(bp);
+  s8.s8brand.style.transform=`translateY(${lerp(46,0,eOut(bp))}px) scale(${lerp(.9,1,eBackSoft(bp,1.05))})`;
+  const ep=pr(t,b+0.28,b+0.9);
+  s8.s8en.style.opacity=eOut(ep);
+  s8.s8en.style.transform=`translateY(${lerp(24,0,eOut(ep))}px)`;
+  // ticket at 37.92 when second sentence starts
+  const tp=pr(t,37.86,38.58);
+  s8.s8ticket.style.opacity=eOut(tp);
+  s8.s8ticket.style.transform=`translateY(${lerp(76,0,eOut(tp))}px) rotate(${lerp(3.5,-1.5,eBackSoft(tp,1.1))}deg) scale(${lerp(.82,1,eBack(tp,1.25))})`;
+  // cta at 39.45
+  const cp=pr(t,39.42,40.06);
+  s8.s8cta.style.opacity=eOut(cp);
+  s8.s8cta.style.transform=`translateY(${lerp(34,0,eOut(cp))}px) scale(${lerp(.84,1,eBack(cp,1.45)) + Math.sin(clamp((t-40.0)/0.9)*Math.PI*2)*0.012})`;
+  const up=pr(t,39.56,40.2);
+  s8.s8url.style.opacity=eOut(up);
+  s8.s8url.style.transform=`translateY(${lerp(24,0,eOut(up))}px)`;
+  const mp=pr(t,39.74,40.32);
+  s8.s8meta.style.opacity=eOut(mp);
+  s8.s8meta.style.transform=`translateY(${lerp(16,0,eOut(mp))}px)`;
+  const bp2=pr(t,39.92,40.5);
+  s8.s8badges.style.opacity=eOut(bp2);
+  s8.s8badges.style.transform=`translateY(${lerp(16,0,eOut(bp2))}px)`;
+  s8.s8foot.style.opacity=eOut(pr(t,40.05,40.55));
+  // floating sparkles
+  const sp=[['sp1',0],['sp2',1.5],['sp3',3.1],['sp4',4.6]];
+  for(const [k,ph] of sp){
+    const e=$(k);
+    const show=eOut(pr(t,b+0.2+ph*0.14,b+0.8+ph*0.14));
+    e.style.opacity=show*(.62+.32*Math.sin(t*2.0+ph));
+    e.style.transform=`translateY(${Math.sin(t*1.15+ph)*12}px) rotate(${t*14+ph*34}deg) scale(${.78+.22*Math.sin(t*1.6+ph)})`;
+  }
+  const dts=[['dt1',0],['dt2',1.3],['dt3',2.4]];
+  for(const [k,ph] of dts){
+    const e=$(k);
+    e.style.opacity=eOut(pr(t,b+0.3,b+1.0))*(.55+.3*Math.sin(t*1.7+ph));
+    e.style.transform=`translateY(${Math.sin(t*0.95+ph)*15}px)`;
+  }
+}
+
+const updaters=[uS1,uS2,uS3,uS4,uS5,uS6,uS7,uS8];
+function activeIndex(t){
+  if(t<CUTS[1]) return 0;
+  if(t<CUTS[2]) return 1;
+  if(t<CUTS[3]) return 2;
+  if(t<CUTS[4]) return 3;
+  if(t<CUTS[5]) return 4;
+  if(t<CUTS[6]) return 5;
+  if(t<CUTS[7]) return 6;
+  return 7;
+}
+
+function renderAt(t){
+  t=Math.max(0,Math.min(T,t));
+  const cur=activeIndex(t);
+  // show incoming and previous during fade
+  for(let i=0;i<8;i++){
+    const el=sceneEls[i];
+    const s=CUTS[i], e=CUTS[i+1];
+    let op=1, show=false;
+    if(i===0){
+      show = t < Math.min(e+FADE, CUTS[8]);
+      op = 1;
+    } else {
+      const inStart=s-FADE*0.5;
+      const inEnd=s+FADE*0.5;
+      if(t>=inStart && t<e+FADE){
+        show=true;
+        op=eIO(pr(t,inStart,inEnd));
+        if(i<cur) op=1; // old scene stays fully opaque underneath incoming
+      }
+    }
+    if(i===7){ show=true; op=t>=CUTS[7]-FADE*0.5?eIO(pr(t,CUTS[7]-FADE*0.5,CUTS[7]+FADE*0.5)):0; }
+    el.style.display=show?'block':'none';
+    el.style.opacity=op;
+    el.style.zIndex=i+1;
+    if(show) updaters[i](t);
+  }
+  // fade from/to dark at very start and end
+  let fo=0;
+  if(t<0.35) fo=1-eIO(pr(t,0,0.35));
+  if(t>T-0.45) fo=eIO(pr(t,T-0.45,T));
+  fadeout.style.opacity=fo;
+  // nav dots
+  navEls.forEach((el,i)=>el.classList.toggle('on',i===cur));
+  document.body.classList.toggle('dark',cur===3);
+  document.body.classList.toggle('blue',cur===7);
+  progbar.style.width=`${(t/T)*100}%`;
+}
+
+window.renderAt=renderAt;
+window.T=T;
+window.CUTS=CUTS;
+
+(async()=>{
+  try{ await document.fonts.ready; }catch(e){}
+  const imgs=[...document.images];
+  await Promise.all(imgs.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  renderAt(0);
+  window.ready=true;
+})();
+</script>
+</body>
+</html>

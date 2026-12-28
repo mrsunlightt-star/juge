@@ -1,0 +1,286 @@
+{
+  "xiaoxiao": {
+    "label": "晓晓 · 温暖女声",
+    "segments": [
+      {
+        "name": "01_hook",
+        "start": 0.45,
+        "end": 2.49,
+        "dur": 2.04,
+        "atempo": 1.0
+      },
+      {
+        "name": "02_brand",
+        "start": 3.65,
+        "end": 7.08,
+        "dur": 3.43,
+        "atempo": 1.0
+      },
+      {
+        "name": "03_library",
+        "start": 8.2,
+        "end": 12.64,
+        "dur": 4.44,
+        "atempo": 1.0
+      },
+      {
+        "name": "04_styles",
+        "start": 13.25,
+        "end": 18.86,
+        "dur": 5.61,
+        "atempo": 1.0
+      },
+      {
+        "name": "05_widget",
+        "start": 19.74,
+        "end": 25.5,
+        "dur": 5.76,
+        "atempo": 1.0
+      },
+      {
+        "name": "06_trust",
+        "start": 25.95,
+        "end": 30.82,
+        "dur": 4.87,
+        "atempo": 1.0
+      },
+      {
+        "name": "07_price",
+        "start": 31.55,
+        "end": 36.22,
+        "dur": 4.67,
+        "atempo": 1.013
+      },
+      {
+        "name": "08_outro",
+        "start": 36.65,
+        "end": 41.28,
+        "dur": 4.63,
+        "atempo": 1.0
+      }
+    ],
+    "synth": {
+      "I": -14.0,
+      "TP": -1.2,
+      "LRA": 1.3
+    },
+    "mixkit": {
+      "I": -14.0,
+      "TP": -1.2,
+      "LRA": 1.4
+    }
+  },
+  "xiaoyi": {
+    "label": "晓伊 · 清亮女声",
+    "segments": [
+      {
+        "name": "01_hook",
+        "start": 0.45,
+        "end": 2.43,
+        "dur": 1.98,
+        "atempo": 1.0
+      },
+      {
+        "name": "02_brand",
+        "start": 3.65,
+        "end": 6.87,
+        "dur": 3.22,
+        "atempo": 1.0
+      },
+      {
+        "name": "03_library",
+        "start": 8.2,
+        "end": 12.42,
+        "dur": 4.22,
+        "atempo": 1.0
+      },
+      {
+        "name": "04_styles",
+        "start": 13.25,
+        "end": 18.86,
+        "dur": 5.61,
+        "atempo": 1.0
+      },
+      {
+        "name": "05_widget",
+        "start": 19.74,
+        "end": 25.19,
+        "dur": 5.45,
+        "atempo": 1.0
+      },
+      {
+        "name": "06_trust",
+        "start": 25.95,
+        "end": 30.86,
+        "dur": 4.91,
+        "atempo": 1.0
+      },
+      {
+        "name": "07_price",
+        "start": 31.55,
+        "end": 36.04,
+        "dur": 4.49,
+        "atempo": 1.0
+      },
+      {
+        "name": "08_outro",
+        "start": 36.65,
+        "end": 41.32,
+        "dur": 4.67,
+        "atempo": 1.0
+      }
+    ],
+    "synth": {
+      "I": -14.0,
+      "TP": -1.6,
+      "LRA": 1.7
+    },
+    "mixkit": {
+      "I": -14.0,
+      "TP": -1.3,
+      "LRA": 1.8
+    }
+  },
+  "yunxi": {
+    "label": "云希 · 阳光男声",
+    "segments": [
+      {
+        "name": "01_hook",
+        "start": 0.45,
+        "end": 2.3,
+        "dur": 1.85,
+        "atempo": 1.0
+      },
+      {
+        "name": "02_brand",
+        "start": 3.65,
+        "end": 6.82,
+        "dur": 3.17,
+        "atempo": 1.0
+      },
+      {
+        "name": "03_library",
+        "start": 8.2,
+        "end": 12.42,
+        "dur": 4.22,
+        "atempo": 1.0
+      },
+      {
+        "name": "04_styles",
+        "start": 13.25,
+        "end": 18.62,
+        "dur": 5.37,
+        "atempo": 1.0
+      },
+      {
+        "name": "05_widget",
+        "start": 19.74,
+        "end": 25.02,
+        "dur": 5.28,
+        "atempo": 1.0
+      },
+      {
+        "name": "06_trust",
+        "start": 25.95,
+        "end": 30.55,
+        "dur": 4.6,
+        "atempo": 1.0
+      },
+      {
+        "name": "07_price",
+        "start": 31.55,
+        "end": 36.18,
+        "dur": 4.63,
+        "atempo": 1.0
+      },
+      {
+        "name": "08_outro",
+        "start": 36.65,
+        "end": 41.03,
+        "dur": 4.38,
+        "atempo": 1.0
+      }
+    ],
+    "synth": {
+      "I": -14.0,
+      "TP": -1.1,
+      "LRA": 2.5
+    },
+    "mixkit": {
+      "I": -14.0,
+      "TP": -1.1,
+      "LRA": 2.4
+    }
+  },
+  "yunyang": {
+    "label": "云扬 · 播音男声",
+    "segments": [
+      {
+        "name": "01_hook",
+        "start": 0.45,
+        "end": 2.08,
+        "dur": 1.63,
+        "atempo": 1.0
+      },
+      {
+        "name": "02_brand",
+        "start": 3.65,
+        "end": 6.78,
+        "dur": 3.13,
+        "atempo": 1.0
+      },
+      {
+        "name": "03_library",
+        "start": 8.2,
+        "end": 12.04,
+        "dur": 3.84,
+        "atempo": 1.0
+      },
+      {
+        "name": "04_styles",
+        "start": 13.25,
+        "end": 18.26,
+        "dur": 5.01,
+        "atempo": 1.0
+      },
+      {
+        "name": "05_widget",
+        "start": 19.74,
+        "end": 24.71,
+        "dur": 4.97,
+        "atempo": 1.0
+      },
+      {
+        "name": "06_trust",
+        "start": 25.95,
+        "end": 30.11,
+        "dur": 4.16,
+        "atempo": 1.0
+      },
+      {
+        "name": "07_price",
+        "start": 31.55,
+        "end": 35.8,
+        "dur": 4.25,
+        "atempo": 1.0
+      },
+      {
+        "name": "08_outro",
+        "start": 36.65,
+        "end": 40.93,
+        "dur": 4.28,
+        "atempo": 1.0
+      }
+    ],
+    "synth": {
+      "I": -14.0,
+      "TP": -1.0,
+      "LRA": 2.4
+    },
+    "mixkit": {
+      "I": -14.0,
+      "TP": -1.0,
+      "LRA": 2.2
+    }
+  }
+}
