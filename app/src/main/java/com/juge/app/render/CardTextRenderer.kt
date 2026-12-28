@@ -140,17 +140,6 @@ internal object CardTextRenderer {
                     FuCardRenderer.TEXT_BOTTOM_PADDING_DP,
                 )
             }
-            WidgetShape.XIAOHEI -> {
-                // 小黑：正文落在倾斜相纸右侧的杏色留白区（与 XiaoheiRenderer 共用几何）。
-                val rect = XiaoheiRenderer.textRect(outerRect)
-                TextBox(
-                    rect.left,
-                    rect.width(),
-                    rect.top,
-                    rect.height(),
-                    XiaoheiRenderer.TEXT_BOTTOM_PADDING_DP,
-                )
-            }
             WidgetShape.DINGDING -> {
                 // 钉一下：正文落在浅灰内卡面里、避开左上角图钉（与 DingdingRenderer 共用几何）。
                 val rect = DingdingRenderer.textRect(outerRect)
@@ -187,7 +176,7 @@ internal object CardTextRenderer {
             }
             WidgetShape.CREAM_CLOCK -> {
                 // 奶油闹钟：正文落在左侧闹钟右边的留白区（与 ClockRenderer 共用几何）。
-                // 右上太阳/云与右下花枝登记为障碍：压到它们的行逐行收窄，其余行用满宽。
+                // 太阳/云/花枝已去除，障碍列表为空，各行可用满宽。
                 val rect = ClockRenderer.textRect(outerRect)
                 TextBox(
                     rect.left,

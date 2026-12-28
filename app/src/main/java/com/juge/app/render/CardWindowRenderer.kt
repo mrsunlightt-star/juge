@@ -32,7 +32,6 @@ internal object CardWindowRenderer {
         WidgetShape.CARD_NO2 -> CardNo2Renderer.imageAspectRatio()
         WidgetShape.TEAR_PHOTO -> TearPhotoRenderer.imageAspectRatio()
         WidgetShape.POST -> PostRenderer.imageAspectRatio()
-        WidgetShape.XIAOHEI -> XiaoheiRenderer.imageAspectRatio()
         else -> null
     }
 

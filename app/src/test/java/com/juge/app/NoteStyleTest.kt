@@ -29,11 +29,11 @@ import kotlin.math.abs
 /**
  * 便签（`p_note`）：设计稿 `便签.svg`（254×129 画布）——
  * 浅黄 #FFF1AB 圆角卡 `rect x=2 y=1 w=250 h=125 rx=5`，卡通外圈
- * `dilate 1 / dy=1 / σ=0.5 / 25% 黑` 投影；上下两排 #948E8E 图标：
- * 左上返回、右上更多、底部清单 / 相机 / 调色板 / 编辑（矢量 `note_*`）。
+ * `dilate 1 / dy=1 / σ=0.5 / 25% 黑` 投影；顶部两枚 #948E8E 图标
+ * （左上返回、右上更多，矢量 `note_back` / `note_more`）。底部四枚图标已去除。
  *
  * 锁住：**归类经典风格、默认 4×2**；**无整卡素材**；**卡面底色可换**；
- * 图标保留原稿颜色、按卡面宽度等比缩放且贴在上下沿。
+ * 图标保留原稿颜色、按卡面宽度等比缩放且贴在上沿；正文区向下延伸到卡面底部。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -109,14 +109,10 @@ class NoteStyleTest {
         assertEquals(126f, card.bottom, 0.01f)
 
         val icons = NoteRenderer.iconRects(outer)
-        assertEquals("六枚图标：返回 / 更多 / 清单 / 相机 / 调色板 / 编辑", 6, icons.size)
+        assertEquals("两枚顶部图标：返回 / 更多", 2, icons.size)
         val designSizes = listOf(
             9.741f to 7.896f,
             10.16f to 9.486f,
-            13.006f to 11f,
-            13.124f to 11.5f,
-            11.355f to 11.917f,
-            11.786f to 11f,
         )
         icons.forEachIndexed { index, rect ->
             val (w, h) = designSizes[index]
@@ -127,22 +123,13 @@ class NoteStyleTest {
         }
         val back = icons[0]
         val more = icons[1]
-        val checklist = icons[2]
-        val camera = icons[3]
-        val palette = icons[4]
-        val edit = icons[5]
         assertTrue("返回箭头贴左上", back.left < card.left + 12f && back.top < card.top + 5f)
         assertTrue("更多钮贴右上", more.right > card.right - 10f && more.top < card.top + 6f)
-        assertTrue("底部四枚贴卡面下沿", checklist.bottom > card.bottom - 5f &&
-            camera.bottom > card.bottom - 5f && palette.bottom > card.bottom - 5f &&
-            edit.bottom > card.bottom - 5f)
-        assertTrue("底部图标从左到右排列", checklist.right < camera.left &&
-            camera.right < palette.left && palette.right < edit.left)
-        assertTrue("编辑图标贴右侧", edit.right > card.right - 22f)
 
         val text = NoteRenderer.textRect(outer)
         assertTrue("正文不能压到顶部图标", text.top > maxOf(back.bottom, more.bottom) + 4f)
-        assertTrue("正文不能压到底部图标", text.bottom < minOf(checklist.top, camera.top, palette.top, edit.top) - 3f)
+        assertTrue("正文下沿应接近卡面底部（底部图标已去除）", text.bottom > card.bottom - 7f)
+        assertTrue("正文不得越出卡面", text.bottom < card.bottom)
         assertTrue("正文应在卡面内", text.left > card.left && text.right < card.right)
         assertTrue("正文区应保留足够宽度", text.width() / card.width() >= 0.85f)
         assertTrue("正文区应保留足够高度", text.height() / card.height() >= 0.65f)
@@ -153,10 +140,6 @@ class NoteStyleTest {
         val designAspects = listOf(
             9.741f / 7.896f,
             10.16f / 9.486f,
-            13.006f / 11f,
-            13.124f / 11.5f,
-            11.355f / 11.917f,
-            11.786f / 11f,
         )
         NoteRenderer.iconRects(RectF(0f, 0f, 250f, 250f)).forEachIndexed { index, rect ->
             assertEquals(
@@ -172,8 +155,6 @@ class NoteStyleTest {
         val card = NoteRenderer.cardRect(outer)
         val icons = NoteRenderer.iconRects(outer)
         assertTrue("4×4 下图标仍贴卡面上沿", icons[0].top < card.top + 5f && icons[1].top < card.top + 6f)
-        assertTrue("4×4 下底部图标仍贴卡面下沿", icons[2].bottom > card.bottom - 5f &&
-            icons[5].bottom > card.bottom - 5f)
     }
 
     @Test
@@ -201,7 +182,7 @@ class NoteStyleTest {
     }
 
     @Test
-    fun `渲染浅黄卡面六枚灰色图标与卡外投影`() {
+    fun `渲染浅黄卡面顶部两枚灰色图标与卡外投影`() {
         val bitmap = render(style)
         try {
             val outer = RectF(0f, 0f, 250f, 110f)
@@ -236,6 +217,32 @@ class NoteStyleTest {
             // 卡外最左上角应近乎透明（卡面距画布左/上各 2/1 个设计像素）
             val cornerAlpha = Color.alpha(bitmap.getPixel(0, 0))
             assertTrue("画布四角应透出壁纸（或至多极淡投影），实际 alpha=$cornerAlpha", cornerAlpha < 40)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
+    fun `底部四枚图标已去除 底栏只剩卡面色`() {
+        val bitmap = render(style)
+        try {
+            val outer = RectF(0f, 0f, 250f, 110f)
+            val card = NoteRenderer.cardRect(outer)
+            val sx = bitmap.width / 250f
+            val sy = bitmap.height / 110f
+            // 底部四枚图标（清单 / 相机 / 调色板 / 编辑）原先占卡面下沿约 11px；
+            // 现在这段区域应是纯卡面色，不应再出现 #948E8E 图标像素。
+            val y0 = ((card.bottom - 14f * card.height() / 125f) * sy).toInt().coerceAtLeast(0)
+            val y1 = (card.bottom * sy).toInt().coerceAtMost(bitmap.height)
+            val x0 = (card.left * sx).toInt().coerceAtLeast(0)
+            val x1 = (card.right * sx).toInt().coerceAtMost(bitmap.width)
+            var iconPixels = 0
+            for (y in y0 until y1) {
+                for (x in x0 until x1) {
+                    if (isIconGray(bitmap.getPixel(x, y))) iconPixels++
+                }
+            }
+            assertEquals("底部不应再残留图标像素", 0, iconPixels)
         } finally {
             bitmap.recycle()
         }

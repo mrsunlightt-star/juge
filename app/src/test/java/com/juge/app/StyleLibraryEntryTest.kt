@@ -25,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * 「个性定制」三个分类标题右端的「全部 N 款 ›」入口。
  *
- * 2026-12-28 用户定档：不再有单独的「组件风格」标题行；经典 / 萌宠 / 明信片三行各自在
+ * 2026-12-28 用户定档：不再有单独的「组件风格」标题行；经典 / 可爱活泼 / 明信片三行各自在
  * 标题行右端挂「全部」入口，进入的是同一个「全部风格」页，只是预选的分类标签不同。
  */
 @RunWith(RobolectricTestRunner::class)
@@ -68,7 +68,7 @@ class StyleLibraryEntryTest {
         )
         openFromRow(
             actionText = "全部 ${WidgetStyle.PET_PRESETS.size} 款 ›",
-            expectedChip = "萌宠 ${WidgetStyle.PET_PRESETS.size}",
+            expectedChip = "可爱活泼 ${WidgetStyle.PET_PRESETS.size}",
         )
         openFromRow(
             actionText = "全部 ${WidgetStyle.POSTCARD_LIBRARY_PRESETS.size} 款 ›",

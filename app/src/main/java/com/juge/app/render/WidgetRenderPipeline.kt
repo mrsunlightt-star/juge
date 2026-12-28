@@ -308,7 +308,6 @@ internal object WidgetRenderPipeline {
                 traits.family == ShapeFamily.FLOWER ||
                 traits.family == ShapeFamily.FLOATING_RIGHT_ANGLE ||
                 traits.family == ShapeFamily.FU_CARD ||
-                traits.family == ShapeFamily.XIAOHEI ||
                 traits.family == ShapeFamily.DINGDING ||
                 traits.family == ShapeFamily.NOTE ||
                 style.shape == WidgetShape.POST
@@ -399,8 +398,6 @@ internal object WidgetRenderPipeline {
             ShapeFamily.FLOATING_RIGHT_ANGLE -> FloatingRightAngleRenderer.drawChrome(scene)
             // 福：白卡 + 左侧红色福块与黑色书法字形
             ShapeFamily.FU_CARD -> FuCardRenderer.drawChrome(scene)
-            // 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片
-            ShapeFamily.XIAOHEI -> XiaoheiRenderer.drawChrome(scene)
             // 钉一下：赭石圆角外框 + 浅灰内卡面 + 左上角红色图钉
             ShapeFamily.DINGDING -> DingdingRenderer.drawChrome(scene)
             // 便签：浅黄圆角卡 + 上下两排灰蓝图标

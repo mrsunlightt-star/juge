@@ -105,7 +105,7 @@ class LittleKittenAndNightElfStyleTest {
     }
 
     @Test
-    fun `两款风格归入萌宠风格行 默认四比二且为会员专属`() {
+    fun `两款风格归入可爱活泼风格行 暗夜精灵免费且排在行首`() {
         val expectedNames = mapOf(
             WidgetShape.LITTLE_KITTEN to "小猫咪",
             WidgetShape.NIGHT_ELF to "暗夜精灵",
@@ -121,12 +121,22 @@ class LittleKittenAndNightElfStyleTest {
                 else -> "night_elf"
             })
             assertEquals(name, WidgetStyle.presetDisplayName(style))
-            assertTrue("$name 应为会员专属", WidgetStyle.isProPreset(style))
+            assertEquals(
+                "$name 的会员身份",
+                shape != WidgetShape.NIGHT_ELF,
+                WidgetStyle.isProPreset(style),
+            )
             assertTrue(
                 "$name 不应出现在经典风格行",
                 WidgetStyle.CLASSIC_PRESETS.none { it.second.presetId == presetId },
             )
         }
+        assertEquals(
+            "暗夜精灵应排在可爱活泼风格行最前面",
+            "p_night_elf",
+            WidgetStyle.PET_PRESETS.first().second.presetId,
+        )
+        assertEquals("暗夜精灵", WidgetStyle.PET_PRESETS.first().first)
     }
 
     @Test

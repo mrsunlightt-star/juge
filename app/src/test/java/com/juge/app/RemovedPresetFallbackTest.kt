@@ -596,4 +596,25 @@ class RemovedPresetFallbackTest {
         assertEquals(0.9f, migrated.backgroundOpacity)
     }
 
+    @Test
+    fun `2026-12-28 下架的小黑读档后换成免费款纯色圆角`() {
+        val migrated = WidgetStyle.fromJsonString(
+            """
+            {
+              "presetId": "p_xiaohei",
+              "shape": "REMOVED_SHAPE",
+              "cornerRadiusDp": 5.0,
+              "backgroundOpacity": 0.85,
+              "presetImageResName": "xiaohei"
+            }
+            """.trimIndent()
+        )
+        assertEquals("p_pure_round", migrated.presetId)
+        assertEquals(WidgetShape.RECTANGLE, migrated.shape)
+        assertNull("迁移后不应继续引用已删除素材", migrated.presetImageResName)
+        assertTrue("替代款保持免费", !WidgetStyle.isProPreset(migrated))
+        assertEquals(5f, migrated.cornerRadiusDp)
+        assertEquals(0.85f, migrated.backgroundOpacity)
+    }
+
 }

@@ -63,9 +63,6 @@ internal enum class ShapeFamily {
     /** 福：白卡 + 左侧红色福块与黑色书法字形 + 右侧正文 */
     FU_CARD,
 
-    /** 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片 + 右侧正文 */
-    XIAOHEI,
-
     /** 钉一下：赭石圆角外框 + 浅灰内卡面 + 左上角红色图钉 */
     DINGDING,
 
@@ -200,8 +197,6 @@ private val INSET_CAPABLE_SHAPES = setOf(
     // 福：卡面、红色福块、书法字形与正文区全部按 outerRect 的比例算。
     // 设计稿投影挂在卡面与福块外沿，由 FuCardRenderer 自己画。
     WidgetShape.FU_CARD,
-    // 小黑：卡面、相纸、橘边与正文区全部按 outerRect 的比例算；投影由 XiaoheiRenderer 自己画。
-    WidgetShape.XIAOHEI,
     // 钉一下：外框、内卡面、图钉与正文区全部按 outerRect 的比例算（设计稿无投影，不触发内缩）。
     WidgetShape.DINGDING,
     // 便签：卡面、图标与正文区全部按 outerRect 的比例算；投影由 NoteRenderer 自己画，不触发内缩。
@@ -289,8 +284,6 @@ private val TRANSPARENT_CARD_SHAPES = setOf(
     WidgetShape.POST,
     // 福：卡面按设计稿在左右留 4px、底部留 8px 放投影，卡外那圈必须透壁纸
     WidgetShape.FU_CARD,
-    // 小黑：卡面按设计稿四周留 4px 放投影，卡外那圈必须透壁纸
-    WidgetShape.XIAOHEI,
     // 钉一下：外框按设计稿四周留透明边（图钉也探出卡面），卡外那圈必须透壁纸
     WidgetShape.DINGDING,
     // 便签：卡面按设计稿四周留投影边，卡外那圈必须透壁纸
@@ -328,8 +321,6 @@ private val OWN_BACKGROUND_SHAPES = setOf(
     WidgetShape.POST,
     // 福：同样把卡面收在 258×133 画布内，自定义图只铺进白卡
     WidgetShape.FU_CARD,
-    // 小黑：自定义图只铺进左侧倾斜相纸，整卡铺图会盖掉卡面与橘边
-    WidgetShape.XIAOHEI,
     // 钉一下：自定义图只铺进内卡面，整卡铺图会盖掉赭石外框与图钉
     WidgetShape.DINGDING,
     // 便签：自定义图只铺进卡面，整卡铺图会盖掉卡外投影透明边与图标
@@ -403,9 +394,6 @@ internal fun WidgetShape.family(): ShapeFamily = when (this) {
 
     // 福：白卡 + 左侧红色福块与黑色书法字形，由 FuCardRenderer 绘制
     WidgetShape.FU_CARD -> ShapeFamily.FU_CARD
-
-    // 小黑：暖杏色圆角卡 + 左侧倾斜橘边相纸照片，由 XiaoheiRenderer 绘制
-    WidgetShape.XIAOHEI -> ShapeFamily.XIAOHEI
 
     // 钉一下：赭石圆角外框 + 浅灰内卡面 + 左上角红色图钉，由 DingdingRenderer 绘制
     WidgetShape.DINGDING -> ShapeFamily.DINGDING

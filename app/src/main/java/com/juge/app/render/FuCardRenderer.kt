@@ -8,8 +8,8 @@ import androidx.core.content.ContextCompat
 import com.juge.app.R
 
 /**
- * 福：白色方卡，左侧朱砂底米白书法「福」字块，右侧留白排正文。
- * （2026-12-28 起朱底从 #B23A2E 压到印泥朱 #B23A2E，书法字由黑改米白。）
+ * 福：白色方卡，左侧朱砂底黑色书法「福」字块，右侧留白排正文。
+ * （2026-12-28 朱底由 #F91A1A 压到印泥朱 #B23A2E；书法字按产品要求保留黑色。）
  *
  * 设计稿 `福.svg`（258×133 画布）实测：
  * - 卡面：`<rect width=250 height=125 transform="translate(4)" fill="white">`，
@@ -37,7 +37,7 @@ internal object FuCardRenderer {
 
     /** 印泥朱：装饰色，不是 UI 语义色 dangerRed（后者只用于错误/删除）。 */
     private const val PANEL_COLOR = 0xFFB23A2E.toInt()
-    private val GLYPH_COLOR = Color.parseColor("#FFF1D6")
+    private val GLYPH_COLOR = Color.BLACK
     private const val PANEL_SHADOW_DX = 1f / CANVAS_WIDTH
     private const val PANEL_SHADOW_DY = 2f / CANVAS_HEIGHT
     private const val PANEL_SHADOW_SIGMA = 1f / CANVAS_HEIGHT

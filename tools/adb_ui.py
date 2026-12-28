@@ -297,7 +297,7 @@ def cmd_scroll_to(args: argparse.Namespace) -> int:
             anchor_bottom = anchor[1][3]
             # 只取**紧邻标题的那一行**卡片。整页有好几个风格行，每行都有自己的
             # [Preset Style …] 节点；若把所有匹配节点的 top 取 min、bottom 取 max，
-            # 得到的中心会落到下面几行去（实测滑到了「萌宠风格」行，y=1910）。
+            # 得到的中心会落到下面几行去（实测滑到了「可爱活泼风格」行，y=1910）。
             candidates = []
             for node in root.iter("node"):
                 desc = (node.get("content-desc") or "").strip()

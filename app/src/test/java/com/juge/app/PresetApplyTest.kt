@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 点风格预设缩略图的统一规则（[previewOrApplyPreset]）：经典 / 萌宠 / 明信片五行共用。
+ * 点风格预设缩略图的统一规则（[previewOrApplyPreset]）：经典 / 可爱活泼 / 明信片五行共用。
  *
  * 规则：会员专属风格在未激活时只改 App 内预览，不落库 —— 点缩略图只是"看看"。
  * 改文字/颜色/圆角等编辑操作也只预览、不弹框；只有点「保存并应用到桌面小组件」

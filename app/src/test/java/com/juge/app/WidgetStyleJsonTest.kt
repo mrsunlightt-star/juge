@@ -200,11 +200,11 @@ class WidgetStyleJsonTest {
 
     @Test
     fun `free presets are not pro`() {
-        // 当前规则：纯色圆角、天气盒子、小黑免费，其余风格一律会员专属。
-        // （2026-12-28 小黑作为品牌脸面款转免费。）
+        // 当前规则：纯色圆角、天气盒子、暗夜精灵免费，其余风格一律会员专属。
+        // （2026-12-28 暗夜精灵转免费；小黑同日下架。）
         // 按 id 逐个点名而不是只数个数——免费名单变化时，失败信息要能直接指出多/少了哪一款
         val freePresetIds = WidgetStyle.PRESETS.filterNot { WidgetStyle.isProPreset(it) }.map { it.presetId }
-        assertEquals(listOf("p_pure_round", "p_weather_box", "p_xiaohei"), freePresetIds)
+        assertEquals(listOf("p_pure_round", "p_weather_box", "p_night_elf"), freePresetIds)
     }
 
     @Test
@@ -304,7 +304,7 @@ class WidgetStyleJsonTest {
         // 两个分类列表不重叠
         val classicNames = WidgetStyle.CLASSIC_PRESETS.map { it.first }.toSet()
         val petNames = WidgetStyle.PET_PRESETS.map { it.first }.toSet()
-        assertTrue("经典风格与萌宠风格不应包含相同项", classicNames.intersect(petNames).isEmpty())
+        assertTrue("经典风格与可爱活泼风格不应包含相同项", classicNames.intersect(petNames).isEmpty())
         // 列表内每个预设都能在 PRESETS 中找到对应资源名，未出现索引漂移
         for ((name, preset) in allListed) {
             assertNotNull("推荐项 $name 缺少预设", preset)
@@ -316,10 +316,10 @@ class WidgetStyleJsonTest {
     }
 
     @Test
-    fun `经典与萌宠风格都按四比二在前四比四在后排序`() {
+    fun `经典与可爱活泼风格都按四比二在前四比四在后排序`() {
         listOf(
             "经典风格" to WidgetStyle.CLASSIC_PRESETS,
-            "萌宠风格" to WidgetStyle.PET_PRESETS,
+            "可爱活泼风格" to WidgetStyle.PET_PRESETS,
         ).forEach { (label, presets) ->
             val sizes = presets.map { it.second.bestDisplaySize }
             val firstSquare = sizes.indexOf(WidgetDisplaySize.SQUARE_4X4)
@@ -333,7 +333,7 @@ class WidgetStyleJsonTest {
     }
 
     @Test
-    fun `春天与小狗归入萌宠风格并使用新版四比二透明素材`() {
+    fun `春天与小狗归入可爱活泼风格并使用新版四比二透明素材`() {
         val (name, style) = WidgetStyle.PET_PRESETS.single { it.first == "春天与小狗" }
         assertEquals("春天与小狗", name)
         assertEquals("p_spring_dog", style.presetId)
@@ -348,7 +348,7 @@ class WidgetStyleJsonTest {
     }
 
     @Test
-    fun `大眼猫咪归入萌宠风格并使用四比二透明素材`() {
+    fun `大眼猫咪归入可爱活泼风格并使用四比二透明素材`() {
         val (name, style) = WidgetStyle.PET_PRESETS.single { it.first == "大眼猫咪" }
         assertEquals("大眼猫咪", name)
         assertEquals("p_big_eye_cat", style.presetId)

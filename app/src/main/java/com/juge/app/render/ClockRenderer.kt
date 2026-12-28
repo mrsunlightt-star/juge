@@ -11,6 +11,7 @@ import kotlin.math.roundToInt
  * 走路线 A（无整卡素材）：卡面底色由管线按 `backgroundColor`（默认 #FFF4DC）画圆角矩形，
  * 装饰层 / 表盘 / 指针是四张透明底位图（`clock_decor` / `clock_dial` / `clock_hand_hour` /
  * `clock_hand_minute`，1024 级画布），由本渲染器按 `outerRect` 的比例摆放。
+ * 装饰层只保留内虚线框与竖向虚线分隔；太阳 / 云 / 花枝等多余装饰已按产品要求去除。
  *
  * **走针方式**：桌面组件自己不会刷新，时间由 RemoteViews 布局
  * `res/layout/widget_clock_layout.xml` 里的原生 `AnalogClock` 负责——
@@ -38,18 +39,12 @@ internal object ClockRenderer {
     const val PREVIEW_HOUR = 10
     const val PREVIEW_MINUTE = 10
 
-    // 右侧正文安全区（相对整卡）：左沿在 38% 时钟栏之外再留呼吸位，右沿避开右上太阳 / 云
-    // 与右下花枝的装饰带（这两处另登记为障碍块，压到它们的行逐行收窄）。
+    // 右侧正文安全区（相对整卡）：左沿在 38% 时钟栏之外再留呼吸位，
+    // 右侧已无太阳 / 云 / 花枝等装饰，正文可用满到右沿。
     private const val TEXT_LEFT = 0.44f
     private const val TEXT_TOP = 0.17f
     private const val TEXT_RIGHT = 0.95f
     private const val TEXT_BOTTOM = 0.83f
-
-    // 装饰障碍块（相对整卡）：右上太阳 + 云、右下雏菊花枝。坐标取自 2048×1024 的装饰层实测。
-    private const val TOP_RIGHT_OBSTACLE_LEFT = 0.775f
-    private const val TOP_RIGHT_OBSTACLE_BOTTOM = 0.258f
-    private const val BOTTOM_RIGHT_OBSTACLE_LEFT = 0.83f
-    private const val BOTTOM_RIGHT_OBSTACLE_TOP = 0.79f
 
     const val TEXT_BOTTOM_PADDING_DP = 4f
 
@@ -67,15 +62,17 @@ internal object ClockRenderer {
         return RectF(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f)
     }
 
-    /** 右侧正文安全区（装饰障碍另见 [obstacleRects]）。 */
+    /** 右侧正文安全区。 */
     fun textRect(outerRect: RectF): RectF =
         ratioRect(outerRect, TEXT_LEFT, TEXT_TOP, TEXT_RIGHT, TEXT_BOTTOM)
 
-    /** 压迫正文的两处装饰块：右上太阳/云、右下雏菊花枝。 */
-    fun obstacleRects(outerRect: RectF): List<RectF> = listOf(
-        ratioRect(outerRect, TOP_RIGHT_OBSTACLE_LEFT, 0f, 1f, TOP_RIGHT_OBSTACLE_BOTTOM),
-        ratioRect(outerRect, BOTTOM_RIGHT_OBSTACLE_LEFT, BOTTOM_RIGHT_OBSTACLE_TOP, 1f, 1f),
-    )
+    /**
+     * 压迫正文的装饰块。
+     *
+     * 太阳 / 云 / 花枝已去除，当前没有障碍；保留这个入口让 [CardTextRenderer] 与
+     * 排版逻辑无需因装饰增减而改签名。
+     */
+    fun obstacleRects(@Suppress("UNUSED_PARAMETER") outerRect: RectF): List<RectF> = emptyList()
 
     /**
      * 时针角度（0° 指向 12 点，顺时针）。
@@ -107,7 +104,7 @@ internal object ClockRenderer {
         // 装饰层与表盘都裁在卡面路径内（用户把圆角调大时不会露到卡外）
         canvas.clipPath(scene.outerPath)
 
-        // 1. 整卡装饰层：内虚线框、分隔线、右上太阳/云、右下花枝、星星
+        // 1. 整卡装饰层：内虚线框、竖向虚线分隔（太阳 / 云 / 花枝 / 星星已去除）
         drawRes(scene, R.drawable.clock_decor, outer, alpha)
 
         // 2. 表盘（双铃 + 小脚 + 奶油色圆壳 + 刻度与 12/3/6/9 数字已烘进这张位图）

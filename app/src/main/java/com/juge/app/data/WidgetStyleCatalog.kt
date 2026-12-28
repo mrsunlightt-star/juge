@@ -552,10 +552,10 @@ internal object WidgetStyleCatalog {
         // 木框留言板与顶部两只企鹅、两位女孩、四角螺丝全部烘在素材里；
         // 木框内是一整片奶油色板面（约 x 6%~94% / y 33.5%~96%），正文落在板面内、
         // 四周避开木框与四角螺丝。因此不铺背景色、不叠加代码投影、强制直角。
-        // 2026-12-19 按产品要求归类萌宠风格（此前在明信片风格行），素材与渲染不变。
+        // 2026-12-19 按产品要求归类可爱活泼风格（此前在明信片风格行），素材与渲染不变。
         WidgetStyle(
             presetId = "p_hello_penguin",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类萌宠风格、默认 4:4
+            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类可爱活泼风格、默认 4:4
             shape = WidgetShape.HELLO_PENGUIN,
             cornerRadiusDp = 0f, // 素材是整幅贴图，板面外没有可调的卡角
             backgroundColor = Color.TRANSPARENT, // 木框与板面都在素材里，铺底色会填掉透明外围
@@ -725,10 +725,10 @@ internal object WidgetStyleCatalog {
         // 小猫咪 (PRO)：2048×1024 真透明萌宠横框——奶油色圆角边框 + 右上爪印/鱼骨 +
         // 左下探头橘猫。框内窗口原本透明，由 PetFrameRenderer 在素材下先铺一层可换色
         // 底板（默认纯白，跟随「文本显示区背景颜色」），素材随后压在最上层，框外仍透壁纸。
-        // 正文落在窗口内，右上爪印鱼骨与左下橘猫登记为障碍块。归类萌宠风格、默认 4×2。
+        // 正文落在窗口内，右上爪印鱼骨与左下橘猫登记为障碍块。归类可爱活泼风格、默认 4×2。
         WidgetStyle(
             presetId = "p_little_kitten",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类萌宠风格、默认 4:2
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类可爱活泼风格、默认 4:2
             shape = WidgetShape.LITTLE_KITTEN,
             cornerRadiusDp = 0f,
             backgroundColor = Color.WHITE, // 文本显示区底板：默认纯白，可换色
@@ -748,10 +748,10 @@ internal object WidgetStyleCatalog {
         // 暗夜精灵 (PRO)：2048×1024 真透明萌宠横框——深色圆角边框 + 框内自带米色纸面，
         // 左上趴着黑猫、右上挂着铜铃、右侧爪印/小鱼与底部猫须都烘在素材里。
         // 不铺底板（素材自带纸面），整幅 STRETCH 铺满、框外透明；正文落在米色纸面上，
-        // 左上黑猫、右上铜铃与右侧爪印/小鱼登记为障碍块。归类萌宠风格、默认 4×2。
+        // 左上黑猫、右上铜铃与右侧爪印/小鱼登记为障碍块。归类可爱活泼风格、默认 4×2。
         WidgetStyle(
             presetId = "p_night_elf",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类萌宠风格、默认 4:2
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类可爱活泼风格、默认 4:2
             shape = WidgetShape.NIGHT_ELF,
             cornerRadiusDp = 0f,
             backgroundColor = Color.TRANSPARENT,
@@ -821,30 +821,6 @@ internal object WidgetStyleCatalog {
             lineSpacingMultiplier = 1.35f,
             letterSpacing = 0.03f,
             authorSignature = "—— 落霞与孤鹜齐飞"
-        ),
-        // 小黑 (PRO)：设计稿 `小黑.svg`（258×133 画布）——暖杏色 #F7DDC3 圆角卡（rx=5，满幅
-        // 250×125，四周留 4px 放 `σ=2 / 37% 灰` 投影），左侧一张倾斜 -15.6455° 的橘边相纸照片
-        // （白底相纸 + `#D0651F` 3px 描边 + `σ=1 / 25% 黑` 投影，均裁在卡面内），右侧留白排正文。
-        // 走路线 A：卡面、投影、相纸与橘边由 `XiaoheiRenderer` 现画，只有相纸里的手绘画面是素材
-        // （内置 `xiaohei`，可被用户自定义图替换）。归类经典风格、默认 4×2。
-        WidgetStyle(
-            presetId = "p_xiaohei",
-            bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
-            shape = WidgetShape.XIAOHEI,
-            cornerRadiusDp = 5f, // 设计稿卡面 rx=5 / 258
-            backgroundColor = Color.parseColor("#F7DDC3"), // 设计稿杏色卡面，可换色
-            backgroundOpacity = 1f,
-            bgImageScaleMode = ImageScaleMode.STRETCH, // 素材已按相纸真实 4×2 比例裁好
-            font = WidgetFont.LXGW_WENKAI,
-            fontSizeSp = 17f,
-            fontColor = Color.parseColor("#5B3A26"), // 深棕：压在暖杏色卡面上
-            textAlign = "CENTER",
-            showCardShadow = false, // 卡面与相纸投影由 XiaoheiRenderer 按设计稿画
-            cardBorderWidthDp = 0f,
-            presetImageResName = "xiaohei",
-            lineSpacingMultiplier = 1.35f,
-            letterSpacing = 0.03f,
-            authorSignature = "—— 小黑"
         ),
         // 钉一下（原名钉钉）(PRO)：设计稿 `钉钉 1226.svg`（252×145 画布）——赭石圆角外框
         // `<rect x=7 y=9 w=240 h=128 rx=5 fill=#B07A4A>` + 浅灰内卡面
@@ -941,12 +917,12 @@ internal object WidgetStyleCatalog {
     val DEFAULT: WidgetStyle = PRESETS.first { it.presetId == "p_pure_round" }
 
     // 免费预设：按身份 id 判定，未激活用户可直接套用。
-    // 当前规则：「纯色圆角」与「天气盒子」免费，其余风格一律会员专属。
+    // 当前规则：「纯色圆角」「天气盒子」「暗夜精灵」免费，其余风格一律会员专属。
     // 字体、字号、颜色、圆角、不透明度等细节调整不在此列，全部免费。
     private val FREE_PRESET_IDS = setOf(
         "p_pure_round",   // 纯色圆角
         "p_weather_box",  // 天气盒子（2026-11-25 青年雕塑下架后接手的免费名额）
-        "p_xiaohei"       // 小黑（2026-12-28 起作为品牌脸面款免费）
+        "p_night_elf"     // 暗夜精灵（2026-12-28 起改为免费组件）
     )
 
     // 主体四周透明的形状：这些形状的插画/装饰并不铺满整个组件位图，背景色只会在主体外围
@@ -1040,7 +1016,7 @@ internal object WidgetStyleCatalog {
     // 明信片/画报风格可选插图（资源名 → 展示名）。
     // 主界面各分类行共用同一份列表，避免多处硬编码各自维护导致入口间素材不一致。
     // 注意：萌宠/角色类素材(guga_doro、cute_cat、fluffy_dog)归入
-    // 下方的 PET_PRESETS(萌宠风格)，这里刻意排除，避免分类不干净、同一批图重复出现在明信片行。
+    // 下方的 PET_PRESETS(可爱活泼风格)，这里刻意排除，避免分类不干净、同一批图重复出现在明信片行。
     val ILLUSTRATION_PRESETS: List<Pair<String, String>> = listOf(
         "boji_julebu" to "搏击俱乐部"
     )
@@ -1084,7 +1060,6 @@ internal object WidgetStyleCatalog {
         "花" to (PRESETS.firstOrNull { it.presetId == "p_flower" } ?: PRESETS[0]),
         "悬浮直角" to (PRESETS.firstOrNull { it.presetId == "p_floating_right_angle" } ?: PRESETS[0]),
         "福" to (PRESETS.firstOrNull { it.presetId == "p_fu" } ?: PRESETS[0]),
-        "小黑" to (PRESETS.firstOrNull { it.presetId == "p_xiaohei" } ?: PRESETS[0]),
         "钉一下" to (PRESETS.firstOrNull { it.presetId == "p_dingding" } ?: PRESETS[0]),
         "便签" to (PRESETS.firstOrNull { it.presetId == "p_note" } ?: PRESETS[0]),
         // 奶油闹钟：2026-12-27 新增的 4×2 经典风格（左侧双铃闹钟按系统时间走针）。
@@ -1144,8 +1119,10 @@ internal object WidgetStyleCatalog {
             .distinctBy { it.second.presetId ?: it.second.presetImageResName ?: it.first } +
             ILLUSTRATION_PRESETS.map { it.second to illustrationStyle(it.first, DEFAULT) }
 
-    // 萌宠风格：动物/角色类卡通插画
+    // 可爱活泼风格（原「萌宠风格」）：动物/角色类卡通插画
     val PET_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
+        // 暗夜精灵：2026-12-28 改为免费组件，并按要求排在分类最前面。
+        "暗夜精灵" to (PRESETS.firstOrNull { it.presetId == "p_night_elf" } ?: PRESETS[0]),
         "毛绒小狗" to (PRESETS.firstOrNull { it.presetImageResName == "fluffy_dog" } ?: PRESETS[0]),
         "萌宠乐园" to (PRESETS.firstOrNull { it.presetId == "p_pet_park" } ?: PRESETS[0]),
         "蓝色鲸鱼" to (PRESETS.firstOrNull { it.presetId == "p_blue_whale" } ?: PRESETS[0]),
@@ -1155,9 +1132,8 @@ internal object WidgetStyleCatalog {
         "熊猫宝宝" to (PRESETS.firstOrNull { it.presetId == "p_panda_baby" } ?: PRESETS[0]),
         "春天与小狗" to (PRESETS.firstOrNull { it.presetId == "p_spring_dog" } ?: PRESETS[0]),
         "大眼猫咪" to (PRESETS.firstOrNull { it.presetId == "p_big_eye_cat" } ?: PRESETS[0]),
-        // 小猫咪 / 暗夜精灵：2026-12-19 新增的两款 4×2 萌宠横框，归入萌宠风格行。
+        // 小猫咪：2026-12-19 新增的 4×2 萌宠横框，归入可爱活泼风格行。
         "小猫咪" to (PRESETS.firstOrNull { it.presetId == "p_little_kitten" } ?: PRESETS[0]),
-        "暗夜精灵" to (PRESETS.firstOrNull { it.presetId == "p_night_elf" } ?: PRESETS[0]),
     ).sortedByDisplaySize()
 
     /** 产品排序：经典与萌宠行都先展示 4×2，再展示 4×4；同一尺寸内保持原列表顺序。 */
@@ -1213,7 +1189,6 @@ internal object WidgetStyleCatalog {
         "p_night_elf" to "暗夜精灵",
         "p_card_no5" to "5 号卡片",
         "p_sunset_postcard" to "落霞与孤鹜齐飞",
-        "p_xiaohei" to "小黑",
         "p_dingding" to "钉一下",
         "p_note" to "便签",
         "p_cream_clock" to "奶油闹钟",

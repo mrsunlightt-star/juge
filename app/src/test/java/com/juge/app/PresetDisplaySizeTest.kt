@@ -28,7 +28,7 @@ class PresetDisplaySizeTest {
     fun `文档写明尺寸的风格按文档定`() {
         val expected = linkedMapOf(
             // 已下架风格的尺寸条目随之删除，这里只列仍在售的预设。
-            // 产品点名：蓝色鲸鱼归类为萌宠风格，默认 4:2（设计稿 250×110）
+            // 产品点名：蓝色鲸鱼归类为可爱活泼风格，默认 4:2（设计稿 250×110）
             "p_blue_whale" to WidgetDisplaySize.WIDE_4X2,
             // 明信片行按 4×4 设计：天气盒子 + 画框卡片族
             "p_weather_box" to WidgetDisplaySize.SQUARE_4X4,
@@ -36,12 +36,12 @@ class PresetDisplaySizeTest {
             "p_deep_sea" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：萌宠乐园的最佳显示尺寸是 4:4
             "p_pet_park" to WidgetDisplaySize.SQUARE_4X4,
-            // 产品点名：中华田园犬 / 熊猫宝宝归类萌宠风格，素材原生 2176×1088，默认 4:2
+            // 产品点名：中华田园犬 / 熊猫宝宝归类可爱活泼风格，素材原生 2176×1088，默认 4:2
             "p_chinese_rural_dog" to WidgetDisplaySize.WIDE_4X2,
             "p_panda_baby" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：新版春天与小狗归类萌宠风格，素材原生 2176×1088，默认 4:2
+            // 产品点名：新版春天与小狗归类可爱活泼风格，素材原生 2176×1088，默认 4:2
             "p_spring_dog" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：大眼猫咪归类萌宠风格，素材原生 2176×1088，默认 4:2
+            // 产品点名：大眼猫咪归类可爱活泼风格，素材原生 2176×1088，默认 4:2
             "p_big_eye_cat" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：极速归类经典风格，素材原生 2176×1088，默认 4:2
             "p_speed" to WidgetDisplaySize.WIDE_4X2,
@@ -58,7 +58,7 @@ class PresetDisplaySizeTest {
             "p_card_no3" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：2 号卡片归类经典风格，设计稿 250×120（`2 号卡片.svg`）、默认 4:2
             "p_card_no2" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：你好企鹅归类萌宠风格，素材原生 2048×2048、默认 4:4
+            // 产品点名：你好企鹅归类可爱活泼风格，素材原生 2048×2048、默认 4:4
             "p_hello_penguin" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：彩色便签归类经典风格，设计稿 258×133（`彩色便签.svg`）、默认 4:2
             "p_color_note" to WidgetDisplaySize.WIDE_4X2,
@@ -74,15 +74,13 @@ class PresetDisplaySizeTest {
             "p_fu" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：花归类经典风格，设计稿 250×121（`花.svg`）、默认 4:2
             "p_flower" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：小猫咪 / 暗夜精灵归类萌宠风格，素材 2048×1024、默认 4:2
+            // 产品点名：小猫咪 / 暗夜精灵归类可爱活泼风格，素材 2048×1024、默认 4:2
             "p_little_kitten" to WidgetDisplaySize.WIDE_4X2,
             "p_night_elf" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：奶油闹钟归类经典风格，左侧 38% 时钟栏 + 右侧正文、默认 4:2
             "p_cream_clock" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：5 号卡片归类经典风格，设计稿 250×125（`5 号卡片.svg`）、默认 4:2
             "p_card_no5" to WidgetDisplaySize.WIDE_4X2,
-            // 产品点名：小黑归类经典风格，设计稿 258×133（`小黑.svg`）、默认 4:2
-            "p_xiaohei" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：钉钉归类经典风格，设计稿 252×145（`钉钉 1226.svg`）、默认 4:2
             "p_dingding" to WidgetDisplaySize.WIDE_4X2,
             // 产品点名：便签归类经典风格，设计稿 254×129（`便签.svg`）、默认 4:2

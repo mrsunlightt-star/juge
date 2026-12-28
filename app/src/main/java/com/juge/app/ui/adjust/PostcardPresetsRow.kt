@@ -73,7 +73,7 @@ internal fun PostcardPresetsRow(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     Column(modifier = modifier) {
-        // 行标题与经典/萌宠行同款（13sp / Bold / #64748B，见 PresetRow 的 title 分支）。
+        // 行标题与经典/可爱活泼行同款（13sp / Bold / #64748B，见 PresetRow 的 title 分支）。
         //
         // ⚠️ 行标题**不带**「· 4×4」那类尺寸后缀：每款风格的最佳显示尺寸本就各不相同
         // （见 WidgetStyle.bestDisplaySize，预览区按它出图），挂一个尺寸在行上只会误导。
@@ -318,7 +318,7 @@ private fun IllustrationPresetItems(
                     indication = null,
                 ) {
                     // 形状与配色都取自素材预设（不继承上一个风格的底色，见 illustrationStyle 注释），
-                    // 圆角与不透明度沿用用户当前设置，与经典/萌宠/明信片行的预设行为一致
+                    // 圆角与不透明度沿用用户当前设置，与经典/可爱活泼/明信片行的预设行为一致
                     // （收口在 withInheritedUserTuningFrom：圆角与不透明度按用户偏好继承）
                     val newStyle = WidgetStyle.illustrationStyle(resName, selectedStyle).withInheritedUserTuningFrom(selectedStyle)
                     previewOrApplyPreset(newStyle, isActivated, onStyleStateChange) {

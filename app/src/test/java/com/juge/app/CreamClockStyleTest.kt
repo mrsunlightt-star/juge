@@ -36,7 +36,7 @@ import kotlin.math.abs
  * - 左侧 38% 是一只双铃奶油色小闹钟，表盘 / 时针 / 分针是独立位图素材；
  * - 桌面组件由 RemoteViews 布局里的原生 `AnalogClock` 按系统时间走针（不依赖进程刷新），
  *   位图只烘表盘与装饰、不烘指针；App 内预览固定 10:10 以便截图与基线稳定；
- * - 右侧 62% 排正文，右上太阳/云与右下花枝登记为障碍块。
+ * - 右侧 62% 排正文；太阳/云/花枝等装饰已去除，只保留内虚线框与竖向虚线分隔。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xxhdpi")
@@ -152,7 +152,7 @@ class CreamClockStyleTest {
             assertEquals(1024, decor.height)
             assertEquals("装饰层四角应透明", 0, Color.alpha(decor.getPixel(0, 0)))
             assertEquals("装饰层右下角之外应透明", 0, Color.alpha(decor.getPixel(2047, 1023)))
-            // 内虚线框（30px 处，虚线有间隔，扫一段找实线段）与太阳（右上）应有像素
+            // 内虚线框（30px 处，虚线有间隔，扫一段找实线段）与竖向虚线分隔应有像素
             var dashHit = false
             for (y in 250..350) {
                 for (x in 28..32) {
@@ -160,8 +160,17 @@ class CreamClockStyleTest {
                 }
             }
             assertTrue("内虚线框左沿应有像素", dashHit)
-            assertTrue("右上太阳应有像素", Color.alpha(decor.getPixel(1876, 152)) > 0)
-            assertTrue("右下花枝应有像素", Color.alpha(decor.getPixel(1878, 902)) > 0)
+            var dividerHit = false
+            for (y in 250..350) {
+                for (x in 842..846) {
+                    if (Color.alpha(decor.getPixel(x, y)) > 0) dividerHit = true
+                }
+            }
+            assertTrue("竖向虚线分隔应有像素", dividerHit)
+            assertEquals("右上太阳已去除", 0, Color.alpha(decor.getPixel(1876, 152)))
+            assertEquals("右下花枝已去除", 0, Color.alpha(decor.getPixel(1878, 902)))
+            assertEquals("云朵已去除", 0, Color.alpha(decor.getPixel(1720, 188)))
+            assertEquals("星星已去除", 0, Color.alpha(decor.getPixel(890, 254)))
             assertEquals("正文区中部应为透明（不干扰换色）", 0, Color.alpha(decor.getPixel(1200, 500)))
         } finally {
             decor.recycle()
@@ -225,10 +234,7 @@ class CreamClockStyleTest {
         assertTrue("正文高度充足", rect.height() / outer.height() >= 0.63f)
 
         val obstacles = ClockRenderer.obstacleRects(outer)
-        assertEquals("右上太阳/云、右下花枝两处障碍", 2, obstacles.size)
-        // 太阳/云在右上，花枝在右下
-        assertTrue(obstacles[0].left > outer.width() * 0.75f && obstacles[0].top == 0f)
-        assertTrue(obstacles[1].top > outer.height() * 0.75f && obstacles[1].right == outer.width())
+        assertEquals("装饰已去除，不再登记障碍块", 0, obstacles.size)
     }
 
     @Test

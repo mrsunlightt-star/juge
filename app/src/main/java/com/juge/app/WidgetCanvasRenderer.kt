@@ -142,7 +142,7 @@ object WidgetCanvasRenderer {
         return bitmap
     }
 
-    // 风格缩略图缓存：UI 里「经典/萌宠/明信片/插画」四行一共 20+ 张缩略图，
+    // 风格缩略图缓存：UI 里「经典/可爱活泼/明信片/插画」四行一共 20+ 张缩略图，
     // 每张都是一次完整的 Canvas 渲染（含解码素材、画纹理）。
     // 没有这层缓存时，每次打开面板所有缩略图一起在 Dispatchers.Default 上从零重画，
     // 表现为「先空白 1~2 秒再逐个补齐」。
@@ -201,7 +201,8 @@ object WidgetCanvasRenderer {
     // v47：新增小猫咪 / 暗夜精灵（新 presetId，旧缓存里没有它们）
     // v48：蓝色便签去掉右上角带问号的信息钮
     // v49：新增 5 号卡片（新 presetId，旧缓存里没有它）
-    private const val THUMB_DISK_VERSION = 49
+    // v50：便签去底部图标、奶油闹钟去装饰、福字恢复黑色；下架小黑
+    private const val THUMB_DISK_VERSION = 50
     private const val THUMB_DISK_DIR = "widget_thumbs"
 
     /** 缩略图 tmp 30 分钟后视为写盘中断的残留（正常 compress + rename 远用不了这么久） */
@@ -471,7 +472,8 @@ object WidgetCanvasRenderer {
     // v41：新增小猫咪 / 暗夜精灵（新 presetId，旧缓存里没有它们）
     // v42：蓝色便签去掉右上角带问号的信息钮
     // v43：新增 5 号卡片（新 presetId，旧缓存里没有它）
-    private const val PREVIEW_DISK_VERSION = 43
+    // v44：便签去底部图标、奶油闹钟去装饰、福字恢复黑色；下架小黑
+    private const val PREVIEW_DISK_VERSION = 44
     private const val PREVIEW_DISK_DIR = "widget_previews"
     private const val PREVIEW_DISK_MAX_FILES = 16
 

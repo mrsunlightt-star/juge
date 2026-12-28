@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 福（`p_fu`）：设计稿是 258×133 画布，白色 250×125 卡片左侧带朱砂底米白书法「福」字块，
+ * 福（`p_fu`）：设计稿是 258×133 画布，白色 250×125 卡片左侧带朱砂底黑色书法「福」字块，
  * 右侧留白排正文。纯代码绘制（路线 A），书法轮廓是矢量 `fu_calligraphy`。
  */
 @RunWith(RobolectricTestRunner::class)
@@ -130,7 +130,7 @@ class FuCardStyleTest {
     }
 
     @Test
-    fun `渲染出白卡朱砂福块与米白书法且卡外透明`() {
+    fun `渲染出白卡朱砂福块与黑色书法且卡外透明`() {
         val bitmap = render(250, 110, "生活不止眼前的苟且")
         try {
             val sx = bitmap.width / 250f
@@ -156,14 +156,14 @@ class FuCardStyleTest {
             )
 
             val glyph = FuCardRenderer.glyphRect(outer)
-            var light = 0
+            var dark = 0
             for (y in (glyph.top * sy).toInt() until (glyph.bottom * sy).toInt()) {
                 for (x in (glyph.left * sx).toInt() until (glyph.right * sx).toInt()) {
                     val c = bitmap.getPixel(x, y)
-                    if (Color.alpha(c) == 255 && Color.red(c) > 225 && Color.green(c) > 220 && Color.blue(c) > 180) light++
+                    if (Color.alpha(c) == 255 && Color.red(c) < 70 && Color.green(c) < 70 && Color.blue(c) < 70) dark++
                 }
             }
-            assertTrue("福块内应画上米白书法字形，实际 $light", light > 300)
+            assertTrue("福块内应画上黑色书法字形，实际 $dark", dark > 300)
         } finally {
             bitmap.recycle()
         }

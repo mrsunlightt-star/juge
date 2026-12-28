@@ -78,7 +78,7 @@ internal enum class StyleFilter(val label: String) {
     ALL("全部"),
     CLASSIC("经典"),
     POSTCARD("明信片"),
-    PET("萌宠"),
+    PET("可爱活泼"),
     FREE("免费"),
 }
 

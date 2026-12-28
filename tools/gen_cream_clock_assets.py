@@ -8,7 +8,7 @@
   tools/design/clock_dial.svg         表盘插画（1024×1024）
   tools/design/clock_hand_hour.svg    时针（1024×1024，12 点方向）
   tools/design/clock_hand_minute.svg  分针（1024×1024，12 点方向）
-  tools/design/clock_decor.svg        整卡装饰层（2048×1024 透明）：内虚线框、分隔线、太阳/云、花枝、星星
+  tools/design/clock_decor.svg        整卡装饰层（2048×1024 透明）：内虚线框、竖向虚线分隔与两端菱形
   app/src/main/res/drawable-nodpi/clock_dial.webp         表盘
   app/src/main/res/drawable-nodpi/clock_hand_hour.webp    时针
   app/src/main/res/drawable-nodpi/clock_hand_minute.webp  分针
@@ -200,43 +200,9 @@ def hand_svg(kind):
 CW, CH = 2048, 1024
 
 
-def leaf(cx, cy, length, width, rot, fill="#A6D8B6"):
-    return (f'<g transform="translate({cx} {cy}) rotate({rot})">'
-            f'<path d="M 0,0 C {length * 0.25:.1f},{-width} {length * 0.7:.1f},{-width} {length},0 '
-            f'C {length * 0.7:.1f},{width} {length * 0.25:.1f},{width} 0,0 Z" fill="{fill}"/>'
-            f'<path d="M {length * 0.1:.1f},0 L {length * 0.84:.1f},0" stroke="#FFFFFF" stroke-width="3.5" opacity="0.5" stroke-linecap="round"/></g>')
-
-
-def daisy(cx, cy, r, petals=8, rot=0, petal="#FFFDF8"):
-    out = [f'<g transform="translate({cx} {cy}) rotate({rot})">']
-    for i in range(petals):
-        a = 360.0 * i / petals
-        out.append(f'<g transform="rotate({a})"><ellipse cx="0" cy="{-r * 0.58:.1f}" rx="{r * 0.36:.1f}" ry="{r * 0.5:.1f}" '
-                   f'fill="{petal}" stroke="#EAD6C0" stroke-width="{max(1.5, r * 0.035):.1f}"/></g>')
-    out.append(f'<circle cx="0" cy="0" r="{r * 0.34:.1f}" fill="#F8C75C" stroke="#E7A93E" stroke-width="{max(1.5, r * 0.03):.1f}"/>')
-    out.append("</g>")
-    return "".join(out)
-
-
-def sparkle(cx, cy, s, color="#F4C35C", op=1.0):
-    return (f'<path transform="translate({cx} {cy})" d="M 0,{-s} C {s * 0.16},{-s * 0.2} {s * 0.2},{-s * 0.16} {s},0 '
-            f'C {s * 0.2},{s * 0.16} {s * 0.16},{s * 0.2} 0,{s} C {-s * 0.16},{s * 0.2} {-s * 0.2},{s * 0.16} {-s},0 '
-            f'C {-s * 0.2},{-s * 0.16} {-s * 0.16},{-s * 0.2} 0,{-s} Z" fill="{color}" opacity="{op}"/>')
-
-
 def decor_svg():
-    defs = '''
-<defs>
-  <radialGradient id="gSun" cx="36%" cy="30%" r="82%">
-    <stop offset="0" stop-color="#FFF0B0"/>
-    <stop offset="0.55" stop-color="#FFD163"/>
-    <stop offset="1" stop-color="#F4B543"/>
-  </radialGradient>
-  <filter id="fSoft" x="-40%" y="-40%" width="180%" height="180%">
-    <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#9A7448" flood-opacity="0.22"/>
-  </filter>
-</defs>
-'''
+    # 装饰层只保留内虚线框与竖向虚线分隔（含两端金色菱形）。
+    # 太阳 / 云 / 花枝 / 星星已按产品要求去除，避免在正文区造成多余装饰与障碍块。
     parts = []
     # 内虚线框（离卡边 30px，圆角比卡面小 30px）
     parts.append(f'<rect x="30" y="30" width="{CW - 60}" height="{CH - 60}" rx="42" fill="none" stroke="#E8C791" '
@@ -246,45 +212,7 @@ def decor_svg():
                  'stroke-linecap="round" stroke-dasharray="14 16"/>')
     parts.append('<rect x="835" y="132" width="18" height="18" rx="4" fill="#F2C66A" transform="rotate(45 844 141)"/>')
     parts.append('<rect x="835" y="876" width="18" height="18" rx="4" fill="#F2C66A" transform="rotate(45 844 885)"/>')
-    # 右上太阳
-    scx, scy, sr = 1876, 152, 58
-    parts.append('<g filter="url(#fSoft)">')
-    for i in range(8):
-        a = math.radians(i * 45 + 22.5)
-        x1, y1 = scx + math.cos(a) * 82, scy + math.sin(a) * 82
-        x2, y2 = scx + math.cos(a) * 110, scy + math.sin(a) * 110
-        parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#F6C45B" '
-                     f'stroke-width="13" stroke-linecap="round"/>')
-    parts.append(f'<circle cx="{scx}" cy="{scy}" r="{sr}" fill="url(#gSun)"/>')
-    parts.append(f'<path d="M {scx - 34},{scy - 12} A 36,36 0 0 1 {scx - 8},{scy - 32}" fill="none" stroke="#FFF3C9" '
-                 f'stroke-width="8" stroke-linecap="round" opacity="0.9"/>')
-    parts.append("</g>")
-    # 云朵
-    parts.append('<g filter="url(#fSoft)">'
-                 '<ellipse cx="1676" cy="206" rx="38" ry="30" fill="#FFFFFF"/>'
-                 '<ellipse cx="1720" cy="188" rx="46" ry="40" fill="#FFFFFF"/>'
-                 '<ellipse cx="1764" cy="208" rx="34" ry="28" fill="#FFFFFF"/>'
-                 '<rect x="1638" y="200" width="158" height="36" rx="18" fill="#FFFFFF"/>'
-                 "</g>")
-    # 右下花枝
-    parts.append('<g filter="url(#fSoft)">')
-    parts.append('<path d="M 1852,986 C 1870,940 1890,900 1922,858" fill="none" stroke="#8CC9A2" stroke-width="9" stroke-linecap="round"/>')
-    parts.append(leaf(1874, 950, 86, 24, -158))
-    parts.append(leaf(1896, 916, 78, 22, -28, "#B7E1C4"))
-    parts.append(leaf(1908, 884, 72, 20, -150, "#93CEAB"))
-    parts.append(leaf(1934, 850, 76, 22, -22, "#B7E1C4"))
-    parts.append(daisy(1878, 902, 42, 8, 8))
-    parts.append(daisy(1960, 868, 28, 8, 20, "#FFF9EC"))
-    parts.append(daisy(1928, 958, 22, 8, -10, "#FFF9EC"))
-    parts.append("</g>")
-    # 星星与小圆点（都在正文安全区之外：x < 901 或 y > 850 或右上装饰角落）
-    parts.append(sparkle(890, 254, 17))
-    parts.append(sparkle(936, 300, 8))
-    parts.append(sparkle(896, 830, 11))
-    parts.append(sparkle(948, 866, 7))
-    parts.append('<circle cx="872" cy="470" r="4" fill="#F2C66A" opacity="0.8"/>')
-    parts.append(sparkle(1988, 286, 9, "#F4C35C", 0.85))
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{CW}" height="{CH}" viewBox="0 0 {CW} {CH}">{defs}{"".join(parts)}</svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{CW}" height="{CH}" viewBox="0 0 {CW} {CH}">{"".join(parts)}</svg>'
 
 
 # ---------- 栅格化 / 颜色外扩 / WebP ----------

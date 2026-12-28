@@ -9,7 +9,7 @@ import com.juge.app.R
 import kotlin.math.roundToInt
 
 /**
- * 便签：浅黄圆角卡 + 上下两排灰蓝图标（返回 / 更多 / 清单 / 相机 / 调色板 / 编辑）。
+ * 便签：浅黄圆角卡 + 顶部两枚灰蓝图标（返回 / 更多）。
  *
  * 设计稿 `便签.svg`（254×129 画布）实测：
  * - 卡面：`<rect x=2 y=1 width=250 height=125 rx=5 fill=#FFF1AB>`，左右各留 2px、
@@ -18,9 +18,8 @@ import kotlin.math.roundToInt
  *   + 25% 黑，`feComposite operator=out` 只落在卡面外沿；
  * - 顶部图标：左上返回箭头 x 11.6~21.341 / y 4.052~11.948，
  *   右上圆形更多钮 x 233.92~244.08 / y 5.111~14.597；
- * - 底部图标：清单 x 20~33.006 / y 111.5~122.5、相机 x 83.938~97.062 / y 112~123.5、
- *   调色板 x 158.824~170.179 / y 111.913~123.83、编辑 x 220.607~232.393 / y 112.5~123.5；
- *   六枚图标均为 #948E8E，由 `tools/svg_to_vectordrawable.py` 从设计稿导出为 `note_*` 矢量。
+ *   两枚图标均为 #948E8E，由 `tools/svg_to_vectordrawable.py` 从设计稿导出为 `note_*` 矢量。
+ * - 底部四枚图标（清单 / 相机 / 调色板 / 编辑）已按产品要求去除，正文安全区相应向下延伸。
  *
  * 走路线 A：卡面与投影由本渲染器按设计稿比例现画，没有整卡素材。
  * 卡面底色跟「小组件背景颜色」与「背景不透明度」走（默认 #FFF1AB）；
@@ -43,10 +42,10 @@ internal object NoteRenderer {
     private const val SHADOW_COLOR = 0x40000000
 
     /**
-     * 六枚图标：资源名 + 相对卡面边缘的偏移 / 尺寸（设计稿 px） + 贴靠的角。
+     * 两枚顶部图标：资源名 + 相对卡面边缘的偏移 / 尺寸（设计稿 px） + 贴靠的角。
      *
-     * 顶部两枚贴卡面上沿（左上 / 右上），底部四枚贴卡面下沿；
-     * 横向偏移按卡面宽度等比缩放，保持图标在 4×2 与 4×4 下都不变形、不飘出卡面。
+     * 均贴卡面上沿（左上 / 右上）；横向偏移按卡面宽度等比缩放，
+     * 保持图标在 4×2 与 4×4 下都不变形、不飘出卡面。
      */
     private data class Icon(
         val resId: Int,
@@ -65,30 +64,18 @@ internal object NoteRenderer {
         // 更多：卡面右上（252 - 244.08 = 7.92，y 5.111 - 1 = 4.111）
         Icon(R.drawable.note_more, edge = 7.92f, top = 4.111f, width = 10.16f, height = 9.486f,
             anchorRight = true, anchorBottom = false),
-        // 清单：卡面左下（x 20 - 2 = 18，126 - 122.5 = 3.5）
-        Icon(R.drawable.note_checklist, edge = 18f, top = 3.5f, width = 13.006f, height = 11f,
-            anchorRight = false, anchorBottom = true),
-        // 相机：卡面底部（x 83.938 - 2 = 81.938，126 - 123.5 = 2.5）
-        Icon(R.drawable.note_camera, edge = 81.938f, top = 2.5f, width = 13.124f, height = 11.5f,
-            anchorRight = false, anchorBottom = true),
-        // 调色板：卡面底部（x 158.824 - 2 = 156.824，126 - 123.83 = 2.17）
-        Icon(R.drawable.note_palette, edge = 156.824f, top = 2.17f, width = 11.355f, height = 11.917f,
-            anchorRight = false, anchorBottom = true),
-        // 编辑：卡面右下（252 - 232.393 = 19.607，126 - 123.5 = 2.5）
-        Icon(R.drawable.note_edit, edge = 19.607f, top = 2.5f, width = 11.786f, height = 11f,
-            anchorRight = true, anchorBottom = true),
     )
 
     /**
-     * 正文安全区：上下两排图标之间的卡面留白。
+     * 正文安全区：顶部两枚图标下方、卡面内的整片留白。
      *
-     * 顶部图标（更多钮）下沿在 y=14.597、底部图标（清单）上沿在 y=111.5，正文从 y=21 起排、
-     * 下沿停在 y=107（与底部图标留 4.5px），左右各留 14px 呼吸位（x 16~238）。
+     * 顶部图标（更多钮）下沿在 y=14.597，正文从 y=21 起排；底部图标已去除，
+     * 下沿延伸到 y=121（距卡面下沿 5px），左右各留 14px 呼吸位（x 16~238）。
      */
     private const val TEXT_LEFT = 16f / CANVAS_WIDTH
     private const val TEXT_TOP = 21f / CANVAS_HEIGHT
     private const val TEXT_RIGHT = 238f / CANVAS_WIDTH
-    private const val TEXT_BOTTOM = 107f / CANVAS_HEIGHT
+    private const val TEXT_BOTTOM = 121f / CANVAS_HEIGHT
 
     const val TEXT_BOTTOM_PADDING_DP = 4f
 
@@ -100,7 +87,7 @@ internal object NoteRenderer {
         outerRect.top + outerRect.height() * (CARD_RECT[3] / CANVAS_HEIGHT),
     )
 
-    /** 六枚图标的矩形（与 [ICONS] 同序：返回、更多、清单、相机、调色板、编辑） */
+    /** 两枚顶部图标的矩形（与 [ICONS] 同序：返回、更多） */
     fun iconRects(outerRect: RectF): List<RectF> {
         val card = cardRect(outerRect)
         val scale = card.width() / CARD_WIDTH_PX
@@ -121,7 +108,7 @@ internal object NoteRenderer {
         }
     }
 
-    /** 正文安全区（上下图标行之间） */
+    /** 正文安全区（顶部图标行以下、卡面下沿以上） */
     fun textRect(outerRect: RectF): RectF = RectF(
         outerRect.left + outerRect.width() * TEXT_LEFT,
         outerRect.top + outerRect.height() * TEXT_TOP,
@@ -188,7 +175,7 @@ internal object NoteRenderer {
             if (!scene.bgFromCache) bg.recycle()
         }
 
-        // 4. 六枚灰蓝图标：保留设计稿颜色，不随卡面底色染色
+        // 4. 两枚顶部灰蓝图标：保留设计稿颜色，不随卡面底色染色
         val rects = iconRects(outer)
         ICONS.forEachIndexed { index, icon ->
             val drawable = ContextCompat.getDrawable(scene.context, icon.resId) ?: return@forEachIndexed

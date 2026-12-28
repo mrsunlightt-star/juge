@@ -63,8 +63,10 @@ android {
         // 版本号必须在每次发版前递增：商店按 versionCode 判断新包，官网的
         // 「风格 / 形状 / 字体」数量文案也要与这一版安装包同步。
         // 2026-12-26：教程与常见问题测试包。手机已装 versionCode 6，顺延到 7 以支持覆盖安装。
-        versionCode = 7
-        versionName = "1.4.0"
+        // 2026-12-28：风格收口版（便签去底部图标、奶油闹钟去多余装饰、福字恢复到黑色、
+        // 下架小黑、暗夜精灵转免费并前置、分类改名可爱活泼）。顺延到 8 以支持覆盖安装。
+        versionCode = 8
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
