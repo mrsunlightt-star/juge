@@ -137,7 +137,7 @@ internal object WidgetStyleCatalog {
             letterSpacing = 0.03f,
             authorSignature = "—— 教室黑板"
         ), // 36. 教室黑板 (PRO)
-        // 书香书架 (PRO)：书架本身就是组件——顶部一排彩色书脊立在横板上，底部米色摘录面板承载正文。
+        // 书架 (PRO)：书架本身就是组件——顶部一排彩色书脊立在横板上，底部米色摘录面板承载正文。
         // 四周保持透明（无底色/描边/投影），摘录面板与文字区域一起随组件尺寸缩放
         WidgetStyle(
             presetId = "p_bookshelf",
@@ -156,8 +156,8 @@ internal object WidgetStyleCatalog {
             cardBorderWidthDp = 0f,
             lineSpacingMultiplier = 1.00f,
             letterSpacing = 0.00f,
-            authorSignature = "—— 书香书架"
-        ), // 37. 书香书架 (PRO)
+            authorSignature = "—— 书架"
+        ), // 37. 书架 (PRO)
         // 天气盒子 (免费)：白色盒体正面挖出一个内凹的方形小腔，腔底是蓝天微缩城市
         // （云/太阳/楼群），腔体四周留白即正文区。盒体、腔体内凹的暗角与高光全部由
         // 渲染器按当前组件尺寸现算，素材只是腔底那一块画面，因此 4×2 / 4×4 都不会拉伸。
@@ -1081,7 +1081,7 @@ internal object WidgetStyleCatalog {
     // 与插图素材项同排展示，排在插图之前。缩略图统一 180×96 外框，
     // 内容按各自 bestDisplaySize 等比（见 presetThumbnailSize），4×4 款不再被压扁。
     val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
-        "书香书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
+        "书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
         // 帖文：2026-12-06 新增的代码绘制明信片，2026-12-18 按 1218 稿放大头像并移除分隔线，
         // 2026-12-23 按 1223 稿改为直角卡面、缩小底部图标并降低次要图标透明度。
         // 卡面、头像与底部动作栏
@@ -1160,7 +1160,7 @@ internal object WidgetStyleCatalog {
         "p_fluffy_dog" to "毛绒小狗",
         "p_blue_note" to "蓝色便签",
         "p_classroom_blackboard" to "教室黑板",
-        "p_bookshelf" to "书香书架",
+        "p_bookshelf" to "书架",
         "p_weather_box" to "天气盒子",
         "p_winter_palace" to "雪落宫墙",
         "p_deep_sea" to "深海鲸歌",

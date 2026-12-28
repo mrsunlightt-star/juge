@@ -14,7 +14,7 @@ import com.juge.app.WidgetCanvasRenderer.render
  */
 internal object BookshelfRenderer {
 
-    // 书香书架纵向几何：书籍区（书脊 + 横板）高度固定为 dp，不随组件变高而拉伸，
+    // 书架纵向几何：书籍区（书脊 + 横板）高度固定为 dp，不随组件变高而拉伸，
     // 组件多出来的高度全部留给下方摘录面板，因此尺寸变大时只有文本区域变大。
     // 组件高度不足时优先压缩书籍区，保证面板至少能显示正文。
     const val SHELF_BOOK_BAND_HEIGHT_DP = 90f // 组件顶部到横板上沿
@@ -64,16 +64,16 @@ internal object BookshelfRenderer {
         // 亮色书脊仍由 isLightSpine 改用深色书名保持对比。
         ShelfBook("活着", 0xFF4A4642.toInt(), 0.86f),
         ShelfBook("围城", 0xFF3F566E.toInt(), 0.77f),
-        ShelfBook("百年孤独", 0xFF405C4B.toInt(), 0.92f),
-        ShelfBook("小王子", 0xFFC99A45.toInt(), 0.76f, highlighted = true),
-        ShelfBook("人间失格", 0xFF7A4A45.toInt(), 0.82f),
-        ShelfBook("月亮与六便士", 0xFF8FA6B8.toInt(), 0.80f),
+        ShelfBook("我的团长我的团", 0xFF405C4B.toInt(), 0.92f),
+        ShelfBook("乡土中国", 0xFFC99A45.toInt(), 0.76f, highlighted = true),
+        ShelfBook("毛泽东选集", 0xFF7A4A45.toInt(), 0.82f),
+        ShelfBook("白鹿原", 0xFF8FA6B8.toInt(), 0.80f),
         ShelfBook("平凡的世界", 0xFF9A5349.toInt(), 0.92f),
         ShelfBook("三体", 0xFF3A4F6E.toInt(), 0.87f),
-        ShelfBook("解忧杂货店", 0xFFB9784F.toInt(), 0.80f),
-        ShelfBook("追风筝的人", 0xFF4E7A63.toInt(), 0.91f),
+        ShelfBook("亮剑", 0xFFB9784F.toInt(), 0.80f),
+        ShelfBook("遥远的救世主", 0xFF4E7A63.toInt(), 0.91f),
         ShelfBook("城南旧事", 0xFFB98A94.toInt(), 0.72f),
-        ShelfBook("瓦尔登湖", 0xFF5C7A4E.toInt(), 0.92f),
+        ShelfBook("百年孤独", 0xFF5C7A4E.toInt(), 0.92f),
         ShelfBook("红楼梦", 0xFF5C4F7A.toInt(), 0.93f)
     )
 
@@ -85,7 +85,7 @@ internal object BookshelfRenderer {
         return luminance > 0.62f
     }
 
-    // 书香书架：书架本身就是组件，四周保持透明（不画底色/描边/投影、不做形状裁切），
+    // 书架：书架本身就是组件，四周保持透明（不画底色/描边/投影、不做形状裁切），
     // 只有横板与底部米色摘录面板是可着色区域，两者都按位图比例绘制，随组件尺寸一起缩放
     fun drawBookshelfChrome(
         canvas: Canvas,
@@ -111,7 +111,7 @@ internal object BookshelfRenderer {
             color = Color.parseColor("#C2BBB0")
         })
 
-        // 2. 书脊：13 本书按不同高度比例铺满书架宽度，其中「小王子」作为重点书目带浅色描边。
+        // 2. 书脊：13 本书按不同高度比例铺满书架宽度，其中「乡土中国」作为重点书目带浅色描边。
         // 最高一本由固定的书籍区高度决定，因此组件变高时书脊尺寸保持不变
         val booksLeft = fx + fw * SHELF_BOOKS_LEFT_RATIO
         val booksRight = fx + fw * SHELF_BOOKS_RIGHT_RATIO
@@ -155,7 +155,7 @@ internal object BookshelfRenderer {
             val topPadding = (bookHeight * 0.07f).coerceAtLeast(2f * densityScale)
             val availableHeight = (bookHeight - topPadding * 2f).coerceAtLeast(1f)
             val textSize = minOf(bookWidth * 0.60f, availableHeight / (title.length * BOOK_TITLE_LINE_STEP_RATIO))
-                .coerceAtLeast(5f * densityScale)
+                .coerceAtLeast(2f * densityScale)
             titlePaint.textSize = textSize
             titlePaint.color = if (isLightSpine(book.color)) Color.parseColor("#2B2B2B") else Color.WHITE
             val centerX = (left + right) / 2f
@@ -179,7 +179,7 @@ internal object BookshelfRenderer {
         )
     }
 
-    // 书香书架横板上沿的纵向位置：书籍区高度固定为 SHELF_BOOK_BAND_HEIGHT_DP，
+    // 书架横板上沿的纵向位置：书籍区高度固定为 SHELF_BOOK_BAND_HEIGHT_DP，
     // 组件不够高时压缩书籍区，优先保证摘录面板的最小高度
     fun bookshelfShelfTop(fy: Float, fh: Float, densityScale: Float): Float {
         val reserved = (SHELF_PANEL_MIN_HEIGHT_DP + SHELF_PANEL_GAP_DP + SHELF_PANEL_BOTTOM_MARGIN_DP + SHELF_BOARD_HEIGHT_DP) * densityScale

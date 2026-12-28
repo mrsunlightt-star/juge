@@ -166,7 +166,7 @@
 | **③ 素材** | 有没有图、图的透明处理方式 | 无素材 / 整幅抠图 / 实景照片不抠 |
 | **④ 文字落点** | 正文压在哪个区域 | 留白区、避开装饰（见 §6） |
 
-举例，用四要素描述「书香书架」：
+举例，用四要素描述「书架」：
 
 > 路线 A（纯代码，无素材）；形状 `BOOKSHELF`；顶部彩色书脊立在横板上、底部是米色摘录面板，装饰按卡片矩形等比现画；文字落在底部面板的留白区内（见 §6）。
 
@@ -203,8 +203,8 @@
 | `lineSpacingMultiplier` / `letterSpacing` | 行距 / 字距 | 个性定制页「文本内容与字形定制」可调：行距 0.5–3.0x 步进器、字间距 0–0.5em 步进器（字距单位是 `Paint.letterSpacing` 的 em） |
 
 > 2026-12-28：除「拟真报纸风」保持现状外，其余 39 款预设都补齐了默认
-> `lineSpacingMultiplier` / `letterSpacing`；纯色圆角、蓝色便签、书香书架、悬浮直角
-> 四款由系统默认字体改为霞鹜文楷（书香书架 17sp）。新增预设时必须同时声明这两项。
+> `lineSpacingMultiplier` / `letterSpacing`；纯色圆角、蓝色便签、书架、悬浮直角
+> 四款由系统默认字体改为霞鹜文楷（书架 17sp）。新增预设时必须同时声明这两项。
 
 ### 2.2 免费与会员
 
@@ -230,7 +230,7 @@
 | 拟物撕纸 | `generateTornPath()` 用固定种子 `TORN_SEED=42` 生成锯齿边 + `PAPER` 纹理 |
 | 复古手账 | 内缩卡片 + `drawTape()` 在左上/右下角画两条半透明胶带 |
 | 蓝色便签 | `drawBlueNoteChrome()`：顶部 NOTE 区 + 底部米白手写签条（含英文手写；右上信息钮 2026-12-23 已删除） |
-| 书香书架 | `drawBookshelfChrome()`：顶部彩色书脊立在横板上 + 底部米色摘录面板 |
+| 书架 | `drawBookshelfChrome()`：顶部彩色书脊立在横板上 + 底部米色摘录面板 |
 | 钉一下 | `DingdingRenderer.drawChrome()`：赭石圆角外框（#B07A4A）+ 浅灰内卡面（#F6F6F6，可换色）+ 左上角红色图钉矢量 `dingding_pin` + 10% 黑卡面投影（σ=2，原橙色光晕已去掉） |
 | 便签 | `NoteRenderer.drawChrome()`：浅黄 #FFF1AB 圆角卡（可换色、可换背景图）+ 卡外轻投影 + 两枚顶部灰蓝矢量图标 `note_back` / `note_more`（返回 / 更多；底部四枚已去除） |
 > 路线 A 的完整名单见 §4 表里「路线 = A」的行（当前 12 条）。
@@ -328,7 +328,7 @@
 | 4 |毛绒小狗 | `p_fluffy_dog` | SPLIT_CARD_HORIZONTAL | C | `fluffy_dog` | PRO |
 | 5 |蓝色便签 | `p_blue_note` | BLUE_NOTE | A | — | PRO |
 | 6 |教室黑板 | `p_classroom_blackboard` | CLASSROOM_BLACKBOARD | B | `classroom_blackboard` | PRO |
-| 7 |书香书架 | `p_bookshelf` | BOOKSHELF | A | — | PRO |
+| 7 |书架 | `p_bookshelf` | BOOKSHELF | A | — | PRO |
 | 8 |天气盒子 | `p_weather_box` | WEATHER_BOX | B | `weather_box_cavity` | **免费** |
 | 9 |雪落宫墙 | `p_winter_palace` | WINTER_PALACE | B | `winter_frame` | PRO |
 | 10 |深海鲸歌 | `p_deep_sea` | DEEP_SEA | B | `deepsea_frame` | PRO |
@@ -369,7 +369,7 @@
 | 列表 | 界面标题 | 内容（当前） |
 | --- | --- | --- |
 | `POSTCARD_LEADING_PRESETS` | 明信片风格（**行首**的整幅贴图，唯一的免费款） | 天气盒子（1 条） |
-| `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书香书架、帖文、撕边照片卡（3 条） |
+| `POSTCARD_CODE_PRESETS` | 明信片风格（代码绘制的大卡） | 书架、帖文、撕边照片卡（3 条） |
 | `POSTCARD_RENDERED_PRESETS` | 明信片风格（按真实渲染的场景卡） | 雪落宫墙、深海鲸歌、画中世界、3 号卡片、放风筝的小女孩、落霞与孤鹜齐飞（6 条） |
 | `ILLUSTRATION_PRESETS` | 明信片风格（插图素材） | 1 张插图的 `资源名 → 展示名` 映射 |
 

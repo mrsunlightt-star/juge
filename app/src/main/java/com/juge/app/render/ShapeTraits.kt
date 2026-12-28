@@ -35,7 +35,7 @@ internal enum class ShapeFamily {
     /** 彩色便签：蓝紫圆角卡面 + 左上角矢量「#1」（卡面外侧留投影透明边） */
     COLOR_NOTE,
 
-    /** 书香书架：顶部书脊横板 + 底部米色摘录面板 */
+    /** 书架：顶部书脊横板 + 底部米色摘录面板 */
     BOOKSHELF,
 
 

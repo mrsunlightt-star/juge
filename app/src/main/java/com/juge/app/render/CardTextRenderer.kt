@@ -232,7 +232,7 @@ internal object CardTextRenderer {
                 TextBox(paddingLeft, textWidth, targetHeight * 0.12f, targetHeight * 0.70f)
             }
             WidgetShape.BOOKSHELF -> {
-                // 书香书架：正文落在底部米色摘录面板内。书籍区高度固定，面板吃掉组件多出来的高度，
+                // 书架：正文落在底部米色摘录面板内。书籍区高度固定，面板吃掉组件多出来的高度，
                 // 因此组件变高时只有文本区域变大（面板与正文区域用同一个面板矩形，保证文字不越界）
                 val panel = bookshelfPanelRect(outerRect, densityScale)
                 val textPadX = SHELF_PANEL_TEXT_PAD_X_DP * densityScale

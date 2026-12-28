@@ -127,7 +127,7 @@ internal fun PostcardPresetsRow(
                 )
             }
 
-            // 代码绘制的大卡（书香书架）排在插图素材之前：
+            // 代码绘制的大卡（书架）排在插图素材之前：
             // 组件内容在渲染时按画布自适应重排，避免一行内宽窄不一
             WidgetStyle.POSTCARD_CODE_PRESETS.forEach { (presetName, preset) ->
                 // 选中态优先比 presetId：这组里的「撕边照片卡」带一张**兜底素材**
@@ -176,7 +176,7 @@ internal fun PostcardPresetsRow(
 /**
  * 明信片行「代码绘制」组的选中判定。
  *
- * 这组里混着两种形态：书香书架没有素材，
+ * 这组里混着两种形态：书架没有素材，
  * 而**撕边照片卡**带一张兜底素材（`presetImageResName = "tear_photo"`，
  * 只在用户没换图时当照片用）。因此不能再拿「没有素材名」当判据——
  * 那会让撕边照片卡套用后一格都不亮。有 presetId 就先比 presetId，

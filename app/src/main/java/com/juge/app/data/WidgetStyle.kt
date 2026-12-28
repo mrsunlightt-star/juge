@@ -112,7 +112,7 @@ enum class WidgetShape(val displayName: String) {
     SPLIT_CARD_HORIZONTAL("左右分割明信片"),
     BLUE_NOTE("蓝色便签"),
     CLASSROOM_BLACKBOARD("教室黑板"),
-    BOOKSHELF("书香书架"),
+    BOOKSHELF("书架"),
     WEATHER_BOX("天气盒子"),
     WINTER_PALACE("雪落宫墙"),
     DEEP_SEA("深海鲸歌"),

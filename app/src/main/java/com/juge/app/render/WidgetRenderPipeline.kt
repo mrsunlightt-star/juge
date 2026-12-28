@@ -406,7 +406,7 @@ internal object WidgetRenderPipeline {
             ShapeFamily.CLOCK -> ClockRenderer.drawChrome(scene)
             // 帖文：白卡 + 32×33 顶部头像栏 + 底部点赞 / 评论 / 收藏 / 分享图标
             ShapeFamily.POST -> PostRenderer.drawChrome(scene)
-            // 书香书架：顶部彩色书脊立在横板上，底部米色摘录面板
+            // 书架：顶部彩色书脊立在横板上，底部米色摘录面板
             ShapeFamily.BOOKSHELF -> drawBookshelfChrome(
                 scene.canvas, scene.outerRect, scene.densityScale, scene.style, scene.context
             )

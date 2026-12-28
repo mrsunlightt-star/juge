@@ -142,7 +142,7 @@ internal fun WidgetStyle.withCroppedBackgroundImage(path: String): WidgetStyle =
  */
 internal fun canAdjustCardCorner(shape: WidgetShape): Boolean =
     shape != WidgetShape.ELLIPSE &&
-        // 书香书架本身就是组件、四周透明，没有外框可调圆角
+        // 书架本身就是组件、四周透明，没有外框可调圆角
         shape != WidgetShape.BOOKSHELF &&
         shape != WidgetShape.TORN_PAPER &&
         // 以下全部在渲染层强制直角：整幅插画/自带框角的素材，裁圆角会切掉剑身、竹框、毛毡框与头像条
