@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
 import com.juge.app.data.AppPrefs
+import com.juge.app.data.ImageScaleMode
 import com.juge.app.data.QuoteText
 import com.juge.app.data.UserColorPresets
 import com.juge.app.data.WidgetStyle
@@ -119,8 +120,8 @@ fun AdjustTabContent(
         }
     }
 
-    // 待裁剪图片也要跨重建：去相册选完图、回来时若 Activity 被系统回收，
-    // 用 remember 的话裁剪弹窗会凭空消失，用户得重新选一次。
+    // 选图后打开图片弹窗（裁切 / 适应 / 平铺 / 拉伸都在弹窗里选）：
+    // 用字符串保存 Uri，跨重建不丢弹窗
     var pendingCropUriString by rememberSaveable { mutableStateOf<String?>(null) }
     val pendingCropUri: Uri? = pendingCropUriString?.let(Uri::parse)
     val selectImageLauncher = rememberLauncherForActivityResult(
@@ -140,8 +141,10 @@ fun AdjustTabContent(
     // 颜色预设：内置色 + 用户自添加色；长按进入该栏的批量删除模式
     var fontColorPresets by remember { mutableStateOf(UserColorPresets.fontColors(context)) }
     var backgroundColorPresets by remember { mutableStateOf(UserColorPresets.backgroundColors(context)) }
+    var textBackgroundColorPresets by remember { mutableStateOf(UserColorPresets.textBackgroundColors(context)) }
     var showFontColorPicker by remember { mutableStateOf(false) }
     var showBackgroundColorPicker by remember { mutableStateOf(false) }
+    var showTextBackgroundColorPicker by remember { mutableStateOf(false) }
     var showBackgroundColorBlockedTip by remember { mutableStateOf(false) }
     // 色板删除模式：长按任一色块进入；点页面任意空白处退出（见下方 LazyColumn 的 pointerInput）
     var deleteColorSection by remember { mutableStateOf<ColorSection?>(null) }
@@ -370,6 +373,11 @@ fun AdjustTabContent(
                 onBackgroundColorBlocked = { showBackgroundColorBlockedTip = true },
                 deleteSection = deleteColorSection,
                 onDeleteSectionChange = { deleteColorSection = it },
+                textBackgroundColorPresets = textBackgroundColorPresets,
+                onRequestAddTextBackgroundColor = { showTextBackgroundColorPicker = true },
+                onDeleteTextBackgroundColor = {
+                    textBackgroundColorPresets = UserColorPresets.deleteTextBackgroundColor(context, it)
+                },
             )
         }
 
@@ -510,9 +518,12 @@ fun AdjustTabContent(
         onDismiss = {
             pendingCropUriString = null
         },
-        onCropped = { path ->
+        onConfirmed = { path, scaleMode ->
             // 旧背景图不在这里删：延后到新图真正落库时再删，避免用户中途取消后原图已丢
-            val newStyle = selectedStyle.withCroppedBackgroundImage(path)
+            val newStyle = selectedStyle.copy(
+                backgroundImagePath = path,
+                bgImageScaleMode = scaleMode,
+            )
             onStyleStateChange(newStyle)
             onStyleChange(selectedWidgetId, selectedReminderId, QuoteText(selectedContent, selectedSource), newStyle)
             pendingCropUriString = null
@@ -535,6 +546,22 @@ fun AdjustTabContent(
             existingPresets = backgroundColorPresets,
             onDismiss = { showBackgroundColorPicker = false },
         onNewColor = { backgroundColorPresets = UserColorPresets.addBackgroundColor(context, it) }
+    )
+
+    AddColorPresetDialog(
+        show = showTextBackgroundColorPicker,
+        title = "添加文字背景颜色预设",
+        // 当前是「无背景」（透明）时，取色弹窗从第一个不透明的内置色起步，
+        // 否则 HSV 面板会以黑色为起点，不像在调文字底色
+        initialColor = selectedStyle.textBackgroundColor.takeIf { android.graphics.Color.alpha(it) != 0 }
+            ?: android.graphics.Color.parseColor(
+                com.juge.app.data.ColorPresets.TEXT_BACKGROUND_COLORS.first {
+                    android.graphics.Color.alpha(android.graphics.Color.parseColor(it)) != 0
+                }
+            ),
+        existingPresets = textBackgroundColorPresets,
+        onDismiss = { showTextBackgroundColorPicker = false },
+        onNewColor = { textBackgroundColorPresets = UserColorPresets.addTextBackgroundColor(context, it) }
     )
 
     BackgroundColorBlockedDialog(
@@ -609,6 +636,7 @@ internal fun countChangedGroups(
         groups++
     }
     if (savedStyle.fontColor != currentStyle.fontColor ||
+        savedStyle.textBackgroundColor != currentStyle.textBackgroundColor ||
         savedStyle.backgroundColor != currentStyle.backgroundColor ||
         savedStyle.backgroundOpacity != currentStyle.backgroundOpacity ||
         savedStyle.gradientColors != currentStyle.gradientColors ||

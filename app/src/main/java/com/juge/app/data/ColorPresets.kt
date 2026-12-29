@@ -19,6 +19,21 @@ object ColorPresets {
         "#CFE4FA",
         "#D8EFD9"
     )
+
+    /**
+     * 文字背景色（逐行文字底色）预设。
+     *
+     * 首个是透明的「无」选项：样式默认就是透明（不画底色），用户选过颜色后要能
+     * 一键还原；其余四个是低饱和荧光笔色，压深色字仍清晰。透明项在色板里固定保留、
+     * 不参与长按删除（否则用户删掉后就再也回不到「无背景」）。
+     */
+    val TEXT_BACKGROUND_COLORS = listOf(
+        "#00000000",
+        "#FFF2A8",
+        "#FFD9E6",
+        "#CFE7FF",
+        "#D5F2D0"
+    )
 }
 
 /**
@@ -28,14 +43,19 @@ object ColorPresets {
 object UserColorPresets {
     private const val KEY_FONT = "user_font_color_presets"
     private const val KEY_BACKGROUND = "user_background_color_presets"
+    private const val KEY_TEXT_BACKGROUND = "user_text_background_color_presets"
     private const val KEY_FONT_HIDDEN = "hidden_font_color_presets"
     private const val KEY_BACKGROUND_HIDDEN = "hidden_background_color_presets"
+    private const val KEY_TEXT_BACKGROUND_HIDDEN = "hidden_text_background_color_presets"
 
     fun fontColors(context: Context): List<Int> =
         merge(context, KEY_FONT, KEY_FONT_HIDDEN, ColorPresets.FONT_COLORS)
 
     fun backgroundColors(context: Context): List<Int> =
         merge(context, KEY_BACKGROUND, KEY_BACKGROUND_HIDDEN, ColorPresets.BACKGROUND_COLORS)
+
+    fun textBackgroundColors(context: Context): List<Int> =
+        merge(context, KEY_TEXT_BACKGROUND, KEY_TEXT_BACKGROUND_HIDDEN, ColorPresets.TEXT_BACKGROUND_COLORS)
 
     fun addFontColor(context: Context, color: Int): List<Int> {
         addUserColor(context, KEY_FONT, KEY_FONT_HIDDEN, ColorPresets.FONT_COLORS, color)
@@ -47,6 +67,14 @@ object UserColorPresets {
         return backgroundColors(context)
     }
 
+    fun addTextBackgroundColor(context: Context, color: Int): List<Int> {
+        addUserColor(
+            context, KEY_TEXT_BACKGROUND, KEY_TEXT_BACKGROUND_HIDDEN,
+            ColorPresets.TEXT_BACKGROUND_COLORS, color,
+        )
+        return textBackgroundColors(context)
+    }
+
     fun deleteFontColor(context: Context, color: Int): List<Int> {
         delete(context, KEY_FONT, KEY_FONT_HIDDEN, ColorPresets.FONT_COLORS, color)
         return fontColors(context)
@@ -55,6 +83,14 @@ object UserColorPresets {
     fun deleteBackgroundColor(context: Context, color: Int): List<Int> {
         delete(context, KEY_BACKGROUND, KEY_BACKGROUND_HIDDEN, ColorPresets.BACKGROUND_COLORS, color)
         return backgroundColors(context)
+    }
+
+    fun deleteTextBackgroundColor(context: Context, color: Int): List<Int> {
+        delete(
+            context, KEY_TEXT_BACKGROUND, KEY_TEXT_BACKGROUND_HIDDEN,
+            ColorPresets.TEXT_BACKGROUND_COLORS, color,
+        )
+        return textBackgroundColors(context)
     }
 
     private fun merge(context: Context, userKey: String, hiddenKey: String, builtIns: List<String>): List<Int> {

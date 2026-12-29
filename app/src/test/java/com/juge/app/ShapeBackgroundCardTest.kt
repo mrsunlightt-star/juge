@@ -25,7 +25,7 @@ class ShapeBackgroundCardTest {
     val compose = createComposeRule()
 
     @Test
-    fun `已有背景图只保留更换和清除操作`() {
+    fun `已有背景图只保留更换和清除操作_显示方式收进选图弹窗`() {
         compose.setContent {
             MyApplicationTheme {
                 ShapeBackgroundCard(
@@ -43,11 +43,9 @@ class ShapeBackgroundCardTest {
 
         compose.onNodeWithText("更换图片").assertIsDisplayed()
         compose.onNodeWithText("清除背景图").assertIsDisplayed()
-        compose.onNodeWithText("调整裁切").assertDoesNotExist()
-
-        compose.onNodeWithText("图片填充模式").assertDoesNotExist()
-        listOf("平铺", "裁剪", "完整", "拉伸", "铺满").forEach { mode ->
-            compose.onNodeWithText(mode).assertDoesNotExist()
+        compose.onNodeWithText("图片显示方式").assertDoesNotExist()
+        listOf("裁切", "适应", "平铺", "拉伸", "调整裁切").forEach { label ->
+            compose.onNodeWithText(label).assertDoesNotExist()
         }
     }
 

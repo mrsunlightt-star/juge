@@ -115,6 +115,24 @@ internal object BgImageRenderer {
                     canvas.drawRect(rectF, tilePaint)
                 }
             }
+            ImageScaleMode.TILE_REPEAT -> {
+                // 平铺：按目标区域尺寸把整张图等比缩小到「两个方向至少能放两张」再重复，
+                // 避免高分辨率原图按原始像素铺时只显示左上角一角，也避免小图缩到看不见。
+                // 缩放比例相对 rectF 计算，因此结果与画布像素密度无关。
+                val tileScale = minOf(
+                    rectF.width() / (2f * processedBitmap.width.coerceAtLeast(1)),
+                    rectF.height() / (2f * processedBitmap.height.coerceAtLeast(1)),
+                )
+                val shader = BitmapShader(processedBitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+                shader.setLocalMatrix(android.graphics.Matrix().apply {
+                    setScale(tileScale, tileScale)
+                    postTranslate(rectF.left, rectF.top)
+                })
+                val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                tilePaint.shader = shader
+                tilePaint.alpha = (style.backgroundOpacity * 255).toInt().coerceIn(0, 255)
+                canvas.drawRect(rectF, tilePaint)
+            }
         }
 
         if (processedBitmap != bitmap) {

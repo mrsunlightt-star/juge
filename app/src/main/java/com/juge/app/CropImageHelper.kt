@@ -29,12 +29,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.juge.app.data.ImageScaleMode
 import com.juge.app.ui.AppDialog
 import com.juge.app.ui.AppDialogHeader
 import com.juge.app.ui.AppDialogSurface
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppSecondaryButton
 import com.juge.app.ui.AppText
+import com.juge.app.ui.CheckChip
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.overlayCard
@@ -83,6 +85,56 @@ object CropImageHelper {
             h = (w / aspectOverride).toInt().coerceIn(1, MAX_CROP_OUTPUT_DIMENSION)
         }
         return w to h
+    }
+
+    /**
+     * 把用户从相册选中的原图（未裁切）保存进编辑期临时目录，供「裁切 / 适应 / 平铺 / 拉伸」
+     * 等显示方式直接调用。保留整张原图而不是按组件比例先裁掉，才能让适应、平铺有意义。
+     *
+     * 解码上限沿用 [loadBitmapFromUri] 的 2048，并处理 EXIF 旋转；输出在 bg_tmp，
+     * 用户真正保存并同步到桌面时才由 [commitBackground] 提交。
+     */
+    fun saveOriginalForBackground(context: Context, uri: Uri): String? {
+        val bitmap = loadBitmapFromUri(context, uri) ?: return null
+        return try {
+            saveBitmapForBackground(context, bitmap)
+        } finally {
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
+    }
+
+    /**
+     * 把一张已经解码且方向正确的位图写进编辑期临时目录（bg_tmp）。
+     *
+     * 不回收传入位图（调用方自行决定所有权）：裁切弹窗选「适应 / 平铺 / 拉伸」时
+     * 直接复用当前预览图保存，不再重复解码一遍原图。
+     */
+    fun saveBitmapForBackground(context: Context, bitmap: Bitmap): String? {
+        var outFile: File? = null
+        return try {
+            val dir = File(context.filesDir, TMP_DIR)
+            if (!dir.exists()) dir.mkdirs()
+            // 带透明通道的图片必须存 PNG，JPEG 会把透明区域压成黑色
+            val hasAlpha = bitmap.hasAlpha()
+            val ext = if (hasAlpha) "png" else "jpg"
+            val out = File(dir, "bg_${System.currentTimeMillis()}.$ext")
+            outFile = out
+            val ok = FileOutputStream(out).use { fos ->
+                val format = if (hasAlpha) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+                val compressed = bitmap.compress(format, 90, fos)
+                fos.flush()
+                compressed
+            }
+            if (!ok) {
+                out.delete()
+                return null
+            }
+            out.absolutePath
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to save background bitmap")
+            outFile?.delete()
+            null
+        }
     }
 
     /**
@@ -431,12 +483,43 @@ object CropImageHelper {
         )
     }
 
+    /** 选图弹窗里的显示方式选项：集中在选图操作界面，不在设置卡片里常驻。 */
+    internal data class BackgroundModeOption(
+        val mode: ImageScaleMode,
+        val label: String,
+        val hint: String,
+    )
+
+    internal val BACKGROUND_IMAGE_MODES: List<BackgroundModeOption> = listOf(
+        BackgroundModeOption(
+            mode = ImageScaleMode.CENTER_CROP,
+            label = "裁切",
+            hint = "单指拖动图片平移，双指捏合进行缩放",
+        ),
+        BackgroundModeOption(
+            mode = ImageScaleMode.CENTER_FIT,
+            label = "适应",
+            hint = "完整显示整张图片，空白处保留背景色",
+        ),
+        BackgroundModeOption(
+            mode = ImageScaleMode.TILE_REPEAT,
+            label = "平铺",
+            hint = "原图按比例缩小后重复铺满组件",
+        ),
+        BackgroundModeOption(
+            mode = ImageScaleMode.STRETCH,
+            label = "拉伸",
+            hint = "拉伸铺满组件，图片比例可能变化",
+        ),
+    )
+
     @Composable
     fun ImageCropDialog(
         show: Boolean,
         uri: Uri?,
         onDismiss: () -> Unit,
-        onCropSuccess: (String) -> Unit,
+        /** 确认回调：返回保存后的图片路径与应写入样式的显示方式 */
+        onConfirm: (String, ImageScaleMode) -> Unit,
         // 裁剪输出的物理分辨率（像素）。宽高比应等于组件真实宽高比，用 CropImageHelper.cropTargetForWidget 计算
         targetWidth: Int = DEFAULT_CROP_WIDTH,
         targetHeight: Int = DEFAULT_CROP_HEIGHT
@@ -467,6 +550,7 @@ object CropImageHelper {
         if (bitmap != null) {
             var scale by remember(boundUri, targetWidth, targetHeight) { mutableFloatStateOf(1f) }
             var offset by remember(boundUri, targetWidth, targetHeight) { mutableStateOf(Offset.Zero) }
+            var selectedMode by remember(boundUri) { mutableStateOf(ImageScaleMode.CENTER_CROP) }
             // 保存期间置忙：压缩+写盘在 IO 线程执行，防止重复点击与主线程卡顿
             var isSaving by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
@@ -483,10 +567,6 @@ object CropImageHelper {
                 AppDialogSurface {
                     // 与取色 / 分类管理等高内容子页面同一颗头部（标题 + 右侧 X）
                     AppDialogHeader(title = "选择图片背景区域", onClose = onDismiss)
-                    AppText(
-                        text = "单指拖动图片平移，双指捏合进行缩放",
-                        role = AppTextRole.caption,
-                    )
 
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         // 以弹窗实际可用宽度反推取景框大小，窄屏和 4×2 长条图都不会横向溢出。
@@ -526,53 +606,139 @@ object CropImageHelper {
                                             .semantics {
                                                 contentDescription = "图片裁切预览"
                                             }
-                                            .pointerInput(boundUri, viewWidthPx, viewHeightPx) {
-                                                detectTransformGestures { _, pan, zoom, _ ->
-                                                    val newScale = (scale * zoom).coerceIn(1f, 8f)
-                                                    scale = newScale
-                                                    offset = clampCropOffset(
-                                                        offset = offset + pan,
-                                                        bitmapWidth = bitmap!!.width.toFloat(),
-                                                        bitmapHeight = bitmap!!.height.toFloat(),
-                                                        viewWidthPx = viewWidthPx,
-                                                        viewHeightPx = viewHeightPx,
-                                                        scale = newScale,
-                                                    )
+                                            .pointerInput(boundUri, viewWidthPx, viewHeightPx, selectedMode) {
+                                                if (selectedMode == ImageScaleMode.CENTER_CROP) {
+                                                    detectTransformGestures { _, pan, zoom, _ ->
+                                                        val newScale = (scale * zoom).coerceIn(1f, 8f)
+                                                        scale = newScale
+                                                        offset = clampCropOffset(
+                                                            offset = offset + pan,
+                                                            bitmapWidth = bitmap!!.width.toFloat(),
+                                                            bitmapHeight = bitmap!!.height.toFloat(),
+                                                            viewWidthPx = viewWidthPx,
+                                                            viewHeightPx = viewHeightPx,
+                                                            scale = newScale,
+                                                        )
+                                                    }
                                                 }
                                             }
                                     ) {
                                         val viewWidth = size.width
                                         val viewHeight = size.height
+                                        val source = bitmap!!
+                                        val image = source.asImageBitmap()
 
-                                        val viewAspectRatio = viewWidth / viewHeight
-                                        val imageAspectRatio = bitmap!!.width.toFloat() / bitmap!!.height
-                                        val initScale = if (imageAspectRatio > viewAspectRatio) {
-                                            viewHeight / bitmap!!.height
-                                        } else {
-                                            viewWidth / bitmap!!.width
-                                        }
-                                        val initX = (viewWidth - bitmap!!.width * initScale) / 2f
-                                        val initY = (viewHeight - bitmap!!.height * initScale) / 2f
+                                        when (selectedMode) {
+                                            ImageScaleMode.CENTER_FIT -> {
+                                                val fitScale = minOf(
+                                                    viewWidth / source.width.toFloat(),
+                                                    viewHeight / source.height.toFloat(),
+                                                )
+                                                val left = (viewWidth - source.width * fitScale) / 2f
+                                                val top = (viewHeight - source.height * fitScale) / 2f
+                                                drawIntoCanvas { canvas ->
+                                                    canvas.save()
+                                                    canvas.translate(left, top)
+                                                    canvas.scale(fitScale, fitScale)
+                                                    canvas.drawImage(image, Offset.Zero, paint)
+                                                    canvas.restore()
+                                                }
+                                            }
+                                            ImageScaleMode.TILE_REPEAT -> {
+                                                // 与 BgImageRenderer 的平铺口径一致：相对取景框缩放，
+                                                // 保证两个方向至少放下两块，预览即所得
+                                                val tileScale = minOf(
+                                                    viewWidth / (2f * source.width),
+                                                    viewHeight / (2f * source.height),
+                                                ).toFloat()
+                                                val tileW = source.width * tileScale
+                                                val tileH = source.height * tileScale
+                                                drawIntoCanvas { canvas ->
+                                                    canvas.save()
+                                                    var y = 0f
+                                                    while (y < viewHeight) {
+                                                        var x = 0f
+                                                        while (x < viewWidth) {
+                                                            canvas.save()
+                                                            canvas.translate(x, y)
+                                                            canvas.scale(tileScale, tileScale)
+                                                            canvas.drawImage(image, Offset.Zero, paint)
+                                                            canvas.restore()
+                                                            x += tileW
+                                                        }
+                                                        y += tileH
+                                                    }
+                                                    canvas.restore()
+                                                }
+                                            }
+                                            ImageScaleMode.STRETCH -> {
+                                                drawIntoCanvas { canvas ->
+                                                    canvas.save()
+                                                    canvas.scale(
+                                                        viewWidth / source.width.toFloat(),
+                                                        viewHeight / source.height.toFloat(),
+                                                    )
+                                                    canvas.drawImage(image, Offset.Zero, paint)
+                                                    canvas.restore()
+                                                }
+                                            }
+                                            else -> {
+                                                val viewAspectRatio = viewWidth / viewHeight
+                                                val imageAspectRatio = source.width.toFloat() / source.height
+                                                val initScale = if (imageAspectRatio > viewAspectRatio) {
+                                                    viewHeight / source.height.toFloat()
+                                                } else {
+                                                    viewWidth / source.width.toFloat()
+                                                }
+                                                val initX = (viewWidth - source.width * initScale) / 2f
+                                                val initY = (viewHeight - source.height * initScale) / 2f
 
-                                        drawIntoCanvas { canvas ->
-                                            canvas.save()
-                                            // 应用手势平移和缩放
-                                            // ⚠️ 这里的操作数序定义了「用户看到的构图」，
-                                            // 保存端 [cropMatrix] 与之逐层对应（pre* 链），
-                                            // 两端任何一处改动都要同步另一端
-                                            canvas.translate(offset.x, offset.y)
-                                            canvas.translate(viewWidth / 2f, viewHeight / 2f)
-                                            canvas.scale(scale, scale)
-                                            canvas.translate(-viewWidth / 2f, -viewHeight / 2f)
-                                            // 应用初始铺满和居中
-                                            canvas.translate(initX, initY)
-                                            canvas.scale(initScale, initScale)
+                                                drawIntoCanvas { canvas ->
+                                                    canvas.save()
+                                                    // 应用手势平移和缩放
+                                                    // ⚠️ 这里的操作数序定义了「用户看到的构图」，
+                                                    // 保存端 [cropMatrix] 与之逐层对应（pre* 链），
+                                                    // 两端任何一处改动都要同步另一端
+                                                    canvas.translate(offset.x, offset.y)
+                                                    canvas.translate(viewWidth / 2f, viewHeight / 2f)
+                                                    canvas.scale(scale, scale)
+                                                    canvas.translate(-viewWidth / 2f, -viewHeight / 2f)
+                                                    // 应用初始铺满和居中
+                                                    canvas.translate(initX, initY)
+                                                    canvas.scale(initScale, initScale)
 
-                                            canvas.drawImage(bitmap!!.asImageBitmap(), Offset.Zero, paint)
-                                            canvas.restore()
+                                                    canvas.drawImage(image, Offset.Zero, paint)
+                                                    canvas.restore()
+                                                }
+                                            }
                                         }
                                     }
                                 }
+                            }
+
+                            // 显示方式放底部、紧邻确认按钮：拇指操作区更好点按，
+                            // 也不抢走顶部看预览的视线。只在选图弹窗内提供，不进设置列表。
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    BACKGROUND_IMAGE_MODES.forEach { option ->
+                                        CheckChip(
+                                            checked = selectedMode == option.mode,
+                                            label = option.label,
+                                            showCheckBox = false,
+                                            onClick = { selectedMode = option.mode },
+                                        )
+                                    }
+                                }
+                                AppText(
+                                    text = BACKGROUND_IMAGE_MODES.first { it.mode == selectedMode }.hint,
+                                    role = AppTextRole.caption,
+                                )
                             }
 
                             Row(
@@ -592,24 +758,36 @@ object CropImageHelper {
                                         if (isSaving) return@AppPrimaryButton
                                         isSaving = true
                                         val currentBitmap = bitmap!!
+                                        val modeAtSave = selectedMode
                                         scope.launch {
                                             val savedPath = withContext(Dispatchers.IO) {
-                                                cropAndSaveBitmap(
-                                                    context = context,
-                                                    bitmap = currentBitmap,
-                                                    viewWidthPx = viewWidthPx,
-                                                    viewHeightPx = viewHeightPx,
-                                                    scale = scale,
-                                                    offset = offset,
-                                                    targetWidth = targetWidth,
-                                                    targetHeight = targetHeight
-                                                )
+                                                if (modeAtSave == ImageScaleMode.CENTER_CROP) {
+                                                    // 手动裁切产物已经是最终构图，按拉伸铺满即可（比例已匹配）
+                                                    cropAndSaveBitmap(
+                                                        context = context,
+                                                        bitmap = currentBitmap,
+                                                        viewWidthPx = viewWidthPx,
+                                                        viewHeightPx = viewHeightPx,
+                                                        scale = scale,
+                                                        offset = offset,
+                                                        targetWidth = targetWidth,
+                                                        targetHeight = targetHeight
+                                                    )
+                                                } else {
+                                                    // 适应 / 平铺 / 拉伸都直接使用完整原图，交给渲染端裁切或平铺
+                                                    saveBitmapForBackground(context, currentBitmap)
+                                                }
                                             }
                                             isSaving = false
                                             if (savedPath != null) {
-                                                onCropSuccess(savedPath)
+                                                val resultMode = if (modeAtSave == ImageScaleMode.CENTER_CROP) {
+                                                    ImageScaleMode.STRETCH
+                                                } else {
+                                                    modeAtSave
+                                                }
+                                                onConfirm(savedPath, resultMode)
                                             } else {
-                                                Toast.makeText(context, "保存裁剪失败", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, "保存图片失败", Toast.LENGTH_SHORT).show()
                                             }
                                             onDismiss()
                                         }

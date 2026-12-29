@@ -53,6 +53,22 @@ class CropImageHelperTest {
     }
 
     @Test
+    fun `选图原始保存保留完整画面供适应与平铺使用`() {
+        val file = image(400, 100)
+        val savedPath = CropImageHelper.saveOriginalForBackground(context, Uri.fromFile(file))
+        assertNotNull(savedPath)
+        val saved = File(savedPath!!)
+        assertTrue(saved.isFile)
+        assertTrue(saved.absolutePath.replace('\\', '/').contains("/bg_tmp/"))
+        val bitmap = android.graphics.BitmapFactory.decodeFile(savedPath)
+        assertNotNull(bitmap)
+        assertEquals("保存原图不应按组件比例提前裁掉", 400, bitmap!!.width)
+        assertEquals(100, bitmap.height)
+        bitmap.recycle()
+        saved.delete()
+    }
+
+    @Test
     fun `损坏和不存在的图片返回空值`() {
         val invalid = File(context.cacheDir, "invalid.png").apply { writeText("not an image") }
         assertNull(CropImageHelper.loadBitmapFromUri(context, Uri.fromFile(invalid)))

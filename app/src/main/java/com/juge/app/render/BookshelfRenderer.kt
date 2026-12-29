@@ -74,7 +74,7 @@ internal object BookshelfRenderer {
         ShelfBook("三体", 0xFF3A4F6E.toInt(), 0.87f),
         ShelfBook("亮剑", 0xFFB9784F.toInt(), 0.80f),
         ShelfBook("遥远的救世主", 0xFF4E7A63.toInt(), 0.91f),
-        ShelfBook("城南旧事", 0xFFB98A94.toInt(), 0.72f),
+        ShelfBook("易经", 0xFFB98A94.toInt(), 0.72f),
         ShelfBook("百年孤独", 0xFF5C7A4E.toInt(), 0.92f),
         ShelfBook("红楼梦", 0xFF5C4F7A.toInt(), 0.93f)
     )

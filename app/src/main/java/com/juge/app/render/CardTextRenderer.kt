@@ -1,6 +1,8 @@
 package com.juge.app.render
 
 import android.annotation.SuppressLint
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Build
@@ -873,6 +875,9 @@ internal object CardTextRenderer {
             } else {
                 -textPaint.fontMetrics.ascent
             }
+            val textBgPaint = buildTextBackgroundPaint(style)
+            val fontMetrics = textPaint.fontMetrics
+            val boxRight = box.left + box.width
             canvas.save()
             for ((index, flowedLine) in flowed.withIndex()) {
                 val (text, width, left) = flowedLine
@@ -883,6 +888,12 @@ internal object CardTextRenderer {
                 if (isJustify && index < flowed.lastIndex &&
                     !text.endsWith("\n") && text.isNotBlank()
                 ) {
+                    if (textBgPaint != null) {
+                        drawLineBackground(
+                            canvas, textBgPaint, left, left + width, baseline,
+                            fontMetrics, densityScale, box.left, boxRight,
+                        )
+                    }
                     drawJustifiedLine(canvas, text, textPaint, left, baseline, width)
                     continue
                 }
@@ -897,6 +908,14 @@ internal object CardTextRenderer {
                     maxLines = 1,
                 )
                 val lineTop = baseline - lineLayout.getLineBaseline(0)
+                if (textBgPaint != null) {
+                    drawLineBackground(
+                        canvas, textBgPaint,
+                        left + lineLayout.getLineLeft(0),
+                        left + lineLayout.getLineRight(0),
+                        baseline, fontMetrics, densityScale, box.left, boxRight,
+                    )
+                }
                 canvas.save()
                 canvas.translate(left, lineTop)
                 lineLayout.draw(canvas)
@@ -904,6 +923,23 @@ internal object CardTextRenderer {
             }
             canvas.restore()
         } else {
+            val textBgPaint = buildTextBackgroundPaint(style)
+            if (textBgPaint != null) {
+                val fontMetrics = textPaint.fontMetrics
+                val boxRight = box.left + box.width
+                for (line in 0 until staticLayout.lineCount) {
+                    val lineLeft = staticLayout.getLineLeft(line)
+                    val lineRight = staticLayout.getLineRight(line)
+                    if (lineRight <= lineLeft) continue
+                    drawLineBackground(
+                        canvas, textBgPaint,
+                        box.left + lineLeft,
+                        box.left + lineRight,
+                        textTop + staticLayout.getLineBaseline(line),
+                        fontMetrics, densityScale, box.left, boxRight,
+                    )
+                }
+            }
             canvas.save()
             canvas.translate(box.left, textTop)
             staticLayout.draw(canvas)
@@ -913,6 +949,44 @@ internal object CardTextRenderer {
         if (sourceLayout != null) {
             drawSource(scene, sourceLeft, sourceTop, sourceLayout)
         }
+    }
+
+    /** 文字背景色（逐行底色）画笔；颜色全透明时返回 null，整条分支与旧版逐像素一致。 */
+    private fun buildTextBackgroundPaint(style: WidgetStyle): Paint? =
+        if (Color.alpha(style.textBackgroundColor) == 0) {
+            null
+        } else {
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = style.textBackgroundColor }
+        }
+
+    /**
+     * 给一行正文垫一条底色色条。
+     *
+     * 横向按本行实际文字左右缘（居中 / 右对齐时不会拉成整行宽），左右各留 3dp 呼吸位并
+     * 收在正文安全区左右界内；纵向用当前画笔的 ascent / descent 贴住字身高、上下各留 1dp，
+     * 不用 StaticLayout 的行框（行框含额外行距，行距调大时底色会把字顶到色条上半部）。
+     */
+    private fun drawLineBackground(
+        canvas: Canvas,
+        paint: Paint,
+        lineLeft: Float,
+        lineRight: Float,
+        baseline: Float,
+        fontMetrics: Paint.FontMetrics,
+        densityScale: Float,
+        boundsLeft: Float,
+        boundsRight: Float,
+    ) {
+        if (lineRight <= lineLeft) return
+        val padX = 3f * densityScale
+        val padY = 1f * densityScale
+        val left = (lineLeft - padX).coerceAtLeast(boundsLeft)
+        val right = (lineRight + padX).coerceAtMost(boundsRight)
+        if (right <= left) return
+        val top = baseline + fontMetrics.ascent - padY
+        val bottom = baseline + fontMetrics.descent + padY
+        val radius = minOf(4f * densityScale, (bottom - top) / 2f)
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
     }
 
     /**

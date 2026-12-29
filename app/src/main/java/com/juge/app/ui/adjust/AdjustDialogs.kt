@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.juge.app.CropImageHelper
 import com.juge.app.ReminderWidgetProvider
+import com.juge.app.data.ImageScaleMode
 import com.juge.app.data.WidgetShape
 import com.juge.app.render.CardWindowRenderer
 import com.juge.app.ui.ColorPickerDialog
@@ -59,7 +60,8 @@ internal fun BackgroundCropDialog(
      */
     imageAspectShape: WidgetShape,
     onDismiss: () -> Unit,
-    onCropped: (String) -> Unit
+    /** 确认选图：返回图片路径与选中的显示方式（裁切/适应/平铺/拉伸） */
+    onConfirmed: (String, ImageScaleMode) -> Unit
 ) {
     run {
         val context = LocalContext.current
@@ -76,7 +78,7 @@ internal fun BackgroundCropDialog(
             show = cropUri != null,
             uri = cropUri,
             onDismiss = onDismiss,
-            onCropSuccess = onCropped,
+            onConfirm = onConfirmed,
             targetWidth = cropTarget.first,
             targetHeight = cropTarget.second
         )

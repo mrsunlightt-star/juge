@@ -243,10 +243,15 @@ enum class WidgetDisplaySize(val widthDp: Int, val heightDp: Int) {
 // 图片缩放模式
 enum class ImageScaleMode {
     STRETCH, // 拉伸
-    CENTER_CROP, // 裁剪
-    CENTER_FIT, // 等比全部完整显示(左右留透明)
+    CENTER_CROP, // 裁剪铺满（居中裁切）
+    CENTER_FIT, // 适应：等比完整显示（空白处保留背景色/透明）
     CENTER_CROP_TOP, // 等比铺满(覆盖)但顶部对齐：顶部主体(如趴着的猫)不裁切，多余高度从底部裁掉
-    TILE // 平铺
+    // 历史值：2026-11-17 前的裁切流程曾把忠实裁切后的用户背景误写成 TILE，
+    // 渲染端对「自定义图 + TILE」继续按整幅铺满兼容（见 BgImageRenderer），不真正重复。
+    TILE,
+    // 真正的自定义背景平铺：按目标区域等比缩小后重复铺满。
+    // 独立成新枚举是为了不把旧存档里的 TILE 一并变成重复图案。
+    TILE_REPEAT
 }
 
 /**
@@ -311,6 +316,14 @@ data class WidgetStyle(
     val fontBold: Boolean = false,
     val fontItalic: Boolean = false,
     val fontColor: Int = Color.parseColor("#333333"), // 字体颜色
+    /**
+     * 文字背景色（逐行文字底色 / 高亮）。
+     *
+     * 与「卡片背景色」是两回事：只给正文每一行文字垫一条贴合文字宽度的底条，
+     * 不影响卡面。默认全透明 = 不画底色，旧存档没有这个字段时读成透明，
+     * 渲染结果与升级前逐像素一致。
+     */
+    val textBackgroundColor: Int = Color.TRANSPARENT,
     val textAlign: String = "CENTER", // LEFT, CENTER, RIGHT, JUSTIFY（两端对齐，API 26+ 生效）
     /**
      * 垂直对齐：CENTER（默认，文本在安全区内垂直居中）/ TOP（从安全区最顶端开始向下排）。
@@ -389,7 +402,8 @@ data class WidgetStyle(
         append(backgroundOpacity).append('|').append(backgroundImagePath ?: "").append('|')
         append(bgImageScaleMode.name).append('|').append(font.name).append('|')
         append(fontSizeSp).append('|').append(fontBold).append('|').append(fontItalic).append('|')
-        append(fontColor).append('|').append(textAlign).append('|').append(verticalAlign).append('|')
+        append(fontColor).append('|').append(textBackgroundColor).append('|')
+        append(textAlign).append('|').append(verticalAlign).append('|')
         append(shadow.enabled).append('|').append(shadow.color).append('|')
         append(shadow.radius).append('|').append(shadow.dx).append('|').append(shadow.dy).append('|')
         append(gradientColors?.joinToString(",") ?: "").append('|')
@@ -415,6 +429,7 @@ data class WidgetStyle(
             put("fontBold", fontBold)
             put("fontItalic", fontItalic)
             put("fontColor", fontColor)
+            put("textBackgroundColor", textBackgroundColor)
             put("textAlign", textAlign)
             put("verticalAlign", verticalAlign)
             put("shadow", shadow.toJson())
@@ -481,6 +496,8 @@ data class WidgetStyle(
                     fontBold = json.optBoolean("fontBold", false),
                     fontItalic = json.optBoolean("fontItalic", false),
                     fontColor = json.optInt("fontColor", Color.parseColor("#333333")),
+                    // 旧存档没有这个字段：读成透明（不画文字底色），保持升级前观感
+                    textBackgroundColor = json.optInt("textBackgroundColor", Color.TRANSPARENT),
                     textAlign = json.optString("textAlign", "CENTER"),
                     // 未知值（旧版本/手改数据）一律降级为 CENTER，与旧版排版一致
                     verticalAlign = when (json.optString("verticalAlign", "CENTER").uppercase(Locale.ROOT)) {
