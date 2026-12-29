@@ -151,6 +151,9 @@ fun AdjustTabContent(
     // 删除模式是一次临时操作态：系统返回键先退模式，而不是直接退出页面
     BackHandler(enabled = deleteColorSection != null) { deleteColorSection = null }
     var sizeHint by remember { mutableStateOf<WidgetSizeHint?>(null) }
+    // 点了尺寸提示「知道了」后，同一组件、同一份偏差不再继续在底部挂「调整尺寸」。
+    // 换组件或偏差本身变化（换风格 / 尺寸变了）时会重新提示。
+    var acknowledgedSizeHint by remember(selectedWidgetId) { mutableStateOf<WidgetSizeHint?>(null) }
     // 全部风格页（补丁 4）：全屏网格，点选后回填并退出；落库仍走 onSelectPreset。
     var showStyleLibrary by rememberSaveable { mutableStateOf(false) }
     // 从哪个分类标题的「全部 N 款」进来：决定风格页初次打开的预选标签。
@@ -213,12 +216,14 @@ fun AdjustTabContent(
     )
     // 桌面组件尺寸和当前风格对不上时，「已同步」旁边唯一还值得点的动作是看调整建议。
     // 只在有真实桌面组件时计算：预览态没有可比较的宿主尺寸。
-    val sizeMismatch = remember(selectedWidgetId, selectedStyle) {
+    // 用户点过「知道了」的那份提示视为已知，不再重复占用底部入口。
+    val sizeMismatch = remember(selectedWidgetId, selectedStyle, acknowledgedSizeHint) {
         if (selectedWidgetId == -1) {
             false
         } else {
             val (widthDp, heightDp) = ReminderWidgetProvider.getWidgetSizeDp(context, selectedWidgetId)
-            widgetSizeHintFor(selectedStyle, widthDp, heightDp) != null
+            val hint = widgetSizeHintFor(selectedStyle, widthDp, heightDp)
+            hint != null && hint != acknowledgedSizeHint
         }
     }
     val saveBarVisible = shouldShowSaveBar(unsavedChanges, saveBarState, sizeMismatch)
@@ -570,7 +575,11 @@ fun AdjustTabContent(
     )
 
     // 只在用户最终点击「保存并应用到桌面小组件」后提示尺寸偏差，风格切换不打断。
-    WidgetSizeHintDialog(show = sizeHint != null, hint = sizeHint) { sizeHint = null }
+    // 关闭弹窗（含点「知道了」）即视为用户已知，底部的「调整尺寸」入口一起收起。
+    WidgetSizeHintDialog(show = sizeHint != null, hint = sizeHint) {
+        acknowledgedSizeHint = sizeHint
+        sizeHint = null
+    }
 
 }
 

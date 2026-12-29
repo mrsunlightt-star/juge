@@ -86,5 +86,11 @@ class WidgetSizeHintTimingTest {
         compose.onAllNodes(hasText("天气盒子", substring = true)).assertCountEquals(2)
         compose.onNode(hasText("「天气盒子」这款风格的画面是按 4×3", substring = true))
             .assertIsDisplayed()
+
+        // 点「知道了」后用户已知晓，底部保存条的「调整尺寸」入口应一起消失，不再反复提醒。
+        compose.onNodeWithText("知道了").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasText("建议把组件调整到", substring = true)).assertCountEquals(0)
+        compose.onAllNodes(hasText("调整尺寸")).assertCountEquals(0)
     }
 }
