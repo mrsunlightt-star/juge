@@ -25,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 帖文（`p_post`）：设计稿 `帖文 1223.svg` 是 244×254 的画布，
- * 白色直角方卡 `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`，卡上一条
+ * 白色方卡 `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`（预设默认圆角统一 5dp），卡上一条
  * 「32×33 头像 + 更多菜单」顶部栏（已移除旧分隔线），底部一排点赞 / 评论 / 收藏 / 分享图标
  * （1223 稿缩小图标：更多菜单与评论 / 收藏 / 分享降到 50% 不透明度；随后应用户要求再改
  * 纤细：评论 / 收藏 / 分享 1.0 描边、更多圆点 r=1.5、爱心改空心描边，外框不变）。
@@ -68,7 +68,7 @@ class PostStyleTest {
     @Test
     fun `卡面是设计稿的白底且卡外透壁纸`() {
         assertEquals(Color.parseColor("#FCFAFA"), style.backgroundColor)
-        assertEquals("1223 稿卡面去掉 rx，预设圆角为 0", 0f, style.cornerRadiusDp, 0.001f)
+        assertEquals("预设默认圆角统一为 5dp", 5f, style.cornerRadiusDp, 0.001f)
         assertFalse("卡面投影由 PostRenderer 画在卡面外沿", style.showCardShadow)
         assertTrue("卡面外那圈要给投影留位置，不能铺底色", WidgetShape.POST.traits().transparentCard)
         assertTrue("卡面可换色", WidgetStyle.supportsBackgroundColor(WidgetShape.POST))
@@ -212,11 +212,13 @@ class PostStyleTest {
                 Color.red(heartCenter) >= 240 && Color.green(heartCenter) >= 240,
             )
 
-            // 1223 稿卡面是直角：设计稿 (2.5, 1.5) 处应有卡面像素；
-            // 旧的 rx=5 会把这里切在圆角外，alpha 为 0
+            // 默认圆角统一 5dp：设计稿 (2.5, 1.5) 处已落在圆角外，不应是不透明卡面
             val corner = bitmap.getPixel((2.5f * sx).toInt(), (1.5f * sy).toInt())
-            assertEquals("直角卡面的左上角应不透明", 255, Color.alpha(corner))
-            assertTrue("直角卡面左上角应接近 #FCFAFA", Color.red(corner) >= 246 && Color.green(corner) >= 244)
+            assertTrue("5dp 圆角外的左上角应透明或仅有极淡投影，实际 alpha=${Color.alpha(corner)}", Color.alpha(corner) < 64)
+            // 圆角内侧（头像左侧留白处）仍应是 #FCFAFA 卡面
+            val inside = bitmap.getPixel((8f * sx).toInt(), (8f * sy).toInt())
+            assertEquals("圆角内侧卡面应不透明", 255, Color.alpha(inside))
+            assertTrue("卡面应接近 #FCFAFA", Color.red(inside) >= 246 && Color.green(inside) >= 244)
         } finally {
             bitmap.recycle()
         }

@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 悬浮直角（`p_floating_right_angle`）：设计稿 `悬浮直角.svg` 是 249×124 的画布，
- * #C3967B 底面 + 白色直角悬浮卡 + 卡外轻投影。纯代码绘制（路线 A）。
+ * #C3967B 底面 + 白色悬浮卡（预设默认圆角统一 5dp）+ 卡外轻投影。纯代码绘制（路线 A）。
  *
  * 本文件锁住产品要求：归类经典风格、默认 4×2，以及白卡与正文安全区的几何。
  */
@@ -56,9 +56,9 @@ class FloatingRightAngleStyleTest {
     }
 
     @Test
-    fun `棕色底面可换色且白卡默认直角`() {
+    fun `棕色底面可换色且白卡默认圆角 5dp`() {
         assertEquals(Color.parseColor("#C3967B"), style.backgroundColor)
-        assertEquals(0f, style.cornerRadiusDp, 0.001f)
+        assertEquals(5f, style.cornerRadiusDp, 0.001f)
         assertFalse("整卡投影关闭，轻投影由白卡自己画", style.showCardShadow)
         assertTrue("底面满幅铺开，不依赖透明外圈", WidgetStyle.supportsBackgroundColor(WidgetShape.FLOATING_RIGHT_ANGLE))
         assertFalse(WidgetShape.FLOATING_RIGHT_ANGLE.traits().transparentCard)

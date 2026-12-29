@@ -75,9 +75,9 @@ class SunsetPostcardStyleTest {
             "底色铺整卡（含正文区），不是文本区专用底板",
             WidgetStyle.hasTextAreaBackground(WidgetShape.SUNSET_POSTCARD),
         )
-        // 设计稿卡面 #4A4A4A，直角满幅
+        // 设计稿卡面 #4A4A4A，默认圆角统一 5dp
         assertEquals(Color.parseColor("#4A4A4A"), cardStyle.backgroundColor)
-        assertEquals(0f, cardStyle.cornerRadiusDp, 0.001f)
+        assertEquals(5f, cardStyle.cornerRadiusDp, 0.001f)
         // 圆角可调（不在强制直角名单里）
         assertFalse(WidgetShape.SUNSET_POSTCARD.traits().forcesSquareCorners)
         assertTrue(canAdjustCardCorner(WidgetShape.SUNSET_POSTCARD))
@@ -190,19 +190,23 @@ class SunsetPostcardStyleTest {
     // ── 投影 / 内缩 ─────────────────────────────────────────────────────
 
     @Test
-    fun `设计稿没有投影且卡片四周没有多余内缩`() {
+    fun `没有投影且卡片按 5dp 圆角满幅铺到组件边`() {
         assertNull("落霞与孤鹜齐飞不应声明整卡投影", WidgetShape.SUNSET_POSTCARD.traits().cardShadow)
         assertFalse("预设不打开整卡投影", cardStyle.showCardShadow)
         val bitmap = render(cardStyle)
         try {
-            // 卡面满幅铺到组件边，四角是不透明的 #4A4A4A
-            val corner = bitmap.getPixel(1, 1)
-            assertEquals(255, Color.alpha(corner))
-            assertEquals(
-                "左上角应是设计稿卡面灰色",
-                Color.parseColor("#4A4A4A"),
-                corner,
-            )
+            val sx = bitmap.width / 250f
+            val sy = bitmap.height / 250f
+            // 默认 5dp 圆角：左上角 (1dp, 1dp) 在圆角外，应透出壁纸
+            val corner = bitmap.getPixel((1f * sx).toInt(), (1f * sy).toInt())
+            assertTrue("圆角外左上角应透明，实际 alpha=${Color.alpha(corner)}", Color.alpha(corner) < 16)
+            // 上边中点仍是卡面，证明卡片满幅铺到组件边、没有多余内缩
+            val edge = bitmap.getPixel((bitmap.width * 0.5f).toInt(), (1f * sy).toInt())
+            assertEquals("卡片应满幅铺到组件边", 255, Color.alpha(edge))
+            assertEquals("上边中点应是设计稿卡面灰色", Color.parseColor("#4A4A4A"), edge)
+            // 圆角内侧仍是 #4A4A4A 卡面
+            val inside = bitmap.getPixel((10f * sx).toInt(), (10f * sy).toInt())
+            assertEquals("圆角内侧应是设计稿卡面灰色", Color.parseColor("#4A4A4A"), inside)
         } finally {
             bitmap.recycle()
         }

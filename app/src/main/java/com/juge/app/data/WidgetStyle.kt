@@ -301,7 +301,7 @@ data class TextShadow(
 @Immutable
 data class WidgetStyle(
     val shape: WidgetShape = WidgetShape.RECTANGLE,
-    val cornerRadiusDp: Float = 12f, // 圆角设置 0-30dp
+    val cornerRadiusDp: Float = 5f, // 默认圆角 5dp（强制直角形状渲染时仍为 0）
     val backgroundColor: Int = Color.parseColor("#F5F5F5"), // RGB背景颜色
     val backgroundOpacity: Float = 1.0f, // 0.0 - 1.0
     val backgroundImagePath: String? = null, // 自定义背景图路径
@@ -459,7 +459,7 @@ data class WidgetStyle(
                     shape = safeEnum(json.optString("shape", WidgetShape.RECTANGLE.name), WidgetShape.RECTANGLE),
                     presetId = parsedPresetId,
                     bestDisplaySize = bestDisplaySizeForPreset(parsedPresetId),
-                    cornerRadiusDp = json.optDouble("cornerRadiusDp", 12.0).toFloat(),
+                    cornerRadiusDp = json.optDouble("cornerRadiusDp", 5.0).toFloat(),
                     backgroundColor = json.optInt("backgroundColor", Color.parseColor("#F5F5F5")),
                     backgroundOpacity = json.optDouble("backgroundOpacity", 1.0).toFloat(),
                     backgroundImagePath = json.optString("backgroundImagePath", "").takeIf { it.isNotEmpty() },

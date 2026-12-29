@@ -1,8 +1,10 @@
 package com.juge.app
 
 import com.juge.app.data.WidgetShape
+import com.juge.app.data.WidgetStyle
 import com.juge.app.render.traits
 import com.juge.app.ui.adjust.canAdjustCardCorner
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,6 +31,20 @@ class ShapeCornerAdjustTest {
                 "$shape 在渲染层强制直角（SQUARE_CORNER_SHAPES），圆角步进器却仍可操作",
                 canAdjustCardCorner(shape),
             )
+        }
+    }
+
+    @Test
+    fun `非强制直角预设的默认圆角统一为 5dp`() {
+        for (style in WidgetStyle.PRESETS) {
+            if (!style.shape.traits().forcesSquareCorners) {
+                assertEquals(
+                    "${style.presetId} 的默认圆角应为 5dp",
+                    5f,
+                    style.cornerRadiusDp,
+                    0.001f,
+                )
+            }
         }
     }
 

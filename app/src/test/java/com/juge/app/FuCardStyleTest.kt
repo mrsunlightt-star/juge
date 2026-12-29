@@ -175,7 +175,7 @@ class FuCardStyleTest {
         assertFalse(WidgetStyle.hasTextAreaBackground(WidgetShape.FU_CARD))
         assertTrue(canAdjustCardCorner(WidgetShape.FU_CARD))
         assertFalse(WidgetShape.FU_CARD.traits().forcesSquareCorners)
-        assertEquals(0f, style.cornerRadiusDp, 0.001f)
+        assertEquals(5f, style.cornerRadiusDp, 0.001f)
         assertEquals(Color.WHITE, style.backgroundColor)
     }
 }

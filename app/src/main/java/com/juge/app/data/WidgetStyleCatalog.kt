@@ -23,7 +23,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_pure_round",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 无素材：跟随 App 默认落位 4×2
             shape = WidgetShape.RECTANGLE,
-            cornerRadiusDp = 12f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#FFFFFF"),
             fontColor = Color.parseColor("#1F2937"),
             font = WidgetFont.LXGW_WENKAI,
@@ -39,7 +39,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_torn_paper",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2,
             shape = WidgetShape.TORN_PAPER, // 拟物撕纸
-            cornerRadiusDp = 16f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#E2EAD8"),
             fontColor = Color.parseColor("#5E6852"),
             textAlign = "CENTER",
@@ -54,7 +54,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_handbook_tape",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2,
             shape = WidgetShape.HANDBOOK_TAPE, // 手账胶带
-            cornerRadiusDp = 12f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#FCF6E5"),
             fontColor = Color.parseColor("#8A6F4E"),
             textAlign = "CENTER",
@@ -73,6 +73,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_fight_club",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 明信片行按 4×4 设计：实景照片在 4×4 的图区里只裁 16%、4×2 下要裁掉 47%
             shape = WidgetShape.SPLIT_CARD,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.WHITE,
             font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 19f,
@@ -88,6 +89,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_fluffy_dog",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2,
             shape = WidgetShape.SPLIT_CARD_HORIZONTAL,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.WHITE,
             font = WidgetFont.LXGW_WENKAI,
             fontSizeSp = 19f,
@@ -103,7 +105,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_blue_note",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 设计稿 578×363（横版）：NOTE 区与底部签条按它的比例现画
             shape = WidgetShape.BLUE_NOTE,
-            cornerRadiusDp = 16f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#3A6E96"),
             backgroundOpacity = 1f,
             font = WidgetFont.LXGW_WENKAI,
@@ -121,7 +123,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_classroom_blackboard",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 横版素材 2048×931（2.2:1）
             shape = WidgetShape.CLASSROOM_BLACKBOARD,
-            cornerRadiusDp = 8f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = android.graphics.Color.TRANSPARENT,
             backgroundOpacity = 1f,
             backgroundImagePath = null,
@@ -143,7 +145,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_bookshelf",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 设计为 4×3：比 4×2 更接近方形，书架多一排、正文放得下
             shape = WidgetShape.BOOKSHELF,
-            cornerRadiusDp = 0f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.TRANSPARENT,
             backgroundOpacity = 1f,
             backgroundImagePath = null,
@@ -165,7 +167,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_weather_box",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 明信片行按 4×4 设计：腔体在上、正文在下
             shape = WidgetShape.WEATHER_BOX,
-            cornerRadiusDp = 20f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#FFFFFF"), // 盒面：白，可跟随「背景颜色」自定义
             backgroundOpacity = 1f,
             backgroundImagePath = null,
@@ -188,7 +190,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_winter_palace",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 明信片行按 4×4 设计：画框在上、正文在下
             shape = WidgetShape.WINTER_PALACE,
-            cornerRadiusDp = 16f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#EEE6E2"), // 米色卡纸，与素材羽化边同色
             backgroundOpacity = 1f,
             backgroundImagePath = null,
@@ -212,7 +214,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_deep_sea",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 明信片行按 4×4 设计：画框在上、正文在下
             shape = WidgetShape.DEEP_SEA,
-            cornerRadiusDp = 16f,
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#E5E5F8"), // 白蓝卡纸，与素材羽化边同色
             backgroundOpacity = 1f,
             backgroundImagePath = null,
@@ -428,7 +430,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_picture_world",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：默认 4:4
             shape = WidgetShape.PICTURE_WORLD,
-            cornerRadiusDp = 10f, // 设计稿卡面圆角 10 / 250
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.WHITE, // 卡面 + 文本容器同一块底色，默认白
             backgroundOpacity = 1f,
             bgImageScaleMode = ImageScaleMode.STRETCH, // 素材比例已对齐图片容器，直接铺满
@@ -597,7 +599,7 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 彩色便签"
         ),
         // 撕边照片卡 (PRO)：设计稿 `句阁 · 撕纸图片卡 4×4`（1000×1000，与 4×4 卡面同比例）。
-        // 圆角卡面（64/1000）+ 上半可替换照片 + 撕纸线过渡 + 下半纸面排正文。
+        // 圆角卡面（预设默认统一 5dp）+ 上半可替换照片 + 撕纸线过渡 + 下半纸面排正文。
         // **照片的底边就是撕纸线**：用户换图只换图片内容，撕边路径由
         // `TearPhotoRenderer` 用固定种子生成，形状不会跟着图变。
         // 卡面底色可换（「小组件背景颜色」）；撕边下沿的纤维亮边由底色向白混 50% 得到。
@@ -606,7 +608,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_tear_photo",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
             shape = WidgetShape.TEAR_PHOTO,
-            cornerRadiusDp = 16f, // 设计稿 64/1000，250dp 卡面约 16dp
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#FAF5EA"), // 设计稿纸面米白，可换色
             backgroundOpacity = 1f,
             // 素材按照片区比例（约 2.354:1）出图，直接铺满即不裁不拉伸
@@ -624,8 +626,8 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 撕边照片卡"
         ),
         // 帖文 (PRO)：设计稿 `帖文 1223.svg`（244×254 画布）——白色方卡
-        // `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`（无 rx，
-        // 预设圆角 0，圆角仍跟随用户；左右留 2px、上下留 1/3px 放
+        // `rect width=240 height=250 transform=translate(2 1) fill=#FCFAFA`（设计稿无 rx，
+        // 预设默认圆角统一 5dp，仍跟随用户调节；左右留 2px、上下留 1/3px 放
         // `dilate 1 / dy=1 / σ=0.5 / 10% (95,88,88)` 投影）。卡上一行是信息栏：
         // 左上角 32×33 圆角头像（内嵌猫咪图，带 `dy=1 / σ=0.5 / 25% 黑` 投影）、
         // 右上角竖排三点更多菜单（fill-opacity=0.5）；1218 稿已移除旧稿的细分隔线；
@@ -639,7 +641,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_post",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
             shape = WidgetShape.POST,
-            cornerRadiusDp = 0f, // 1223 稿卡面去掉 rx（直角），圆角仍可由用户调节
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#FCFAFA"), // 设计稿卡面底色，可换色
             backgroundOpacity = 1f,
             font = WidgetFont.LXGW_WENKAI,
@@ -652,8 +654,8 @@ internal object WidgetStyleCatalog {
             letterSpacing = 0.01f,
             authorSignature = "—— 帖文"
         ),
-        // 花 (PRO)：设计稿 250×121（`花.svg` / `花.png`）——白色直角卡
-        // `rect x=9 y=10 w=235 h=103`，卡外留 `dy=4 / σ=2 / 10% 黑` 投影；
+        // 花 (PRO)：设计稿 250×121（`花.svg` / `花.png`）——白色卡面
+        // `rect x=9 y=10 w=235 h=103`，预设默认圆角统一 5dp，卡外留 `dy=4 / σ=2 / 10% 黑` 投影；
         // 左上角一组 30×29 的多色花形路径（`x=4~34 / y=5~34`，导出为矢量 `flower`）。
         // 卡面与投影由 `FlowerRenderer` 按设计稿比例现画，卡面底色可换、可铺自定义背景图；
         // 花形保留原稿的 5 种颜色，不做单色染色。正文落在花形下方的卡面留白区。
@@ -662,7 +664,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_flower",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
             shape = WidgetShape.FLOWER,
-            cornerRadiusDp = 0f, // 设计稿卡片为直角；仍允许用户手动调圆角
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.WHITE, // 设计稿白卡，可换色
             backgroundOpacity = 1f,
             font = WidgetFont.LXGW_WENKAI,
@@ -676,7 +678,7 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 花"
         ),
         // 悬浮直角 (PRO)：设计稿 249×124（`悬浮直角.svg` / `悬浮直角.png`）——
-        // #C3967B 满幅底面 + 一张白色直角悬浮卡（`x 4~244 / y 4~119`），
+        // #C3967B 满幅底面 + 一张白色悬浮卡（`x 4~244 / y 4~119`），预设默认圆角统一 5dp，
         // 卡外带 `dx=1 / dy=1 / σ=2 / 25% 黑` 投影。
         // 底面跟「小组件背景颜色」走（默认 #C3967B），白卡与投影由
         // `FloatingRightAngleRenderer` 现画；自定义背景图只铺进白卡。
@@ -685,7 +687,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_floating_right_angle",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
             shape = WidgetShape.FLOATING_RIGHT_ANGLE,
-            cornerRadiusDp = 0f, // 设计稿白卡与底面都是直角；仍允许用户手动调圆角
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#C3967B"), // 设计稿底面棕色，可换色
             backgroundOpacity = 1f,
             bgImageScaleMode = ImageScaleMode.CENTER_CROP, // 自定义图只铺进白卡，居中裁切
@@ -708,7 +710,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_fu",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
             shape = WidgetShape.FU_CARD,
-            cornerRadiusDp = 0f, // 设计稿卡面为直角
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.WHITE, // 白色卡面，可换色
             backgroundOpacity = 1f,
             bgImageScaleMode = ImageScaleMode.CENTER_CROP,
@@ -793,7 +795,7 @@ internal object WidgetStyleCatalog {
             authorSignature = "—— 5 号卡片"
         ),
         // 落霞与孤鹜齐飞 (PRO)：设计稿 235×235（`落霞与孤鹜齐飞.svg`，与 4×4 卡面同比例）。
-        // 整卡灰 #4A4A4A（直角满幅），上方嵌一条横幅照片容器（x 32~208 / y 19~89，
+        // 整卡灰 #4A4A4A（满幅，预设默认圆角统一 5dp），上方嵌一条横幅照片容器（x 32~208 / y 19~89，
         // 即 x 13.6%~88.5% / y 8.1%~37.9%，直角、无描边、无投影）；容器以下整片卡面排正文。
         // 设计稿内嵌 2176×1088 落日海面照，在容器里只显示纵向 10.23%~89.77% 的居中裁切带；
         // 入库素材 `sunset_postcard`（2048×815）已按该范围裁好，比例对齐容器（176:70 ≈ 2.514）。
@@ -804,7 +806,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_sunset_postcard",
             bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 产品要求：归类明信片风格、默认 4:4
             shape = WidgetShape.SUNSET_POSTCARD,
-            cornerRadiusDp = 0f, // 设计稿卡面为直角满幅（圆角仍可由用户调节）
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#4A4A4A"), // 设计稿灰色卡面，整卡可换
             backgroundOpacity = 1f,
             // 素材比例已对齐图片容器（2048×815 ≈ 2.513），直接铺满即不裁不拉伸
@@ -889,7 +891,7 @@ internal object WidgetStyleCatalog {
             presetId = "p_cream_clock",
             bestDisplaySize = WidgetDisplaySize.WIDE_4X2, // 产品要求：归类经典风格、默认 4:2
             shape = WidgetShape.CREAM_CLOCK,
-            cornerRadiusDp = 9f, // 卡面圆角：设计稿 72 / 2048 × 250dp ≈ 8.8dp；仍允许用户调节
+            cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#FFF4DC"), // 奶油色卡面，可换色
             backgroundOpacity = 1f,
             bgImageScaleMode = ImageScaleMode.CENTER_CROP,
@@ -1083,7 +1085,7 @@ internal object WidgetStyleCatalog {
     val POSTCARD_CODE_PRESETS: List<Pair<String, WidgetStyle>> = listOf(
         "书架" to (PRESETS.firstOrNull { it.shape == WidgetShape.BOOKSHELF } ?: PRESETS[0]),
         // 帖文：2026-12-06 新增的代码绘制明信片，2026-12-18 按 1218 稿放大头像并移除分隔线，
-        // 2026-12-23 按 1223 稿改为直角卡面、缩小底部图标并降低次要图标透明度。
+        // 2026-12-23 按 1223 稿缩小底部图标并降低次要图标透明度；预设默认圆角统一 5dp。
         // 卡面、头像与底部动作栏
         // 都在渲染时按比例现画，归在「代码绘制」组。
         "帖文" to (PRESETS.firstOrNull { it.presetId == "p_post" } ?: PRESETS[0]),

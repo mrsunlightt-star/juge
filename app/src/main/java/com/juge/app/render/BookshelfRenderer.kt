@@ -29,6 +29,8 @@ internal object BookshelfRenderer {
 
     const val SHELF_PANEL_MIN_HEIGHT_DP = 54f // 面板最小高度
 
+    const val SHELF_PANEL_CORNER_RADIUS_DP = 5f // 面板圆角固定 5dp，不随组件尺寸缩放
+
     const val SHELF_PANEL_MIN_BAND_RATIO = 0.35f // 组件过矮时书籍区的最小占比
 
     const val SHELF_PANEL_TEXT_PAD_X_DP = 14f // 面板内正文左右留白
@@ -170,7 +172,7 @@ internal object BookshelfRenderer {
         // 4. 底部米色摘录面板：正文由通用排版逻辑绘制在这块面板内，两者共用同一个面板矩形，
         // 面板高度随组件高度增长，正文可显示的行数随之增加
         val panel = bookshelfPanelRect(outerRect, densityScale)
-        val panelRadius = minOf(panel.width(), panel.height()) * 0.12f
+        val panelRadius = SHELF_PANEL_CORNER_RADIUS_DP * densityScale
         canvas.drawRoundRect(
             panel,
             panelRadius,

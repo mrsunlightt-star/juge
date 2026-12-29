@@ -93,8 +93,8 @@ class TearPhotoStyleTest {
             "底色铺整卡（含正文区），不是文本区专用底板",
             WidgetStyle.hasTextAreaBackground(shape),
         )
-        // 设计稿 64/1000；250dp 卡面约 16dp
-        assertEquals(16f, style.cornerRadiusDp, 0.001f)
+        // 默认圆角统一 5dp
+        assertEquals(5f, style.cornerRadiusDp, 0.001f)
         assertEquals(Color.parseColor("#FAF5EA"), style.backgroundColor)
         // 卡角是代码画的圆角，步进器可用（不在强制直角名单里）
         assertFalse(shape.traits().forcesSquareCorners)

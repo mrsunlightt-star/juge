@@ -24,7 +24,7 @@ class WidgetStyleJsonTest {
         val json = WidgetStyle.DEFAULT.toJsonString()
         val parsed = WidgetStyle.fromJsonString(json)
         assertEquals(WidgetShape.RECTANGLE, parsed.shape)
-        assertEquals(12f, parsed.cornerRadiusDp)
+        assertEquals(5f, parsed.cornerRadiusDp)
         assertEquals(19f, parsed.fontSizeSp)
         assertNull(parsed.backgroundImagePath)
         assertNull(parsed.gradientColors)
@@ -38,7 +38,7 @@ class WidgetStyleJsonTest {
         val pureRound = WidgetStyle.PRESETS.first { it.presetId == "p_pure_round" }
         assertEquals(pureRound, WidgetStyle.DEFAULT)
         assertEquals("p_pure_round", WidgetStyle.DEFAULT.presetId)
-        assertEquals(12f, WidgetStyle.DEFAULT.cornerRadiusDp)
+        assertEquals(5f, WidgetStyle.DEFAULT.cornerRadiusDp)
         assertFalse("纯色圆角不投影：白卡直接铺到组件边缘", WidgetStyle.DEFAULT.showCardShadow)
         assertEquals("纯色圆角不描边：描边会把白边压成灰边", 0f, WidgetStyle.DEFAULT.cardBorderWidthDp)
     }
@@ -127,7 +127,7 @@ class WidgetStyleJsonTest {
         assertEquals(WidgetFont.DEFAULT, parsed.font)
         assertEquals(com.juge.app.data.ImageScaleMode.CENTER_CROP, parsed.bgImageScaleMode)
         // 单个字段非法不影响其余默认值
-        assertEquals(12f, parsed.cornerRadiusDp)
+        assertEquals(5f, parsed.cornerRadiusDp)
     }
 
     @Test
@@ -157,7 +157,7 @@ class WidgetStyleJsonTest {
         val parsed = WidgetStyle.fromJsonString(json)
         assertEquals(WidgetShape.TORN_PAPER, parsed.shape)
         assertEquals(30f, parsed.fontSizeSp)
-        assertEquals(12f, parsed.cornerRadiusDp)
+        assertEquals(5f, parsed.cornerRadiusDp)
         assertFalse(parsed.fontBold)
     }
 

@@ -189,7 +189,7 @@ class CreamClockStyleTest {
         assertEquals(18f, style.fontSizeSp)
         assertEquals(Color.parseColor("#5A4334"), style.fontColor)
         assertEquals(Color.parseColor("#FFF4DC"), style.backgroundColor)
-        assertEquals(9f, style.cornerRadiusDp)
+        assertEquals(5f, style.cornerRadiusDp)
         assertTrue("奶油闹钟应为会员专属", WidgetStyle.isProPreset(style))
         assertTrue(
             "奶油闹钟只应出现在经典风格行",

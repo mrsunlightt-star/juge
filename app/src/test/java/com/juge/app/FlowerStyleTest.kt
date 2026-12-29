@@ -60,9 +60,9 @@ class FlowerStyleTest {
     }
 
     @Test
-    fun `卡面是白色直角且卡外透壁纸`() {
+    fun `卡面是白色圆角且卡外透壁纸`() {
         assertEquals(Color.WHITE, style.backgroundColor)
-        assertEquals(0f, style.cornerRadiusDp, 0.001f)
+        assertEquals(5f, style.cornerRadiusDp, 0.001f)
         assertFalse("投影由 FlowerRenderer 画在卡面外沿", style.showCardShadow)
         assertTrue("卡面外那圈要给投影留位置，不能铺底色", WidgetShape.FLOWER.traits().transparentCard)
         assertTrue("卡面可换色", WidgetStyle.supportsBackgroundColor(WidgetShape.FLOWER))
