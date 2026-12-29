@@ -12,10 +12,11 @@ import org.junit.Test
 /** 「风格声明的尺寸 vs 桌面组件实际尺寸」的提示判定与文案。 */
 class WidgetSizeHintTest {
 
-    private val squareStyle = WidgetStyle.PRESETS.first { it.presetId == "p_weather_box" } // 4×4
-    private val wideStyle = WidgetStyle.PRESETS.first { it.presetId == "p_blue_whale" }   // 4×2
-    private val petPark = WidgetStyle.PRESETS.first { it.presetId == "p_pet_park" }       // 4×4
-    private val dialogue = WidgetStyle.PRESETS.first { it.presetId == "p_dialogue" }      // 4×2
+    private val squareStyle = WidgetStyle.PRESETS.first { it.presetId == "p_kite_girl" } // 4×4
+    private val tallStyle = WidgetStyle.PRESETS.first { it.presetId == "p_weather_box" } // 4×3
+    private val wideStyle = WidgetStyle.PRESETS.first { it.presetId == "p_blue_whale" }  // 4×2
+    private val petPark = WidgetStyle.PRESETS.first { it.presetId == "p_pet_park" }      // 4×4
+    private val dialogue = WidgetStyle.PRESETS.first { it.presetId == "p_dialogue" }     // 4×2
 
     @Test
     fun `4x2 组件应用 4x4 风格时提示拉成 4x4`() {
@@ -41,6 +42,26 @@ class WidgetSizeHintTest {
         assertNull(widgetSizeHintFor(wideStyle, WIDE_W, WIDE_H))
     }
 
+    @Test
+    fun `4x2 组件应用 4x3 风格时提示拉成 4x3`() {
+        val hint = widgetSizeHintFor(tallStyle, WIDE_W, WIDE_H)
+        assertEquals("4×3", hint?.target)
+        assertTrue("4×2 → 4×3 要把组件拉高", hint?.grow == true)
+        assertTrue("文案要写出 3 行高", widgetSizeHintText(hint!!).contains("3 行高"))
+    }
+
+    @Test
+    fun `4x3 组件应用 4x3 风格不提示`() {
+        assertNull(widgetSizeHintFor(tallStyle, TALL_W, TALL_H))
+    }
+
+    @Test
+    fun `4x2 风格允许把组件拉高到 4x3`() {
+        assertNull(widgetSizeHintFor(wideStyle, TALL_W, TALL_H))
+        // 真机 ColorOS 的 4×3 实际占比约 338×216dp（1.57:1），也应按允许范围放过
+        assertNull(widgetSizeHintFor(wideStyle, 338, 216))
+    }
+
     /**
      * 回归：真机 ColorOS 的一格约 92×81dp，4×4 组件上报 338×294dp。
      * 旧实现按「每格 70dp」反推会算成 5×4，于是把方形组件提示成「拉到 4×4」；
@@ -64,7 +85,7 @@ class WidgetSizeHintTest {
     @Test
     fun `4x3 等中间尺寸按行数偏差提示`() {
         assertEquals("4×4", widgetSizeHintFor(squareStyle, 338, 216)?.target)
-        assertEquals("4×2", widgetSizeHintFor(wideStyle, 338, 216)?.target)
+        assertEquals("4×3", widgetSizeHintFor(tallStyle, 338, 294)?.target)
     }
 
     @Test
@@ -75,6 +96,9 @@ class WidgetSizeHintTest {
         }
         for ((w, h) in listOf(250 to 110, 338 to 145, 300 to 130, 420 to 185)) {
             assertNull("${w}×$h 应视为 4×2 尺寸", widgetSizeHintFor(wideStyle, w, h))
+        }
+        for ((w, h) in listOf(250 to 180, 338 to 216, 300 to 212, 420 to 315)) {
+            assertNull("${w}×$h 应视为 4×3 尺寸", widgetSizeHintFor(tallStyle, w, h))
         }
     }
 
@@ -87,7 +111,8 @@ class WidgetSizeHintTest {
     @Test
     fun `提示里的风格名是风格自己的名字 不是形状名`() {
         // 回归：这两款形状不同（WITH BOX / 鲸鱼卡），但更要紧的是同形状的两款不能撞名
-        assertEquals("天气盒子", widgetSizeHintFor(squareStyle, WIDE_W, WIDE_H)?.styleName)
+        assertEquals("放风筝的小女孩", widgetSizeHintFor(squareStyle, WIDE_W, WIDE_H)?.styleName)
+        assertEquals("天气盒子", widgetSizeHintFor(tallStyle, WIDE_W, WIDE_H)?.styleName)
         assertEquals("蓝色鲸鱼", widgetSizeHintFor(wideStyle, SQUARE_W, SQUARE_H)?.styleName)
         assertEquals("萌宠乐园", widgetSizeHintFor(petPark, WIDE_W, WIDE_H)?.styleName)
         assertEquals("对话", widgetSizeHintFor(dialogue, SQUARE_W, SQUARE_H)?.styleName)
@@ -115,7 +140,7 @@ class WidgetSizeHintTest {
         assertFalse("缩短高度不应误写成收窄宽度", shrinkText.contains("收窄"))
         assertFalse("缩短高度时不该出现「拉高」", shrinkText.contains("拉高"))
 
-        assertTrue(growText.contains("天气盒子"))
+        assertTrue(growText.contains("放风筝的小女孩"))
         assertTrue(growText.contains("4×4"))
         assertTrue(shrinkText.contains("蓝色鲸鱼"))
         assertTrue(shrinkText.contains("4×2"))
@@ -127,19 +152,24 @@ class WidgetSizeHintTest {
 
     @Test
     fun `目标尺寸来自风格声明 而不是写死的行数`() {
-        // 换一款同尺寸的风格，文案里的目标与名字都要跟着换——证明没有共用同一份常量
-        val kiteGirl = WidgetStyle.PRESETS.first { it.presetId == "p_kite_girl" } // 4×4
-        val text = widgetSizeHintText(widgetSizeHintFor(kiteGirl, WIDE_W, WIDE_H)!!)
-        assertTrue(text.contains("放风筝的小女孩"))
-        assertFalse(text.contains("天气盒子"))
+        // 换一款 4×3 风格，文案里的目标与名字都要跟着换——证明没有共用同一份常量
+        val text = widgetSizeHintText(widgetSizeHintFor(tallStyle, WIDE_W, WIDE_H)!!)
+        assertTrue(text.contains("天气盒子"))
+        assertTrue(text.contains("4×3"))
+        assertTrue(text.contains("3 行高"))
+        assertFalse(text.contains("放风筝的小女孩"))
     }
 
     private companion object {
-        /** 4×4 入口的声明尺寸 */
+        /** 4×4 风格的声明尺寸 */
         const val SQUARE_W = 250
         const val SQUARE_H = 250
 
-        /** 4×2 入口的声明尺寸 */
+        /** 4×3 风格的声明尺寸 */
+        const val TALL_W = 250
+        const val TALL_H = 180
+
+        /** 4×2 风格的声明尺寸 */
         const val WIDE_W = 250
         const val WIDE_H = 110
     }

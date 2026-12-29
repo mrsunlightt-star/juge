@@ -230,14 +230,27 @@ enum class WidgetShape(val displayName: String) {
  *
  * 一款风格只对应一个尺寸——素材/设计稿的原生画布（见 docs/component-style-guide.md §0.1）。
  * 预览位图与预览区高度都由它推导（ui/main/WidgetPreviewPager、ui/PreviewMetrics）。
- * 两个取值与 widget_info.xml / widget_info_compact.xml 声明的入口尺寸一致。
+ * 4×2 与 4×4 同时与 widget_info.xml / widget_info_compact.xml 声明的入口尺寸一致；
+ * 4×3 是面向代码/矢量风格的推荐预览尺寸，桌面入口仍由用户把现有组件拉高到 3 行使用。
  */
 enum class WidgetDisplaySize(val widthDp: Int, val heightDp: Int) {
     /** 4×2：250×110dp（与紧凑入口 widget_info_compact.xml 的 minWidth/minHeight 一致） */
     WIDE_4X2(250, 110),
 
+    /** 4×3：250×180dp（推荐给不会随高度拉伸变形的代码/矢量风格） */
+    WIDE_4X3(250, 180),
+
     /** 4×4：250×250dp（与主入口 widget_info.xml 的 minWidth/minHeight 一致） */
     SQUARE_4X4(250, 250);
+
+    /** 网格列数（与桌面每格 70dp、头 30dp 的换算一致） */
+    val columns: Int get() = (widthDp + 30) / 70
+
+    /** 网格行数（与桌面每格 70dp、头 30dp 的换算一致） */
+    val rows: Int get() = (heightDp + 30) / 70
+
+    /** 尺寸标签，如 "4×3"；风格库与尺寸提示共用同一份换算 */
+    val label: String get() = "${columns}×$rows"
 }
 
 // 图片缩放模式
@@ -362,7 +375,8 @@ data class WidgetStyle(
      *
      * 一款风格只对应一个尺寸——素材/设计稿的原生画布（见 docs/component-style-guide.md §0.1）：
      * 整幅方版素材（2048×2048）的风格取 [WidgetDisplaySize.SQUARE_4X4]，横版素材（≈2:1）的取
-     * [WidgetDisplaySize.WIDE_4X2]；无素材的全代码风格跟随 App 默认落位 4×2。
+     * [WidgetDisplaySize.WIDE_4X2]；无素材的全代码风格跟随 App 默认落位 4×2，
+     * 其中确认能随高度伸展而不变形的代码/矢量风格可取 [WidgetDisplaySize.WIDE_4X3]。
      *
      * **不落 JSON**：读档时按 presetId 从当前预设定义解析（[bestDisplaySizeForPreset]），
      * 因此预设改尺寸后，已保存、已落桌面的样式立即跟着变，不必重新套用预设；

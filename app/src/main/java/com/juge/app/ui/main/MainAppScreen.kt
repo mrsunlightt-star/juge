@@ -426,7 +426,7 @@ fun MainAppScreen(
     // 拿锁 + 读 prefs + 解析 JSON —— 见 WidgetPageSnapshot 里的说明。
     fun previewHeightForPage(@Suppress("UNUSED_PARAMETER") page: Int, style: WidgetStyle): Int {
         // 高度取风格的**最佳显示尺寸**（每款风格在 WidgetStyle.bestDisplaySize 上声明：
-        // 4×4 款 250×250、4×2 款 250×110），与 WidgetPreviewPager 的出图尺寸同一来源，
+        // 4×4 款 250×250、4×3 款 250×180、4×2 款 250×110），与 WidgetPreviewPager 的出图尺寸同一来源，
         // 预览图与显示盒不会各算一套。
         // 不读桌面组件的入口/实时尺寸：同一个风格挂在不同入口、被拉成不同大小，
         // 预览都要按它自己的尺寸显示（产品规则，2026-10-08）。

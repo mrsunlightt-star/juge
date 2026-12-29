@@ -78,7 +78,7 @@ private data class PreviewSlot(
 
 /**
  * 上 1/3 预览区：横向 Pager，每页按**该页风格的最佳显示尺寸**渲染一张预览位图
- * （`WidgetStyle.bestDisplaySize`：4×4 款 250×250、4×2 款 250×110）。
+ * （`WidgetStyle.bestDisplaySize`：4×4 款 250×250、4×3 款 250×180、4×2 款 250×110）。
  *
  * 从 MainAppScreen 原样搬出（第 3/3 步拆 MainActivity）：规格计算仍由调用方的
  * [previewHeightForPage] 提供（它同时决定外层显示盒高度），点击预览切到「个性定制」

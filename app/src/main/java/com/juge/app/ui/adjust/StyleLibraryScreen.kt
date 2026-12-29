@@ -298,11 +298,7 @@ internal fun StyleLibraryScreen(
                 )
                 AppText(
                     text = draftEntry?.let { entry ->
-                        val size = if (entry.style.bestDisplaySize.widthDp == entry.style.bestDisplaySize.heightDp) {
-                            "4×4"
-                        } else {
-                            "4×2"
-                        }
+                        val size = entry.style.bestDisplaySize.label
                         if (WidgetStyle.isProPreset(entry.style)) "$size · 会员专属" else "$size · 免费"
                     } ?: "在网格中点选一款",
                     role = AppTextRole.micro,

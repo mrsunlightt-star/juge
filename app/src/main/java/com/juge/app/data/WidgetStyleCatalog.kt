@@ -143,7 +143,7 @@ internal object WidgetStyleCatalog {
         // 四周保持透明（无底色/描边/投影），摘录面板与文字区域一起随组件尺寸缩放
         WidgetStyle(
             presetId = "p_bookshelf",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 设计为 4×3：比 4×2 更接近方形，书架多一排、正文放得下
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X3, // 设计为 4×3：比 4×2 更接近方形，书架多一排、正文放得下
             shape = WidgetShape.BOOKSHELF,
             cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.TRANSPARENT,
@@ -162,10 +162,10 @@ internal object WidgetStyleCatalog {
         ), // 37. 书架 (PRO)
         // 天气盒子 (免费)：白色盒体正面挖出一个内凹的方形小腔，腔底是蓝天微缩城市
         // （云/太阳/楼群），腔体四周留白即正文区。盒体、腔体内凹的暗角与高光全部由
-        // 渲染器按当前组件尺寸现算，素材只是腔底那一块画面，因此 4×2 / 4×4 都不会拉伸。
+        // 渲染器按当前组件尺寸现算，素材只是腔底那一块画面，因此 4×2 / 4×3 / 4×4 都不会拉伸。
         WidgetStyle(
             presetId = "p_weather_box",
-            bestDisplaySize = WidgetDisplaySize.SQUARE_4X4, // 明信片行按 4×4 设计：腔体在上、正文在下
+            bestDisplaySize = WidgetDisplaySize.WIDE_4X3, // 腔体在上、正文在下，4×3 更贴合扁卡构图
             shape = WidgetShape.WEATHER_BOX,
             cornerRadiusDp = 5f, // 默认圆角统一 5dp
             backgroundColor = Color.parseColor("#FFFFFF"), // 盒面：白，可跟随「背景颜色」自定义

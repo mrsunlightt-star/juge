@@ -39,7 +39,7 @@ object PreviewMetrics {
 
     /**
      * 组件高度（dp）→ 网格行数：与桌面按 dp 推行数的换算一致。
-     * 4×4 款 250dp → 4 行；4×2 款 110dp → 2 行。
+     * 4×4 款 250dp → 4 行；4×3 款 180dp → 3 行；4×2 款 110dp → 2 行。
      */
     fun spanYForHeightDp(heightDp: Int): Int = ((heightDp + 30) / 70).coerceIn(2, 4)
 
@@ -85,7 +85,8 @@ object PreviewMetrics {
 
     /**
      * 某个风格在 App 内预览区占的高度：只认它自己的最佳显示尺寸
-     * （[WidgetStyle.bestDisplaySize]，4×4 款 250dp → 4 行、4×2 款 110dp → 2 行）。
+     * （[WidgetStyle.bestDisplaySize]，4×4 款 250dp → 4 行、4×3 款 180dp → 3 行、
+     * 4×2 款 110dp → 2 行）。
      *
      * 产品规则（2026-10-08）：组件从哪个入口添加、在桌面上被拉成多大，都不影响这里的取值——
      * 预览与桌面各按各的尺寸显示。

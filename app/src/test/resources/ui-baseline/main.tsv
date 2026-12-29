@@ -3,6 +3,6 @@
 # 字段: 场景 \t WxH \t 可见语义节点数 \t sha256[:16](截图) \t sha256[:16](语义摘要)
 main-library	1233x2673	14	fd26064bc584bc4d	e08116dffb55b6bf
 main-adjust	1233x2673	15	64deaec06e30e19d	971130091c9ebe0f
-main-adjust-postcard	1233x2673	15	0cc63164c3cdbcef	2eeb19e7d5caf3d4
+main-adjust-postcard	1233x2673	15	558eced8c0801764	2eeb19e7d5caf3d4
 main-adjust-stepper	1233x2673	27	2706858c3c852150	fd676a2d04fce383
 main-adjust-tutorial	1233x2673	12	df93475e799f2012	4eb832ed201269cc

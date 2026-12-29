@@ -190,10 +190,12 @@ python3 tools/svg_to_vectordrawable.py "句阁设计素材/2 号卡片.svg" \
 
 上面这条铁律决定了每款风格的原生画布（横版 / 方版），**App 内预览就按这个尺寸出图**：
 
-- 每款预设显式声明 `bestDisplaySize`（`WIDE_4X2` = 250×110dp / `SQUARE_4X4` = 250×250dp），
-  依据就是 §0.1 的原生画布：方版素材（1:1）→ **4×4**，横版素材（≈2:1）→ **4×2**。
-  无素材的代码风格多数取 4×2（纯色圆角 / 拟物撕纸 / 复古手账 / 蓝色便签）；
-  「书架」按设计稿取 **4×4**，这类例外以 `WidgetStyle.kt` 里的声明为准。
+- 每款预设显式声明 `bestDisplaySize`（`WIDE_4X2` = 250×110dp / `WIDE_4X3` = 250×180dp /
+  `SQUARE_4X4` = 250×250dp），依据就是 §0.1 的原生画布：方版素材（1:1）→ **4×4**，
+  横版素材（≈2:1）→ **4×2**。无素材的代码风格多数取 4×2（纯色圆角 / 拟物撕纸 / 复古手账 /
+  蓝色便签）；其中确认能随高度伸展而不变形的代码/矢量风格可取 **4×3**，当前「书架」「天气盒子」
+  按设计取 4×3；「雪落宫墙」「深海鲸歌」等其余候选暂不改，仍以 `WidgetStyle.kt` 里的声明为准。
+  4×3 不是素材画布，也不新增桌面入口，只是 App 内预览与尺寸提示的推荐尺寸。
   个别有素材的款也由产品单独点名（如「极速」取 **4×2**），
   同样不受上面这条比例规则约束。
 - 预览**不跟桌面组件的尺寸走**：同一个风格从哪个入口添加（4×4 / 4×2）、在桌面上被拉成多大，
@@ -201,7 +203,7 @@ python3 tools/svg_to_vectordrawable.py "句阁设计素材/2 号卡片.svg" \
   按同一尺寸推导，风格行标题不再挂尺寸后缀。
 - 该字段**不落 JSON**：读档时按 `presetId` 从当前预设定义解析（`bestDisplaySizeForPreset`），
   所以改预设的尺寸，已保存、已落桌面的样式立即跟着变，不必重新套用预设。
-- 新增风格时**必须一起想清楚**：这款是 4×2 还是 4×4？取值依据见上；写完跑
+- 新增风格时**必须一起想清楚**：这款是 4×2、4×3 还是 4×4？取值依据见上；写完跑
   `PresetDisplaySizeTest`（钉住有外部依据的那几条）。
 
 **桌面上的尺寸提示走同一个来源。** 用户在 4×2 的组件上套用 4×4 风格（或反过来）时，
@@ -212,7 +214,7 @@ python3 tools/svg_to_vectordrawable.py "句阁设计素材/2 号卡片.svg" \
 | --- | --- | --- |
 | 目标尺寸从 `bestDisplaySize` 现算，不写死 4/2 | 以后加 4×3 的风格时提示要自动跟上 | `WidgetSizeHintTest.目标尺寸来自风格声明` |
 | 风格名取 `WidgetStyle.presetDisplayName`（按 `presetId` 查），**不是** `shape.displayName` | 形状是渲染家族，`SPLIT_CARD` 一款形状对应五款明信片；用形状名会让不同风格的提示一模一样 | `WidgetSizeHintTest.同一形状下的两款风格给出不同的风格名`<br>`PresetDisplayNameTest` |
-| 判定按**实测宽高比**（相对容差 20%），不按「每格 70dp」把 dp 反推成网格数 | 各厂商一格占多少 dp 不同：ColorOS 实测 4×4 组件上报 338×294dp，旧算法会算成 5×4，于是方形组件被提示「拉到 4×4」 | `WidgetSizeHintTest.非 70dp 网格的 4x4 组件不误判成长条`<br>`WidgetSizeHintTest.各组件的实际比例容差能吞下厂商网格差异` |
+| 判定按**实测宽高比**（4×2/4×4 相对容差 20%，4×3 用 15% 以避开 ColorOS 的 4×4 实测比例），不按「每格 70dp」把 dp 反推成网格数；4×2 风格允许拉高到 4×3 | 各厂商一格占多少 dp 不同：ColorOS 实测 4×4 组件上报 338×294dp，旧算法会算成 5×4，于是方形组件被提示「拉到 4×4」；4×2 风格拉成 4×3 后不应误弹尺寸提示 | `WidgetSizeHintTest.非 70dp 网格的 4x4 组件不误判成长条`<br>`WidgetSizeHintTest.各组件的实际比例容差能吞下厂商网格差异`<br>`WidgetSizeHintTest.4x2 风格允许把组件拉高到 4x3` |
 | 文案按方向分叉：目标更高说「拉高」，更低说「缩短」；只说当前组件比目标扁/高，不写死列数 | 目标 4×2 时让用户「拉成 4×2」语义是反的；列数在部分桌面上本就推不准 | `WidgetSizeHintTest.文案随目标尺寸与方向变化` |
 
 新增预设时除了 `bestDisplaySize`，还要在 `WidgetStyleCatalog.PRESET_DISPLAY_NAMES`
@@ -321,7 +323,7 @@ YOUR_IMAGE_STYLE("你的风格名")
 WidgetStyle(
     presetId = "p_your_image_style",                       // 手写语义 ID：付费判定按身份，不按字段
     // 最佳显示尺寸：4×4 款（方版素材/方形设计）填 SQUARE_4X4，
-    // 横版素材或无素材的代码风格填 WIDE_4X2（见 §0.1.2）
+    // 横版素材或无素材的代码风格填 WIDE_4X2；确认能随高度伸展不变形的代码/矢量风格可填 WIDE_4X3（见 §0.1.2）
     bestDisplaySize = WidgetDisplaySize.WIDE_4X2,
     shape = WidgetShape.YOUR_IMAGE_STYLE,
     backgroundColor = android.graphics.Color.TRANSPARENT, // 有背景图时常设透明(见下面黑底坑)

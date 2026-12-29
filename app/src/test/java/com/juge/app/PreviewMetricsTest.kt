@@ -121,9 +121,11 @@ class PreviewMetricsTest {
         // 产品规则（2026-10-08）：预览只认风格的 bestDisplaySize，
         // 与组件从哪个入口添加、在桌面上拉成多大都无关
         val wide = WidgetStyle(bestDisplaySize = WidgetDisplaySize.WIDE_4X2)
+        val tall = WidgetStyle(bestDisplaySize = WidgetDisplaySize.WIDE_4X3)
         val square = WidgetStyle(bestDisplaySize = WidgetDisplaySize.SQUARE_4X4)
 
         assertEquals(180, PreviewMetrics.previewHeightForStyle(wide))
+        assertEquals(210, PreviewMetrics.previewHeightForStyle(tall))
         assertEquals(260, PreviewMetrics.previewHeightForStyle(square))
     }
 

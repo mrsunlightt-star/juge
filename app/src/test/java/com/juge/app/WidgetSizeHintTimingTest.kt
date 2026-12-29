@@ -38,7 +38,7 @@ class WidgetSizeHintTimingTest {
     val compose = createComposeRule()
 
     @Test
-    fun `切换四乘四风格不弹窗 最终应用桌面才提示`() {
+    fun `切换四乘三风格不弹窗 最终应用桌面才提示`() {
         var selectedStyle by mutableStateOf(WidgetStyle.DEFAULT)
 
         compose.setContent {
@@ -64,7 +64,7 @@ class WidgetSizeHintTimingTest {
         }
         compose.waitForIdle()
 
-        // 模拟用户只在 App 内切到 4×4 风格：此处不应出现尺寸弹窗。
+        // 模拟用户只在 App 内切到 4×3 风格：此处不应出现尺寸弹窗。
         compose.runOnIdle {
             selectedStyle = WidgetStyle.PRESETS.first { it.presetId == "p_weather_box" }
         }
@@ -77,14 +77,14 @@ class WidgetSizeHintTimingTest {
         compose.onNodeWithText("调整尺寸").performClick()
         compose.waitForIdle()
 
-        // 标题带上目标尺寸：天气盒子是 4×4 款，4×2 的组件要被提示拉高到 4 行
-        compose.onNodeWithText("建议把组件调整到 4×4").assertIsDisplayed()
+        // 标题带上目标尺寸：天气盒子是 4×3 款，4×2 的组件要被提示拉高到 3 行
+        compose.onNodeWithText("建议把组件调整到 4×3").assertIsDisplayed()
         // 正文指名道姓：风格名取自 presetId，不再退化成形状名「矩形」。
-        // 补丁 1 起顶部信息行也会写「组件 1 · 4×4 · 天气盒子」，所以先确认确实有两处提到它，
+        // 补丁 1 起顶部信息行也会写「组件 1 · 4×3 · 天气盒子」，所以先确认确实有两处提到它，
         // 再按弹窗正文独有的一句（widgetSizeHintText 的「这款风格的画面是按…」
         // 与「「天气盒子」」前缀）锁定弹窗正文，验证正文指名道姓而不是退化成形状名。
         compose.onAllNodes(hasText("天气盒子", substring = true)).assertCountEquals(2)
-        compose.onNode(hasText("「天气盒子」这款风格的画面是按 4×4", substring = true))
+        compose.onNode(hasText("「天气盒子」这款风格的画面是按 4×3", substring = true))
             .assertIsDisplayed()
     }
 }

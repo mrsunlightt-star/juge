@@ -10,9 +10,9 @@ import org.junit.Test
 /**
  * 「最佳显示尺寸」的回归测试（产品规则，2026-10-08）。
  *
- * 规则：App 内预览按每款风格**自己的**最佳显示尺寸出图——4×4 款始终方形、4×2 款始终长条，
- * 不跟桌面组件的入口/实时尺寸走（尺寸声明在 `WidgetStyle.bestDisplaySize` 上，每条预设一份；
- * 依据是 docs/component-style-guide.md §0.1「一款风格，一个尺寸，一份素材」）。
+ * 规则：App 内预览按每款风格**自己的**最佳显示尺寸出图——4×4 款始终方形、4×3 款 250×180、
+ * 4×2 款始终长条，不跟桌面组件的入口/实时尺寸走（尺寸声明在 `WidgetStyle.bestDisplaySize` 上，
+ * 每条预设一份；依据是 docs/component-style-guide.md §0.1「一款风格，一个尺寸，一份素材」）。
  *
  * 这里只钉**有外部依据**的取值（文档写明尺寸的 / 方版素材已交付的 / 产品点名的），
  * 其余按素材画布推断的取值不重复一遍——改表时先看这里的失败信息，再改数据。
@@ -30,8 +30,10 @@ class PresetDisplaySizeTest {
             // 已下架风格的尺寸条目随之删除，这里只列仍在售的预设。
             // 产品点名：蓝色鲸鱼归类为可爱活泼风格，默认 4:2（设计稿 250×110）
             "p_blue_whale" to WidgetDisplaySize.WIDE_4X2,
-            // 明信片行按 4×4 设计：天气盒子 + 画框卡片族
-            "p_weather_box" to WidgetDisplaySize.SQUARE_4X4,
+            // 4×3 推荐尺寸：书架（设计即 4×3）+ 天气盒子（腔体与正文比例适合 4×3）
+            "p_bookshelf" to WidgetDisplaySize.WIDE_4X3,
+            "p_weather_box" to WidgetDisplaySize.WIDE_4X3,
+            // 明信片行按 4×4 设计：画框卡片族
             "p_winter_palace" to WidgetDisplaySize.SQUARE_4X4,
             "p_deep_sea" to WidgetDisplaySize.SQUARE_4X4,
             // 产品点名：萌宠乐园的最佳显示尺寸是 4:4
@@ -141,8 +143,10 @@ class PresetDisplaySizeTest {
 
     @Test
     fun `尺寸枚举与组件入口声明一致`() {
-        // 预览位图按这两个尺寸渲染，必须与 widget_info*.xml 的 minWidth/minHeight 对得上
+        // 4×2 / 4×4 预览位图按这两个尺寸渲染，必须与 widget_info*.xml 的 minWidth/minHeight 对得上；
+        // 4×3 只作为部分代码/矢量风格的推荐尺寸，没有独立桌面入口。
         assertEquals(250 to 110, WidgetDisplaySize.WIDE_4X2.widthDp to WidgetDisplaySize.WIDE_4X2.heightDp)
+        assertEquals(250 to 180, WidgetDisplaySize.WIDE_4X3.widthDp to WidgetDisplaySize.WIDE_4X3.heightDp)
         assertEquals(250 to 250, WidgetDisplaySize.SQUARE_4X4.widthDp to WidgetDisplaySize.SQUARE_4X4.heightDp)
     }
 }
