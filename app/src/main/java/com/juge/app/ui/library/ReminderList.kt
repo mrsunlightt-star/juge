@@ -383,8 +383,8 @@ internal fun ReminderList(
             }
         }
         // 协议、许可与备案入口已集中到「我的」页；这里只保留底部留白，
-        // 让最后一条金句滚到底时不被「录入新句」按钮（含 16dp 扩散阴影）压住。
-        // 高度从按钮几何推导，改按钮尺寸/边距/阴影时不会漏改这里。
+        // 让最后一条金句滚到底时不被「录入新句」悬浮按钮压住。
+        // 高度从按钮几何推导，改按钮尺寸/边距时不会漏改这里。
         if (isLoaded) {
             item(key = "fab_clearance") {
                 Spacer(modifier = Modifier.height(LibraryFabMetrics.listBottomClearance))

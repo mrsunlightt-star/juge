@@ -251,6 +251,8 @@ fun AppPrimaryButton(
     containerColor: Color = selectBlue,
     contentColor: Color = Color.White,
     textStyle: TextStyle = AppType.button,
+    /** 可选的前置线性图标（如「+ 录入新句」），尺寸与间距按主按钮口径统一 */
+    leadingIconRes: Int? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Button(
@@ -278,8 +280,16 @@ fun AppPrimaryButton(
                 strokeWidth = 2.dp,
             )
             Spacer(modifier = Modifier.width(8.dp))
+        } else if (leadingIconRes != null) {
+            AppIcon(
+                res = leadingIconRes,
+                contentDescription = null,
+                tint = contentColor,
+                size = 18.dp,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
         }
-        Text(text = text, style = AppType.button)
+        Text(text = text, style = textStyle)
     }
 }
 

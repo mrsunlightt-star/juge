@@ -2,11 +2,8 @@ package com.juge.app.ui.library
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -28,12 +25,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.juge.app.R
 import com.juge.app.ReminderWidgetProvider
@@ -41,16 +34,12 @@ import com.juge.app.data.Category
 import com.juge.app.data.QuoteAttribution
 import com.juge.app.data.Reminder
 import com.juge.app.data.WidgetConfig
-import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppMenuItem
-import com.juge.app.ui.theme.AppShape
-import com.juge.app.ui.theme.AppShadows
+import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.theme.AppSpacing
-import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.dangerRed
-import com.juge.app.ui.theme.selectBlue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -356,38 +345,24 @@ fun LibraryTabContent(
         // 会弹新弹窗的主按钮既抢焦点，也容易误触。
         // （多选入口已经上移到分类条右侧，与分类管理齿轮并排，不再占底部。）
         if (!selection.active) {
-            Box(
+            // 与全 App 主按钮同一颗 AppPrimaryButton（12dp 圆角、48dp 高、同一内边距、按压回弹），
+            // 不再单独画胶囊 FAB；位置仍保持在右下角、让出底部系统栏。
+            AppPrimaryButton(
+                text = "录入新句",
+                leadingIconRes = AppIcons.add,
+                onClick = {
+                    // 目录为空也照常打开弹窗：其中的「+ 新建目录」是现在唯一的新建入口，
+                    // 拦在门外会让「分类全删光」的用户没有路可走。
+                    selectedCatForReminderId = categories.firstOrNull()?.id
+                    showAddReminderDialog = true
+                },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     // MainActivity 在所有版本 enableEdgeToEdge() 后：抽屉延伸到导航栏后面，
                     // 浮动按钮必须自己让出底部系统栏，否则三键导航下会被吃掉一半热区。
                     .navigationBarsPadding()
-                    .padding(LibraryFabMetrics.margin)
-                    .height(LibraryFabMetrics.height)
-                    .shadow(
-                        elevation = LibraryFabMetrics.shadow,
-                        shape = AppShape.pill,
-                        clip = false,
-                        ambientColor = AppShadows.ambientShadow,
-                        spotColor = AppShadows.spotShadow,
-                    )
-                    .clip(AppShape.pill)
-                    .background(selectBlue)
-                    .clickable(role = Role.Button) {
-                        // 目录为空也照常打开弹窗：其中的「+ 新建目录」是现在唯一的新建入口，
-                        // 拦在门外会让「分类全删光」的用户没有路可走。
-                        selectedCatForReminderId = categories.firstOrNull()?.id
-                        showAddReminderDialog = true
-                    }
-                    .padding(horizontal = LibraryFabMetrics.horizontalPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(res = AppIcons.add, contentDescription = null, tint = Color.White)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("录入新句", style = AppType.button, color = Color.White)
-                }
-            }
+                    .padding(LibraryFabMetrics.margin),
+            )
         }
 
         // 长按上下文菜单浮层：盖住整页（含 FAB），指尖弹出。菜单项的跳转全部
