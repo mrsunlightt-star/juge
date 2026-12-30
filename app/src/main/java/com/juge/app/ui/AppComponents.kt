@@ -107,6 +107,7 @@ import com.juge.app.ui.theme.TextRole
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.selectBlue
@@ -394,12 +395,14 @@ fun AppFilterChip(
     modifier: Modifier = Modifier,
     textStyle: TextStyle = AppType.chip,
     containerColor: Color = cardBg,
+    /** 选中态填充色：默认主色靛蓝；金句分类标签可传 [categoryChipSelected] 统一日/夜底色 */
+    selectedContainerColor: Color = selectBlue,
     /** 选中底色块的圆角：分类条用 9dp，与顶部分段器的滑块同心 */
     shape: Shape = AppShape.chip,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val background by animateColorAsState(
-        targetValue = if (selected) selectBlue else containerColor,
+        targetValue = if (selected) selectedContainerColor else containerColor,
         animationSpec = AppMotion.color,
         label = "filterChipBackground",
     )

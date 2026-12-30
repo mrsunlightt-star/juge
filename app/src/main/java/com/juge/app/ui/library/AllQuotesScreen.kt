@@ -72,6 +72,7 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.fieldBg
@@ -406,6 +407,7 @@ internal fun AllQuotesScreen(
                         label = "全部 ${reminders.size}",
                         textStyle = AppType.badge,
                         containerColor = surfaceSubtle,
+                        selectedContainerColor = categoryChipSelected,
                         onClick = {
                             selectedCategoryId = null
                             favoriteOnly = false
@@ -417,6 +419,7 @@ internal fun AllQuotesScreen(
                         label = "★ 收藏 $favoriteCount",
                         textStyle = AppType.badge,
                         containerColor = surfaceSubtle,
+                        selectedContainerColor = categoryChipSelected,
                         onClick = { favoriteOnly = !favoriteOnly },
                     )
                     categories.forEach { category ->
@@ -452,6 +455,7 @@ internal fun AllQuotesScreen(
                                 label = "${category.name} $count",
                                 textStyle = AppType.badge,
                                 containerColor = surfaceSubtle,
+                                selectedContainerColor = categoryChipSelected,
                                 onClick = { selectedCategoryId = category.id },
                             )
                         }

@@ -55,6 +55,12 @@ internal data class AppPalette(
     val textGray: Color,
     /** 主色填充（靛）：按钮、页签滑块、分类选中、开关轨道都用它，白字 */
     val selectBlue: Color,
+    /**
+     * 金句分类标签（文库分类条 / 全部金句筛选 / 录入弹窗分类选择）选中态底色。
+     * 浅色与深色统一为深色模式原有的靛蓝 #3D7BA8：白字对比度 4.57:1 过 AA，
+     * 日间纸底上也比 [selectBlue] 更轻快；只作用于分类标签，不改全局主按钮色。
+     */
+    val categoryChipSelected: Color,
     /** 12sp 说明与图标的最小可用灰 */
     val textTertiary: Color,
     /** 凹陷浅色面 */
@@ -111,6 +117,8 @@ internal data class AppPalette(
             textGray = Color(0xFF625D52), // 次级文字：暖灰，页面底 5.87:1、轨道 5.36:1
             // 靛主色：白字 7.16:1。
             selectBlue = Color(0xFF2B5B84),
+            // 分类标签选中态：与深色模式统一用 #3D7BA8（白字 4.57:1，过 AA）。
+            categoryChipSelected = Color(0xFF3D7BA8),
             // 12sp 辅助灰同步暖化：暖白卡 5.51:1、页面底 5.01:1、抽屉纸面 5.36:1。
             // 说明文字（如「长按 −/+ 可连续调整」）正是直接压在页面底上的。
             // 在凹槽面（panelTrack/surfaceSubtle #EFE8D8）上为 4.59:1，已过 AA，
@@ -168,6 +176,8 @@ internal data class AppPalette(
             textGray = Color(0xFFA6A6A6), // 月灰：卡片底约 7.2:1
             // 夜间主色比日间浅一档（#2B5B84 在深灰上会糊），白字 4.57:1、卡片上 3.4:1。
             selectBlue = Color(0xFF3D7BA8),
+            // 分类标签选中态：与浅色模式统一为同一个靛蓝 #3D7BA8。
+            categoryChipSelected = Color(0xFF3D7BA8),
             // 12sp 辅助灰：卡片底 4.69:1、控件面（#303030）4.69:1、页面底 6.19:1。
             // 原来是 #8C8C8C，压在控件面（surfaceSubtle #303030）上只有 3.92:1，
             // 不满足 4.5:1；提亮到 #9A9A9A 后两处都过线，
@@ -224,6 +234,8 @@ internal val textWhite: Color @Composable get() = LocalAppPalette.current.textWh
 internal val textGray: Color @Composable get() = LocalAppPalette.current.textGray
 
 internal val selectBlue: Color @Composable get() = LocalAppPalette.current.selectBlue
+
+internal val categoryChipSelected: Color @Composable get() = LocalAppPalette.current.categoryChipSelected
 
 internal val textTertiary: Color @Composable get() = LocalAppPalette.current.textTertiary
 

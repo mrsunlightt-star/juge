@@ -130,6 +130,7 @@ private fun animatedPalette(target: AppPalette): AppPalette {
         textWhite = anim(target.textWhite, "textWhite"),
         textGray = anim(target.textGray, "textGray"),
         selectBlue = anim(target.selectBlue, "selectBlue"),
+        categoryChipSelected = anim(target.categoryChipSelected, "categoryChipSelected"),
         textTertiary = anim(target.textTertiary, "textTertiary"),
         surfaceSubtle = anim(target.surfaceSubtle, "surfaceSubtle"),
         surfaceMuted = anim(target.surfaceMuted, "surfaceMuted"),

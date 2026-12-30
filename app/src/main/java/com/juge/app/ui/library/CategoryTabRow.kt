@@ -43,6 +43,7 @@ import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.selectBlue
@@ -133,6 +134,7 @@ internal fun CategoryTabRow(
                         onClick = { onCategorySelect(null) },
                         label = "全部",
                         containerColor = Color.Transparent,
+                        selectedContainerColor = categoryChipSelected,
                         shape = sliderShape,
                     )
                 }
@@ -155,6 +157,7 @@ internal fun CategoryTabRow(
                             onClick = { onCategorySelect(cat) },
                             label = cat.name,
                             containerColor = Color.Transparent,
+                            selectedContainerColor = categoryChipSelected,
                             shape = sliderShape,
                             modifier = Modifier
                                 .graphicsLayer {

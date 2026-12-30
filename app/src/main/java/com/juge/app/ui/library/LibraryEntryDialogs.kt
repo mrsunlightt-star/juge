@@ -42,6 +42,7 @@ import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.fieldBg
 import com.juge.app.ui.theme.textTertiary
@@ -85,8 +86,9 @@ private fun CategoryChipPicker(
                 selected = selectedCategory?.id == cat.id,
                 onClick = { if (enabled) onSelectCategory(cat) },
                 label = cat.name,
-                // 独立标签落在弹窗卡片底上：用比卡片深一档的浅色面，选中仍是主界面同款蓝
+                // 独立标签落在弹窗卡片底上：用比卡片深一档的浅色面，选中用与主界面分类条同款的跨主题靛蓝
                 containerColor = fieldBg,
+                selectedContainerColor = categoryChipSelected,
             )
         }
     }
