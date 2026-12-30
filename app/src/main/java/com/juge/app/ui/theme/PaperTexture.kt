@@ -18,10 +18,11 @@ import com.juge.app.R
  * - [R.drawable.paper_grain_tile] 是 256×256 无缝透明贴片，靠 ImageShader 平铺，
  *   不逐帧生成随机数，也不新增整屏 Bitmap / 每帧重绘路径；
  * - 夜间纸色是中性深灰，纹理随日夜过渡自动淡出；
- * - [strength] 留给以后按页面调节纹理轻重，默认整张铺满。
+ * - [strength] 留给按页面调节纹理轻重，默认 0.55f（暖纸优化后降低纸纹强度，
+ *   保留纸感但不显旧）；调用方需要整张铺满时再显式传入更高值。
  */
 @Composable
-fun Modifier.paperTexture(strength: Float = 1f): Modifier {
+fun Modifier.paperTexture(strength: Float = 0.55f): Modifier {
     val tile = ImageBitmap.imageResource(R.drawable.paper_grain_tile)
     val brush = remember(tile) {
         ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated))

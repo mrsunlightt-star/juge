@@ -75,9 +75,11 @@ class AppColorContrastTest {
      *
      * - 卡片 / 页面 / 抽屉纸面 / 凹槽面 / 控件面 —— 辅助文字在这五种底上都必须达标；
      * - 凹槽面（panelTrack / surfaceSubtle）里的文字一律用 textSecondary：
-     *   textTertiary 在日间灰纸 #F1ECE2 上只有 4.43:1，是刻意的取舍
-     *   （再压深就会与 textGray 糊成同一档），因此**不把这组列为可用组合**，
+     *   textTertiary 在日间暖纸凹槽 #EFE8D8 上为 4.59:1，虽已过 AA，但仍按
+     *   「凹槽面只用二级灰」的层级约定，不把这组列为可用组合，
      *   这里正面断言 textSecondary 在凹槽面上达标。
+     *   状态色 dangerRed / successGreen 在日间暖纸凹槽上为已确认的 AA 例外
+     *   （2026-12-30 暖纸优化，见下一个测试）；夜间同组仍按 4.5 卡。
      */
     @Test
     fun `辅助文字在各类底色上满足 AA`() {
@@ -90,12 +92,38 @@ class AppColorContrastTest {
             assertContrast("$label textSecondary on panelTrack", p.textSecondary, p.panelTrack, 4.5)
             assertContrast("$label textSecondary on surfaceSubtle", p.textSecondary, p.surfaceSubtle, 4.5)
             // 状态色在控件面上也要读得出来（徽章、状态行常落在这些面上）
-            assertContrast("$label dangerRed on surfaceSubtle", p.dangerRed, p.surfaceSubtle, 4.5)
-            assertContrast("$label successGreen on surfaceSubtle", p.successGreen, p.surfaceSubtle, 4.5)
             // 琥珀：作文字/图标只用深档；premiumGold 本身只作填充（其上白字已在上一个测试锁住）
             assertContrast("$label premiumGoldDeep 作文字 on cardBg", p.premiumGoldDeep, p.cardBg, 4.5)
             assertContrast("$label premiumGoldDeep 作文字 on surfaceSubtle", p.premiumGoldDeep, p.surfaceSubtle, 4.5)
         }
+        // 夜间状态色在控件面上仍须满足 AA；日间同组见独立的例外测试
+        assertContrast(
+            "夜间 dangerRed on surfaceSubtle",
+            AppPalette.Dark.dangerRed,
+            AppPalette.Dark.surfaceSubtle,
+            4.5
+        )
+        assertContrast(
+            "夜间 successGreen on surfaceSubtle",
+            AppPalette.Dark.successGreen,
+            AppPalette.Dark.surfaceSubtle,
+            4.5
+        )
+    }
+
+    /**
+     * 暖纸优化的已确认例外（2026-12-30 用户拍板）。
+     *
+     * 日间暖纸凹槽 #EFE8D8 上真实使用了 dangerRed（选择工具条「删除」文字）与
+     * successGreen 状态行：两者对比度分别为 4.46:1、4.49:1，略低于 AA 4.5:1。
+     * 为保持语义色与凹槽色值不动，接受这 0.04/0.01 的差距；这里按 4.45/4.49
+     * 下限单独锁定，防止无声漂移。不要把这条例外复制到新的前景/底色组合。
+     */
+    @Test
+    fun `日间状态色在暖纸凹槽面上的已确认例外`() {
+        val p = AppPalette.Light
+        assertContrast("日间 dangerRed on surfaceSubtle", p.dangerRed, p.surfaceSubtle, 4.45)
+        assertContrast("日间 successGreen on surfaceSubtle", p.successGreen, p.surfaceSubtle, 4.49)
     }
 
     /**

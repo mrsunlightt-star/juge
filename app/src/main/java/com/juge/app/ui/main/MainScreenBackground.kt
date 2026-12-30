@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -21,6 +22,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -128,6 +131,10 @@ fun MainScreenBackground(
  * - 从屏幕最顶端开始绘制，因此状态栏区域也是蓝天；
  * - 素材是正方形构图，运行时 `TopCenter` + `Crop` 保留左侧树冠、月亮和大面积天空；
  * - 顶部加一层暗压、保证白色顶栏文字在亮蓝天空上也能读；
+ * - 插画在日间经 0.85 饱和度滤镜（代码滤镜，不重编码素材）：暖纸优化后蓝天的彩度
+ *   回落到与暖纸底、暖灰文字同一色温，方便以同一张图做回退对比；夜间随主题进度回到
+ *   1.0，保持原图与夜间基线不变。液态玻璃录制的是本 HeroBackdrop 的绘制结果，
+ *   圆钮采样源因此同步跟随当前的饱和度，不会与背景打架；
  * - 图片高度取「绘制盒高度」与「可见 hero × [HERO_IMAGE_OVERSCAN]」的较大值：
  *   前者保证圆角缺口不漏底，后者只在特别高的 hero 上保留一点构图余量；
  * - 绘制区比可见 hero 多出一个抽屉圆角高度：抽屉顶部左右圆角切出的缺口必须露出背景图。
@@ -150,6 +157,18 @@ private fun HeroBackdrop(
     val visibleHeightPx = with(density) { height.toPx() }
     val cornerRadius = AppShape.sheetCornerRadius
     val fadeHeightPx = with(density) { cornerRadius.toPx() }
+    // 日间饱和度 0.85、夜间 1.0（原图），随主题进度平滑插值；
+    // 夜间进度到 1 时直接不给滤镜，保证夜间像素基线与原图完全一致。
+    val themeProgress = LocalAppDarkThemeProgress.current.coerceIn(0f, 1f)
+    val heroSaturationFilter = remember(themeProgress) {
+        if (themeProgress >= 1f) {
+            null
+        } else {
+            ColorFilter.colorMatrix(
+                ColorMatrix().apply { setToSaturation(0.85f + 0.15f * themeProgress) }
+            )
+        }
+    }
     // 绘制盒比可见 hero 多一个抽屉圆角：圆角缺口露出的就是这张图。
     val boxHeight = height + cornerRadius
     // 图片必须盖满整个绘制盒。只按「可见高度 × 倍率」画，在常见屏幕上会比盒高少几个 dp，
@@ -191,6 +210,7 @@ private fun HeroBackdrop(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
+                colorFilter = heroSaturationFilter,
                 modifier = Modifier.fillMaxSize(),
             )
             // 夜间模式同一张插画整体加深压暗：顶栏白字本就带阴影，压暗后依然可读；

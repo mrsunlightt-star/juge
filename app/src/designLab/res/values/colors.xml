@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 实验版跟随日间中暖纸色启动，冷启动退场时不会闪一帧冷白。
+    <!-- 实验版跟随日间暖纸色启动，冷启动退场时不会闪一帧异色。
          正式版的启动画面仍由主源集控制；实验性配色只在 Compose 里改。 -->
-    <color name="splash_background">#F6F1E5</color>
-    <color name="app_background">#F6F1E5</color>
+    <color name="splash_background">#F7F2E7</color>
+    <color name="app_background">#F7F2E7</color>
 </resources>

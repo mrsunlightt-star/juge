@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
  * - 靛 [Light.selectBlue]：**唯一交互主色**（按钮、选中态、FAB、链接、开关）；
  * - 琥珀 [Light.premiumGoldDeep]：只表示付费；朱 [Light.dangerRed]：只表示错误/删除。
  *
- * 背景插画是高饱和蓝天，主色必须比它深才站得住：靛 #2B5B84 与天空 #3D9AE8
+ * 背景插画是蓝天草地，主色必须比它深才站得住：靛 #2B5B84 与天空 #3D9AE8
  * 拉开了明度差，白字 7.2:1。承载文字/图标的前景色按 WCAG AA 校验（正文 4.5:1、非文字 3:1）。
  *
  * 夜色模式：全部令牌收进 [AppPalette]（纯数据，日/夜两套实例，普通 JUnit 可直接测对比度），
@@ -29,17 +29,17 @@ import androidx.compose.ui.graphics.Color
 internal data class AppPalette(
     /** 页面/抽屉面板底色 */
     val darkBg: Color,
-    /** 抽屉面板底色（暖纸白，日间 #FBF8F1、夜间 #1C1C1C；2026-12 方案 B 起的暖色纸面） */
+    /** 抽屉面板底色（暖纸白，日间 #FCFAF3、夜间 #1C1C1C） */
     val sheetBg: Color,
     /**
      * 面板上的凹槽底：比面板深一档才有"嵌进去"的层次。
      * 凹槽型控件（分类筛选条、顶部分段页签、主题三档、字体大小三档）的轨道底色都用它，
-     * 轨道上的滑块走 [cardBg] 纯白浮起——白滑块落在白轨道上分不出选中位置。
+     * 轨道上的滑块走 [cardBg] 暖白浮起——滑块与轨道必须靠明度差分出选中位置。
      */
     val panelTrack: Color,
-    /** 卡片底（纯白，浮在暖纸面板上） */
+    /** 卡片底（暖白，浮在暖纸面板上） */
     val cardBg: Color,
-    /** 浮起控件面（分段滑块、悬浮小控件）：比卡片再亮一档；日间白、夜间 #262626 */
+    /** 浮起控件面（分段滑块、悬浮小控件）：比卡片再亮一档；日间暖白 #FFFDF8、夜间 #313131 */
     val surfaceRaised: Color,
     /** 强调色（全局唯一 accent）的文字/描边档：**只给链接/可点图标**，分组标题走墨色 */
     val accentBlue: Color,
@@ -94,51 +94,49 @@ internal data class AppPalette(
     companion object {
         /** 日间调色板：无描边分层——页面比卡片深一档，控件靠明度台阶下沉 */
         val Light = AppPalette(
-            // 页面底比卡片深一档：暖纸色，白卡靠「比页面亮 + 软阴影」立起来。
-            // 2026-12 二次调色：底色保持原明度，OKLCh 彩度取旧版的约 1.65–1.7 倍
-            // （用户定档 1.5–1.8 倍），暖度能看出来，又不会在中高亮度下泛黄。
-            darkBg = Color(0xFFF6F1E5),
-            sheetBg = Color(0xFFFBF8F1), // 纸：抽屉面板底色
-            panelTrack = Color(0xFFF1ECE2), // 灰纸：凹槽/未选中 chip
-            cardBg = Color(0xFFFFFFFF), // 纯净白卡片
-            surfaceRaised = Color(0xFFFFFFFF), // 白卡片上的浮起滑块仍是纯白，靠阴影立起来
-            // 靛：全 App 唯一交互主色。白底 7.16:1、纸底 6.35:1。
+            // 页面底比卡片深一档：暖纸色，暖白卡靠「比页面亮 + 软阴影」立起来。
+            // 2026-12-30 暖纸优化：OKLCh 彩度回收至旧版约 1.25 倍档并向明度抬一档，
+            // 保留暖纸品牌底，同时去掉上一版黄味偏浓、偏灰黄的「脏旧感」。
+            darkBg = Color(0xFFF7F2E7),
+            sheetBg = Color(0xFFFCFAF3), // 纸：抽屉面板底色
+            panelTrack = Color(0xFFEFE8D8), // 暖纸凹槽：去灰留暖，比面板深一档托住暖白滑块
+            cardBg = Color(0xFFFFFDF8), // 暖白卡片：不用纯白，避免把暖纸底衬得更黄
+            surfaceRaised = Color(0xFFFFFDF8), // 浮起滑块与卡片同为暖白，靠阴影立起来
+            // 靛：全 App 唯一交互主色。白底 7.16:1、纸底 6.41:1。
             accentBlue = Color(0xFF2B5B84),
             accentFillStrong = Color(0xFF2B5B84),
-            borderBlue = Color(0xFFE7E1D2), // 暖灰描边
-            sheetHandle = Color(0xFFB6AD9A), // 纸底上 2.10:1，安静但不消失
+            borderBlue = Color(0xFFE8E0CE), // 暖灰描边
+            sheetHandle = Color(0xFFB8AE97), // 抽屉纸面上 2.11:1，安静但不消失
             textWhite = Color(0xFF1F2933), // 墨：正文与分组标题
-            textGray = Color(0xFF5F6771), // 次级文字：纸底 5.08:1、灰纸 4.87:1
+            textGray = Color(0xFF625D52), // 次级文字：暖灰，页面底 5.87:1、轨道 5.36:1
             // 靛主色：白字 7.16:1。
             selectBlue = Color(0xFF2B5B84),
-            // 12sp 辅助灰：白卡 5.21:1、页面底 4.63:1、抽屉纸面 4.92:1。
-            // 原来是 #6B737D，落在旧页面底上只有 4.26:1，不满足正文 4.5:1；
+            // 12sp 辅助灰同步暖化：暖白卡 5.51:1、页面底 5.01:1、抽屉纸面 5.36:1。
             // 说明文字（如「长按 −/+ 可连续调整」）正是直接压在页面底上的。
-            // 再深就会与 textGray #5F6771 糊成同一档，因此提升止于此。
-            // 注意：它不保证在凹槽面（panelTrack/surfaceSubtle #F1ECE2）上达标（4.43:1），
-            // 凹槽面里的文字一律用 textSecondary。
-            textTertiary = Color(0xFF636E77),
-            surfaceSubtle = Color(0xFFF1ECE2), // 灰纸：输入框/次级按钮/未选中 chip
-            surfaceMuted = Color(0xFFF6F1E5),
-            // 输入框：灰纸底，白卡上明确「凹下去」一档；聚焦再深一档（替代 1dp 聚焦描边）
-            fieldBg = Color(0xFFF1ECE2),
-            fieldBgFocused = Color(0xFFE6DFCE),
-            dangerRed = Color(0xFFC0392B), // 朱：只用于错误/删除
-            disabledGray = Color(0xFFD9D1C0),
+            // 在凹槽面（panelTrack/surfaceSubtle #EFE8D8）上为 4.59:1，已过 AA，
+            // 但凹槽面里的文字仍一律用 textSecondary，保持层级约定。
+            textTertiary = Color(0xFF6E675A),
+            surfaceSubtle = Color(0xFFEFE8D8), // 暖纸凹槽：输入框/次级按钮/未选中 chip
+            surfaceMuted = Color(0xFFF7F2E7),
+            // 输入框：暖纸凹槽底，从卡片上明确「凹下去」一档；聚焦再深一档（替代 1dp 聚焦描边）
+            fieldBg = Color(0xFFEFE8D8),
+            fieldBgFocused = Color(0xFFE7DEC9),
+            dangerRed = Color(0xFFC0392B), // 朱：只用于错误/删除（日间凹槽面上 4.46:1，已确认例外）
+            disabledGray = Color(0xFFDBD2BE),
             warningInk = Color(0xFF8A4A08), // 琥珀深档：警示底上 5.0:1
             warningBg = Color(0xFFFDF4E3),
             premiumGold = Color(0xFFB45309), // 琥珀：付费填充（其上白字 5.02:1，**只作填充不作文字**）
-            // 琥珀的文字/图标档比填充档深一点：#B45309 落在控件面 #F1ECE2 上只有 4.26:1，
-            // 压到 #A34A08 后白卡 5.6:1、控件面 5.04:1，两种底都过 AA。色相不变。
+            // 琥珀的文字/图标档比填充档深一点：#B45309 落在控件面 #EFE8D8 上只有 4.11:1，
+            // 压到 #A34A08 后暖白卡 5.83:1、控件面 4.86:1，两种底都过 AA。色相不变。
             premiumGoldDeep = Color(0xFFA34A08),
             premiumGoldInk = Color(0xFFFFFFFF), // 琥珀底上的白字
-            successGreen = Color(0xFF047857), // 白底 5.48:1
+            successGreen = Color(0xFF047857), // 暖白卡 5.39:1（日间凹槽面上 4.49:1，已确认例外）
             chipTextInk = Color(0xFF3A4149),
             overlayCard = Color(0xFF1E2436),
             // 抽屉底比白卡深一档，避免毛玻璃把卡片和背景洗成同一层。
-            drawerGlassBg = Color(0xFFF9F4EA),
+            drawerGlassBg = Color(0xFFFAF5EB),
             // 暖白 35% tint
-            drawerGlassTint = Color(0x59FBF8F1),
+            drawerGlassTint = Color(0x59FCFAF3),
         )
 
         /**

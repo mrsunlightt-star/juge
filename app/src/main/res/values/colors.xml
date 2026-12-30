@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- 系统启动画面底色（品牌浅蓝），Android 12+ 与低版本冷启动兜底共用。 -->
-    <color name="splash_background">#42B8EC</color> <!-- selectBlue 同源：用户指定的明亮浅蓝 -->
+    <!-- 系统启动画面底色：与日间页面底同色（暖白纸），Android 12+ 与低版本冷启动兜底共用。
+         2026-12-30 暖纸优化后不再使用旧品牌浅蓝，启动画面以暖白纸 + 图标与主界面无缝衔接。 -->
+    <color name="splash_background">#F7F2E7</color>
 
     <!-- 窗口兜底底色：Android 11 及以下冷启动时用，避免先闪一帧系统默认白底。
          调整时与主界面底色一并核对，避免窗口底色与 Compose 首屏差一档。 -->
-    <color name="app_background">#F6F1E5</color> <!-- 与日间 darkBg 同步 -->
+    <color name="app_background">#F7F2E7</color> <!-- 与日间 darkBg 同步 -->
 
 </resources>

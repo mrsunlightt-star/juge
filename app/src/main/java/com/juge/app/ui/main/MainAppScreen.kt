@@ -827,8 +827,8 @@ fun MainAppScreen(
             }
             Card(
                 colors = CardDefaults.cardColors(
-                    // 面板底色见 sheetBg（日间暖纸色 #FBF8F1）：比白卡深一档，
-                    // 白卡与白底控件才能从面板上浮起来。
+                    // 面板底色见 sheetBg（日间暖纸色 #FCFAF3）：比暖白卡深一档，
+                    // 暖白卡与控件才能从面板上浮起来。
                     containerColor = if (solidSheet) sheetBg else Color.Transparent
                 ),
                 shape = AppShape.sheet,
