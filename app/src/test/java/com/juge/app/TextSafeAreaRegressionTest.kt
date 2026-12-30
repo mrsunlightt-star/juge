@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import com.juge.app.data.WidgetDisplaySize
 import com.juge.app.data.WidgetFont
+import com.juge.app.data.WidgetShape
 import com.juge.app.data.WidgetStyle
 import com.juge.app.render.CardTextRenderer
 import com.juge.app.render.RenderScene
@@ -62,6 +63,38 @@ class TextSafeAreaRegressionTest {
                 } finally {
                     scene.bitmap.recycle()
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `默认分支正文安全区四边统一为 5dp`() {
+        val shapes = listOf(
+            WidgetShape.RECTANGLE,
+            WidgetShape.HANDBOOK_TAPE,
+            WidgetShape.TORN_PAPER,
+            WidgetShape.ELLIPSE,
+        )
+        for (shape in shapes) {
+            val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+            val scene = RenderScene(
+                context = context,
+                content = "",
+                style = WidgetStyle(shape = shape),
+                scale = 1f,
+                densityScale = 3f,
+                targetWidth = 750,
+                targetHeight = 330,
+                bitmap = bitmap,
+            )
+            try {
+                val box = CardTextRenderer.textBoxFor(scene)
+                assertEquals("$shape 左边距", 15f, box.left, 0.001f)
+                assertEquals("$shape 右边距", 735f, box.left + box.width, 0.001f)
+                assertEquals("$shape 上边距", 15f, box.top, 0.001f)
+                assertEquals("$shape 下边距", 315f, box.top + box.height, 0.001f)
+            } finally {
+                bitmap.recycle()
             }
         }
     }

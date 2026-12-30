@@ -34,6 +34,8 @@ internal object CardTextRenderer {
     const val FONT_SIZE_SCALE = 1.2f
     /** 出处默认字号：固定 16sp，不随正文字号 / 对齐 / 垂直位置变化 */
     const val SOURCE_FONT_SIZE_SP = 16f
+    /** 默认文字安全区四周统一内边距（dp） */
+    const val DEFAULT_TEXT_SAFE_PADDING_DP = 5f
 
     /**
      * 行数预算的默认底部余量（dp）：算「安全区能排几行」时先从可用高度里扣掉这一点，
@@ -499,16 +501,15 @@ internal object CardTextRenderer {
                     sourceObstacles = listOf(accentInk),
                 )
             }
-            // 内容完全按 rectF / outerRect 布局的形状：通用内边距即可
+            // 内容完全按 rectF / outerRect 布局的形状：默认文字安全区四周统一 5dp
             WidgetShape.RECTANGLE,
             WidgetShape.HANDBOOK_TAPE,
             WidgetShape.TORN_PAPER,
             WidgetShape.ELLIPSE -> {
 
-            val paddingLeft = 16f * densityScale
-            val paddingRight = targetWidth - 16f * densityScale
-            // 卡片内缩后文字区域同步内缩，避免长文本越过卡片下沿
-            val cardTop = scene.cardInset
+            val padding = DEFAULT_TEXT_SAFE_PADDING_DP * densityScale
+            val paddingLeft = padding
+            val paddingRight = targetWidth - padding
             // 手账胶带：右下角粉色胶带压在卡面上（中心 W-24dp/H-16dp、70×18dp、旋转 18°），
             // 用它的旋转外接矩形当障碍块，出处与末行停在胶带左侧。
             val obstacles = if (style.shape == WidgetShape.HANDBOOK_TAPE) {
@@ -524,8 +525,8 @@ internal object CardTextRenderer {
             TextBox(
                 paddingLeft,
                 paddingRight - paddingLeft,
-                cardTop,
-                targetHeight - 2f * scene.cardInset,
+                padding,
+                targetHeight - 2f * padding,
                 obstacles = obstacles,
             )
             }

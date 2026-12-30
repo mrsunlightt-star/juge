@@ -123,9 +123,11 @@ class WidgetSourceRenderTest {
         val source = "刘慈欣《三体》"
         for (align in listOf("LEFT", "CENTER", "RIGHT", "JUSTIFY")) {
             val styled = style.copy(textAlign = align, verticalAlign = "TOP")
-            val longBody = RenderCases.LONG_TEXT
-            val onlySource = WidgetCanvasRenderer.render(context, 250, 120, "", styled, source)
-            val both = WidgetCanvasRenderer.render(context, 250, 120, longBody, styled, source)
+            val longBody = RenderCases.LONG_TEXT.repeat(2)
+            // 默认安全区上下改为 5dp 后，120dp 高度装不下足够多的行来压到最底行；
+            // 用更高的组件验证「正文仍可使用安全区底行」。
+            val onlySource = WidgetCanvasRenderer.render(context, 250, 170, "", styled, source)
+            val both = WidgetCanvasRenderer.render(context, 250, 170, longBody, styled, source)
             try {
                 // 出处只占右下角；底行左侧原本应完全空白
                 assertEquals(

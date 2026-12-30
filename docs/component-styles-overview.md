@@ -466,7 +466,7 @@
 
 | 形状 | 上边 | 下边 / 可用高 | 左 | 右 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| RECTANGLE / HANDBOOK_TAPE / TORN_PAPER / ELLIPSE | 卡片内缩 | 卡片内缩 | 16dp | 16dp | 默认分支 |
+| RECTANGLE / HANDBOOK_TAPE / TORN_PAPER / ELLIPSE | 5dp | 5dp | 5dp | 5dp | 默认分支 |
 | SPLIT_CARD | 48% + 12dp | 12dp | 16dp | 16dp | 落下半 |
 | SPLIT_CARD_HORIZONTAL | 12dp | 12dp | 33.3% + 12dp | 12dp | 落右半 |
 | BLUE_NOTE | 高度×76/363×0.85 | 高度×76/363 | 8% | 8% | 避 NOTE 与底部签条 |
