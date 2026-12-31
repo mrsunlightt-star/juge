@@ -34,9 +34,15 @@ internal data class AppPalette(
     /**
      * 面板上的凹槽底：比面板深一档才有"嵌进去"的层次。
      * 凹槽型控件（分类筛选条、顶部分段页签、主题三档、字体大小三档）的轨道底色都用它，
-     * 轨道上的滑块走 [cardBg] 暖白浮起——滑块与轨道必须靠明度差分出选中位置。
+     * 日间按 2026-12-31 用户要求，统一为暖纸向纯白混合 20% 减淡后的 #F2EDE0；
+     * 轨道上的滑块走 [cardBg] / [subTabSlider] 浮起——滑块与轨道必须靠明度差分出选中位置。
      */
     val panelTrack: Color,
+    /**
+     * 顶部分段页签（跃然纸上 / 个性定制 / 我的）选中滑块底色。
+     * 日均按 2026-12-31 用户要求用纯白 #FFFFFF；夜间保持卡片同色 #252525。
+     */
+    val subTabSlider: Color,
     /** 卡片底（暖白，浮在暖纸面板上） */
     val cardBg: Color,
     /** 浮起控件面（分段滑块、悬浮小控件）：比卡片再亮一档；日间暖白 #FFFDF8、夜间 #313131 */
@@ -56,9 +62,10 @@ internal data class AppPalette(
     /** 主色填充（靛）：按钮、页签滑块、分类选中、开关轨道都用它，白字 */
     val selectBlue: Color,
     /**
-     * 金句分类标签（文库分类条 / 全部金句筛选 / 录入弹窗分类选择）选中态底色。
-     * 浅色与深色统一为深色模式原有的靛蓝 #3D7BA8：白字对比度 4.57:1 过 AA，
-     * 日间纸底上也比 [selectBlue] 更轻快；只作用于分类标签，不改全局主按钮色。
+     * 选中态靛蓝底色：金句分类标签（文库分类条 / 全部金句筛选 / 录入弹窗分类选择）
+     * 以及个性定制页的字体/加粗/对齐等胶囊选项、「录入新句」主按钮共用。
+     * 浅色与深色统一为深色模式原有的 #3D7BA8：白字对比度 4.57:1 过 AA，
+     * 日间纸底上也比 [selectBlue] 更轻快；不改变其它主按钮的默认 [selectBlue]。
      */
     val categoryChipSelected: Color,
     /** 12sp 说明与图标的最小可用灰 */
@@ -105,7 +112,9 @@ internal data class AppPalette(
             // 保留暖纸品牌底，同时去掉上一版黄味偏浓、偏灰黄的「脏旧感」。
             darkBg = Color(0xFFF7F2E7),
             sheetBg = Color(0xFFFCFAF3), // 纸：抽屉面板底色
-            panelTrack = Color(0xFFEFE8D8), // 暖纸凹槽：去灰留暖，比面板深一档托住暖白滑块
+            // 全部凹槽轨道统一：原暖纸 #EFE8D8 向纯白混合 20% 减淡后的 #F2EDE0
+            panelTrack = Color(0xFFF2EDE0),
+            subTabSlider = Color(0xFFFFFFFF), // 顶部页签选中滑块：用户指定纯白，区别于暖白卡片
             cardBg = Color(0xFFFFFDF8), // 暖白卡片：不用纯白，避免把暖纸底衬得更黄
             surfaceRaised = Color(0xFFFFFDF8), // 浮起滑块与卡片同为暖白，靠阴影立起来
             // 靛：全 App 唯一交互主色。白底 7.16:1、纸底 6.41:1。
@@ -121,7 +130,7 @@ internal data class AppPalette(
             categoryChipSelected = Color(0xFF3D7BA8),
             // 12sp 辅助灰同步暖化：暖白卡 5.51:1、页面底 5.01:1、抽屉纸面 5.36:1。
             // 说明文字（如「长按 −/+ 可连续调整」）正是直接压在页面底上的。
-            // 在凹槽面（panelTrack/surfaceSubtle #EFE8D8）上为 4.59:1，已过 AA，
+            // 在凹槽面 surfaceSubtle #EFE8D8 上为 4.59:1、panelTrack #F2EDE0 上为 4.79:1，均过 AA，
             // 但凹槽面里的文字仍一律用 textSecondary，保持层级约定。
             textTertiary = Color(0xFF6E675A),
             surfaceSubtle = Color(0xFFEFE8D8), // 暖纸凹槽：输入框/次级按钮/未选中 chip
@@ -166,6 +175,7 @@ internal data class AppPalette(
             // 凹槽轨道再下沉一档。它托着白滑块（cardBg）与分类 chip，
             // 必须比纸面和卡片都明显更深，否则 1.03:1 的明度差等于没画。
             panelTrack = Color(0xFF121212),
+            subTabSlider = Color(0xFF252525),
             cardBg = Color(0xFF252525), // 卡片：比页面亮一档
             surfaceRaised = Color(0xFF313131), // 卡片上的浮起控件（夜间要比卡片再亮一档才看得见）
             accentBlue = Color(0xFFA7C6E0), // 靛的夜间文字档：卡片底 8.8:1
@@ -216,6 +226,8 @@ internal val darkBg: Color @Composable get() = LocalAppPalette.current.darkBg
 internal val sheetBg: Color @Composable get() = LocalAppPalette.current.sheetBg
 
 internal val panelTrack: Color @Composable get() = LocalAppPalette.current.panelTrack
+
+internal val subTabSlider: Color @Composable get() = LocalAppPalette.current.subTabSlider
 
 internal val cardBg: Color @Composable get() = LocalAppPalette.current.cardBg
 

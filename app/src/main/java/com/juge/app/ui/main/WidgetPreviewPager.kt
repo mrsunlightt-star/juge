@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -81,8 +79,8 @@ private data class PreviewSlot(
  * （`WidgetStyle.bestDisplaySize`：4×4 款 250×250、4×3 款 250×180、4×2 款 250×110）。
  *
  * 从 MainAppScreen 原样搬出（第 3/3 步拆 MainActivity）：规格计算仍由调用方的
- * [previewHeightForPage] 提供（它同时决定外层显示盒高度），点击预览切到「个性定制」
- * 由 [onEditClick] 交回调用方。
+ * [previewHeightForPage] 提供（它同时决定外层显示盒高度）。预览卡只做展示，
+ * 点击不切换页签（用户 2026-12-31 定案：点「跃然纸上」的文本预览不再自动跳转「个性定制」）。
  */
 @Composable
 fun WidgetPreviewPager(
@@ -96,7 +94,6 @@ fun WidgetPreviewPager(
     textSourceState: String = "",
     previewBoxHeightDp: Int,
     previewHeightForPage: (Int, WidgetStyle) -> Int,
-    onEditClick: () -> Unit,
     /** 预览区右下角的同步按钮：B 方案里刷新从页签行搬到这里，贴着预览出图区 */
     isSyncing: Boolean = false,
     onSync: (() -> Unit)? = null,
@@ -160,15 +157,9 @@ fun WidgetPreviewPager(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(previewHeightDp.dp)
-                    .clickable(
-                        onClickLabel = "编辑样式",
-                        role = Role.Button,
-                    ) {
-                        onEditClick()
-                    }
-                    // 无障碍名称挂在可点击节点本身：位图是异步渲染的，首帧/缓存未命中时
-                    // 下面的 Image 还没出现，名称若只挂在 Image 上，读屏会读到一个无名按钮。
-                    .semantics { this.contentDescription = "组件预览，点击进入个性定制" },
+                    // 仅作读屏名称：预览不再是可点击入口，不给 Role/点击语义。
+                    // 位图异步渲染，首帧未命中时也保留名称，避免读屏读到一块无名区域。
+                    .semantics { this.contentDescription = "组件预览" },
                 contentAlignment = Alignment.TopCenter
             ) {
                 val fittedSize = PreviewMetrics.fittedPreviewSizeDp(
@@ -278,7 +269,7 @@ fun WidgetPreviewPager(
                         ) {
                             Image(
                                 bitmap = bmp.asImageBitmap(),
-                                // 名称由外层可点击节点统一承担（位图未就绪时也有名称）
+                                // 名称由外层语义节点统一承担（位图未就绪时也有名称）
                                 contentDescription = null,
                                 // 阴影必须挂在**位图实际显示尺寸**上，而不是整块预览盒。
                                 // 以前用 fillMaxSize + ContentScale.Fit：4×2 位图只占 149dp 高，

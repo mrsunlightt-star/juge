@@ -121,6 +121,7 @@ private fun animatedPalette(target: AppPalette): AppPalette {
         darkBg = anim(target.darkBg, "darkBg"),
         sheetBg = anim(target.sheetBg, "sheetBg"),
         panelTrack = anim(target.panelTrack, "panelTrack"),
+        subTabSlider = anim(target.subTabSlider, "subTabSlider"),
         cardBg = anim(target.cardBg, "cardBg"),
         surfaceRaised = anim(target.surfaceRaised, "surfaceRaised"),
         accentBlue = anim(target.accentBlue, "accentBlue"),

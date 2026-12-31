@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,7 +57,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.juge.app.R
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
 import com.juge.app.ui.AppFilterChip
@@ -74,10 +74,10 @@ import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.dangerRed
-import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.fieldBg
 import com.juge.app.ui.theme.paperTexture
 import com.juge.app.ui.theme.selectBlue
+import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textSecondary
@@ -88,16 +88,15 @@ import kotlinx.coroutines.launch
 /**
  * 全部金句库页（2026-12 跟进鸿蒙版 ad747b0）。
  *
- * 条目正文继续承担「应用金句」，右侧更多菜单承担复制、编辑、收藏与删除。
+ * 单击条目正文 = 应用金句，长按文本框弹出带图标的操作菜单（复制、编辑、多选、收藏、删除）。
  * 搜索、收藏/分类筛选、排序与多选只影响本页阅读与整理，不改动桌面组件的绑定：
- * - 收藏：条目菜单 + 「★ 收藏」筛选；
+ * - 收藏：长按菜单 + 「★ 收藏」筛选；
  * - 排序：当前顺序 / 按添加时间 / 按目录；
  * - 多选：批量移到目录或删除；
  * - 空态给「清除搜索 / 查看全部金句」两条退路；
  * - 右下角「+」录入新句，保存或取消后回到本页。
  *
- * 分类的重命名 / 删除仍收在这一页：长按顶部分类标签弹出菜单——「跃然纸上」的分类条
- * 把长按留给拖动排序，不再同时承担弹菜单的职责，两个手势各归一处。
+ * 分类标签长按同样弹出编辑菜单（重命名 / 删除）。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -269,7 +268,8 @@ internal fun AllQuotesScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(darkBg)
+                // 与主页面（跃然纸上 / 个性定制 / 我的，含金句文本框）共用抽屉纸面底色
+                .background(sheetBg)
                 .paperTexture()
                 .statusBarsPadding()
                 // 全屏 Dialog 没有系统栏自动让位，底部内容要避开手势条
@@ -294,15 +294,17 @@ internal fun AllQuotesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    // 返回文字与箭头都要比标题「全部金句」大一号：标题用 title 16sp，
+                    // 这里用 dialogTitle 18sp + 26dp 图标，回到上一页的入口更醒目。
                     AppIcon(
                         res = AppIcons.arrowBack,
                         contentDescription = null,
                         tint = textPrimary,
-                        size = 20.dp,
+                        size = 26.dp,
                     )
                     AppText(
                         text = if (selectionActive) "取消" else "返回",
-                        role = AppTextRole.body,
+                        role = AppTextRole.dialogTitle,
                     )
                 }
                 AppText(
@@ -371,9 +373,9 @@ internal fun AllQuotesScreen(
                                 color = textTertiary,
                                 maxLines = 1,
                             )
-                        } else {
-                            inner()
                         }
+                        // 占位态也必须挂上内层输入，否则没有焦点目标/光标，点击拉不起键盘
+                        inner()
                     }
                     if (query.isNotEmpty()) {
                         Box(
@@ -425,7 +427,7 @@ internal fun AllQuotesScreen(
                     categories.forEach { category ->
                         val count = reminders.count { it.categoryId == category.id }
                         // 长按分类标签 → 重命名 / 删除；单击仍是筛选。
-                        // 与「跃然纸上」分类条共用长按检测器，但那边长按只用于拖动排序。
+                        // 与「跃然纸上」分类条共用同一套长按检测器。
                         var chipRootPos by remember { mutableStateOf(Offset.Zero) }
                         Box(
                             modifier = Modifier
@@ -528,7 +530,6 @@ internal fun AllQuotesScreen(
                             usedBy = widgetUsageByReminderId[reminder.id].orEmpty(),
                             selectionActive = selectionActive,
                             selected = isSelected(reminder.id),
-                            menuOpen = quoteMenuFor?.id == reminder.id,
                             onTap = {
                                 if (selectionActive) toggleSelection(reminder.id) else onPick(reminder)
                             },
@@ -596,27 +597,26 @@ internal fun AllQuotesScreen(
             }
         }
 
-        // 条目「⋯」菜单：复制 / 编辑 / 多选 / 收藏 / 删除
-        // 分享暂不提供：现有隐私政策明确承诺「不提供内容分享功能」，保持文案与行为一致。
+        // 长按金句文本框弹出的菜单：复制 / 编辑 / 多选 / 收藏 / 删除
+        // 每项带对应语义图标；分享暂不提供：现有隐私政策明确承诺「不提供内容分享功能」。
         val quoteMenuTarget = quoteMenuFor
         if (quoteMenuTarget != null) {
             ContextMenuOverlay(
                 anchorInRoot = quoteMenuAnchor,
                 items = listOf(
-                    AppMenuItem(AppIcons.edit, "复制", accentBlue, showIcon = false) {
+                    AppMenuItem(AppIcons.copy, "复制", accentBlue) {
                         copyQuote(quoteMenuTarget)
                     },
-                    AppMenuItem(AppIcons.edit, "编辑金句", accentBlue, showIcon = false) {
+                    AppMenuItem(AppIcons.edit, "编辑金句", accentBlue) {
                         onEditReminder(quoteMenuTarget)
                     },
-                    AppMenuItem(AppIcons.list, "多选", accentBlue, showIcon = false) {
+                    AppMenuItem(AppIcons.list, "多选", accentBlue) {
                         enterSelection(quoteMenuTarget.id)
                     },
                     AppMenuItem(
-                        AppIcons.check,
+                        AppIcons.star,
                         if (quoteMenuTarget.isFavorite) "取消收藏" else "收藏",
                         accentBlue,
-                        showIcon = false,
                     ) {
                         onToggleFavorite(quoteMenuTarget)
                     },
@@ -625,7 +625,6 @@ internal fun AllQuotesScreen(
                         "删除金句",
                         dangerRed,
                         dangerRed,
-                        showIcon = false,
                     ) {
                         deletingQuote = quoteMenuTarget
                     },
@@ -653,11 +652,11 @@ internal fun AllQuotesScreen(
             ContextMenuOverlay(
                 anchorInRoot = menuCategoryAnchor,
                 items = listOf(
-                    AppMenuItem(R.drawable.ic_symbol_edit_square, "重命名", accentBlue, showIcon = false) {
+                    AppMenuItem(AppIcons.edit, "重命名", accentBlue) {
                         menuCategory = null
                         onRenameCategory(menuCategoryTarget)
                     },
-                    AppMenuItem(R.drawable.ic_symbol_delete, "删除", dangerRed, dangerRed, showIcon = false) {
+                    AppMenuItem(AppIcons.delete, "删除", dangerRed, dangerRed) {
                         menuCategory = null
                         onDeleteCategory(menuCategoryTarget)
                     },
@@ -833,7 +832,7 @@ private fun SelectionPill(
     }
 }
 
-/** 金句条目：分类/收藏/在用组件一行，正文一行，右侧「⋯」菜单。 */
+/** 金句条目：分类/收藏/在用组件一行，正文一行；长按文本框弹出操作菜单。 */
 @Composable
 private fun QuoteRow(
     reminder: Reminder,
@@ -841,12 +840,11 @@ private fun QuoteRow(
     usedBy: List<Int>,
     selectionActive: Boolean,
     selected: Boolean,
-    menuOpen: Boolean,
     onTap: () -> Unit,
     onToggleSelection: () -> Unit,
     onMenu: (Offset) -> Unit,
 ) {
-    var menuAnchor by remember { mutableStateOf(Offset.Zero) }
+    var quoteAnchorInRoot by remember { mutableStateOf(Offset.Zero) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -880,14 +878,25 @@ private fun QuoteRow(
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .onGloballyPositioned { coordinates ->
+                        val pos = coordinates.positionInRoot()
+                        val anchor = pos + Offset(
+                            coordinates.size.width / 2f,
+                            coordinates.size.height.toFloat(),
+                        )
+                        if (anchor != quoteAnchorInRoot) quoteAnchorInRoot = anchor
+                    }
                     .then(
                         if (selectionActive) {
                             Modifier
                         } else {
-                            Modifier.clickable(
+                            Modifier.combinedClickable(
                                 role = Role.Button,
                                 onClickLabel = "应用这句金句",
-                            ) { onTap() }
+                                onLongClickLabel = "更多金句操作",
+                                onLongClick = { onMenu(quoteAnchorInRoot) },
+                                onClick = { onTap() },
+                            )
                         }
                     ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -920,32 +929,6 @@ private fun QuoteRow(
                     }
                 }
                 AppText(text = reminder.content, role = AppTextRole.quoteSerif)
-            }
-            if (!selectionActive) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(if (menuOpen) surfaceSubtle else Color.Transparent)
-                        .onGloballyPositioned { coordinates ->
-                            val pos = coordinates.positionInRoot()
-                            menuAnchor = pos + Offset(
-                                coordinates.size.width / 2f,
-                                coordinates.size.height.toFloat(),
-                            )
-                        }
-                        .clickable(role = Role.Button, onClickLabel = "更多金句操作") {
-                            onMenu(menuAnchor)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AppIcon(
-                        res = AppIcons.moreVertical,
-                        contentDescription = "更多金句操作",
-                        tint = textSecondary,
-                        size = 20.dp,
-                    )
-                }
             }
         }
         HorizontalDivider(color = borderBlue, thickness = 1.dp)

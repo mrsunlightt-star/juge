@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
@@ -64,8 +65,8 @@ import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
-import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.paperTexture
+import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textGray
 import com.juge.app.ui.theme.textPrimary
@@ -158,7 +159,8 @@ internal fun StyleLibraryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(darkBg)
+            // 与主页面（含金句文本框的个性定制页）共用抽屉纸面底色
+            .background(sheetBg)
             .paperTexture()
             // 全屏 Dialog 里补上状态栏安全区，标题不会顶进刘海
             .statusBarsPadding()
@@ -201,6 +203,7 @@ internal fun StyleLibraryScreen(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("style_search_field")
                 .padding(horizontal = AppSpacing.screen)
                 .padding(bottom = 10.dp)
         ) { inner ->
@@ -216,9 +219,10 @@ internal fun StyleLibraryScreen(
                         style = AppType.caption,
                         color = textTertiary,
                     )
-                } else {
-                    inner()
                 }
+                // 无论是否有文字都必须挂上内层输入：占位态若省略 inner()，
+                // 光标与焦点目标都不会进入组合，点击时既不显示光标也拉不起键盘。
+                inner()
             }
         }
 

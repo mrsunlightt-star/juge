@@ -10,14 +10,15 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import com.juge.app.data.Category
 import com.juge.app.data.Reminder
 import com.juge.app.ui.library.AllQuotesScreen
@@ -102,7 +103,8 @@ class AllQuotesScreenTest {
             },
         )
 
-        compose.onAllNodesWithContentDescription("更多金句操作").onFirst().performClick()
+        compose.onNodeWithText("第一句").performTouchInput { longClick() }
+        compose.waitForIdle()
         compose.onNodeWithText("收藏").performClick()
         compose.onNodeWithText("★ 收藏 1").assertIsDisplayed()
 
@@ -130,7 +132,8 @@ class AllQuotesScreenTest {
     fun `菜单进入多选后可全选并打开批量删除`() {
         setScreen()
 
-        compose.onAllNodesWithContentDescription("更多金句操作").onFirst().performClick()
+        compose.onNodeWithText("第一句").performTouchInput { longClick() }
+        compose.waitForIdle()
         compose.onNodeWithText("多选").performClick()
         compose.onAllNodesWithText("已选择 1 条").onFirst().assertIsDisplayed()
 
@@ -188,7 +191,8 @@ class AllQuotesScreenTest {
     fun `多选行带复选框语义和选中状态`() {
         setScreen()
 
-        compose.onAllNodesWithContentDescription("更多金句操作").onFirst().performClick()
+        compose.onNodeWithText("第一句").performTouchInput { longClick() }
+        compose.waitForIdle()
         compose.onNodeWithText("多选").performClick()
         compose.waitForIdle()
 
@@ -216,7 +220,8 @@ class AllQuotesScreenTest {
                 )
             }
         }
-        compose.onAllNodesWithContentDescription("更多金句操作").onFirst().performClick()
+        compose.onNodeWithText("第一句").performTouchInput { longClick() }
+        compose.waitForIdle()
         compose.onNodeWithText("多选").performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText("已选择 1 条").onFirst().assertIsDisplayed()

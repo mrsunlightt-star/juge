@@ -68,30 +68,30 @@ class MainSelectionVisualTest {
         val bandTop = with(compose.density) { 8.dp.roundToPx() }
         val bandBottom = with(compose.density) { 40.dp.roundToPx() }
         val leftSegmentRight = bitmap.width * 0.45f
-        // 方案 B：选中块是白底（与 cardBg 同色）+ 墨字，主色只留给真实操作按钮。
-        // 轨道本身也是白底，因此按「选中块中心一行连续白色宽度」判断滑块仍在左侧。
-        val cardWhite = AppPalette.Light.cardBg.toArgb() and 0xFFFFFF
+        // 方案 B：选中块是纯白底（subTabSlider）+ 墨字，主色只留给真实操作按钮。
+        // 按「选中块中心一行连续纯白宽度」判断滑块仍在左侧。
+        val sliderWhite = AppPalette.Light.subTabSlider.toArgb() and 0xFFFFFF
         var whitePixels = 0
         for (y in bandTop until minOf(bandBottom, bitmap.height)) {
             for (x in (bitmap.width * 0.1f).roundToInt() until leftSegmentRight.roundToInt()) {
                 val pixel = bitmap.getPixel(x, y)
-                if (pixel and 0xFFFFFF == cardWhite) whitePixels++
+                if (pixel and 0xFFFFFF == sliderWhite) whitePixels++
             }
         }
         assertTrue(
-            "顶部页签选中块应是白底滑块，实际仅 $whitePixels 个白色像素",
+            "顶部页签选中块应是纯白底滑块，实际仅 $whitePixels 个纯白像素",
             whitePixels > 5_000,
         )
         bitmap.recycle()
     }
 
     /**
-     * 方案 B：选中滑块改为白底，轨道必须退成灰纸色 [AppPalette.Light.panelTrack]，
+     * 方案 B：选中滑块改为纯白底，轨道必须退成暖纸减淡 20% 的 [AppPalette.Light.panelTrack]，
      * 否则白滑块落在白轨道上完全看不出选中位置。
      * 这里取右侧（未选中侧）轨道中心点的像素，必须与 panelTrack 完全一致。
      */
     @Test
-    fun `顶部页签轨道使用灰纸底`() {
+    fun `顶部页签轨道使用减淡暖纸底`() {
         compose.setContent {
             MyApplicationTheme {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -110,7 +110,7 @@ class MainSelectionVisualTest {
         val actual = bitmap.getPixel(x, y)
         val expected = AppPalette.Light.panelTrack.toArgb()
         assertEquals(
-            "顶部页签轨道应为 panelTrack 灰纸，实际 #${Integer.toHexString(actual)}",
+            "顶部页签轨道应为 panelTrack 减淡暖纸，实际 #${Integer.toHexString(actual)}",
             expected,
             actual,
         )

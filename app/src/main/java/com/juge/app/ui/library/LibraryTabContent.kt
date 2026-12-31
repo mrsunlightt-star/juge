@@ -39,6 +39,7 @@ import com.juge.app.ui.AppMenuItem
 import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.dangerRed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -166,9 +167,11 @@ fun LibraryTabContent(
     var renameCategoryNewName by rememberSaveable { mutableStateOf("") }
 
     // 金句卡片的长按上下文菜单（编辑/置顶/多选/删除）。
-    // 分类的重命名/删除已迁到「全部金句」页，分类条上只剩长按拖动排序。
     var quoteMenuFor by remember { mutableStateOf<Reminder?>(null) }
     var menuAnchor by remember { mutableStateOf(Offset.Zero) }
+    // 分类标签的长按编辑菜单（重命名 / 向前移动 / 向后移动 / 删除）
+    var categoryMenuFor by remember { mutableStateOf<Category?>(null) }
+    var categoryMenuAnchor by remember { mutableStateOf(Offset.Zero) }
     // 多选：分类条右侧的清单按钮进入（长按菜单里的「选择」是同一入口的快捷路径），
     // 工具条顶替分类筛选条。
     //
@@ -187,11 +190,25 @@ fun LibraryTabContent(
     val moveTargetCategory = moveTargetCategoryId?.let { id -> categories.find { it.id == id } }
     var showDeleteSelectedDialog by rememberSaveable { mutableStateOf(false) }
     var batchSaving by remember { mutableStateOf(false) }
-    val closeMenu = { quoteMenuFor = null }
+    val closeMenu = {
+        quoteMenuFor = null
+        categoryMenuFor = null
+    }
+
+    /** 分类向前/向后挪一格：重排后把新 id 顺序交给页面落库。 */
+    fun moveCategory(target: Category, delta: Int) {
+        val from = categories.indexOfFirst { it.id == target.id }
+        val to = from + delta
+        if (from < 0 || to !in categories.indices) return
+        val reordered = categories.toMutableList()
+        val moved = reordered.removeAt(from)
+        reordered.add(to, moved)
+        onReorderCategories(reordered.map { it.id })
+    }
 
     // 选择模式下返回键先退出选择，而不是直接翻页/退出 App
     // 返回键逐层收：先关长按菜单，再退多选，最后才交给系统
-    BackHandler(enabled = quoteMenuFor != null) { closeMenu() }
+    BackHandler(enabled = quoteMenuFor != null || categoryMenuFor != null) { closeMenu() }
     BackHandler(enabled = selection.active) { selection.exit() }
 
     // 从「全部金句」进入录入/编辑时先收起全屏页：两层 Dialog 同时开着时，
@@ -294,8 +311,11 @@ fun LibraryTabContent(
                     categories = categories,
                     selectedCategory = selectedCategory,
                     onCategorySelect = onCategorySelect,
-                    onReorder = { ordered -> onReorderCategories(ordered.map { it.id }) },
-                    onDragStart = { closeMenu() },
+                    onCategoryMenuRequest = { category, anchor ->
+                        quoteMenuFor = null
+                        categoryMenuFor = category
+                        categoryMenuAnchor = anchor
+                    },
                     onOpenAllQuotes = { showAllQuotes = true },
                 )
             }
@@ -319,6 +339,7 @@ fun LibraryTabContent(
                     onEditRequest = onEditReminderRequest,
                     onDeleteRequest = { deletingReminderId = it?.id },
                     onMenuRequest = { reminder, anchor ->
+                        categoryMenuFor = null
                         quoteMenuFor = reminder
                         menuAnchor = anchor
                     },
@@ -350,6 +371,8 @@ fun LibraryTabContent(
             AppPrimaryButton(
                 text = "录入新句",
                 leadingIconRes = AppIcons.add,
+                // 与金句分类标签选中态同色（#3D7BA8），日/夜一致
+                containerColor = categoryChipSelected,
                 onClick = {
                     // 目录为空也照常打开弹窗：其中的「+ 新建目录」是现在唯一的新建入口，
                     // 拦在门外会让「分类全删光」的用户没有路可走。
@@ -397,6 +420,46 @@ fun LibraryTabContent(
             ContextMenuOverlay(
                 anchorInRoot = menuAnchor,
                 items = contextMenuItems,
+                onDismiss = { closeMenu() }
+            )
+        }
+
+        // 分类标签长按编辑菜单：重命名 / 向前移动 / 向后移动 / 删除
+        val categoryMenuTarget = categoryMenuFor
+        if (categoryMenuTarget != null) {
+            val index = categories.indexOfFirst { it.id == categoryMenuTarget.id }
+            ContextMenuOverlay(
+                anchorInRoot = categoryMenuAnchor,
+                items = listOf(
+                    AppMenuItem(AppIcons.edit, "重命名", accentBlue) {
+                        closeMenu()
+                        renamingCategoryId = categoryMenuTarget.id
+                        renameCategoryNewName = categoryMenuTarget.name
+                        renameSaveError = null
+                    },
+                    AppMenuItem(
+                        AppIcons.arrowBack,
+                        "向前移动",
+                        accentBlue,
+                        enabled = index > 0,
+                    ) {
+                        closeMenu()
+                        moveCategory(categoryMenuTarget, -1)
+                    },
+                    AppMenuItem(
+                        AppIcons.arrowForward,
+                        "向后移动",
+                        accentBlue,
+                        enabled = index in 0 until categories.lastIndex,
+                    ) {
+                        closeMenu()
+                        moveCategory(categoryMenuTarget, 1)
+                    },
+                    AppMenuItem(AppIcons.delete, "删除", dangerRed, dangerRed) {
+                        closeMenu()
+                        deletingCategoryId = categoryMenuTarget.id
+                    },
+                ),
                 onDismiss = { closeMenu() }
             )
         }

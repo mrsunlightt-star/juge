@@ -794,7 +794,6 @@ fun MainAppScreen(
                         textSourceState = textSourceState,
                         previewBoxHeightDp = previewBoxHeightDp,
                         previewHeightForPage = ::previewHeightForPage,
-                        onEditClick = { scope.launch { subTabPagerState.animateToPageOnUserInput(1) } },
                         isSyncing = isRefreshing,
                         onSync = { reloadAll(announceResult = true) },
                         glassBackdrop = heroBackdrop,

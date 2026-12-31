@@ -36,6 +36,7 @@ import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.panelTrack
+import com.juge.app.ui.theme.subTabSlider
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textGray
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,9 +79,9 @@ fun SubTabSwitcher(
 
         // 视觉底板：42dp 高，居中；上下各 3dp 留给触控热区。
         //
-        // 方案 B：选中块改为**白底 + 墨字 + 轻阴影**，主色只留给真正的操作按钮——
-        // 导航不再用实心靛蓝把注意力从内容上抢走。轨道随之退成灰纸色（panelTrack），
-        // 否则白滑块落在白轨道上看不出选中位置。
+        // 方案 B：选中块改为**纯白底 + 墨字 + 轻阴影**，主色只留给真正的操作按钮——
+        // 导航不再用实心靛蓝把注意力从内容上抢走。轨道随之退成暖纸色减淡 20%（panelTrack），
+        // 否则白滑块落在浅轨道上看不出选中位置。
         //
         // 轨道圆角 12dp、滑块 9dp（滑块四周内缩 3dp 后同心）：
         // 这是设计稿 new-seg 的比例，也是「保存并应用」按钮的 12dp 圆角语言，
@@ -109,7 +110,7 @@ fun SubTabSwitcher(
                     ambientColor = AppShadows.ambientShadow,
                     spotColor = AppShadows.spotShadow,
                 )
-                .background(cardBg, sliderShape)
+                .background(subTabSlider, sliderShape)
         )
 
         // Tab 按钮：扁平线性图标 + 文字，整高 48dp 都是热区

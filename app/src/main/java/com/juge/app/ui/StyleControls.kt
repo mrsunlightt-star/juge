@@ -37,10 +37,11 @@ import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.appFontWeight
 import com.juge.app.ui.theme.chipTextInk
 import com.juge.app.ui.theme.cardBg
-import com.juge.app.ui.theme.selectBlue
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.surfaceSubtle
 
-private val controlBlue: Color @Composable get() = selectBlue // 与主界面 selectBlue 同源
+// 选中态与金句分类标签同色（#3D7BA8），日/夜一致
+private val controlBlue: Color @Composable get() = categoryChipSelected
 
 /**
  * 胶囊选项（加粗/倾斜/文字阴影/对齐方式，以及单选的金句字体）：

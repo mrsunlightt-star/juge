@@ -85,7 +85,6 @@ class PreviewMultiWidgetIndicatorTest {
             textContentState = "life is hard, always",
             previewBoxHeightDp = 150,
             previewHeightForPage = { _, _ -> 132 },
-            onEditClick = {},
         )
     }
 }

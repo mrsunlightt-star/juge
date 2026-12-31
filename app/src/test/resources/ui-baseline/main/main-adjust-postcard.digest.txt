@@ -1,5 +1,5 @@
 1077,618,1221,762 | ContentDescription='[同步数据]' | Role='Button'
-108,129,1125,669 | ContentDescription='[组件预览，点击进入个性定制]' | Role='Button'
+108,129,1125,669 | ContentDescription='[组件预览]'
 438,867,795,1011 | Role='Tab' | Text='[个性定制]'
 60,1101,928,1163 | Text='[经典风格]'
 60,1241,600,1603 | ContentDescription='[纯色圆角]' | Text='[免费, 纯色圆角]'

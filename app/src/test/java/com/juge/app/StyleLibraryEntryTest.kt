@@ -1,6 +1,8 @@
 package com.juge.app
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import com.juge.app.data.AppPrefs
 import com.juge.app.data.WidgetStyle
 import org.junit.Rule
@@ -74,5 +77,25 @@ class StyleLibraryEntryTest {
             actionText = "全部 ${WidgetStyle.POSTCARD_LIBRARY_PRESETS.size} 款 ›",
             expectedChip = "明信片 ${WidgetStyle.POSTCARD_LIBRARY_PRESETS.size}",
         )
+    }
+
+    /** 搜索框占位态也要保留内层输入：点击能聚焦并输入，从而过滤风格。 */
+    @Test
+    fun `搜索框占位态可聚焦并能输入过滤`() {
+        compose.onNodeWithText("个性定制").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("adjust_list")
+            .performScrollToNode(hasText("全部 ${WidgetStyle.CLASSIC_PRESETS.size} 款 ›"))
+        compose.onNodeWithText("全部 ${WidgetStyle.CLASSIC_PRESETS.size} 款 ›").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("style_search_field")
+            .performClick()
+            .assertIsFocused()
+            .performTextInput("极速")
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("style_search_field").assertTextContains("极速")
+        compose.onAllNodesWithText("没有匹配的风格").assertCountEquals(0)
     }
 }

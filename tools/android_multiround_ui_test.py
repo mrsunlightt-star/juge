@@ -1184,7 +1184,7 @@ class MultiRoundUiTest:
             "同意隐私协议后进入主界面",
             lambda s: all(s.has(t, by="text") for t in ALL_TABS)
             and s.has("录入新句", by="text")
-            and s.has("组件预览，点击进入个性定制", by="desc"),
+            and s.has("组件预览", by="desc"),
             timeout=14,
         )
         pids = self.pids()
@@ -1222,7 +1222,7 @@ class MultiRoundUiTest:
     def case_02_navigation_preview_sync(self) -> dict[str, object]:
         snap = self.goto_tab("跃然纸上", "录入新句")
         self.check(all(snap.has(t, by="text") for t in ALL_TABS), "三页签主界面可见")
-        self.check(snap.has("录入新句", by="text") and snap.has("组件预览，点击进入个性定制", by="desc"),
+        self.check(snap.has("录入新句", by="text") and snap.has("组件预览", by="desc"),
                    "跃然纸上首屏包含预览、分类条与“录入新句”")
         self.audit_layout("跃然纸上首屏")
         self.screenshot("02_main_home")
@@ -1244,8 +1244,8 @@ class MultiRoundUiTest:
         # 当前模拟器没有桌面组件时只有 1 页，不应把“滑不动”误报为缺陷；
         # 有已绑定组件时再验证左右翻页与像素摘要变化。
         snap = self.dump()
-        preview = snap.find("组件预览，点击进入个性定制", by="desc")
-        self.require(bool(preview), "找不到可点击的组件预览区")
+        preview = snap.find("组件预览", by="desc")
+        self.require(bool(preview), "找不到组件预览区")
         preview_bounds = preview[0].bounds
         self.require(preview_bounds is not None, "预览区缺少 bounds")
         bound_widgets = self._bound_widget_count()
@@ -1273,26 +1273,17 @@ class MultiRoundUiTest:
             self.note("未绑定桌面组件，组件预览 Pager 只有 1 页，跳过翻页手势（不视为失败）")
             pager_evidence["swipe_changed"] = None
 
-        # 点预览区 -> 进入个性定制。
+        # 点预览区不再自动跳转「个性定制」（用户 2026-12-31 定案）。
         snap = self.dump()
-        hit = snap.find("组件预览，点击进入个性定制", by="desc")
-        self.require(bool(hit), "找不到预览点击区")
+        hit = snap.find("组件预览", by="desc")
+        self.require(bool(hit), "找不到组件预览区")
         self.tap_node(hit[0])
-        snap = self.wait(
-            "点击预览进入个性定制",
-            lambda s: all(s.has(t, by="text") for t in ALL_TABS)
-            and not s.has("录入新句", by="text"),
-            timeout=10,
-        )
-        snap, _ = self.driver.scroll_to("经典风格", by="text", direction="up", max_swipes=14)
-        time.sleep(0.4)
+        time.sleep(0.6)
         snap = self.dump()
-        # 进入个性定制时顶部预览的正文应来自当前编辑目标；默认全新安装是文学种子金句。
-        # 文案框此时可能仍在下方，只需要确认页面确实切到了定制且没有停留在文库。
-        fields = self.app_edittexts(snap)
-        self.note("点击预览进入个性定制", {"visible_fields_in_viewport": [n.text[:40] for n in fields]})
-        self.check(snap.has("经典风格", by="text") and snap.has("全部 ", by="text", contains=True),
-                   "点击顶部预览进入个性定制页，风格区可见")
+        self.check(
+            snap.has("录入新句", by="text"),
+            "点击顶部预览停留在跃然纸上，不自动跳转到个性定制",
+        )
 
         # 点三个页签并核对各自顶部标记。
         snap = self.goto_tab("跃然纸上", "录入新句")
@@ -1310,7 +1301,7 @@ class MultiRoundUiTest:
         return {
             "tabs": list(ALL_TABS),
             "preview_pager": pager_evidence,
-            "preview_click_enters_adjust": True,
+            "preview_click_stays_library": True,
             "sync_clicked": True,
         }
 
@@ -2045,7 +2036,7 @@ class MultiRoundUiTest:
 
         # 直接点经典风格行里的“拟物撕纸”，预览区像素摘要必须改变。
         snap = self.dump()
-        preview = snap.find("组件预览，点击进入个性定制", by="desc")
+        preview = snap.find("组件预览", by="desc")
         self.require(bool(preview) and preview[0].bounds is not None, "找不到预览区")
         preview_bounds = preview[0].bounds
         before_hash = self.driver.region_hash(preview_bounds)
@@ -2376,7 +2367,7 @@ class MultiRoundUiTest:
         content_field, source_field = fields[0], fields[1]
         old_content, old_source = content_field.text, source_field.text
         self.require(bool(old_content), "个性定制正文输入框为空，无法验证编辑")
-        preview = snap.find("组件预览，点击进入个性定制", by="desc")
+        preview = snap.find("组件预览", by="desc")
         self.require(bool(preview) and preview[0].bounds is not None, "预览区不在视口")
         preview_bounds = preview[0].bounds
         before_hash = self.driver.region_hash(preview_bounds)
@@ -2710,7 +2701,7 @@ class MultiRoundUiTest:
                               snap.width // 2, int(snap.height * 0.50), 600)
             time.sleep(0.45)
             snap = self.dump()
-        preview = snap.find("组件预览，点击进入个性定制", by="desc")
+        preview = snap.find("组件预览", by="desc")
         self.require(bool(preview) and preview[0].bounds is not None, "找不到预览区")
         preview_bounds = preview[0].bounds
         before_hash = self.driver.region_hash(preview_bounds)

@@ -77,8 +77,8 @@ Material 组件也会落在同一套阶梯上。
 `ui/theme/AppColors.kt` 是一个纯数据 `AppPalette`，日/夜两套实例（`Light` / `Dark`），
 运行期经 `LocalAppPalette` 下发。2026-12「纸 / 墨 / 靛」方案：
 
-- **纸**：页面 `darkBg` `#F7F2E7`、抽屉面板 `sheetBg` `#FCFAF3`、凹槽 `panelTrack` / 控件面
-  `surfaceSubtle` `#EFE8D8`；卡片是暖白 `cardBg` `#FFFDF8`，靠「比页面亮 + 软阴影」浮起来。
+- **纸**：页面 `darkBg` `#F7F2E7`、抽屉面板 `sheetBg` `#FCFAF3`、凹槽 `panelTrack` `#F2EDE0`、
+  控件面 `surfaceSubtle` `#EFE8D8`；卡片是暖白 `cardBg` `#FFFDF8`，靠「比页面亮 + 软阴影」浮起来。
   2026-12-30 暖纸优化后彩度收在旧版约 1.25 倍档，暖纸底不再偏灰黄，卡片也不再是纯白；
 - **纸纹**：日间 `darkBg` / `sheetBg` 上叠一层 `paperTexture()`：256×256 无缝透明贴片
   `paper_grain_tile`（短纤维 + 细颗粒 + 极轻纸浆云雾），用 `ImageShader` 平铺，不逐帧生成噪声。
@@ -117,8 +117,10 @@ Material 组件也会落在同一套阶梯上。
    `accentBlue` + SemiBold 字重继续保留；
    另一类功能性细线是 `AppSectionGroup` / `AppSectionGroupPlain` 分组末尾的
    `HorizontalDivider(borderBlue, 1dp)`——它分隔「纸面上的一组设置」，不算卡片外框。
-   **另一处例外（2026-12 用户定档）**：抽屉顶部的分段页签轨道用 `panelTrack` 灰纸凹槽，
-   白滑块 `cardBg` + `AppShadows.control` 落在槽里；轨道本身不描边、不落影。
+   **另一处例外（2026-12 用户定档）**：顶部「跃然纸上 / 个性定制 / 我的」分段页签轨道用
+   `panelTrack` 暖纸减淡 20% 的 #F2EDE0（与全 App 其他凹槽轨道统一），
+   选中滑块用 `subTabSlider`（日间纯白 #FFFFFF、夜间 #252525）
+   + `AppShadows.control` 落在槽里；轨道本身不描边、不落影。
    曾经的「纯白轨道 + 1dp 发丝边」已随方案 B 下线；
    「全部/文学/诗歌/激励」分类条继续用 `panelTrack` 凹槽轨道，未选中 chip 透明让槽底透出来，
    两排控件因此仍是同一套「白面 + 槽」语言，而不是两套；
@@ -133,9 +135,9 @@ Material 组件也会落在同一套阶梯上。
    夜间英雄图压暗也用页面底做 veil，而不是纯黑。`AppColorContrastTest` 锁定中性色与明度台阶；
 5. 新增颜色先加进 `AppColors.kt` 并写清语义，不在界面里直接 `Color(0x…)`；
 6. **三级灰 `textTertiary` 保持「卡片 / 页面 / 抽屉纸面」的用法约定**：它是 12sp 说明文字
-   的最小可用灰（日 #6E675A、夜 #9A9A9A）；暖纸优化后日间在**凹槽面**
-   （`panelTrack` / `surfaceSubtle` `#EFE8D8`）上为 4.59:1，虽已过 AA，但凹槽面里的文字
-   仍一律用 `textSecondary`（5.36:1），保持层级约定。`AppColorContrastTest` 的
+   的最小可用灰（日 #6E675A、夜 #9A9A9A）；暖纸优化后日间在**凹槽面**上分别为
+   `surfaceSubtle` `#EFE8D8` 4.59:1、`panelTrack` `#F2EDE0` 4.79:1，虽已过 AA，但凹槽面里的文字
+   仍一律用 `textSecondary`（5.36:1 / 5.60:1），保持层级约定。`AppColorContrastTest` 的
    「辅助文字在各类底色上满足 AA」按底色成组断言这条约定。
 7. **琥珀分两档用**：`premiumGold` 只作**填充**（其上白字 5.02:1），`premiumGoldDeep`
    才是文字/图标档（夜间 #D9A05B，日间 #A34A08）。把 `premiumGold` 直接当文字用，
@@ -284,8 +286,8 @@ Material 组件也会落在同一套阶梯上。
 已统一的交互：
 
 - **分段页签**：指示器跟手位移；文字/图标颜色按 pager 实时位移在 `textGray` 与 `textPrimary`
-  之间插值，不再“块滑到一半、字还是全灰”；轨道是 `panelTrack` 灰纸凹槽（12dp 圆角、48dp 高、
-  上下各留 3dp 热区），滑块是 36dp `cardBg` 白底 + `AppShadows.control` 3dp 软影（9dp 圆角、
+  之间插值，不再“块滑到一半、字还是全灰”；轨道是 `panelTrack` 减淡暖纸凹槽（12dp 圆角、48dp 高、
+  上下各留 3dp 热区），滑块是 36dp `subTabSlider` 纯白底 + `AppShadows.control` 3dp 软影（9dp 圆角、
   与轨道同心）。导航不再用实心靛把注意力从内容上抢走——主色只留给真正的操作按钮；
 - **筛选胶囊 / 勾选胶囊**：底色与文字色平滑过渡；`AppFilterChip` 在分类条里未选中填
   `Color.Transparent`，让 `panelTrack` 凹槽透出来（不要填 `cardBg`：白胶囊与白卡片同色，

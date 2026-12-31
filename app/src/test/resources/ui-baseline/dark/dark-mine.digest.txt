@@ -1,6 +1,6 @@
 1077,618,1221,762 | ContentDescription='[同步数据]' | Role='Button'
 108,1143,1125,1287 | Role='Button' | Text='[永久会员, 已激活]'
-108,129,1125,669 | ContentDescription='[组件预览，点击进入个性定制]' | Role='Button'
+108,129,1125,669 | ContentDescription='[组件预览]'
 108,1431,1125,1556 | Role='Button' | Text='[使用教程, 图文, 从选句到桌面卡片，一步步教你上手]'
 438,867,795,1011 | Role='Tab' | Text='[个性定制]'
 555,1680,1095,2042 | ContentDescription='[蓝色便签]' | Text='[蓝色便签]'

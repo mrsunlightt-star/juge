@@ -51,6 +51,8 @@ object AppIcons {
     val delete = R.drawable.ic_ip_delete
     val edit = R.drawable.ic_ip_edit
     val write = R.drawable.ic_ip_write
+    val copy = R.drawable.ic_ip_copy
+    val star = R.drawable.ic_ip_star
     val list = R.drawable.ic_ip_list
     /** 置顶：顶线 + 上箭头（IconPark ToTop） */
     val toTop = R.drawable.ic_ip_to_top

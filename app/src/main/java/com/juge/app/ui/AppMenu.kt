@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -84,6 +85,8 @@ internal data class AppMenuItem(
     val labelRole: TextRole? = null,
     /** false = 纯文字菜单项（2026-12 用户要求长按菜单不要图标） */
     val showIcon: Boolean = true,
+    /** false = 当前不可用：行置灰且不响应点击（如已在首位的「向前移动」） */
+    val enabled: Boolean = true,
     val onClick: () -> Unit,
 ) {
     // 注意：onClick 是 lambda，自动生成的 equals 恒不相等——不要拿 AppMenuItem 或
@@ -172,10 +175,12 @@ internal fun AppMenuItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(MenuItemHeight)
-            .background(if (pressed) pressedColor else Color.Transparent)
+            .alpha(if (item.enabled) 1f else 0.38f)
+            .background(if (pressed && item.enabled) pressedColor else Color.Transparent)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
+                enabled = item.enabled,
             ) {
                 item.onClick()
                 onSelected?.invoke()

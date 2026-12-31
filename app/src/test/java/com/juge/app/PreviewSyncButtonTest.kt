@@ -109,7 +109,6 @@ class PreviewSyncButtonTest {
             textContentState = "life is hard, always",
             previewBoxHeightDp = 150,
             previewHeightForPage = { _, _ -> 132 },
-            onEditClick = {},
             isSyncing = isSyncing,
             onSync = onSync,
             syncHint = syncHint,

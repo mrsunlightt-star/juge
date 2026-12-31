@@ -283,14 +283,31 @@ class LibraryEntryFlowTest {
         compose.runOnIdle { assertEquals(0, attempts) }
     }
 
-    /** 分类条上的长按只服务于拖动排序：不再弹重命名 / 删除菜单 */
+    /** 跃然纸上分类标签长按弹出编辑菜单：重命名 / 向前移动 / 向后移动 / 删除 */
     @Test
-    fun `跃然纸上分类长按不弹功能菜单`() {
+    fun `跃然纸上分类长按弹出编辑菜单`() {
         setLibrary()
         compose.onAllNodesWithText("原目录").onFirst().performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithText("重命名").assertDoesNotExist()
-        compose.onNodeWithText("删除").assertDoesNotExist()
+        compose.onNodeWithText("重命名").assertIsDisplayed()
+        compose.onNodeWithText("向前移动").assertIsDisplayed()
+        compose.onNodeWithText("向后移动").assertIsDisplayed()
+        compose.onNodeWithText("删除").assertIsDisplayed()
+        compose.onNodeWithText("重命名").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("修改分类目录名称").assertIsDisplayed()
+    }
+
+    @Test
+    fun `跃然纸上分类长按菜单可向后移动`() {
+        val second = Category(id = 2L, name = "后目录")
+        categories = listOf(original, second)
+        var reordered: List<Long>? = null
+        setLibrary(onReorderCategories = { reordered = it })
+        compose.onAllNodesWithText("原目录").onFirst().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("向后移动").performClick()
+        compose.runOnIdle { assertEquals(listOf(2L, 1L), reordered) }
     }
 
     @Test
@@ -344,6 +361,7 @@ class LibraryEntryFlowTest {
         onAddReminder: suspend (String, Long) -> Unit = { _, _ -> },
         onEditSave: suspend (Long, String, Long) -> Unit = { _, _, _ -> },
         onRenameCategory: suspend (Long, String) -> Unit = { _, _ -> },
+        onReorderCategories: (List<Long>) -> Unit = {},
     ) {
         compose.setContent {
             MyApplicationTheme {
@@ -359,7 +377,7 @@ class LibraryEntryFlowTest {
                     onDeleteCategory = {},
                     onRenameCategory = onRenameCategory,
                     onReorderReminders = {},
-                    onReorderCategories = {},
+                    onReorderCategories = onReorderCategories,
                     onAddReminder = onAddReminder,
                     onEditReminderSave = onEditSave,
                     onDeleteReminder = {},
