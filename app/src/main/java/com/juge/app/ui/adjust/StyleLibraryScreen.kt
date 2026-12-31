@@ -399,7 +399,7 @@ private fun StyleGridCell(
                         .padding(6.dp),
                 )
             }
-            // 选中态：2dp accentBlue 状态环（未选中不显示环）+ 名称 accentBlue + SemiBold；
+            // 选中态：2dp categoryChipSelected 状态环（未选中不显示环）+ 名称 accentBlue + SemiBold；
             // 读屏侧由 Role.RadioButton + semantics { selected } 承担。
         }
         Spacer(modifier = Modifier.height(6.dp))

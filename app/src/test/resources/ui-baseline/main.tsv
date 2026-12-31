@@ -2,7 +2,7 @@
 # 拆 Activity 前后，截图像素与可见语义都应完全一致；删除本文件后重跑可重新生成（须人工确认）。
 # 字段: 场景 \t WxH \t 可见语义节点数 \t sha256[:16](截图) \t sha256[:16](语义摘要)
 main-library	1233x2673	14	7ce98d6691ad5518	69ec9b767a76529a
-main-adjust	1233x2673	15	6a582e207d6dd592	8a42dbf7dc3561bc
-main-adjust-postcard	1233x2673	15	b55aa26403d861b5	3cf92708f8d54565
-main-adjust-stepper	1233x2673	27	63c37e9b4eb90d4d	9937be0055b486e1
+main-adjust	1233x2673	15	b8f8bebec9192ee3	8a42dbf7dc3561bc
+main-adjust-postcard	1233x2673	15	e6ed42c45f4a062f	3cf92708f8d54565
+main-adjust-stepper	1233x2673	27	88b972308abe7cce	9937be0055b486e1
 main-adjust-tutorial	1233x2673	12	3b2db79003403327	11e29b46d7e08a79

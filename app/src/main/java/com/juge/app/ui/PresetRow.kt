@@ -92,7 +92,7 @@ internal fun presetThumbnailSize(style: WidgetStyle): IntSize {
  *
  * @param onPresetClick 点击回调，只拿到原始 preset；是「仅预览」还是「套用并落库」
  *   （含会员拦截）由调用方决定，统一走 `previewOrApplyPreset`
- * 缩略图选中时显示 3dp `accentBlue` 状态环，未选中时不显示环（2026-12-28 用户要求）；
+ * 缩略图选中时显示 3dp `categoryChipSelected` 状态环（与「录入新句」主按钮同色），未选中时不显示环（2026-12-28 用户要求）；
  * 名称的 `accentBlue` + SemiBold 字重和读屏「已选中」同时保留。
  * @param imageContentDescription 缩略图的无障碍描述；两处文案不同，故由调用方给定
  * @param nameColor 名称配色规则（两处的"是否高亮"判据不同）

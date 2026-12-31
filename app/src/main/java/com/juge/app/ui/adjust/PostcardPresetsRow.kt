@@ -234,7 +234,7 @@ private fun RenderedPresetItem(
         }
     }
 
-    // 选中时套 3dp accentBlue 状态环，未选中不显示环（2026-12-28 用户定档）；
+    // 选中时套 3dp categoryChipSelected 状态环（与「录入新句」主按钮同色），未选中不显示环（2026-12-28 用户定档）；
     // 名称的 accentBlue + SemiBold 同时保留。
     Column(
         modifier = Modifier

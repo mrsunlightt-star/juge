@@ -44,6 +44,7 @@ import com.juge.app.ui.theme.TextRole
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.rememberAppHaptics
 import com.juge.app.ui.theme.selectBlue
@@ -281,7 +282,9 @@ private fun StepButton(
         animationSpec = AppMotion.press,
         label = "stepButtonScale",
     )
-    val tint = if (enabled) selectBlue else disabledGray
+    // 「＋」「−」符号用与「录入新句」主按钮同色的 categoryChipSelected（#3D7BA8）；
+    // 圆钮底色、灰色描边、按下/禁用回执全部保持原样。
+    val tint = if (enabled) categoryChipSelected else disabledGray
 
     Box(
         modifier = Modifier

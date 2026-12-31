@@ -15,13 +15,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
-import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.categoryChipSelected
 
 /**
  * 风格缩略图的外框：**选中显示状态环，未选中不显示任何描边**。
  *
  * 2026-12-28 用户定档（取代 2026-12-23 的「一律不描边」）：
- * 选中的缩略图套一圈 `accentBlue` 状态环，未选中时环宽收到 0（颜色同步淡到透明，
+ * 选中的缩略图套一圈状态环，颜色与「录入新句」主按钮同用 `categoryChipSelected`
+ * （#3D7BA8，日/夜一致）；未选中时环宽收到 0（颜色同步淡到透明，
  * 不出现残影）。名称的 `accentBlue` + SemiBold 与读屏「已选中」继续保留，
  * 状态环不是唯一的选中线索。
  *
@@ -49,7 +50,7 @@ internal fun PresetSelectionRingBox(
         label = "presetRingWidth",
     )
     val ringColor by animateColorAsState(
-        targetValue = if (selected) accentBlue else Color.Transparent,
+        targetValue = if (selected) categoryChipSelected else Color.Transparent,
         animationSpec = AppMotion.color,
         label = "presetRingColor",
     )
