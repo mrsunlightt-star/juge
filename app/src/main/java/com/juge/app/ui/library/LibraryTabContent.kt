@@ -73,8 +73,6 @@ private suspend fun saveLibraryEntry(block: suspend () -> Unit): String? = try {
 fun LibraryTabContent(
     categories: List<Category>,
     reminders: List<Reminder>,
-    /** 全部配置行：用于把「组件 → 配置」对上「金句」并标注谁在用（补丁 6） */
-    widgetConfigs: List<WidgetConfig> = emptyList(),
     isLoaded: Boolean,
     selectedCategory: Category?,
     editingReminder: Reminder?,
@@ -114,25 +112,6 @@ fun LibraryTabContent(
     var editSaving by remember { mutableStateOf(false) }
     var editSaveError by remember { mutableStateOf<String?>(null) }
 
-    // 补丁 6：「哪个组件在用它」。绑定表里只有组件 id → 配置 id，金句 id 只在
-    // 配置行的正文里，所以按「配置正文 == 金句正文」对上——这也是现状真正决定
-    // 桌面上显示什么的那份数据。随配置/金句变化刷新，不额外做持久化索引。
-    var widgetUsageByReminderId by remember { mutableStateOf<Map<Long, List<Int>>>(emptyMap()) }
-    LaunchedEffect(reminders, widgetConfigs) {
-        widgetUsageByReminderId = withContext(Dispatchers.IO) {
-            val widgetsByConfig = ReminderWidgetProvider.widgetNumbersByConfigId(context)
-            reminders.associate { reminder ->
-                val usedBy = widgetsByConfig
-                    .filterKeys { configId ->
-                        widgetConfigs.firstOrNull { it.id == configId }?.content == reminder.content
-                    }
-                    .values
-                    .flatten()
-                    .sorted()
-                reminder.id to usedBy
-            }.filterValues { it.isNotEmpty() }
-        }
-    }
     var renameSaving by remember { mutableStateOf(false) }
     var renameSaveError by remember { mutableStateOf<String?>(null) }
     // 弹窗的开关同样要跨重建：旋转后弹窗凭空消失，用户会以为操作被取消了。
@@ -334,7 +313,6 @@ fun LibraryTabContent(
                     categories = categories,
                     isLoaded = isLoaded,
                     selectedCategoryId = selectedCategory?.id,
-                    widgetUsageByReminderId = widgetUsageByReminderId,
                     onReminderClick = onReminderClick,
                     onEditRequest = onEditReminderRequest,
                     onDeleteRequest = { deletingReminderId = it?.id },
@@ -694,7 +672,6 @@ fun LibraryTabContent(
                 reminders = reminders,
                 categories = categories,
                 isLoaded = isLoaded,
-                widgetUsageByReminderId = widgetUsageByReminderId,
                 onPick = { reminder ->
                     onReminderClick(reminder)
                     showAllQuotes = false

@@ -31,8 +31,6 @@ fun LibraryPane(
     scope: CoroutineScope,
     categories: List<Category>,
     reminders: List<Reminder>,
-    /** 全部配置行：书库条目要标注「哪个组件在用」（补丁 6）；调用方未提供时只显示分类 */
-    widgetConfigs: List<WidgetConfig> = emptyList(),
     isLoaded: Boolean,
     selectedCategory: Category?,
     editingReminder: Reminder?,
@@ -66,7 +64,6 @@ fun LibraryPane(
     LibraryTabContent(
         categories = categories,
         reminders = reminders,
-        widgetConfigs = widgetConfigs,
         isLoaded = isLoaded,
         selectedCategory = selectedCategory,
         editingReminder = editingReminder,

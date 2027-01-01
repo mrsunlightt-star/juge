@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import com.juge.app.data.Category
 import com.juge.app.ui.library.AddReminderDialog
 import com.juge.app.ui.theme.MyApplicationTheme
@@ -59,7 +60,7 @@ class CategoryPickerDialogLayoutTest {
         val lastTop = compose.onNodeWithText("目录8").fetchSemanticsNode().boundsInRoot.top
         // 8 枚标签在 411dp 宽里放不下一行：末枚应落到下一行
         assertNotEquals(firstTop, lastTop)
-        compose.onNodeWithText("新增记录到句阁").assertIsDisplayed()
+        compose.onNodeWithTag("add_reminder_dialog_title").assertIsDisplayed()
         compose.onNodeWithText("确认").assertIsDisplayed()
     }
 

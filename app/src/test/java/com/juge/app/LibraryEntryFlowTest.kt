@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -173,7 +174,7 @@ class LibraryEntryFlowTest {
         replaceInput("新增草稿")
         compose.onNodeWithText("+ 新建目录").performClick()
         compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithText("新增记录到句阁").assertIsDisplayed()
+        compose.onNodeWithTag("add_reminder_dialog_title").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).assertTextContains("新增草稿")
         compose.onNodeWithText("确认").performClick()
         compose.runOnIdle { assertEquals("新增草稿" to original.id, saved) }
@@ -197,7 +198,7 @@ class LibraryEntryFlowTest {
             categories = listOf(created, original)
             completion.complete(created)
         }
-        compose.onNodeWithText("新增记录到句阁").assertIsDisplayed()
+        compose.onNodeWithTag("add_reminder_dialog_title").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).assertTextContains("新增草稿")
         compose.onNodeWithText("确认").performClick()
         compose.runOnIdle { assertEquals("新增草稿" to created.id, saved) }
@@ -238,7 +239,7 @@ class LibraryEntryFlowTest {
         compose.runOnIdle { assertEquals(1, attempts) }
         compose.onNodeWithText("确认").assertIsEnabled().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("新增记录到句阁").assertDoesNotExist()
+        compose.onNodeWithTag("add_reminder_dialog_title").assertDoesNotExist()
         compose.runOnIdle { assertEquals(2, attempts) }
     }
 

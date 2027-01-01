@@ -13,6 +13,7 @@ import com.juge.app.ui.SaveOutcome
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.textGray
+import com.juge.app.ui.theme.textPrimary
 
 /**
  * 组件风格卡片：经典/可爱活泼横滑预设 + 明信片（含插画）行。
@@ -61,7 +62,11 @@ internal fun StylePresetCard(
                     preset.presetId != null && preset.presetId == selectedStyle.presetId
                 },
                 nameColor = { isPro, isSelected ->
-                    if (isSelected || !isPro) accentBlue else textGray
+                    when {
+                        isSelected -> accentBlue
+                        isPro -> textGray
+                        else -> textPrimary
+                    }
                 },
                 contentScale = ContentScale.Fit,
                 imageContentDescription = { _, name -> name }
@@ -84,7 +89,11 @@ internal fun StylePresetCard(
                     preset.presetId != null && preset.presetId == selectedStyle.presetId
                 },
                 nameColor = { isPro, isSelected ->
-                    if (isSelected || !isPro) accentBlue else textGray
+                    when {
+                        isSelected -> accentBlue
+                        isPro -> textGray
+                        else -> textPrimary
+                    }
                 },
                 contentScale = ContentScale.Fit,
                 imageContentDescription = { _, name -> name }

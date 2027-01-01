@@ -93,7 +93,7 @@ internal fun PostcardPresetsRow(
                 if (titleAction != null && onTitleAction != null) {
                     AppText(
                         text = titleAction,
-                        role = AppTextRole.sectionTitleAccent,
+                        role = AppTextRole.sectionTitleNeutral,
                         modifier = Modifier
                             .clickable(onClickLabel = "浏览全部风格") { onTitleAction() }
                             .padding(start = 8.dp, top = 14.dp, bottom = 14.dp),

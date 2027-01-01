@@ -83,6 +83,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -102,6 +103,7 @@ import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppShadows
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.appFontWeight
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.TextRole
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
@@ -397,6 +399,8 @@ fun AppFilterChip(
     containerColor: Color = cardBg,
     /** 选中态填充色：默认主色靛蓝；金句分类标签可传 [categoryChipSelected] 统一日/夜底色 */
     selectedContainerColor: Color = selectBlue,
+    /** 选中态文字色：默认白色；浅色选中底可传深墨色 */
+    selectedContentColor: Color = Color.White,
     /** 选中底色块的圆角：分类条用 9dp，与顶部分段器的滑块同心 */
     shape: Shape = AppShape.chip,
 ) {
@@ -407,7 +411,7 @@ fun AppFilterChip(
         label = "filterChipBackground",
     )
     val labelColor by animateColorAsState(
-        targetValue = if (selected) Color.White else textGray,
+        targetValue = if (selected) selectedContentColor else textGray,
         animationSpec = AppMotion.color,
         label = "filterChipLabel",
     )
@@ -451,7 +455,9 @@ fun AppFilterChip(
         ) {
             Text(
                 text = label,
-                style = textStyle,
+                style = textStyle.copy(
+                    fontWeight = if (selected) appFontWeight(FontWeight.SemiBold) else textStyle.fontWeight,
+                ),
                 color = labelColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -63,6 +63,7 @@ import com.juge.app.ui.AppFilterChip
 import com.juge.app.ui.AppIcon
 import com.juge.app.ui.AppIcons
 import com.juge.app.ui.AppMenuItem
+import com.juge.app.ui.AppPrimaryButton
 import com.juge.app.ui.AppText
 import com.juge.app.ui.DialogSystemBarsFollowTheme
 import com.juge.app.ui.theme.AppShape
@@ -94,7 +95,7 @@ import kotlinx.coroutines.launch
  * - 排序：当前顺序 / 按添加时间 / 按目录；
  * - 多选：批量移到目录或删除；
  * - 空态给「清除搜索 / 查看全部金句」两条退路；
- * - 右下角「+」录入新句，保存或取消后回到本页。
+ * - 右下角「录入新句」按钮与主页面一致，保存或取消后回到本页。
  *
  * 分类标签长按同样弹出编辑菜单（重命名 / 删除）。
  */
@@ -105,8 +106,6 @@ internal fun AllQuotesScreen(
     categories: List<Category>,
     /** 金句库是否已完成首次加载：未加载时不要拿首帧空列表对账选中集 */
     isLoaded: Boolean = true,
-    /** 金句 id → 正在使用它的组件编号（1 起） */
-    widgetUsageByReminderId: Map<Long, List<Int>> = emptyMap(),
     onPick: (Reminder) -> Unit,
     onEditReminder: (Reminder) -> Unit = {},
     onAddReminder: () -> Unit = {},
@@ -527,7 +526,6 @@ internal fun AllQuotesScreen(
                         QuoteRow(
                             reminder = reminder,
                             categoryName = categoryNames[reminder.categoryId] ?: "普通",
-                            usedBy = widgetUsageByReminderId[reminder.id].orEmpty(),
                             selectionActive = selectionActive,
                             selected = isSelected(reminder.id),
                             onTap = {
@@ -575,26 +573,18 @@ internal fun AllQuotesScreen(
 
         val confirmOpen = deletingQuote != null || showDeleteSelected || showMoveSelected
         if (!selectionActive && !confirmOpen && quoteMenuFor == null && !showSortMenu) {
-            Box(
+            // 与主页面「录入新句」保持同一颗 AppPrimaryButton：圆角矩形、同色、同文案
+            AppPrimaryButton(
+                text = "录入新句",
+                leadingIconRes = AppIcons.add,
+                containerColor = categoryChipSelected,
+                onClick = onAddReminder,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    // 全屏 Dialog 没有系统栏自动让位：FAB 必须避开底部导航栏/手势条
+                    // 全屏 Dialog 没有系统栏自动让位：按钮必须避开底部导航栏/手势条
                     .navigationBarsPadding()
-                    .padding(24.dp)
-                    .size(56.dp)
-                    .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
-                    .clip(CircleShape)
-                    .background(selectBlue)
-                    .clickable(role = Role.Button, onClickLabel = "录入新句") { onAddReminder() },
-                contentAlignment = Alignment.Center,
-            ) {
-                AppIcon(
-                    res = AppIcons.add,
-                    contentDescription = "录入新句",
-                    tint = Color.White,
-                    size = 24.dp,
-                )
-            }
+                    .padding(LibraryFabMetrics.margin),
+            )
         }
 
         // 长按金句文本框弹出的菜单：复制 / 编辑 / 多选 / 收藏 / 删除
@@ -837,7 +827,6 @@ private fun SelectionPill(
 private fun QuoteRow(
     reminder: Reminder,
     categoryName: String,
-    usedBy: List<Int>,
     selectionActive: Boolean,
     selected: Boolean,
     onTap: () -> Unit,
@@ -919,19 +908,11 @@ private fun QuoteRow(
                             maxLines = 1,
                         )
                     }
-                    if (usedBy.isNotEmpty()) {
-                        AppText(
-                            text = "· 组件 ${usedBy.joinToString("、")} 在用",
-                            role = AppTextRole.micro,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
                 AppText(text = reminder.content, role = AppTextRole.quoteSerif)
             }
         }
-        HorizontalDivider(color = borderBlue, thickness = 1.dp)
+        HorizontalDivider(color = borderBlue.copy(alpha = 0.6f), thickness = 1.dp)
     }
 }
 

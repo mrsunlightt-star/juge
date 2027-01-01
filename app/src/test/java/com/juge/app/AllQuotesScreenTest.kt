@@ -149,7 +149,7 @@ class AllQuotesScreenTest {
         var adds = 0
         setScreen(onAdd = { adds++ })
 
-        compose.onNodeWithContentDescription("录入新句").performClick()
+        compose.onNodeWithText("录入新句").performClick()
         assertEquals(1, adds)
     }
 

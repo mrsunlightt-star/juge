@@ -23,8 +23,8 @@ import org.robolectric.annotation.GraphicsMode
  * Android 15+ 对 targetSdk 35+ 强制 edge-to-edge，但 Android 7–14 不会自动开启；
  * MainActivity 显式调用 enableEdgeToEdge() 让两边一致。这里在 API 27 上验证：
  * - 状态栏底色被置为透明（不再是 Theme.Material.Light 默认的灰底）；
- * - API 26–28 的导航栏遮罩跟随 App 持久化主题（不是系统日夜），
- *   且系统栏图标明暗也跟着 App 主题，不会出现「浅底白图标」。
+ * - API 26–28 的导航栏遮罩跟随 App 持久化主题（不是系统日夜）；
+ * - 主界面状态栏始终压在顶部插画上，使用白色状态栏图标；导航栏图标跟随主题。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [27], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -83,7 +83,7 @@ class LightEdgeToEdgeLegacyThemeTest {
         @Suppress("DEPRECATION")
         assertEquals(0xE6FFFFFF.toInt(), window.navigationBarColor)
         val controller = WindowCompat.getInsetsController(window, window.decorView)
-        assertTrue("浅色主题状态栏应为深色图标", controller.isAppearanceLightStatusBars)
+        assertFalse("主界面状态栏应使用白色图标", controller.isAppearanceLightStatusBars)
         assertTrue("浅色主题导航栏应为深色图标", controller.isAppearanceLightNavigationBars)
     }
 }

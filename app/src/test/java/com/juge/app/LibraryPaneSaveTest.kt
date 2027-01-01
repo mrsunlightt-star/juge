@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import com.juge.app.data.Category
@@ -75,7 +76,7 @@ class LibraryPaneSaveTest {
         compose.onNodeWithText("确认").assertIsEnabled().performClick()
         compose.waitUntil(5_000) { reminders.size == 1 }
         assertEquals("数据库失败时保留的草稿", db.getAllReminders().single().content)
-        compose.onNodeWithText("新增记录到句阁").assertDoesNotExist()
+        compose.onNodeWithTag("add_reminder_dialog_title").assertDoesNotExist()
     }
 
     @Test
@@ -108,7 +109,7 @@ class LibraryPaneSaveTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("新目录")
         compose.onNodeWithText("确认").performClick()
         compose.waitUntil(5_000) { categories.any { it.name == "新目录" } }
-        compose.onNodeWithText("新增记录到句阁").assertIsDisplayed()
+        compose.onNodeWithTag("add_reminder_dialog_title").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).assertTextContains("属于新目录")
         compose.onNodeWithText("确认").performClick()
         compose.waitUntil(5_000) { reminders.size == 1 }

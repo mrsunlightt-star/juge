@@ -44,6 +44,7 @@ import com.juge.app.ui.theme.appFontWeight
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.textGray
+import com.juge.app.ui.theme.textPrimary
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -95,7 +96,7 @@ internal fun presetThumbnailSize(style: WidgetStyle): IntSize {
  * 缩略图选中时显示 3dp `categoryChipSelected` 状态环（与「录入新句」主按钮同色），未选中时不显示环（2026-12-28 用户要求）；
  * 名称的 `accentBlue` + SemiBold 字重和读屏「已选中」同时保留。
  * @param imageContentDescription 缩略图的无障碍描述；两处文案不同，故由调用方给定
- * @param nameColor 名称配色规则（两处的"是否高亮"判据不同）
+ * @param nameColor 名称配色规则（默认仅选中项用强调色；免费用角标单独表达）
  * @param titleAction 行标题右端的入口文案（如「全部 20 款 ›」）；null 不渲染入口
  * @param onTitleAction 行标题入口的点击回调
  */
@@ -116,8 +117,12 @@ fun PresetRow(
     itemSpacing: Dp = AppSpacing.itemGap,
     nameTopPadding: Dp = 4.dp,
     // @Composable 函数类型：lambda 体里要读主题感知令牌（夜色模式下名称色随调色板切换）
-    nameColor: @Composable (isPro: Boolean, isSelected: Boolean) -> Color = { isPro, _ ->
-        if (isPro) textGray else accentBlue
+    nameColor: @Composable (isPro: Boolean, isSelected: Boolean) -> Color = { isPro, isSelected ->
+        when {
+            isSelected -> accentBlue
+            isPro -> textGray
+            else -> textPrimary
+        }
     }
 ) {
     val context = LocalContext.current
@@ -137,7 +142,7 @@ fun PresetRow(
                 if (titleAction != null && onTitleAction != null) {
                     AppText(
                         text = titleAction,
-                        role = AppTextRole.sectionTitleAccent,
+                        role = AppTextRole.sectionTitleNeutral,
                         modifier = Modifier
                             .clickable(onClickLabel = "浏览全部风格") { onTitleAction() }
                             // 热区补到 48dp：与行标题同一行、垂直居中；右缘贴齐内容右缘，

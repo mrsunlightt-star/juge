@@ -195,7 +195,9 @@ class MainActivity : ComponentActivity() {
             ColorDrawable(palette.darkBg.toArgb())
         )
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !dark
+            // 主界面状态栏始终压在顶部森林/蓝天插画上，固定使用白色图标保证可读；
+            // 全屏 Dialog 的浅色纸面由 DialogSystemBarsFollowTheme 单独回落为深色图标。
+            isAppearanceLightStatusBars = false
             // enableEdgeToEdge() 后所有版本的导航栏都是透明的；不显式跟随主题，
             // 深色模式下会留下一排深色图标压在本就深色的抽屉上。
             isAppearanceLightNavigationBars = !dark

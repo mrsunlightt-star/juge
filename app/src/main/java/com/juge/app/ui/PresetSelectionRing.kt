@@ -15,10 +15,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.categoryChipSelected
 
 /**
- * 风格缩略图的外框：**选中显示状态环，未选中不显示任何描边**。
+ * 风格缩略图的外框：选中显示状态环，未选中保留一圈极浅的暖灰边界，
+ * 避免白色/浅色缩略图融进暖纸底色。
  *
  * 2026-12-28 用户定档（取代 2026-12-23 的「一律不描边」）：
  * 选中的缩略图套一圈状态环，颜色与「录入新句」主按钮同用 `categoryChipSelected`
@@ -57,6 +59,7 @@ internal fun PresetSelectionRingBox(
     Box(
         modifier = modifier
             .clip(AppShape.thumbnail)
+            .border(width = 1.dp, color = borderBlue.copy(alpha = 0.55f), shape = AppShape.thumbnail)
             .border(width = ringWidth, color = ringColor, shape = AppShape.thumbnail),
         contentAlignment = contentAlignment,
         content = content,

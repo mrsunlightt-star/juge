@@ -1,17 +1,24 @@
 {
-  "version": 1,
   "skills": {
     "brainstorming": {
-      "source": "obra/superpowers",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/brainstorming/SKILL.md",
-      "computedHash": "253570c46990ea018dd4520dba80cd77c35f9e5a8654057da1812face7be30cd"
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "no-slop-ui": {
+      "commit": "50a6a729f009597b3d1b992af475c455bec777ba",
+      "computedHash": "63c6cf7f0fcc5419f7f561ffd17ad6799bdaa2f3e5280d0eca22b7288a248e1b",
+      "skillPath": "SKILL.md",
+      "source": "LeoStehlik/no-slop-ui",
+      "sourceType": "github"
     },
     "ui-ux-pro-max": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
-      "computedHash": "a55c93594689ff54fc12a1c40b8c5a418470e306392014667378f8633df105f0"
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

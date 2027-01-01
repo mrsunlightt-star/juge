@@ -66,6 +66,7 @@ import com.juge.app.ui.theme.AppType
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.paperTexture
+import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textGray
@@ -247,6 +248,8 @@ internal fun StyleLibraryScreen(
                     label = "${item.label} $count",
                     // 芯片文字保持单行：横向滚动而不是省略号，计数永远读得全
                     textStyle = AppType.badge,
+                    selectedContainerColor = surfaceSubtle,
+                    selectedContentColor = textPrimary,
                     onClick = { filter = item },
                 )
             }
@@ -399,7 +402,18 @@ private fun StyleGridCell(
                         .padding(6.dp),
                 )
             }
-            // 选中态：2dp categoryChipSelected 状态环（未选中不显示环）+ 名称 accentBlue + SemiBold；
+            if (!isPro) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .background(selectBlue, AppShape.badge)
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                ) {
+                    AppText("免费", role = AppTextRole.badgeOnFill)
+                }
+            }
+            // 选中态：2dp categoryChipSelected 状态环 + 名称 accentBlue + SemiBold；
             // 读屏侧由 Role.RadioButton + semantics { selected } 承担。
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -411,11 +425,13 @@ private fun StyleGridCell(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            AppText(
-                text = if (isPro) "PRO" else "免费",
-                role = AppTextRole.micro,
-                color = if (isPro) textGray else accentBlue,
-            )
+            if (isPro) {
+                AppText(
+                    text = "PRO",
+                    role = AppTextRole.micro,
+                    color = textGray,
+                )
+            }
         }
     }
 }

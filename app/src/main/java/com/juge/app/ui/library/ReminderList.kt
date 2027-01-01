@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -85,8 +86,6 @@ internal fun ReminderList(
     categories: List<Category>,
     isLoaded: Boolean,
     selectedCategoryId: Long?,
-    /** 金句 id → 正在使用它的组件编号（1 起）。补丁 6：条目底部标注「哪个组件在用」 */
-    widgetUsageByReminderId: Map<Long, List<Int>> = emptyMap(),
     onReminderClick: (Reminder) -> Unit,
     onEditRequest: (Reminder) -> Unit,
     onDeleteRequest: (Reminder) -> Unit,
@@ -116,6 +115,14 @@ internal fun ReminderList(
     val displayList = dragState.items ?: pendingOrder ?: reminders
     // 分类 id → 名称，供 item 内 O(1) 查表（原来每张卡片每帧一次 categories.find）
     val categoryNames = remember(categories) { categories.associate { it.id to it.name } }
+    // 同一分类只在该分类第一条显示分类名
+    val firstIndexByCategory = remember(displayList) {
+        buildMap<Long, Int> {
+            displayList.forEachIndexed { index, reminder ->
+                if (!containsKey(reminder.categoryId)) put(reminder.categoryId, index)
+            }
+        }
+    }
 
     DragAutoScrollEffect(state = dragState, listState = listState)
 
@@ -156,6 +163,7 @@ internal fun ReminderList(
                 // 分类名查表原来是 `categories.find { ... }`，在 item 体内 = 每张可见卡片
                 // 每帧 O(categories) 线性扫。预先建 id→name 索引，查表降为 O(1)。
                 val catName = categoryNames[reminder.categoryId] ?: "普通"
+                val showCategoryLabel = firstIndexByCategory[reminder.categoryId] == index
 
                 val isDragItem = dragState.dragKey == reminder.id
                 // 抬起态只覆盖「手指还按着」；松手后的落位动画要回到正常大小
@@ -303,6 +311,11 @@ internal fun ReminderList(
                             }
                         )
                         .graphicsLayer {
+                            // 拖拽/落位期间整项作为一张临时「浮卡」：去卡片化后的普通条目
+                            // 是透明纸面，拖动时与下方条目重叠会透出两层正文（用户反馈）。
+                            // 这里连同阴影轮廓一起切成圆角卡面，背景色由 ReminderEntry 铺底。
+                            shape = if (isDragItem) AppShape.button else RectangleShape
+                            clip = isDragItem
                             translationY = if (dragState.committed) {
                                 0f
                             } else if (isDragItem) {
@@ -336,22 +349,29 @@ internal fun ReminderList(
                     // 补丁 6：去卡片化——条目不再是「白卡 + 圆角 + 阴影」的容器，
                     // 改为纸面条目（发丝线分隔）。选中仍不染底色，回执只放在右上角复选框上。
                     selected = isSelected,
+                    dragging = isDragItem,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AppText(
-                            text = catName,
-                            // 分类名不是可点元素，用次级灰——蓝色只表示「能点」
-                            role = AppTextRole.listSectionLabel,
-                        )
-                        if (selectionMode) {
-                            SelectionCheck(selected = isSelected)
+                    if (showCategoryLabel || selectionMode) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (showCategoryLabel) {
+                                AppText(
+                                    text = catName,
+                                    // 分类名不是可点元素，用次级灰——蓝色只表示「能点」
+                                    role = AppTextRole.listSectionLabel,
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                            if (selectionMode) {
+                                SelectionCheck(selected = isSelected)
+                            }
                         }
+                        Spacer(modifier = Modifier.height(4.dp))
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
                     AppText(
                         text = reminder.content,
                         role = AppTextRole.quoteSerif
@@ -368,15 +388,6 @@ internal fun ReminderList(
                             role = AppTextRole.caption,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.End,
-                        )
-                    }
-                    // 「哪个组件在用它」：现状每条只显示分类，用户不知道这句是否已经上桌面。
-                    val usedBy = widgetUsageByReminderId[reminder.id].orEmpty()
-                    if (usedBy.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        AppText(
-                            text = "组件 " + usedBy.joinToString("、") + " 在用",
-                            role = AppTextRole.micro,
                         )
                     }
                 }
@@ -415,18 +426,30 @@ internal fun ReminderList(
 private fun ReminderEntry(
     modifier: Modifier = Modifier,
     selected: Boolean,
+    dragging: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
+    // 拖动中的条目必须是不透明底：条目已去卡片化，透明纸面叠在其他条目上会透出
+    // 下层正文（上下拖动时两段文字重影）。其它状态保持纸面条目，不染底色。
+    val background = when {
+        dragging -> cardBg
+        selected -> surfaceSubtle.copy(alpha = 0.6f)
+        else -> Color.Transparent
+    }
     Column(
         modifier = modifier
-            .background(if (selected) surfaceSubtle.copy(alpha = 0.6f) else Color.Transparent)
+            .background(background, if (dragging) AppShape.button else RectangleShape)
             // 分割线上下各有这一份内边距，分类标签到分割线的距离 = 2 × vertical。
             // 2026-12 用户反馈太大：14dp → 7dp，间距由 28dp 收到 14dp。
             .padding(horizontal = 2.dp, vertical = 7.dp),
     ) {
         content()
         Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(color = borderBlue, thickness = 1.dp)
+        // 拖拽浮卡内不画条目发丝线，但保留占位以维持条目高度不变（避免拖拽中重排跳动）
+        HorizontalDivider(
+            color = if (dragging) Color.Transparent else borderBlue.copy(alpha = 0.6f),
+            thickness = 1.dp,
+        )
     }
 }
 

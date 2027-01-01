@@ -23,6 +23,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -155,7 +156,7 @@ internal fun AddCategoryDialog(
     }
 }
 
-/** 新增金句弹窗：输入内容 + 单选归类，「+ 新建目录」把用户引到新建分类弹窗。 */
+/** 录入新句弹窗：输入内容 + 单选归类，「+ 新建目录」把用户引到新建分类弹窗。 */
 @Composable
 internal fun AddReminderDialog(
     show: Boolean,
@@ -191,7 +192,7 @@ internal fun AddReminderDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         AppDialogSurface(scrollable = true) {
-            AppDialogTitle("新增记录到句阁")
+            AppDialogTitle("录入新句", modifier = Modifier.testTag("add_reminder_dialog_title"))
 
             // 多行输入框：不再固定 height(130dp) / maxLines=6，改成 minLines=4、
             // maxLines 不设上限——输入越多框越高，绝不在框内滚动藏文本，

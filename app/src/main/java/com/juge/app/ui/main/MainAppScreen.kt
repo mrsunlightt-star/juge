@@ -937,7 +937,6 @@ fun MainAppScreen(
                                 scope = scope,
                                 categories = categories,
                                 reminders = reminders,
-                                widgetConfigs = widgetConfigs,
                                 isLoaded = isLibraryLoaded,
                                 selectedCategory = selectedCategory,
                                 editingReminder = editingReminderForContent,
