@@ -33,12 +33,13 @@ import com.juge.app.ui.AppIcons
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.appFontWeight
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.chipTextInk
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.categoryChipSelected
-import com.juge.app.ui.theme.surfaceSubtle
 
 // 选中态与金句分类标签同色（#3D7BA8），日/夜一致
 private val controlBlue: Color @Composable get() = categoryChipSelected
@@ -64,8 +65,10 @@ fun CheckChip(
     showCheckBox: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    // 日间未选中底色按用户要求用纯白；夜间保持原卡片深灰，避免亮白胶囊刺眼
+    val uncheckedBackground = if (LocalAppDarkThemeProgress.current >= 0.5f) cardBg else Color.White
     val background by animateColorAsState(
-        targetValue = if (checked) controlBlue else surfaceSubtle,
+        targetValue = if (checked) controlBlue else uncheckedBackground,
         animationSpec = AppMotion.color,
         label = "chipBackground"
     )
@@ -86,6 +89,11 @@ fun CheckChip(
             .bouncyPress(interaction)
             .clip(AppShape.chip)
             .background(background)
+            // 纯白未选中胶囊与近白面板底差值太小，用 1dp 暖灰描边把轮廓交代清楚
+            .then(
+                if (!checked) Modifier.border(1.dp, borderBlue, AppShape.chip)
+                else Modifier
+            )
             // 开关类胶囊（加粗 / 倾斜 / 阴影 / 对齐 / 字体）只靠底色表达状态，
             // TalkBack 读不出「已选中」；补上选中语义，读屏才会报「已选中 / 未选中」。
             // 带勾选框的是多选开关（复选框），不带的是互斥单选（字体），语义要分开。
@@ -110,10 +118,8 @@ fun CheckChip(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(AppShape.check)
-                    // 未选中用卡片底色而不是纯白：日间卡片是白，观感与原来一致；
-                    // 夜里卡片是深灰，用 White 会画出一块与「选中时的白框」同色的实心方块，
-                    // 看起来像已经勾上了。cardBg 恰好两个模式下都是「和卡面一样」。
-                    .background(if (checked) Color.Transparent else cardBg)
+                    // 未选中方块与纯白胶囊底同色，只留蓝色描边；选中时透出蓝底。
+                    .background(if (checked) Color.Transparent else uncheckedBackground)
                     .border(2.dp, borderColor, AppShape.check)
             ) {
                 if (checked) {
@@ -132,7 +138,7 @@ fun CheckChip(
             style = AppType.chip.copy(
                 // 覆写字重必须经过 appFontWeight（暗色模式整体 -40%），
                 // 否则 AppType.chip 里 theme 算好的夜色字重会被这里的原始值盖掉。
-                fontWeight = appFontWeight(if (checked) FontWeight.SemiBold else FontWeight.Medium)
+                fontWeight = appFontWeight(if (checked) FontWeight.Bold else FontWeight.Medium)
             ),
             color = textColor,
             maxLines = 1

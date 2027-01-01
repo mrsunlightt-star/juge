@@ -124,6 +124,7 @@ fun SubTabSwitcher(
             tabs.forEachIndexed { index, tab ->
                 val selectedFraction =
                     (1f - kotlin.math.abs(position - index)).coerceIn(0f, 1f)
+                val isSelected = selectedFraction >= 0.5f
                 // 文字/图标颜色直接跟滑块位移插值：白滑块配墨字
                 val tabTint = lerp(textGray, textPrimary, selectedFraction)
                 Box(
@@ -154,7 +155,7 @@ fun SubTabSwitcher(
                         Spacer(modifier = Modifier.width(4.dp))
                         AppText(
                             text = tab.label,
-                            role = AppTextRole.chip,
+                            role = if (isSelected) AppTextRole.chipSelected else AppTextRole.chip,
                             color = tabTint,
                             maxLines = 1,
                             // 只写 maxLines 会让 2.0x 字体缩放下超出的一段被硬裁掉；

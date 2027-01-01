@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -271,6 +272,8 @@ fun AdjustTabContent(
             // 页面级右滑返回：只观察、不消费；普通区域与横向行（含行到边界后的
             // 继续右滑）统一判定。放在 padding 之前，左右留白里的右滑也能响应。
             .swipeBackToPage(pagerState, onSwipeBack)
+            // 主面板已铺到屏幕底部，列表视口自己避让系统导航栏（面板纸面仍留在导航栏下面）
+            .navigationBarsPadding()
             .padding(horizontal = AppSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
         flingBehavior = AppMotion.rememberAppFlingBehavior(),

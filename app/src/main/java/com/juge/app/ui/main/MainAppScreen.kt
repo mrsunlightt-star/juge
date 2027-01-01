@@ -76,7 +76,6 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.hazeEffect
 import com.juge.app.ui.theme.drawerGlassBg
 import com.juge.app.ui.theme.drawerGlassTint
-import com.juge.app.ui.theme.paperTexture
 import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.sheetHandle
 import java.io.File
@@ -807,7 +806,7 @@ fun MainAppScreen(
             // 下 2/3 面板容器 (苹果风格大抽屉)
             val sheetModifier = if (solidSheet) {
                 // 实底（补丁 5）：不透明卡片底由 Card 的 containerColor 负责，
-                // 与背景的底部渐隐一起交代边界，这里不需要再叠一层绘制
+                // 面板自身不画描边、高光、渐隐或落影，这里不需要再叠一层绘制
                 Modifier
             } else {
                 // 灰度回退：保留原毛玻璃路径（hazeEffect 自带 tint）
@@ -826,7 +825,7 @@ fun MainAppScreen(
             }
             Card(
                 colors = CardDefaults.cardColors(
-                    // 面板底色见 sheetBg（日间暖纸色 #FCFAF3）：比暖白卡深一档，
+                    // 面板底色见 sheetBg（日间纯白 #FFFFFF）；其它纸面色令牌暂未跟随：
                     // 暖白卡与控件才能从面板上浮起来。
                     containerColor = if (solidSheet) sheetBg else Color.Transparent
                 ),
@@ -852,9 +851,6 @@ fun MainAppScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        // 纸纹画在 Card 的 sheetBg 之上、所有抽屉内容之下；
-                        // 白卡是不透明面，会自然盖住纸纹，正文与控件不压纹理。
-                        .paperTexture()
                         // MainActivity 已在所有版本显式 enableEdgeToEdge()，窗口不再跟着键盘收缩：
                         // 不主动让出 IME 高度，输入框下方的内容会整块压在键盘底下，
                         // 光标跟随也就没有可滚动的空间（「个性定制」文本框被键盘遮住）。
@@ -883,7 +879,9 @@ fun MainAppScreen(
                                 .background(sheetHandle)
                         )
 
-                        Spacer(modifier = Modifier.height(AppSpacing.controlGap))
+                        // 把手到分段页签轨道的可见空隙原来为 15dp（12dp + 轨道内 3dp 顶距），
+                        // 按用户要求收到一半（7.5dp），所以这里只留 4.5dp。
+                        Spacer(modifier = Modifier.height(4.5.dp))
 
                         // 苹果风分段控制器 Segmented Control (全动态测量)
                         SubTabSwitcher(

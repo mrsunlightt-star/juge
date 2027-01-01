@@ -57,7 +57,7 @@ internal fun StylePresetCard(
                         onSelectPreset(selectedWidgetId, selectedReminderId, it)
                     }
                 },
-                // 选中态三行统一（与明信片行一致）：缩略图套 3dp 状态环 + 名称变蓝 + SemiBold。
+                // 选中态三行统一（与明信片行一致）：缩略图套 3dp 状态环 + 名称变蓝 + Bold。
                 isSelected = { preset ->
                     preset.presetId != null && preset.presetId == selectedStyle.presetId
                 },

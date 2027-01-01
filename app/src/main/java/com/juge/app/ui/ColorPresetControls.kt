@@ -307,7 +307,6 @@ fun ColorPickerDialog(
                             ),
                             textStyle = AppType.body,
                             modifier = Modifier.fillMaxWidth(),
-                            containerColor = surfaceSubtle
                         )
                         AppText(
                             text = "H ${hue.roundToInt()}°    S ${(saturation * 100).roundToInt()}%    V ${(value * 100).roundToInt()}%",

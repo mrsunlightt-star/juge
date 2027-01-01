@@ -53,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -84,11 +83,12 @@ import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.bouncyPress
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppShape
-import com.juge.app.ui.theme.AppShadows
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.borderBlue
+import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.darkBg
 import com.juge.app.ui.theme.disabledGray
 import com.juge.app.ui.theme.premiumGold
@@ -96,7 +96,6 @@ import com.juge.app.ui.theme.premiumGoldDeep
 import com.juge.app.ui.theme.premiumGoldInk
 import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.successGreen
-import com.juge.app.ui.theme.surfaceRaised
 import com.juge.app.ui.theme.surfaceSubtle
 import com.juge.app.ui.theme.textPrimary
 import com.juge.app.ui.theme.textSecondary
@@ -431,9 +430,8 @@ private fun shareCrashReport(context: Context) {
 /**
  * 主题三档选择器：系统 / 浅色 / 深色。
  *
- * 视觉沿用 App 里已有的分段控件语言——[panelTrack] 凹槽 + 浮起的白色滑块，
- * 但尺寸按「我的」页的一行收紧（视觉 36dp、外层 48dp 触控热区），右对齐在「主题」标签之后。
- * 滑块用 [surfaceRaised] 而不是 cardBg：夜间卡片本身就是深灰，只有再亮一档才浮得起来。
+ * 日间轨道纯白底 + 1dp 暖灰描边；选中块与金句分类标签选中态同色（categoryChipSelected），
+ * 选中文字加粗并转白。尺寸按「我的」页的一行收紧（视觉 36dp、外层 48dp 触控热区）。
  */
 @Composable
 private fun ThemeModeSelector(
@@ -446,6 +444,8 @@ private fun ThemeModeSelector(
         ThemeMode.LIGHT to "浅色",
         ThemeMode.DARK to "深色",
     )
+    val isDark = LocalAppDarkThemeProgress.current >= 0.5f
+    val trackColor = if (isDark) panelTrack else Color.White
     val trackShape = AppShape.track
     val sliderShape = AppShape.slider
 
@@ -470,7 +470,8 @@ private fun ThemeModeSelector(
                 .fillMaxWidth()
                 .height(36.dp)
                 .align(Alignment.Center)
-                .background(panelTrack, trackShape)
+                .background(trackColor, trackShape)
+                .then(if (!isDark) Modifier.border(1.dp, borderBlue, trackShape) else Modifier)
         )
         Box(
             modifier = Modifier
@@ -478,14 +479,7 @@ private fun ThemeModeSelector(
                 .width(segmentWidth)
                 .height(30.dp)
                 .padding(horizontal = 2.dp)
-                .shadow(
-                    elevation = AppShadows.control,
-                    shape = sliderShape,
-                    clip = false,
-                    ambientColor = AppShadows.ambientShadow,
-                    spotColor = AppShadows.spotShadow,
-                )
-                .background(surfaceRaised, sliderShape)
+                .background(categoryChipSelected, sliderShape)
         )
 
         Row(
@@ -496,7 +490,7 @@ private fun ThemeModeSelector(
             options.forEach { (mode, label) ->
                 val isSelected = mode == selected
                 val labelColor by animateColorAsState(
-                    targetValue = if (isSelected) textPrimary else textSecondary,
+                    targetValue = if (isSelected) Color.White else textSecondary,
                     animationSpec = AppMotion.color,
                     label = "themeModeLabel",
                 )
@@ -515,7 +509,7 @@ private fun ThemeModeSelector(
                 ) {
                     AppText(
                         text = label,
-                        role = AppTextRole.chip,
+                        role = if (isSelected) AppTextRole.chipSelected else AppTextRole.chip,
                         color = labelColor,
                         maxLines = 1,
                     )
@@ -542,6 +536,8 @@ private fun FontSizeSelector(
         AppFontSize.STANDARD to "标准",
         AppFontSize.LARGE to "大号",
     )
+    val isDark = LocalAppDarkThemeProgress.current >= 0.5f
+    val trackColor = if (isDark) panelTrack else Color.White
     val trackShape = AppShape.track
     val sliderShape = AppShape.slider
 
@@ -564,7 +560,8 @@ private fun FontSizeSelector(
                 .fillMaxWidth()
                 .height(36.dp)
                 .align(Alignment.Center)
-                .background(panelTrack, trackShape)
+                .background(trackColor, trackShape)
+                .then(if (!isDark) Modifier.border(1.dp, borderBlue, trackShape) else Modifier)
         )
         Box(
             modifier = Modifier
@@ -572,14 +569,7 @@ private fun FontSizeSelector(
                 .width(segmentWidth)
                 .height(30.dp)
                 .padding(horizontal = 2.dp)
-                .shadow(
-                    elevation = AppShadows.control,
-                    shape = sliderShape,
-                    clip = false,
-                    ambientColor = AppShadows.ambientShadow,
-                    spotColor = AppShadows.spotShadow,
-                )
-                .background(surfaceRaised, sliderShape)
+                .background(categoryChipSelected, sliderShape)
         )
 
         Row(
@@ -590,7 +580,7 @@ private fun FontSizeSelector(
             options.forEach { (size, label) ->
                 val isSelected = size == selected
                 val labelColor by animateColorAsState(
-                    targetValue = if (isSelected) textPrimary else textSecondary,
+                    targetValue = if (isSelected) Color.White else textSecondary,
                     animationSpec = AppMotion.color,
                     label = "fontSizeLabel",
                 )
@@ -609,7 +599,7 @@ private fun FontSizeSelector(
                 ) {
                     AppText(
                         text = label,
-                        role = AppTextRole.chip,
+                        role = if (isSelected) AppTextRole.chipSelected else AppTextRole.chip,
                         color = labelColor,
                         maxLines = 1,
                     )

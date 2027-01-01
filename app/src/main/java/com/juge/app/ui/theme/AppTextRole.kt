@@ -76,6 +76,11 @@ object AppTextRole {
     val bodyStrong: TextRole @Composable get() = TextRole(AppType.bodyStrong, textPrimary)
     val bodyStrongSecondary: TextRole @Composable get() = TextRole(AppType.bodyStrong, textSecondary)
     val bodyStrongAccent: TextRole @Composable get() = TextRole(AppType.bodyStrong, accentBlue)
+    /** 选中态选项名称（风格/预设等）：Bold 强调，色与层级跟随 accent */
+    val selectedOptionAccent: TextRole @Composable get() = TextRole(
+        AppType.bodyStrong.copy(fontWeight = appFontWeight(FontWeight.Bold)),
+        accentBlue,
+    )
     val bodyLarge: TextRole @Composable get() = TextRole(AppType.bodyLarge, textPrimary)
 
     /** 金句正文（衬线）：书库条目与组件正文的「引文」气质，补丁 6 */
@@ -98,8 +103,13 @@ object AppTextRole {
     val buttonOnFill: TextRole @Composable get() = TextRole(AppType.button, Color.White)
     val chipOnFill: TextRole @Composable get() = TextRole(AppType.chip, Color.White)
 
-    // —— 未选中胶囊 ——
+    // —— 胶囊/分段选项 ——
     val chip: TextRole @Composable get() = TextRole(AppType.chip, textSecondary)
+    /** 选中态页签/分段选项：Bold；颜色通常由调用方按选中动画覆写 */
+    val chipSelected: TextRole @Composable get() = TextRole(
+        AppType.chip.copy(fontWeight = appFontWeight(FontWeight.Bold)),
+        textPrimary,
+    )
 
     // —— 品牌标题（英雄图上的白字，阴影由调用方叠加） ——
     val brand: TextRole @Composable get() = TextRole(AppType.brand, Color.White)

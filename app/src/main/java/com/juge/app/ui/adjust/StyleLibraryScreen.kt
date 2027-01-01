@@ -2,6 +2,7 @@ package com.juge.app.ui.adjust
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -63,9 +64,10 @@ import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
-import com.juge.app.ui.theme.paperTexture
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.surfaceSubtle
@@ -162,7 +164,6 @@ internal fun StyleLibraryScreen(
             .fillMaxSize()
             // 与主页面（含金句文本框的个性定制页）共用抽屉纸面底色
             .background(sheetBg)
-            .paperTexture()
             // 全屏 Dialog 里补上状态栏安全区，标题不会顶进刘海
             .statusBarsPadding()
             // 底部「套用风格」也不能压在手势条/导航栏下
@@ -195,6 +196,7 @@ internal fun StyleLibraryScreen(
         }
 
         // 搜索：本地过滤，不发请求。占位文案点明可搜什么，避免用户以为只能搜 presetId。
+        val searchFieldBg = if (LocalAppDarkThemeProgress.current >= 0.5f) surfaceSubtle else Color.White
         BasicTextField(
             value = query,
             onValueChange = { query = it },
@@ -211,7 +213,8 @@ internal fun StyleLibraryScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(surfaceSubtle, AppShape.button)
+                    .background(searchFieldBg, AppShape.button)
+                    .border(1.dp, borderBlue, AppShape.button)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 if (query.isEmpty()) {
@@ -413,14 +416,14 @@ private fun StyleGridCell(
                     AppText("免费", role = AppTextRole.badgeOnFill)
                 }
             }
-            // 选中态：2dp categoryChipSelected 状态环 + 名称 accentBlue + SemiBold；
+            // 选中态：2dp categoryChipSelected 状态环 + 名称 accentBlue + Bold；
             // 读屏侧由 Role.RadioButton + semantics { selected } 承担。
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppText(
                 text = entry.name,
-                role = if (isSelected) AppTextRole.bodyStrongAccent else AppTextRole.body,
+                role = if (isSelected) AppTextRole.selectedOptionAccent else AppTextRole.body,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),

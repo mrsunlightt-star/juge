@@ -50,9 +50,9 @@ App 界面统一使用**系统中文无衬线字体**。`assets/fonts/` 下的 1
 | `AppType.caption` | 12 / 16 | Regular | 次要说明、空态、页脚 |
 | `AppType.micro` | 11 / 16 | Regular | 备案号、支付说明等最小可读文字 |
 | `AppType.badge` | 11 / 14 | SemiBold | 免费 / PRO / 分类角标 |
-| `AppType.button` | 14 / 18 | SemiBold | 主/次按钮 |
-| `AppType.chip` | 14 / 20 | Medium | 筛选胶囊、分段页签 |
-| `AppType.link` | 14 / 20 | Medium | 文字按钮、协议链接 |
+| `AppType.button` | 16 / 22 | SemiBold | 主/次按钮 |
+| `AppType.chip` | 16 / 22 | Medium | 筛选胶囊、分段页签 |
+| `AppType.link` | 16 / 22 | Medium | 文字按钮、协议链接 |
 
 九档字号（11/12/14/15/16/18/20/22/24）覆盖全部界面文字：再想加一档之前，先确认现有档位
 真的表达不了这个层级。
@@ -77,11 +77,11 @@ Material 组件也会落在同一套阶梯上。
 `ui/theme/AppColors.kt` 是一个纯数据 `AppPalette`，日/夜两套实例（`Light` / `Dark`），
 运行期经 `LocalAppPalette` 下发。2026-12「纸 / 墨 / 靛」方案：
 
-- **纸**：页面 `darkBg` `#F7F2E7`、抽屉面板 `sheetBg` `#FCFAF3`、凹槽 `panelTrack` `#F2EDE0`、
+- **纸**：页面 `darkBg` `#F7F2E7`、抽屉面板 `sheetBg` `#FFFFFF`、凹槽 `panelTrack` `#F2EDE0`、
   控件面 `surfaceSubtle` `#EFE8D8`；卡片是暖白 `cardBg` `#FFFDF8`，靠「比页面亮 + 软阴影」浮起来。
   2026-12-30 暖纸优化后彩度收在旧版约 1.25 倍档，暖纸底不再偏灰黄，卡片也不再是纯白；
 - **纸纹**：日间 `darkBg` / `sheetBg` 上叠一层 `paperTexture()`：256×256 无缝透明贴片
-  `paper_grain_tile`（短纤维 + 细颗粒 + 极轻纸浆云雾），用 `ImageShader` 平铺，不逐帧生成噪声。
+  `paper_grain_tile`（短纤维 + 细颗粒，无纸浆云雾），用 `ImageShader` 平铺，不逐帧生成噪声。
   只画在底色之上、内容之下，卡片与弹窗不压纹理；默认强度 0.55f（暖纸优化后降强，
   保留纸感但不显旧）；夜间随主题进度淡出，不进入深色界面；
 - **墨**：正文与分组标题 `textWhite` `#1F2933`。蓝色**不再兼任标题色**；
@@ -122,7 +122,8 @@ Material 组件也会落在同一套阶梯上。
    选中滑块用 `subTabSlider`（日间纯白 #FFFFFF、夜间 #252525）
    + `AppShadows.control` 落在槽里；轨道本身不描边、不落影。
    曾经的「纯白轨道 + 1dp 发丝边」已随方案 B 下线；
-   「全部/文学/诗歌/激励」分类条继续用 `panelTrack` 凹槽轨道，未选中 chip 透明让槽底透出来，
+   「全部/文学/诗歌/激励」分类条轨道与「我的」页主题切换轨道一致：日间纯白底 + 1dp
+   `borderBlue` 描边、夜间 `panelTrack` 凹槽；未选中 chip 透明让轨道底透出来，
    两排控件因此仍是同一套「白面 + 槽」语言，而不是两套；
 3. 选中态与主按钮使用靛填充 `selectBlue`，其上文字/图标一律白色（不再按偏好切换）；
    **状态环**（选中色板的 3dp `accentBlue`、勾选框的 2dp）保留——这是状态而不是分层描边；
@@ -208,9 +209,8 @@ Material 组件也会落在同一套阶梯上。
   App 背景选择模块已移除，主界面不提供背景切换；
 - 布局：`MainScreenBackground(heroHeight = 实测抽屉上沿)`，图片从屏幕最顶端开始，
   运行时 `ContentScale.Crop` + `TopCenter` 保留左侧树冠、月亮和天空留白；绘制盒比可见 hero 多一个
-  32dp 抽屉圆角，保证圆角缺口露出的是图而不是页面底色；图片最后约 10% 高度压暗，
-  下缘比画面整体更深、抽屉比它更亮，接缝处靠明暗落差成立；
-  **不再做底部 44dp 的渐隐过渡**（2026-12 删除），插画与抽屉直接以明暗落差分界；
+  32dp 抽屉圆角，保证圆角缺口露出的是图而不是页面底色；图片底部不做渐隐、不做额外压暗，
+  插画直接以明暗落差与抽屉分界；
 - 可读性：图片顶部是亮蓝天空，页面再叠 38%→20%→透明的黑色暗压；日间插画由 `Image` 的
   `ColorFilter`（`ColorMatrix.setToSaturation(0.85f)`）降饱和 15%，与暖纸底、暖灰文字同温；
   夜间饱和度随主题进度插值回 1.0（原图），夜间 hero 与基线不变（代码滤镜，不重编码素材；
@@ -411,8 +411,9 @@ Material 组件也会落在同一套阶梯上。
   分类 chip 与「金句分类管理中心」弹窗内的分类行都支持长按拖拽排序，
   两处共用同一个状态机，弹窗里松手同样走事务化重排序落库。
 
-- **分类筛选条**：整条收进一个 48dp 高的胶囊轨道（`CategoryTabRow`），轨道底色用
-  `panelTrack` 凹槽（**不要**用 `cardBg`：选中 chip 与亮白卡片同色，日/夜都会糊成一片）。
+- **分类筛选条**：整条收进一个 48dp 高的胶囊轨道（`CategoryTabRow`），轨道与「我的」页主题切换
+  一致：日间纯白底 + 1dp `borderBlue` 描边，夜间 `panelTrack` 凹槽（**不要**用 `cardBg`：
+  选中 chip 与亮白卡片同色，日/夜都会糊成一片）。
   轨道左段是横向滚动的 chip（未选中 chip 填 `Color.Transparent`，让凹槽本色透出来），
   右段固定「→（全部金句）」一颗 48dp 图标按钮，不参与滚动——分类再多、名字再长也挤不掉。
   分类管理不再单设入口：新建走录入/编辑弹窗，重命名/删除/排序都在 chip 长按手势上。
@@ -470,7 +471,8 @@ Material 组件也会落在同一套阶梯上。
   1dp `borderBlue` 分隔线），内容排布与 `AppSectionCard` 一致但不发阴影、不铺白底；
 - `AppSectionLabel`：控件标签，走 `AppTextRole.label`（14sp、`textSecondary`）；
 - `AppPrimaryButton` / `AppSecondaryButton` / `AppDangerButton` / `AppTextButton`：
-  统一 48dp 最小高度、12dp 圆角、14sp 按钮字、按压缩放（`AppMotion.PressedScale`）。
+  统一 48dp 最小高度、12dp 圆角、16sp 按钮字、按压缩放（`AppMotion.PressedScale`）。
+  按钮文字加大时不再增高按钮，而是把垂直内边距从 12dp 收到 8dp，把高度让给文字。
   **不震**——全 App 只有数值步进器给触感；
 - `AppFilterChip`：统一筛选胶囊，**外层 48dp 热区、内层 32dp 可视胶囊**；分类条里未选中填
   `Color.Transparent`（让 `panelTrack` 凹槽透出来），选中为 `selectBlue` 靛底白字，不画描边；

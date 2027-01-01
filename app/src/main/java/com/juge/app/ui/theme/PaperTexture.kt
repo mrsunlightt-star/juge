@@ -12,7 +12,7 @@ import androidx.compose.ui.res.imageResource
 import com.juge.app.R
 
 /**
- * 暖纸背景上的细微纸纹：纤维 + 细砂颗粒 + 极轻的纸浆云雾。
+ * 暖纸背景上的细微纸纹：短纤维 + 细砂颗粒（无底层云雾）。
  *
  * - 用在背景绘制之后、内容之前（`background(...).paperTexture()`，或直接挂在承载内容的容器上）；
  * - [R.drawable.paper_grain_tile] 是 256×256 无缝透明贴片，靠 ImageShader 平铺，

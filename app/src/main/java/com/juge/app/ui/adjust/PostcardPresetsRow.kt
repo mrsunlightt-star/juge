@@ -235,7 +235,7 @@ private fun RenderedPresetItem(
     }
 
     // 选中时套 3dp categoryChipSelected 状态环（与「录入新句」主按钮同色），未选中不显示环（2026-12-28 用户定档）；
-    // 名称的 accentBlue + SemiBold 同时保留。
+    // 名称的 accentBlue + Bold 同时保留。
     Column(
         modifier = Modifier
             .width(PresetThumbnailBox.width.dp)
@@ -269,7 +269,7 @@ private fun RenderedPresetItem(
         }
         AppText(
             text = presetName,
-            role = if (isSelected) AppTextRole.bodyStrongAccent else AppTextRole.bodySecondary,
+            role = if (isSelected) AppTextRole.selectedOptionAccent else AppTextRole.bodySecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp)
@@ -345,7 +345,7 @@ private fun IllustrationPresetItems(
         }
         AppText(
             text = desc,
-            role = if (isSelected) AppTextRole.bodyStrongAccent else AppTextRole.bodySecondary,
+            role = if (isSelected) AppTextRole.selectedOptionAccent else AppTextRole.bodySecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp)

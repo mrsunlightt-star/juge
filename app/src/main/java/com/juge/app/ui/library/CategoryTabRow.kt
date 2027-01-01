@@ -1,6 +1,7 @@
 package com.juge.app.ui.library
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -33,6 +33,8 @@ import com.juge.app.ui.AppIcons
 import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.panelTrack
 import com.juge.app.ui.theme.selectBlue
@@ -48,9 +50,9 @@ import com.juge.app.ui.theme.selectBlue
  *
  * 收进一个轨道：分类成为「一个控件里的选项」，与顶部分段器同一套视觉语言。
  *
- * 轨道底色用 [panelTrack]（比白卡深一档的凹槽），不用卡片色：选中 chip 与亮白卡片
- * 同色，白轨道上会糊成一片；夜间模式下白卡与 chip 也几乎同明度。凹槽托底后，
- * 选中态是「凹槽里浮起一块浅蓝」，未选中 chip 直接透明，层次仍只靠明度表达、不画描边。
+ * 轨道底色与「我的」页主题切换轨道保持一致：日间纯白底 + 1dp 暖灰描边，夜间用
+ * [panelTrack] 凹槽、不描边。选中态是浮在轨道里的 [categoryChipSelected] 蓝底块，
+ * 未选中 chip 直接透明，层次只靠底色与描边表达。
  *
  * 右侧只留「→」一颗固定按钮；分类 chip 用剩余的整条宽度滚动展示。
  */
@@ -64,6 +66,8 @@ internal fun CategoryTabRow(
     onOpenAllQuotes: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val isDark = LocalAppDarkThemeProgress.current >= 0.5f
+    val trackColor = if (isDark) panelTrack else Color.White
 
     // 轨道 / 选项圆角统一走令牌：与顶部分段器、主题三档永远同心
     val trackShape = AppShape.track
@@ -78,11 +82,9 @@ internal fun CategoryTabRow(
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screen)
             .height(48.dp)
-            // 与顶部分段器同一套控件语言：凹槽轨道 + 12dp 圆角，不描边。
-            // 用 panelTrack 而不是 cardBg：暗色下卡片底与抽屉纸面只差一档，
-            // 轨道必须再下沉一层，选中 chip 与未选中 chip 才有可读的层次。
-            .clip(trackShape)
-            .background(panelTrack),
+            // 与「我的」页主题切换轨道一致：日间纯白底 + 1dp 暖灰描边，夜间 panelTrack 凹槽。
+            .background(trackColor, trackShape)
+            .then(if (!isDark) Modifier.border(1.dp, borderBlue, trackShape) else Modifier),
     ) {
         Row(
             modifier = Modifier

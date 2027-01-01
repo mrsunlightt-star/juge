@@ -9,6 +9,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -73,7 +74,9 @@ import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.accentBlue
+import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.fieldBg
 import com.juge.app.ui.theme.fieldBgFocused
@@ -134,7 +137,7 @@ private val EMPTY_BIRTHS = LongArray(0)
  * 全 App 唯一的文本输入框。
  *
  * 目标（2026-10 改版）：
- * 1. **不画 1dp 描边**：容器用明度台阶（[fieldBg] / [fieldBgFocused]）与卡片区分；
+ * 1. **日间纯白底 + 1dp 描边**：与未选中选项按钮同一套白底描边语言，聚焦时描边转主色蓝；
  * 2. **输入时流式逐字 blur 晕开**：新键入的字符从高斯模糊 + 低透明度收拢到清晰；
  * 3. **高度随内容增长**：[minLines] / [maxLines] 由调用方决定，多行框默认不折叠、
  *    不在框内滚动藏文本（个性定制的金句框就是这种用法）。
@@ -263,12 +266,16 @@ fun AppTextField(
         }
     }
 
+    val isDark = LocalAppDarkThemeProgress.current >= 0.5f
+    // 外层卡片自己承担边界时传 Color.Transparent：这里就不再叠第二层底色和描边
+    val drawsOwnSurface = containerColor != Color.Transparent
     val targetContainer = when {
         isError -> dangerRed.copy(alpha = 0.10f)
         containerColor != null ->
             if (focused) focusedContainerColor ?: containerColor else containerColor
-        focused -> fieldBgFocused
-        else -> fieldBg
+        isDark && focused -> fieldBgFocused
+        isDark -> fieldBg
+        else -> Color.White
     }
     // 颜色过渡统一走 AppMotion.color（220ms / FastOutSlowIn）：
     // 原先写死 tween(160)，只有输入框焦点色比别处快 60ms，视觉上像闪了一下。
@@ -276,6 +283,17 @@ fun AppTextField(
         targetValue = targetContainer,
         animationSpec = AppMotion.color,
         label = "appTextFieldContainer",
+    )
+    val targetOutline = when {
+        !drawsOwnSurface -> Color.Transparent
+        isError -> dangerRed
+        focused -> accentBlue
+        else -> borderBlue
+    }
+    val animatedOutline by animateColorAsState(
+        targetValue = targetOutline,
+        animationSpec = AppMotion.color,
+        label = "appTextFieldOutline",
     )
     val contentAlpha = if (enabled) 1f else 0.55f
 
@@ -322,9 +340,16 @@ fun AppTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .alpha(contentAlpha)
-                // 圆角裁切 + 纯色底：整框没有 1dp 描边，焦点只靠底色明度变化表达
+                // 圆角裁切 + 白底 + 1dp 描边；聚焦/错误只换描边色，不再改变底色明度
                 .clip(AppShape.button)
                 .background(animatedContainer, AppShape.button)
+                .then(
+                    if (drawsOwnSurface) {
+                        Modifier.border(1.dp, animatedOutline, AppShape.button)
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(horizontal = 14.dp, vertical = verticalPadding),
             verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
         ) {

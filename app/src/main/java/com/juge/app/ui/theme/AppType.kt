@@ -194,24 +194,24 @@ object AppType {
         letterSpacing = 0.2.sp,
     )
 
-    /** 主按钮文字 */
+    /** 主按钮文字：16sp，保持 48dp 按钮高度的同时让字更饱满 */
     val button: TextStyle @Composable get() = type(
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
         fontWeight = FontWeight.SemiBold,
     )
 
-    /** 胶囊按钮、页签文字 */
+    /** 胶囊按钮、页签文字：与主按钮同级，16sp 在 32dp 胶囊里更醒目 */
     val chip: TextStyle @Composable get() = type(
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
         fontWeight = FontWeight.Medium,
     )
 
     /** 文字链接、TextButton */
     val link: TextStyle @Composable get() = type(
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
         fontWeight = FontWeight.Medium,
     )
 }

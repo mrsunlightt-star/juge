@@ -253,7 +253,9 @@ internal fun AddReminderDialog(
                 AppPrimaryButton(
                     text = if (isSaving) "保存中" else "确认",
                     onClick = { if (canSubmit) onConfirm() },
-                    enabled = canSubmit
+                    enabled = canSubmit,
+                    // 与弹窗内选中的金句分类标签同色（#3D7BA8），不是更深的 selectBlue
+                    containerColor = categoryChipSelected,
                 )
             }
         }

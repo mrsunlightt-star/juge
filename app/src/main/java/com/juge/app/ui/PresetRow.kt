@@ -242,7 +242,7 @@ fun PresetRow(
                         }
 
                         // 选中态由外框的状态环表达（未选中不显示环），不叠角标；
-                        // 下方名称的 accentBlue + SemiBold 与 onClickLabel「已选中」同时保留。
+                        // 下方名称的 accentBlue + Bold 与 onClickLabel「已选中」同时保留。
                     }
                     Text(
                         text = presetName,
@@ -251,7 +251,7 @@ fun PresetRow(
                         // 直接 copy(fontWeight = 原始值) 会在暗色里把这条规则漏掉。
                         style = AppType.body.copy(
                             fontWeight = appFontWeight(
-                                if (selected) FontWeight.SemiBold
+                                if (selected) FontWeight.Bold
                                 else nameFontWeight ?: FontWeight.Normal
                             )
                         ),

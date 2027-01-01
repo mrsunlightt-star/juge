@@ -44,6 +44,7 @@ import com.juge.app.ui.horizontalControlUsage
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.dangerRed
 import androidx.compose.ui.unit.dp
@@ -145,13 +146,15 @@ internal fun TextStyleCard(
     AppSectionGroupPlain {
         // 正文与出处共用一张输入卡：正文在上、字数贴底，细分隔线后接出处。
         // 拆成两张白卡时，中间还夹着字数提示，视觉上像两个互不相干的字段。
-        // 2026-12-24 用户要求：整张输入卡加 0.5dp 发丝描边，让文本框从页面背景里突出出来。
+        // 与未选中选项按钮统一：日间纯白底 + 1dp 暖灰描边，夜间保留原深色卡面。
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(AppShape.button)
-                .background(cardBg)
-                .border(width = 0.5.dp, color = borderBlue, shape = AppShape.button),
+                .background(
+                    if (LocalAppDarkThemeProgress.current >= 0.5f) cardBg else Color.White
+                )
+                .border(width = 1.dp, color = borderBlue, shape = AppShape.button),
         ) {
             // 金句输入（最多 500 字）。
             // minLines = 5、maxLines 不设上限：默认就能看到五行文本，框高还会随内容继续增长，

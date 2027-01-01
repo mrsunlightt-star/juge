@@ -273,7 +273,7 @@ fun AppPrimaryButton(
             disabledContainerColor = containerColor.copy(alpha = 0.45f),
             disabledContentColor = contentColor.copy(alpha = 0.8f),
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         interactionSource = interaction,
     ) {
         if (loading) {
@@ -325,7 +325,7 @@ fun AppSecondaryButton(
             disabledContainerColor = surfaceSubtle.copy(alpha = 0.5f),
             disabledContentColor = contentColor.copy(alpha = 0.45f),
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         interactionSource = interaction,
     ) {
         Text(text = text, style = AppType.button)
@@ -449,14 +449,15 @@ fun AppFilterChip(
                 .background(background)
                 // 可见胶囊高度基准 32dp（原 Material FilterChip 的高度），
                 // 但用 heightIn **最小**高度而不是固定高度：文字是 sp、会随系统字体缩放，
-                // 写死 32dp 时 1.3x 下 14sp 文字（26dp）会被上下各 5dp 的内边距截断。
+                // 写死 32dp 时 1.3x 下文字会被上下内边距截断。
                 .heightIn(min = 32.dp)
-                .padding(horizontal = 16.dp, vertical = 5.dp),
+                // 垂直内边距收到 4dp，把 32dp 高度尽量让给 16sp 文字
+                .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
             Text(
                 text = label,
                 style = textStyle.copy(
-                    fontWeight = if (selected) appFontWeight(FontWeight.SemiBold) else textStyle.fontWeight,
+                    fontWeight = if (selected) appFontWeight(FontWeight.Bold) else textStyle.fontWeight,
                 ),
                 color = labelColor,
                 maxLines = 1,

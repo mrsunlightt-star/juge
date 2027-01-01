@@ -5,11 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -18,14 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -42,13 +42,14 @@ import com.juge.app.ui.theme.AppPalette
 import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.darkBg
-import com.juge.app.ui.theme.paperTexture
 
 /**
  * 主界面底板：顶部森林草地插画 + 平坦页面底色，内部套 Scaffold 与纵向 Column。
- * Scaffold 用默认的 `contentWindowInsets = systemBars` 消费顶部/底部安全区，而插画画在
- * Scaffold 之外、从屏幕最顶端开始——这是 edge-to-edge 下的官方推荐分工
- * （MainActivity 在所有 Android 版本显式 `enableEdgeToEdge()`，旧系统行为与 15+ 一致）。
+ * Scaffold 只消费 `systemBars` 的顶部与左右安全区，底部让抽屉面板一直铺到屏幕最底端
+ * （露出系统导航条区域也是抽屉的 `sheetBg` + 纸纹，不再有一条页面底色色差块）；
+ * 各页内容自己用 `navigationBarsPadding()` 避让底部导航栏。插画画在 Scaffold 之外、
+ * 从屏幕最顶端开始——这是 edge-to-edge 下的官方推荐分工（MainActivity 在所有 Android
+ * 版本显式 `enableEdgeToEdge()`，旧系统行为与 15+ 一致）。
  *
  * 顶部预览区（顶栏 + 组件预览 + 提示行）固定铺森林草地插画，图像顶部是蓝天，
  * 因此顶栏文字保持白色并加一层暗压与文字阴影；页面其余部分是平坦的页面底色，
@@ -58,11 +59,8 @@ import com.juge.app.ui.theme.paperTexture
  * 测到之前可先传估算值，测量完成后会自动贴合。
  * 素材是 1:1 构图：左侧树冠、右侧月亮，运行时使用 `TopCenter` 裁切并保留天空留白。
  *
- * 图片底部不再渐隐到 [darkBg]：那样画面会一路"溶"进抽屉的填充色，接缝两侧色值完全相同，
- * 边界也就消失了。现在改为在最后约 10% 的高度把画面压暗，图片下缘因此比画面整体更深、
- * 抽屉比它更亮，接缝处重新出现明暗落差；这段压暗同时充当抽屉上沿的投影带。
- * 图片下缘以下铺平坦的页面底色：纯色没有渐变可抖，半透明面板后面恢复干净
- * （面板的「透」由顶边模糊的图片带提供）。
+ * 图片底部不做渐隐、也不做额外压暗：画面直接铺满到抽屉上沿，由抽屉的亮面与图片的
+ * 明暗落差本身形成边界。
  */
 @Composable
 fun MainScreenBackground(
@@ -98,7 +96,6 @@ fun MainScreenBackground(
                         // 整屏平坦页面底色
                         drawRect(color = pageBg)
                     }
-                    .paperTexture()
             ) {
                 LiquidGlassBackdropHost(
                     backdrop = liquidGlassBackdrop,
@@ -111,7 +108,11 @@ fun MainScreenBackground(
             }
 
             Scaffold(
-                containerColor = Color.Transparent
+                containerColor = Color.Transparent,
+                // 只让出顶部/左右系统栏；底部留给抽屉铺满到屏幕边缘，避免最底部露出 darkBg 色块
+                contentWindowInsets = WindowInsets.systemBars.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                ),
             ) { innerPadding ->
                 Column(
                     modifier = Modifier
@@ -142,12 +143,9 @@ fun MainScreenBackground(
  *   多出来的部分被面板本体盖住，只有两个圆角缺口能看见；
  * - 图片本身也至少画满这个扩展后的绘制盒：图片若在缺口下缘提前结束，剩下的几 dp 会露出
  *   浅蓝方格底，在圆角处形成一条横穿缺口的直线截断（真机反馈）；
- * - 从抽屉上沿往下，图片（连同底部压暗）渐隐到透明：图片下缘的硬边即使正好落在缺口底部，
- *   也会透过毛玻璃显成一条横线，并在圆角最下端与圆弧相交。渐隐只发生在抽屉上沿以下，
- *   接缝处的明暗落差保留；
- * - 接缝两侧必须有色差：页面底色是暖纸底 [darkBg]，图片若淡出到它，边界就没了。现在最后约 10%
- *   改为向下压暗（最深处 20% 黑）：图片下缘比画面整体更深，抽屉的亮面才立得起来，
- *   这段压暗也正好替代抽屉自己的上沿投影。
+ * - 抽屉上沿以下不再对图片做透明度渐隐：图片直接铺到扩展盒底部，被实底面板盖住，
+ *   只有左右圆角缺口露出背景图；
+ * - 图片底部不做压暗渐变，顶部暗压只为保证顶栏白字可读。
  */
 @Composable
 private fun HeroBackdrop(
@@ -156,7 +154,6 @@ private fun HeroBackdrop(
     val density = LocalDensity.current
     val visibleHeightPx = with(density) { height.toPx() }
     val cornerRadius = AppShape.sheetCornerRadius
-    val fadeHeightPx = with(density) { cornerRadius.toPx() }
     // 日间饱和度 0.85、夜间 1.0（原图），随主题进度平滑插值；
     // 夜间进度到 1 时直接不给滤镜，保证夜间像素基线与原图完全一致。
     val themeProgress = LocalAppDarkThemeProgress.current.coerceIn(0f, 1f)
@@ -183,27 +180,12 @@ private fun HeroBackdrop(
             .height(boxHeight)
             .clipToBounds(),
     ) {
-        // 画面与底部压暗先合成到同一个离屏层，再整体向下渐隐。
-        // 渐隐从抽屉上沿开始，接缝处的色差不受影响。
-        // requiredHeight 用来撑开离屏层：外层盒高度固定，普通 height 会被父约束收敛回原高，
-        // 多绘制的余量根本不会发生（画面也就不会下移）。
+        // requiredHeight 用来撑开绘制区：外层盒高度固定，普通 height 会被父约束收敛回原高，
+        // 多绘制的高度根本不会发生（画面也就不会下移）。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .requiredHeight(imageHeight)
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to Color.Black,
-                            1f to Color.Transparent,
-                            startY = visibleHeightPx,
-                            endY = visibleHeightPx + fadeHeightPx,
-                        ),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
+                .requiredHeight(imageHeight),
         ) {
             Image(
                 painter = painterResource(R.drawable.meadow_preview_background),
@@ -226,8 +208,7 @@ private fun HeroBackdrop(
                 0.00f to dimInk.copy(alpha = alpha(0.38f, 0.64f)),
                 0.16f to dimInk.copy(alpha = alpha(0.20f, 0.52f)),
                 0.32f to dimInk.copy(alpha = alpha(0f, 0.40f)),
-                0.90f to dimInk.copy(alpha = alpha(0f, 0.40f)),
-                1.00f to dimInk.copy(alpha = alpha(0.20f, 0.48f)),
+                1.00f to dimInk.copy(alpha = alpha(0f, 0.40f)),
             )
             Box(
                 modifier = Modifier
@@ -235,8 +216,8 @@ private fun HeroBackdrop(
                     .background(
                         Brush.verticalGradient(
                             *heroDimStops.toTypedArray(),
-                            // 渐变以可见 hero 为终点，下方多画的圆角带继续沿用最深压暗色。
-                            // 若按扩展后的总高做渐变，面板上沿只走到约 92%，压暗会被稀释掉。
+                            // 渐变以可见 hero 为终点；0.32 之后保持同一压暗度到 1.00，
+                            // 底部不再叠加额外压暗。
                             startY = 0f,
                             endY = visibleHeightPx,
                         )

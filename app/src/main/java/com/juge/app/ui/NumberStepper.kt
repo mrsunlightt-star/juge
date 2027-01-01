@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.juge.app.ui.theme.AppMotion
 import com.juge.app.ui.theme.AppTextRole
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.TextRole
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.borderBlue
@@ -260,13 +262,15 @@ private fun StepButton(
         }
     }
 
-    // 视觉圆钮：静息态 cardBg 纯白底 + 0.5dp borderBlue 发丝描边。
-    // 「＋」「−」两颗同款白圆 + 主色号：步进是微调动作，不抢主按钮的注意力。
+    // 视觉圆钮：日间静息态纯白底 + 1dp borderBlue 描边（与未选中选项按钮、输入框同一套语言），
+    // 夜间保留原深色 cardBg。两枚同款圆钮 + 主色号：步进是微调动作，不抢主按钮注意力。
+    val isDark = LocalAppDarkThemeProgress.current >= 0.5f
+    val restingBg = if (isDark) cardBg else Color.White
     val background by animateColorAsState(
         targetValue = when {
-            !enabled -> cardBg.copy(alpha = 0.45f)
+            !enabled -> restingBg.copy(alpha = 0.45f)
             pressed -> selectBlue.copy(alpha = 0.22f)
-            else -> cardBg
+            else -> restingBg
         },
         animationSpec = AppMotion.color,
         label = "stepButtonBackground",
@@ -315,7 +319,7 @@ private fun StepButton(
                 .scale(buttonScale)
                 .clip(CircleShape)
                 .background(background)
-                .border(0.5.dp, outlineColor, CircleShape),
+                .border(if (isDark) 0.5.dp else 1.dp, outlineColor, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             PlusMinusGlyph(

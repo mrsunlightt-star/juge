@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.Color
 internal data class AppPalette(
     /** 页面/抽屉面板底色 */
     val darkBg: Color,
-    /** 抽屉面板底色（暖纸白，日间 #FCFAF3、夜间 #1C1C1C） */
+    /** 抽屉面板底色（日间纯白 #FFFFFF、夜间 #1C1C1C） */
     val sheetBg: Color,
     /**
      * 面板上的凹槽底：比面板深一档才有"嵌进去"的层次。
@@ -111,7 +111,8 @@ internal data class AppPalette(
             // 2026-12-30 暖纸优化：OKLCh 彩度回收至旧版约 1.25 倍档并向明度抬一档，
             // 保留暖纸品牌底，同时去掉上一版黄味偏浓、偏灰黄的「脏旧感」。
             darkBg = Color(0xFFF7F2E7),
-            sheetBg = Color(0xFFFCFAF3), // 纸：抽屉面板底色
+            // 2027-01-01 用户要求主面板底色先试纯白，其它令牌暂不动。
+            sheetBg = Color(0xFFFFFFFF), // 纸：抽屉面板底色（纯白）
             // 全部凹槽轨道统一：原暖纸 #EFE8D8 向纯白混合 20% 减淡后的 #F2EDE0
             panelTrack = Color(0xFFF2EDE0),
             subTabSlider = Color(0xFFFFFFFF), // 顶部页签选中滑块：用户指定纯白，区别于暖白卡片
@@ -153,7 +154,7 @@ internal data class AppPalette(
             // 抽屉底比白卡深一档，避免毛玻璃把卡片和背景洗成同一层。
             drawerGlassBg = Color(0xFFFAF5EB),
             // 暖白 35% tint
-            drawerGlassTint = Color(0x59FCFAF3),
+            drawerGlassTint = Color(0x59FCFAF4),
         )
 
         /**

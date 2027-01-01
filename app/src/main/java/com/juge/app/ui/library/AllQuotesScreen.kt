@@ -70,13 +70,13 @@ import com.juge.app.ui.theme.AppShape
 import com.juge.app.ui.theme.AppSpacing
 import com.juge.app.ui.theme.AppTextRole
 import com.juge.app.ui.theme.AppType
+import com.juge.app.ui.theme.LocalAppDarkThemeProgress
 import com.juge.app.ui.theme.accentBlue
 import com.juge.app.ui.theme.borderBlue
 import com.juge.app.ui.theme.cardBg
 import com.juge.app.ui.theme.categoryChipSelected
 import com.juge.app.ui.theme.dangerRed
 import com.juge.app.ui.theme.fieldBg
-import com.juge.app.ui.theme.paperTexture
 import com.juge.app.ui.theme.selectBlue
 import com.juge.app.ui.theme.sheetBg
 import com.juge.app.ui.theme.surfaceSubtle
@@ -269,7 +269,6 @@ internal fun AllQuotesScreen(
                 .fillMaxSize()
                 // 与主页面（跃然纸上 / 个性定制 / 我的，含金句文本框）共用抽屉纸面底色
                 .background(sheetBg)
-                .paperTexture()
                 .statusBarsPadding()
                 // 全屏 Dialog 没有系统栏自动让位，底部内容要避开手势条
                 .navigationBarsPadding()
@@ -343,15 +342,15 @@ internal fun AllQuotesScreen(
                     onDelete = { showDeleteSelected = true },
                 )
             } else {
+                val searchFieldBg = if (LocalAppDarkThemeProgress.current >= 0.5f) fieldBg else Color.White
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppSpacing.screen)
                         .height(40.dp)
-                        // 页面底色与 surfaceSubtle 太接近；搜索框用字段底色并补描边，
-                        // 否则浅色主题下输入区域会与页面背景融在一起。
+                        // 与未选中选项按钮统一：日间纯白底 + 1dp 暖灰描边
                         .clip(AppShape.button)
-                        .background(fieldBg)
+                        .background(searchFieldBg)
                         .border(1.dp, borderBlue, AppShape.button)
                         .padding(start = 12.dp, end = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
